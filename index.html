@@ -582,9 +582,11 @@
 #menu.homePage #chapterTurns{display:none;}
 #stageInfo .storyBrief{margin:0;padding:5px;}.storyScene{max-height:74px;}
 /* v0.9.85：關卡卡片上方的小場景。只吃「剩下的空間」（flex-basis 0、可縮到 0），
-   所以不會把文字擠到下一頁；空間多就長高，但平板上不超過 min(60vw,340px)，免得變成一大片天空。 */
-.folioBody>.stageView{flex:1 1 0;min-height:0;max-height:min(60vw,340px);position:relative;border-radius:14px;overflow:hidden;}
-.stageView canvas{position:absolute;inset:0;width:100%;height:100%;display:block;}
+   所以不會把文字擠到下一頁；空間多就長高，但平板上不超過 min(60vw,340px)，免得變成一大片天空。
+   ⚠ margin-bottom:-6px 抵銷 #stageInfo .folioBody 的 gap（6px）：縮到 0 高時它仍會多佔一個 gap，
+     日文/韓文在 360×640 第 1 關剛好差這一格被擠到第 2 頁。畫布改為底部內縮 6px，視覺間距不變。 */
+.folioBody>.stageView{flex:1 1 0;min-height:0;max-height:min(60vw,340px);position:relative;margin-bottom:-6px;}
+.stageView canvas{position:absolute;left:0;right:0;top:0;bottom:6px;width:100%;height:calc(100% - 6px);display:block;border-radius:14px;}
 #stageInfo .folioBody{gap:6px;}
 #stageInfo .nm{font-size:18px;}#stageInfo .ds{font-size:12px;}
 #menu:not(.homePage) #btnPlay{max-width:600px;min-height:48px;padding:10px;}

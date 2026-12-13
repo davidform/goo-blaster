@@ -17,6 +17,8 @@
         所以另外數 STAGE_VIEW.ticks（迴圈醒來的次數）：1.5 秒內 ≤ 6 次才算真的在休息。
   6. 系統「減少動態效果」：畫完第一張就不再重畫
   7. 按下開始遊戲之後，場景停止重畫（不跟遊戲搶 CPU）
+  8. 11 種語言 × 兩種小手機 × 第 1／50 關：頁數同樣不受場景影響（說明文字長短差很多）
+  9. 視窗改變大小（手機轉橫／分割畫面）：畫布跟著換尺寸，不會拉伸或停在舊尺寸
 
 ⚠ 手法：等待一律用「輪詢直到條件成立或逾時」，不用固定毫秒（AGENTS.md 第 3 節第 1 條）；
    「停止重畫」用「先等夠長的真實時間、再確認計數沒變」——這是唯一需要固定等待的地方，
@@ -208,6 +210,42 @@ def main():
         time.sleep(0.3)
         n0 = frames(pg); time.sleep(1.5); n1 = frames(pg)
         check(n1 == n0 and n0 >= 1, f"畫了 {n0} 張之後不再重畫（1.5 秒後 {n1}）")
+        c.close()
+
+        print("8. 11 種語言")
+        c = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, locale="en-US")
+        pg = c.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
+        pg.goto(url)
+        pg.wait_for_function("typeof renderStage==='function' && typeof G!=='undefined'", timeout=60000)
+        langs = pg.evaluate("Object.keys(L10N)")
+        bad = []
+        for vw, vh in [(360, 640), (390, 844)]:
+            pg.set_viewport_size({"width": vw, "height": vh})
+            for lg in langs:
+                pg.evaluate("(l) => applyLanguage(l)", lg)
+                for prog, sel in [(1, 0), (51, 49)]:
+                    pg.evaluate(OPEN, [prog, sel])
+                    r = pg.evaluate(PAGES)
+                    if r["withView"] != r["without"]:
+                        bad.append(f"{lg} {vw}×{vh} 第{sel+1}關 {r['withView']}≠{r['without']}")
+        check(len(langs) == 11 and not bad, f"{len(langs)} 種語言 × 2 尺寸 × 2 關 頁數都一樣 {bad[:3]}")
+        pg.evaluate("(l) => applyLanguage(l)", "en")
+
+        print("9. 視窗改變大小")
+        pg.set_viewport_size({"width": 390, "height": 844}); pg.evaluate(OPEN, [11, 9])
+        pg.wait_for_function("STAGE_VIEW.frames > 2", timeout=20000)
+        for vw, vh in [(844, 390), (600, 900), (390, 844)]:
+            pg.set_viewport_size({"width": vw, "height": vh})
+            ok = False
+            t = time.time()
+            while time.time() - t < 15:
+                r = pg.evaluate("""() => { const c = document.querySelector('#stageInfo .stageView canvas');
+                  const d = Math.min(devicePixelRatio || 1, 2);
+                  return { cw: c.width, ch: c.height, ew: Math.round(c.clientWidth * d), eh: Math.round(c.clientHeight * d) }; }""")
+                if r["eh"] < 112 or (r["cw"] == r["ew"] and r["ch"] == r["eh"]):
+                    ok = True; break
+                time.sleep(0.1)
+            check(ok, f"{vw}×{vh}：畫布 {r['cw']}×{r['ch']} 跟顯示尺寸 {r['ew']}×{r['eh']} 一致（或太小不畫）")
         c.close()
 
         check(not errs, f"沒有 pageerror（{errs[:2]}）")
