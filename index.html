@@ -4924,10 +4924,11 @@ function draw(){
   // 結算畫面時世界已凍結，這些殘留物不再有意義 —— 跳過以把幀數留給花火
   const live=!G.over;
   // 晶核 —— 統一金色「六角寶石」，不隨敵人變色（撿的東西只有一種長相）
+  const gemShadow=G.GEM.length<=120;     // v0.9.84：寶石滿地時省掉影子（每顆一次 fill）
   for(const g of (live?G.GEM:[])){
     const s=5.4+Math.sin(g.wob)*1.1, rot=g.wob*0.35;
     // v0.9.84：寶石底下一塊小影子，讀起來是「浮在地上」而不是「印在地上」
-    ctx.fillStyle='rgba(42,53,48,.16)';ctx.beginPath();ctx.ellipse(g.x,g.y+9,s*.95,s*.32,0,0,6.283);ctx.fill();
+    if(gemShadow){ctx.fillStyle='rgba(42,53,48,.16)';ctx.beginPath();ctx.ellipse(g.x,g.y+9,s*.95,s*.32,0,0,6.283);ctx.fill();}
     ctx.fillStyle='rgba(255,205,60,.24)';
     ctx.beginPath(); ctx.arc(g.x,g.y,s*2.2,0,6.283); ctx.fill();
     ctx.beginPath();
@@ -5211,9 +5212,10 @@ function clayBody(color,hero=false){
 }
 // v0.9.84：陰影由單層 .10 改成「外圈柔影＋貼地深影」兩層，並往右下偏（光從左上來）。
 // lift＝身體離地高度：離地越高，影子越小越淡——這是整個畫面立體感的主要來源。
-function clayShadow(x,y,R,lift=0){
+// full=false（場上敵人多、已在省略細節時）只畫貼地那層：同批 A/B 量到兩層全畫會慢約 5%。
+function clayShadow(x,y,R,lift=0,full=true){
   const k=1-Math.min(.35,lift/R);
-  ctx.fillStyle='rgba(38,48,44,'+(.16*k)+')';ctx.beginPath();ctx.ellipse(x+R*.22,y+R*.86,R*1.05*k,R*.36*k,0,0,6.283);ctx.fill();
+  if(full){ctx.fillStyle='rgba(38,48,44,'+(.16*k)+')';ctx.beginPath();ctx.ellipse(x+R*.22,y+R*.86,R*1.05*k,R*.36*k,0,0,6.283);ctx.fill();}
   ctx.fillStyle='rgba(38,48,44,'+(.30*k)+')';ctx.beginPath();ctx.ellipse(x+R*.16,y+R*.86,R*.70*k,R*.21*k,0,0,6.283);ctx.fill();
 }
 // v0.9.84：蹦跳高度（純視覺）。⚠ 碰撞判定仍在 (x,y)，只有「畫出來的身體」往上浮，
@@ -5246,8 +5248,8 @@ function drawBlob(e,detail){
   // 便宜的光暈（取代 shadowBlur）
   // v0.9.84：一般敵人一蹦一蹦（Boss 體型大，跳起來會讓彈幕起點看起來錯位，所以不跳）
   const lift=e.boss?0:hopLift(e.wob*.5,R,.30);
-  clayShadow(e.x,e.y,R,lift);
-  ctx.save();ctx.translate(0,-lift);
+  clayShadow(e.x,e.y,R,lift,detail);
+  ctx.translate(0,-lift);            // 用一對 translate 取代 save/restore（每隻敵人都走這裡，便宜很多）
   if(e.boss) drawBossBack(e,R);                 // v0.9.22：翼／光環／尖刺畫在身體之後
 
   // 超級大 Boss：多一圈脈動的警戒圈，跟一般 Boss 拉開視覺辨識度
@@ -5295,7 +5297,7 @@ function drawBlob(e,detail){
       ctx.beginPath(); ctx.arc(e.x,e.y,R*1.22+k*3.4,0,6.283); ctx.stroke();
     }
   }
-  ctx.restore();
+  ctx.translate(0,lift);
 }
 // v0.9.37：重生蠟燭復活的畫面演出（純視覺，沒有任何遊戲狀態被這裡改到）。
 // 三個層次，各自解決一個問題：
