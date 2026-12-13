@@ -1,0 +1,210 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""🫧 立體感（陰影＋蹦跳＋軟糖質感）—— v0.9.84 新增（第 48 支）。
+
+為什麼要有這支測試：
+  v0.9.84 讓敵人一蹦一蹦、主角移動時小跳，但這是**純視覺**——
+  碰撞判定必須仍在 (x,y)。「畫出來的位置」跟「判定的位置」一旦被某一版
+  順手綁在一起（例如有人把 lift 直接加進 e.y），難度會無聲地改變，
+  而且玩家只會說「好像變難了」，沒有人分得出是哪一版、哪一行。
+
+  A. 不該變的東西沒變（這一版最重要的承諾）
+     1. 連續 draw() 40 次、跨越各種蹦跳相位，敵人與玩家的遊戲狀態逐欄位不變
+     2. draw() 前後 canvas 的變換矩陣相同（drawBlob 的 save/restore 有配對；
+        漏一個 restore 會讓之後每一隻敵人都往上飄，越畫越歪）
+
+  B. 這一版的效果真的畫得出來（讀真實畫素，不是讀原始碼）
+     3. 敵人貼地時，影子讓地面變暗 ≥ 35（v0.9.83 只有約 15）
+     4. 敵人跳到最高點時，同一點的影子變淡（≤ 貼地時的 75%）——高度感的來源
+     5. 跳到最高點時身體頂端往上移 ≥ 0.2R
+     6. 主角站著不動 → 不同時間點畫出來完全一樣（不跳）；移動中 → 會不同（在跳）
+
+⚠ 手法：G.hitstop 設成極大值凍結遊戲迴圈（loop 仍會呼叫 draw，但 update 不跑），
+   每個量測都在同一次 evaluate 裡「設狀態 → draw() → 讀畫素」，中間沒有 rAF 插隊；
+   亂數固定、不生怪、不爆擊（AGENTS.md 第 3 節第 1、9 條）。
+
+用法：python3 tests/py_depth_fx.py
+"""
+import http.server, socketserver, threading, functools, sys
+from test_paths import BROWSER_CHANNEL, GAME_ROOT
+from playwright.sync_api import sync_playwright
+
+ROOT = GAME_ROOT
+PORT = 8960
+
+
+class _Server(socketserver.TCPServer):
+    allow_reuse_address = True
+    daemon_threads = True
+
+
+def serve():
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=ROOT)
+    last = None
+    for port in range(PORT, PORT + 30):
+        try:
+            httpd = _Server(("127.0.0.1", port), handler)
+        except OSError as e:
+            last = e
+            continue
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        return httpd, port
+    raise last
+
+
+SETUP = """
+() => {
+  META = {}; LV_IDX = 0; start();
+  G.paused = false; G.hasMoved = true; DIAG.touch = 3;
+  G.P.crit = 0;
+  for (const w of G.waves) w.rate = 0;
+  G.L.maxE = 0; G.bosses = []; G.bossDone = [];
+  G.E.length = 0; G.EB.length = 0; G.B.length = 0; G.PT.length = 0;
+  G.GEM.length = 0; G.CHEST.length = 0; G.TXT.length = 0; G.SHOCK.length = 0;
+  if (G.GOO) G.GOO.length = 0;
+  G.hitstop = 1e9;                         // 凍結 update，只剩 draw
+  G.cam.shake = 0; G.cam.x = G.P.x; G.cam.y = G.P.y;
+  G.P.iframe = 0; G.P.flash = 0; G.P.moving = 0; G.P.mvx = 1; G.P.mvy = 0; G.P.dashT = 0;
+  spawnEnemy('slime', 1);
+  const e = G.E[G.E.length - 1];
+  e.x = G.P.x + 110; e.y = G.P.y; e.tier = 0; e.flash = 0; e.frozen = 0; e.slowT = 0;
+  e.hp = e.maxhp; e.kb = 0;
+  window.__e = e;
+  return { r: e.r, dpr: cv.width / W };
+}
+"""
+
+# 以「有敵人」與「沒有敵人」兩張畫面相減，量影子對地面的加深程度與身體頂端位置。
+MEASURE = """
+(wob) => {
+  const e = window.__e, P = G.P, dpr = cv.width / W;
+  const sx = (wx) => Math.round((W / 2 + wx - G.cam.x) * dpr);
+  const sy = (wy) => Math.round((H / 2 + wy - G.cam.y) * dpr);
+  const lum = (d, i) => (d[i] + d[i + 1] + d[i + 2]) / 3;
+  e.wob = wob;
+  const R = e.r * (1 + Math.sin(e.wob) * .07);
+  // 影子取樣點：身體右下方、身體外面、影子核心裡面
+  const px = sx(e.x + R * .71), py = sy(e.y + R * .86);
+  // 身體頂端掃描欄：敵人中心那一直行，從 2R 以上掃到中心
+  const cx = sx(e.x), y0 = sy(e.y - R * 2), y1 = sy(e.y);
+  const grab = () => {
+    draw();
+    const pt = ctx.getImageData(px - 1, py - 1, 3, 3).data;
+    const col = ctx.getImageData(cx, y0, 1, y1 - y0).data;
+    let l = 0; for (let i = 0; i < pt.length; i += 4) l += lum(pt, i);
+    return { l: l / 9, col: Array.from(col) };
+  };
+  const withE = grab();
+  const keep = G.E.slice(); G.E.length = 0;
+  const empty = grab();
+  G.E.push(...keep);
+  let top = -1;
+  for (let i = 0; i < withE.col.length; i += 4) {
+    const d = Math.abs(withE.col[i] - empty.col[i]) + Math.abs(withE.col[i + 1] - empty.col[i + 1])
+            + Math.abs(withE.col[i + 2] - empty.col[i + 2]);
+    if (d > 30) { top = i / 4; break; }
+  }
+  return { dark: empty.l - withE.l, topPx: top < 0 ? null : y0 + top, R, dpr };
+}
+"""
+
+STATE = """
+() => JSON.stringify({
+  E: G.E.map(e => [e.x, e.y, e.r, e.hp, e.wob, e.kb]),
+  P: [G.P.x, G.P.y, G.P.r, G.P.hearts, G.P.iframe, G.P.moving]
+})
+"""
+
+INVARIANT = """
+() => {
+  const before = ctx.getTransform().toString();
+  const t0 = G.t, w0 = window.__e.wob;   // 測試自己動的兩個輸入，量完要還原
+  for (let i = 0; i < 40; i++) {
+    window.__e.wob = i * 0.37; G.t = t0 + i * 0.043; G.P.moving = (i % 3) / 2;
+    draw();
+  }
+  G.t = t0; G.P.moving = 0; window.__e.wob = w0;
+  return { before, after: ctx.getTransform().toString() };
+}
+"""
+
+PLAYER = """
+(moving) => {
+  const P = G.P, dpr = cv.width / W;
+  const x = Math.round((W / 2 + P.x - G.cam.x - P.r * 2) * dpr);
+  const y = Math.round((H / 2 + P.y - G.cam.y - P.r * 2) * dpr);
+  const s = Math.round(P.r * 4 * dpr);
+  P.moving = moving;
+  const shots = [];
+  for (const t of [1.000, 1.087, 1.171]) {   // G.t*9 的相位分別落在跳躍的不同高度
+    G.t = t; draw(); shots.push(ctx.getImageData(x, y, s, s).data);
+  }
+  P.moving = 0;
+  let diff = 0;
+  for (let k = 1; k < shots.length; k++)
+    for (let i = 0; i < shots[0].length; i++) diff += Math.abs(shots[k][i] - shots[0][i]);
+  return diff;
+}
+"""
+
+
+def main():
+    httpd, port = serve()
+    fails = []
+
+    def check(ok, msg):
+        print(("  ✅ " if ok else "  ❌ ") + msg)
+        if not ok:
+            fails.append(msg)
+
+    with sync_playwright() as pw:
+        b = pw.chromium.launch(channel=BROWSER_CHANNEL)
+        c = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2,
+                          is_mobile=True, has_touch=True, locale="en-US")
+        c.add_init_script("let seed=4242; Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);")
+        pg = c.new_page()
+        errs = []
+        pg.on("pageerror", lambda e: errs.append(str(e)))
+        pg.goto(f"http://127.0.0.1:{port}/index.html")
+        pg.wait_for_function("typeof start==='function' && typeof G!=='undefined'", timeout=60000)
+        info = pg.evaluate(SETUP)
+        build = pg.evaluate("BUILD")
+        print(f"版本 {build}｜敵人半徑 {info['r']}｜DPR {info['dpr']}")
+
+        print("A. 不該變的東西沒變")
+        s0 = pg.evaluate(STATE)
+        inv = pg.evaluate(INVARIANT)
+        s1 = pg.evaluate(STATE)
+        check(s0 == s1, "draw() 40 次（各種蹦跳相位）之後，敵人/玩家遊戲狀態逐欄位不變")
+        check(inv["before"] == inv["after"], f"draw() 前後變換矩陣相同（save/restore 有配對）：{inv['after']}")
+
+        print("B. 效果真的畫得出來")
+        import math
+        ground = pg.evaluate(MEASURE, 0.0)          # sin(0)=0 → 貼地
+        high = pg.evaluate(MEASURE, math.pi)        # sin(π/2)=1 → 最高點
+        print(f"  影子加深：貼地 {ground['dark']:.1f}／最高點 {high['dark']:.1f}")
+        check(ground["dark"] >= 35, f"貼地時影子讓地面變暗 ≥ 35（實測 {ground['dark']:.1f}）")
+        check(high["dark"] <= ground["dark"] * 0.75,
+              f"最高點的影子變淡到 ≤ 貼地的 75%（{high['dark']:.1f} vs {ground['dark']:.1f}）")
+        if ground["topPx"] is None or high["topPx"] is None:
+            check(False, "找得到身體頂端")
+        else:
+            rise = (ground["topPx"] - high["topPx"]) / ground["dpr"]
+            check(rise >= 0.2 * ground["R"],
+                  f"最高點時身體頂端往上移 ≥ 0.2R（實測 {rise:.1f}px，R={ground['R']:.1f}）")
+        still = pg.evaluate(PLAYER, 0)
+        moving = pg.evaluate(PLAYER, 1)
+        check(still == 0, f"主角站著不動時不跳（三個時間點畫素差 {still}）")
+        check(moving > 0, f"主角移動時會跳（三個時間點畫素差 {moving}）")
+        check(not errs, f"沒有 pageerror（{errs[:2]}）")
+        b.close()
+    httpd.shutdown()
+
+    if fails:
+        print(f"\n❌ 失敗 {len(fails)} 項")
+        sys.exit(1)
+    print("\n✅ 全部通過")
+
+
+if __name__ == "__main__":
+    main()
