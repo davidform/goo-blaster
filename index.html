@@ -5202,6 +5202,9 @@ function clayBody(color,hero=false){
   const sheen=x.createRadialGradient(-17,-24,1,-12,-17,42);
   sheen.addColorStop(0,'rgba(255,255,247,.34)');sheen.addColorStop(1,'rgba(255,255,247,0)');
   x.fillStyle=sheen;x.fillRect(-52,-52,104,104);x.restore();
+  // ⚠ 外框要重建身體路徑再描：上面的反光點換掉了「目前路徑」，直接 stroke() 會描在反光點上、
+  //   身體本身沒有外框（v0.9.84 第一版就這樣，放大的 Boss 上才看得出來）。
+  if(hero)softGooPath(x,48);else{x.beginPath();x.arc(0,0,48,0,Math.PI*2);}
   x.strokeStyle='rgba(47,57,55,.60)';x.lineWidth=2;x.stroke();
   if(CLAY_CACHE.size>=CLAY_CACHE_MAX)CLAY_CACHE.delete(CLAY_CACHE.keys().next().value);
   CLAY_CACHE.set(key,c);return c;

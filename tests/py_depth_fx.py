@@ -29,6 +29,9 @@
         反光點與下緣反光只給圓形敵人。第一版也畫給主角，放大到戰報拍立得上
         反光點直接蓋住左眼；整套測試沒有一支抓到，是截圖看出來的。
     11. 敵人貼圖確實有反光點（≥ 40 個接近純白的畫素；v0.9.83 是 0）
+    12. 敵人貼圖的深色外框還在（半徑 47~49.5 的深色畫素 ≥ 400；v0.9.83 是 480）。
+        ⚠ 第一版的反光點換掉了 canvas 的「目前路徑」，最後的 stroke() 描到反光點上，
+        所有敵人的外框消失（只剩 32）。對照截圖看了兩次都沒發現，放大的 Boss 才露餡。
 
 ⚠ 手法：G.hitstop 設成極大值凍結遊戲迴圈（loop 仍會呼叫 draw，但 update 不跑），
    每個量測都在同一次 evaluate 裡「設狀態 → draw() → 讀畫素」，中間沒有 rAF 插隊；
@@ -260,10 +263,17 @@ def main():
           const cnt = (c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0;
             for (let i = 0; i < d.length; i += 4) if (d[i+3] > 200 && d[i] >= 240 && d[i+1] >= 240 && d[i+2] >= 235) n++;
             return n; };
-          return { hero: cnt(clayBody('#9dc5b1', true)), enemy: cnt(clayBody('hsl(282,27%,53%)', false)) };
+          const ring = (c) => { const d = c.getContext('2d').getImageData(0, 0, 144, 144).data; let n = 0;
+            for (let y = 0; y < 144; y++) for (let x = 0; x < 144; x++) {
+              const r = Math.hypot(x + .5 - 72, y + .5 - 72); if (r < 47 || r > 49.5) continue;
+              const i = (y * 144 + x) * 4; if (d[i+3] > 120 && (d[i] + d[i+1] + d[i+2]) / 3 < 110) n++; }
+            return n; };
+          const e = clayBody('hsl(282,27%,53%)', false);
+          return { hero: cnt(clayBody('#9dc5b1', true)), enemy: cnt(e), ring: ring(e) };
         }""")
         check(w["hero"] == 0, f"主角貼圖沒有新增的亮白點（{w['hero']} 個，應為 0）")
         check(w["enemy"] >= 40, f"敵人貼圖有反光點（{w['enemy']} 個 ≥ 40）")
+        check(w["ring"] >= 400, f"敵人貼圖的深色外框還在（{w['ring']} 個 ≥ 400；v0.9.83 為 480）")
         check(not errs, f"沒有 pageerror（{errs[:2]}）")
         b.close()
     httpd.shutdown()
