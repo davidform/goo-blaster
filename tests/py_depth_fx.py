@@ -19,6 +19,11 @@
      5. 跳到最高點時身體頂端往上移 ≥ 0.2R
      6. 主角站著不動 → 不同時間點畫出來完全一樣（不跳）；移動中 → 會不同（在跳）
 
+  C. 邊角（第二輪）：每一種都要「不丟錯、矩陣平衡、遊戲狀態不變」
+     7. 章節 Boss／超級 Boss（不跳）、凍結／緩速／受擊白閃中的敵人、有等級圈的敵人
+     8. 140 隻敵人（detail 關閉的省效能路徑）＋ 300 顆寶石
+     9. 主角無敵（彩虹）、衝刺、受擊白閃、搖桿推到 0 與 >1 的值
+
 ⚠ 手法：G.hitstop 設成極大值凍結遊戲迴圈（loop 仍會呼叫 draw，但 update 不跑），
    每個量測都在同一次 evaluate 裡「設狀態 → draw() → 讀畫素」，中間沒有 rAF 插隊；
    亂數固定、不生怪、不爆擊（AGENTS.md 第 3 節第 1、9 條）。
@@ -148,6 +153,50 @@ PLAYER = """
 """
 
 
+EDGE = r"""
+(kind) => {
+  const P = G.P, keepE = G.E.slice();
+  G.E.length = 0;
+  if (kind === 'boss') {
+    spawnBoss({ ...BOSS_POOL[0], chIdx: 0 });
+    G.E[0].x = P.x + 60; G.E[0].y = P.y - 60;
+  }
+  if (kind === 'super') {
+    spawnBoss({ ...BOSS_CHAPTER[9], superBoss: true, chIdx: 9, skin: ['armor'] });
+    G.E[0].x = P.x; G.E[0].y = P.y - 90;
+  }
+  if (kind === 'states') {
+    for (let i = 0; i < 4; i++) { spawnEnemy('bunny', 1); const e = G.E[i]; e.x = P.x - 60 + i * 40; e.y = P.y + 70; }
+    G.E[0].frozen = 2; G.E[1].slowT = 2; G.E[2].flash = .1; G.E[3].tier = 3; G.E[3].hp = 1;
+  }
+  if (kind === 'crowd') {
+    for (let i = 0; i < 140; i++) {
+      spawnEnemy(['slime', 'bunny', 'drone', 'bomber'][i % 4], 1);
+      const e = G.E[i]; e.x = P.x + (i % 14 - 7) * 26; e.y = P.y + (Math.floor(i / 14) - 5) * 26;
+    }
+    for (let i = 0; i < 300; i++)
+      G.GEM.push({ x: P.x + (i % 20 - 10) * 15, y: P.y + (Math.floor(i / 20) - 7) * 15, xp: 1, hue: 45, r: 5, wob: i });
+  }
+  if (kind === 'player') { keepE.forEach(e => G.E.push(e)); }
+  const snap = () => JSON.stringify([G.E.map(e => [e.x, e.y, e.r, e.hp, e.frozen, e.slowT, e.tier]),
+                                     G.GEM.length, P.x, P.y, P.hearts]);
+  const tm = ctx.getTransform().toString(), s0 = snap(), t0 = G.t;
+  // [iframe, dashT, flash, moving]
+  const player = [[0, 0, 0, 0], [1.2, 0, 0, 1], [0, .2, 0, .6], [0, 0, .1, 3]];
+  for (let i = 0; i < 24; i++) {
+    const [inv, dash, fl, mv] = kind === 'player' ? player[i % 4] : [0, 0, 0, 0];
+    P.iframe = inv; P.dashT = dash; P.flash = fl; P.moving = mv;
+    for (const e of G.E) e.wob = i * .41;
+    G.t = t0 + i * .037; draw();
+  }
+  P.iframe = 0; P.dashT = 0; P.flash = 0; P.moving = 0; G.t = t0;
+  const r = { tm: ctx.getTransform().toString() === tm, same: snap() === s0, n: G.E.length };
+  G.E.length = 0; keepE.forEach(e => { e.wob = 0; G.E.push(e); });
+  G.GEM.length = 0; G.boss = null;
+  return r;
+}
+"""
+
 def main():
     httpd, port = serve()
     fails = []
@@ -196,6 +245,10 @@ def main():
         moving = pg.evaluate(PLAYER, 1)
         check(still == 0, f"主角站著不動時不跳（三個時間點畫素差 {still}）")
         check(moving > 0, f"主角移動時會跳（三個時間點畫素差 {moving}）")
+        print("C. 邊角")
+        for kind in ["boss", "super", "states", "crowd", "player"]:
+            r = pg.evaluate(EDGE, kind)
+            check(r["tm"] and r["same"], f"{kind}：矩陣平衡＝{r['tm']}、遊戲狀態不變＝{r['same']}（敵 {r['n']}）")
         check(not errs, f"沒有 pageerror（{errs[:2]}）")
         b.close()
     httpd.shutdown()
