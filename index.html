@@ -581,6 +581,10 @@
 #menu:not(.homePage) #menuHeader{display:none;}
 #menu.homePage #chapterTurns{display:none;}
 #stageInfo .storyBrief{margin:0;padding:5px;}.storyScene{max-height:74px;}
+/* v0.9.85：關卡卡片上方的小場景。只吃「剩下的空間」（flex-basis 0、可縮到 0），
+   所以不會把文字擠到下一頁；空間多就長高，但平板上不超過 min(60vw,340px)，免得變成一大片天空。 */
+.folioBody>.stageView{flex:1 1 0;min-height:0;max-height:min(60vw,340px);position:relative;border-radius:14px;overflow:hidden;}
+.stageView canvas{position:absolute;inset:0;width:100%;height:100%;display:block;}
 #stageInfo .folioBody{gap:6px;}
 #stageInfo .nm{font-size:18px;}#stageInfo .ds{font-size:12px;}
 #menu:not(.homePage) #btnPlay{max-width:600px;min-height:48px;padding:10px;}
@@ -935,7 +939,7 @@
 </div>
 <script>
 'use strict';
-const BUILD='v0.9.84';
+const BUILD='v0.9.85';
 //====================== 多語系（v0.9.19）======================
 // 預設英文。原本 289 條中文字串全部抽成 key，翻譯放在 L10N 表裡。
 // 設計重點：
@@ -5944,6 +5948,7 @@ function renderStage(){
   const L=LEVELS[i], c=TIER_COLOR[L.tier];
   const showCleared = cleared && i===LEVELS.length-1;
   document.getElementById('stageInfo').innerHTML =
+    '<div class="stageView" aria-hidden="true"><canvas></canvas></div>'+
     '<div class="st" style="color:'+c+'">'+(showCleared?T('allClear'):(T('stageOf',i+1,LEVELS.length)+'　·　'+tierName(L.tier)))+
       (isLocked(i)?'　·　<span style="color:#e8c66a">🔒 '+T('lockTag')+'</span>':'')+'</div>'+
     '<div class="nm">'+(showCleared?T('congrats'):L.n)+'</div>'+
@@ -5970,6 +5975,87 @@ function renderStage(){
     i<frontier ? T('replayLv',i+1) :
     (PROGRESS>1 ? (showCleared?T('playLast'):T('playLv',i+1)) : T('play'));
   document.getElementById('btnReset').classList.toggle('hide',PROGRESS<=1);
+  stageViewStart(i,frontier);
+}
+// v0.9.85：關卡卡片上方的小場景——主角站在這一章的路上，前面是這一關的對手。
+// 原本這塊是卡片內容垂直置中後留下的空白。純裝飾：沒有文字（不需要翻譯）、不讀寫存檔。
+// 效能：只在看得見時以 ~30fps 重畫（每格一張小畫布）；看不見時每 0.5 秒才檢查一次；
+// 系統設定「減少動態效果」時不蹦跳、只在尺寸或關卡改變時重畫。
+const STAGE_VIEW={raf:0,timer:0,i:0,frontier:0,last:0,key:'',frames:0,ticks:0};   // frames＝畫了幾張、ticks＝迴圈醒來幾次（測試用來確認看不見時真的在休息）
+const STAGE_VIEW_STILL=matchMedia('(prefers-reduced-motion: reduce)');
+function stageViewStart(i,frontier){
+  STAGE_VIEW.i=i;STAGE_VIEW.frontier=frontier;STAGE_VIEW.key='';
+  clearTimeout(STAGE_VIEW.timer);STAGE_VIEW.timer=0;
+  if(!STAGE_VIEW.raf)STAGE_VIEW.raf=requestAnimationFrame(stageViewTick);
+}
+function stageViewTick(now){
+  STAGE_VIEW.raf=0;STAGE_VIEW.ticks++;
+  const cvs=document.querySelector('#stageInfo .stageView canvas');
+  if(!cvs)return;
+  if(!cvs.getClientRects().length||document.hidden){         // 不在冒險頁／App 在背景：慢慢等
+    STAGE_VIEW.timer=setTimeout(()=>{STAGE_VIEW.timer=0;STAGE_VIEW.raf=requestAnimationFrame(stageViewTick);},500);return;
+  }
+  STAGE_VIEW.raf=requestAnimationFrame(stageViewTick);
+  if(now-STAGE_VIEW.last<32)return;
+  STAGE_VIEW.last=now;
+  const dpr=Math.min(devicePixelRatio||1,2),w=cvs.clientWidth,h=cvs.clientHeight;
+  const bw=Math.round(w*dpr),bh=Math.round(h*dpr),still=STAGE_VIEW_STILL.matches;
+  const key=bw+'x'+bh+':'+STAGE_VIEW.i+':'+STAGE_VIEW.frontier+':'+PROGRESS;
+  if(still&&key===STAGE_VIEW.key)return;
+  STAGE_VIEW.key=key;
+  if(cvs.width!==bw||cvs.height!==bh){cvs.width=bw;cvs.height=bh;}
+  const x=cvs.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);
+  if(h<56||w<120)return;                                        // 太小就不畫（小螢幕把空間留給文字）
+  drawStageView(x,w,h,STAGE_VIEW.i,still?0:now/1000);STAGE_VIEW.frames++;
+}
+function drawStageView(x,w,h,i,t){
+  const ch=worldChapter(i),p=CHAPTER_WORLD[ch],L=LEVELS[i];
+  const gy=h*.80,R=Math.min(h*.17,w*.075,64),sv=Math.min(h,w*.55);   // sv：遠景的尺度（平板很高時不讓太陽/山跟著變巨大）
+  // 天空＋遠景（遠山用章節墨色、很淡：退後當背景，角色才跳得出來）
+  const sky=x.createLinearGradient(0,0,0,gy);sky.addColorStop(0,p.sky);sky.addColorStop(1,p.ground);
+  x.fillStyle=sky;x.fillRect(0,0,w,h);
+  x.globalAlpha=.55;x.fillStyle=p.glow;x.beginPath();x.arc(w*.84,gy-sv*.62,sv*.13,0,6.283);x.fill();x.globalAlpha=1;
+  x.fillStyle=p.ink;x.globalAlpha=.16;x.beginPath();x.moveTo(0,gy);
+  for(let k=0;k<=12;k++){const u=k/12;x.lineTo(u*w,gy-sv*(.20+.10*Math.sin(u*7+ch*1.3)+.05*Math.sin(u*17+i)));}
+  x.lineTo(w,gy);x.closePath();x.fill();x.globalAlpha=1;
+  // 地面＋路
+  x.fillStyle=p.ground;x.fillRect(0,gy-h*.10,w,h);
+  x.fillStyle=p.edge;x.globalAlpha=.35;x.fillRect(0,gy-h*.10,w,2);x.globalAlpha=1;
+  x.strokeStyle=p.path;x.lineWidth=h*.15;x.lineCap='round';
+  x.beginPath();x.moveTo(-20,gy+h*.03);x.bezierCurveTo(w*.35,gy-h*.04,w*.6,gy+h*.08,w+20,gy-h*.01);x.stroke();
+  x.fillStyle=p.ink;x.globalAlpha=.14;
+  for(let k=0;k<7;k++){const px=((k*97+i*31)%100)/100*w,py=gy-h*.05+((k*53+i*17)%30)/100*h;x.beginPath();x.ellipse(px,py,R*.22,R*.08,0,0,6.283);x.fill();}
+  x.globalAlpha=1;
+  const shadow=(cx,r,lift)=>{const k=1-Math.min(.35,lift/r);x.fillStyle='rgba(38,48,44,'+(.26*k)+')';
+    x.beginPath();x.ellipse(cx+r*.12,gy,r*.85*k,r*.22*k,0,0,6.283);x.fill();};
+  // 已通關：路邊插一面小旗（顏色用章節的光色）
+  if(i<STAGE_VIEW.frontier||PROGRESS>LEVELS.length){
+    const fx=w*.10;x.strokeStyle=p.ink;x.lineWidth=2.5;x.beginPath();x.moveTo(fx,gy+2);x.lineTo(fx,gy-R*2.6);x.stroke();
+    x.fillStyle=p.glow;x.beginPath();x.moveTo(fx,gy-R*2.6);x.lineTo(fx+R*1.1,gy-R*2.25);x.lineTo(fx,gy-R*1.9);x.closePath();x.fill();
+  }
+  // 對手：章節 Boss 關畫一隻大的，其他關 2～3 隻小怪，跟遊戲裡一樣一蹦一蹦
+  const foes=[];
+  if(L.superBoss)foes.push({x:w*.74,r:R*1.85,hue:BOSS_CHAPTER[L.bossChapter||0].hue,ph:0,boss:true});
+  else{const n=2+(i%5>=2?1:0),hues=[282,327,218,28];
+    for(let k=0;k<n;k++)foes.push({x:w*(.60+k*.13),r:R*(.62+.06*((i+k)%3)),hue:hues[(i+k)%4],ph:k*1.7});}
+  for(const f of foes){
+    const lift=f.boss?0:Math.abs(Math.sin(t*3+f.ph))*f.r*.35,land=f.boss?0:1-Math.abs(Math.sin(t*3+f.ph));
+    const sx=1+land*land*.10,sy=1-land*land*.08,cy=gy-f.r*sy-lift;
+    shadow(f.x,f.r,lift);
+    paintClay(x,f.x,cy,f.r,'hsl('+f.hue+','+(f.boss?48:27)+'%,'+(f.boss?46:53)+'%)',false,sx,sy);
+    x.fillStyle='#12082a';for(const s of [-1,1]){x.beginPath();x.arc(f.x-f.r*.12+s*f.r*.28,cy-f.r*.05,f.r*(f.boss?.15:.21),0,6.283);x.fill();}
+    if(f.boss){x.strokeStyle='#12082a';x.lineWidth=f.r*.09;x.lineCap='round';
+      for(const s of [-1,1]){x.beginPath();x.moveTo(f.x-f.r*.12+s*f.r*.46,cy-f.r*.34);x.lineTo(f.x-f.r*.12+s*f.r*.14,cy-f.r*.22);x.stroke();}}
+  }
+  // 主角：遊戲裡同一張貼圖＋同一張臉，原地小跳（落地壓扁）
+  const hx=w*.30,lift=Math.abs(Math.sin(t*4.2))*R*.30,land=1-Math.abs(Math.sin(t*4.2));
+  const hsx=1+land*land*.08,hsy=1-land*land*.07;
+  shadow(hx,R,lift);
+  x.save();x.translate(hx,gy-lift);x.scale(hsx,hsy);x.translate(0,-R*.82);
+  paintClay(x,0,0,R,'#9dc5b1',true);softGooPath(x,R);x.strokeStyle='#405f57';x.lineWidth=R*.11;x.stroke();
+  softGooFace(x,R,null);x.restore();
+  // 還沒解鎖：蓋一層霧（文字上已經寫了 🔒，這裡只負責「看起來還到不了」）
+  if(isLocked(i)||i>STAGE_VIEW.frontier){x.fillStyle=p.sky;x.globalAlpha=.55;x.fillRect(0,0,w,h);x.globalAlpha=1;}
 }
 // 銀河挑戰路線：10 個關卡節點沿一條蜿蜒路徑排列，玩得越遠、路線往下延伸越多。
 // 節點狀態：done=已通關（可回頭重玩）、cur=目前解鎖到的最前線（可玩）、locked=還沒解鎖。
