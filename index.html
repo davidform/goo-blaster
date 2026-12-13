@@ -5190,17 +5190,18 @@ function clayBody(color,hero=false){
   shade.addColorStop(.74,'rgba(32,42,50,.04)');
   shade.addColorStop(1,'rgba(32,42,50,.50)');
   x.fillStyle=shade;x.fillRect(-52,-52,104,104);
-  // v0.9.84：下緣一道反光，讓身體讀起來是「圓的軟糖」而不是「平的圓片」。
+  // v0.9.84：下緣一道反光＋左上亮白反光點，讓敵人讀起來是「圓的軟糖」而不是「平的圓片」。
   // 畫在快取貼圖裡，每幀成本為零。
-  x.strokeStyle='rgba(255,250,235,.30)';x.lineWidth=5;
-  x.beginPath();x.arc(0,0,44,Math.PI*.18,Math.PI*.72);x.stroke();
+  // ⚠ 只給敵人（正圓）。主角是扁的果凍形，臉上本來就有自己的高光；
+  //   第一版也畫給主角，放大到戰報拍立得上時反光點蓋住左眼、弧線變成一條白痕。
+  if(!hero){
+    x.strokeStyle='rgba(255,250,235,.30)';x.lineWidth=5;
+    x.beginPath();x.arc(0,0,44,Math.PI*.18,Math.PI*.72);x.stroke();
+    x.fillStyle='rgba(255,255,255,.80)';x.beginPath();x.ellipse(-20,-27,9,5.5,-.5,0,Math.PI*2);x.fill();
+  }
   const sheen=x.createRadialGradient(-17,-24,1,-12,-17,42);
   sheen.addColorStop(0,'rgba(255,255,247,.34)');sheen.addColorStop(1,'rgba(255,255,247,0)');
-  x.fillStyle=sheen;x.fillRect(-52,-52,104,104);
-  // v0.9.84：左上亮白反光點（主角的形狀較扁，點位往內收，免得落在輪廓線上）
-  x.fillStyle='rgba(255,255,255,.80)';x.beginPath();
-  x.ellipse(hero?-17:-20,hero?-12:-27,hero?7:9,hero?4.5:5.5,-.5,0,Math.PI*2);x.fill();
-  x.restore();
+  x.fillStyle=sheen;x.fillRect(-52,-52,104,104);x.restore();
   x.strokeStyle='rgba(47,57,55,.60)';x.lineWidth=2;x.stroke();
   if(CLAY_CACHE.size>=CLAY_CACHE_MAX)CLAY_CACHE.delete(CLAY_CACHE.keys().next().value);
   CLAY_CACHE.set(key,c);return c;

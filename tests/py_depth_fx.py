@@ -24,6 +24,12 @@
      8. 140 隻敵人（detail 關閉的省效能路徑）＋ 300 顆寶石
      9. 主角無敵（彩虹）、衝刺、受擊白閃、搖桿推到 0 與 >1 的值
 
+  D. 主角的臉不能被質感蓋到（第一版踩過的坑）
+    10. 主角快取貼圖裡「接近純白」的畫素必須是 0（跟 v0.9.83 一樣）——
+        反光點與下緣反光只給圓形敵人。第一版也畫給主角，放大到戰報拍立得上
+        反光點直接蓋住左眼；整套測試沒有一支抓到，是截圖看出來的。
+    11. 敵人貼圖確實有反光點（≥ 40 個接近純白的畫素；v0.9.83 是 0）
+
 ⚠ 手法：G.hitstop 設成極大值凍結遊戲迴圈（loop 仍會呼叫 draw，但 update 不跑），
    每個量測都在同一次 evaluate 裡「設狀態 → draw() → 讀畫素」，中間沒有 rAF 插隊；
    亂數固定、不生怪、不爆擊（AGENTS.md 第 3 節第 1、9 條）。
@@ -249,6 +255,15 @@ def main():
         for kind in ["boss", "super", "states", "crowd", "player"]:
             r = pg.evaluate(EDGE, kind)
             check(r["tm"] and r["same"], f"{kind}：矩陣平衡＝{r['tm']}、遊戲狀態不變＝{r['same']}（敵 {r['n']}）")
+        print("D. 主角的臉不能被質感蓋到")
+        w = pg.evaluate("""() => {
+          const cnt = (c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0;
+            for (let i = 0; i < d.length; i += 4) if (d[i+3] > 200 && d[i] >= 240 && d[i+1] >= 240 && d[i+2] >= 235) n++;
+            return n; };
+          return { hero: cnt(clayBody('#9dc5b1', true)), enemy: cnt(clayBody('hsl(282,27%,53%)', false)) };
+        }""")
+        check(w["hero"] == 0, f"主角貼圖沒有新增的亮白點（{w['hero']} 個，應為 0）")
+        check(w["enemy"] >= 40, f"敵人貼圖有反光點（{w['enemy']} 個 ≥ 40）")
         check(not errs, f"沒有 pageerror（{errs[:2]}）")
         b.close()
     httpd.shutdown()
