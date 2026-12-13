@@ -17,18 +17,19 @@
 ## ⚠ 兩個開發位置（2026-12-13 發現）
 - v0.9.41～v0.9.83 是在負責人電腦上的原始 repo 開發的；這個 GitHub repo 只收到
   `build: publish verified …` 產物 commit（Source 如 `2e6a74b` 不在這裡），docs-14 也沒有這段紀錄。
-- v0.9.84 是在雲端分支 `claude/determined-pascal-d3dmox` 上、以 v0.9.83 產物為基礎做的。
+- v0.9.84、v0.9.85 是在雲端分支 `claude/determined-pascal-d3dmox` 上、以 v0.9.83 產物為基礎做的。
   **下一次在電腦上開發前，要先把這個分支的 index.html／tests／docs 併回原始 repo**，否則會互相覆蓋。
 
-## 目前狀態：v0.9.84（分支 claude/determined-pascal-d3dmox，尚未併入 main、尚未發布）
-- 內容：戰鬥畫面立體感（兩層影子、敵人蹦跳、主角移動時小跳、軟糖質感、寶石影子）。純繪圖，判定與數值未改。
-- 新測試 tests/py_depth_fx.py（已加進 run_tests.sh）。
-- 效能（容器、同批交替 A/B、第50關最壞場景）：44.0 → 43.7 FPS（−0.7%，誤差內）。Pixel 實機未測。
-- 下一步建議（使用者已同意的方向，一版一項）：② 關卡頁上方空白放主角小場景 → ③ 糖果感按鈕 → ④ 打擊感（含頓幀者要重量難度）。
-- 待使用者在真機確認：蹦跳是否讓「子彈打在身體偏下」的感覺可以接受。
+## 目前狀態：v0.9.85（分支 claude/determined-pascal-d3dmox，尚未併入 main、尚未發布）
+- v0.9.84：戰鬥畫面立體感（兩層影子、敵人蹦跳、主角移動時小跳、軟糖質感）。純繪圖，判定與數值未改。
+  效能（容器同批 A/B、第50關最壞場景）44.0 → 43.7 FPS（誤差內）。測試 tests/py_depth_fx.py。
+- v0.9.85：關卡卡片上方的小場景（主角＋這一關的對手、通關旗、未解鎖霧）。只吃剩餘空間，
+  11 語言 × 小手機頁數不變；看不見時休息。測試 tests/py_stage_view.py。
+- Pixel 實機兩版都未測。待使用者真機確認：蹦跳是否讓「子彈打在身體偏下」可接受；小場景是否喜歡。
+- 介面立體化剩下兩項（一版一項）：③ 糖果感按鈕 → ④ 打擊感（含頓幀者要重量難度）。
 
 ## 已知問題：測試套件落後於 v0.9.83
-- 未修改的 v0.9.83 在雲端容器全套 48 支有 16 支紅；v0.9.84 的失敗清單逐支相同（不是迴歸）。
+- 未修改的 v0.9.83 在雲端容器全套 48 支有 16 支紅；v0.9.84、v0.9.85 的失敗都在這 16 支之內（不是迴歸）。
 - 單獨跑會過（負載）：py_test9、py_v0927、py_range_music。
 - 單獨跑也紅（測試過時）：py_ab_base（TIER_SPD 不存在）、py_audit_fixes、py_meta、py_v0926_edge、py_ui_fixes、
   py_btn_conflict、py_save_code、py_touch_real、py_v0930、test10、test11（點擊逾時，選單已改版）、
@@ -44,5 +45,6 @@
 - Pixel 10 Pro 卡頓回報：仍未在真機定位原因（見 docs-15）。
 
 ## 本輪 Commit Summary
-- `v0.9.84: add depth shading and visual-only hop to enemies and player`（含後續三個修正 commit）
-- `docs: record v0.9.84 history and refresh handoff`
+- `v0.9.84: add depth shading and visual-only hop to enemies and player`（＋3 個修正 commit）
+- `v0.9.85: add an animated hero-and-foes scene to the stage card`（＋1 個修正 commit）
+- `docs: record v0.9.85 history and refresh handoff`
