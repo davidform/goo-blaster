@@ -97,7 +97,22 @@ def main():
         check(earned > 0 and gains and gains[0] == 0, f"從 0 開始（第一個值 {gains[:1]}）")
         check(all(g is not None and g >= 0 for g in gains), f"沒有負數（最小 {min(gains) if gains else None}）")
         check(all(a <= b2 for a, b2 in zip(gains, gains[1:])), "只增不減")
-        check(len(set(gains)) >= 4, f"中間至少 3 個不同的值（真的在數：{sorted(set(gains))[:8]}）")
+        # ⚠ 「中間有幾個值」取決於幀率：全套平行跑時瀏覽器可能 1 秒以上沒畫一幀，0 直接跳 125（實測）。
+        #   這是時間制動畫的正確行為，不能當硬門檻（AGENTS.md 第 3 節第 6 條）→ 改用假時鐘逐幀驗證（下一項）。
+        r = pg.evaluate("""(o) => { const box = document.querySelector('#overSub .coingain'), n = box.querySelector('.cgN');
+          const q = [], oRAF = window.requestAnimationFrame, oNow = performance.now; let fake = oNow.call(performance);
+          window.requestAnimationFrame = f => { q.push(f); return 0; }; performance.now = () => fake;
+          const vals = [];
+          try { n.textContent = T('coinGain', o.e); coinCountUp(o.e, o.a, 0);
+            for (let i = 0; i < 90; i++) { fake += 1000 / 60; const fs = q.splice(0); for (const f of fs) f(fake);
+              const m = n.textContent.match(/-?\\d+/); vals.push(m ? +m[0] : null); }
+          } finally { window.requestAnimationFrame = oRAF; performance.now = oNow; }
+          return vals; }""", {"e": earned, "a": after})
+        steps = [v for i, v in enumerate(r) if i == 0 or v != r[i - 1]]
+        done_at = r.index(earned) if earned in r else -1
+        check(len(set(r)) >= 15 and all(a <= b2 for a, b2 in zip(r, r[1:])),
+              f"假時鐘 60fps：一路數上去有 {len(set(r))} 個不同的值（≥ 15）、只增不減（{steps[:6]}…）")
+        check(30 <= done_at <= 45, f"假時鐘：第 {done_at} 幀數到終點（0.65 秒 ≈ 39 幀）")
         check(all(t - g == 120 for g, t in zip(gains, tots)), "總數同步：每一幀 總數 − 本局 = 120")
         check(log[-1][0] == exp[0] and log[-1][1] == exp[1], f"終點文字跟上一版一樣：{log[-1][0]!r} {log[-1][1]!r}")
         check(log[-1][2], "數完加上 coinPop")
