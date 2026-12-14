@@ -972,7 +972,7 @@
 </div>
 <script>
 'use strict';
-const BUILD='v0.9.90';
+const BUILD='v0.9.91';
 //====================== 多語系（v0.9.19）======================
 // 預設英文。原本 289 條中文字串全部抽成 key，翻譯放在 L10N 表裡。
 // 設計重點：
@@ -2128,6 +2128,11 @@ function killEnemy(e){
   }
   if(e.boom){ igniteGoo(e.x,e.y,72,0); damageArea(e.x,e.y,78,26*P.dmgEff,true); shake(4); }
   SFX.kill(clamp((e.x-P.x)/420,-1,1));
+  // v0.9.91：一般擊殺的短頓幀（0.03 秒≈2 幀），每 1.2 秒遊戲時間最多一次——
+  //   ⚠ 第一版上限 0.4 秒：笨bot實測凍結比例 1.2%→7.0%（每 0.4 秒就撞到上限），等於整場戰鬥慢 7%，
+  //   第 7 關陣亡 5/5→2/5——是難度下降，而且規律的停頓讀起來像卡頓。1.2 秒時理論上 ≤ 0.03/1.23 ≈ 2.4%。
+  //   頓幀時整個模擬（含玩家）一起停，遊戲時間內發生的事不變，變的是真實時間的節奏。
+  if(!e.boss && G.t-(G.killStopT??-9)>=2){ G.killStopT=G.t; hitstop(.03); }
   if(e.boss){
     shake(12); hitstop(.3); SFX.bossDie();
     if(!G.E.some(o=>o.boss&&o!==e)) SFX.musicIntensity(0);
