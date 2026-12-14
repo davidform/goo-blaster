@@ -190,6 +190,10 @@
   /* v0.9.30：存檔備份碼的一次性提示，故意做得比上面兩行低調（不是驚嘆號式警告，
      是順手提一句），出現時機是第一次清掉第5關那一刻——見 endGame() 的說明 */
   #overSub .codeNudge{font-size:11.5px;color:#697362;margin-top:8px;line-height:1.5;}
+  #overSub .coingain{font-variant-numeric:tabular-nums;}
+  #overSub .coingain.coinPop{animation:coinPop .36s cubic-bezier(.3,1.7,.55,1);}
+  @keyframes coinPop{0%{transform:scale(1)}45%{transform:scale(1.16)}100%{transform:scale(1)}}
+  @media(prefers-reduced-motion:reduce){#overSub .coingain.coinPop{animation:none;}}
   #overSub .coingain .tot{font-size:12px;color:#697362;font-weight:700;}
   /* v0.9.17：糖果屋（永久強化商店） */
   #shop{gap:8px;}
@@ -972,7 +976,7 @@
 </div>
 <script>
 'use strict';
-const BUILD='v0.9.91';
+const BUILD='v0.9.92';
 //====================== 多語系（v0.9.19）======================
 // 預設英文。原本 289 條中文字串全部抽成 key，翻譯放在 L10N 表裡。
 // 設計重點：
@@ -6520,7 +6524,7 @@ function endGame(win){
   const showCodeNudge = win && G.lvIdx===4 && !CODE_NUDGED;
   document.getElementById('overSub').innerHTML=
     '<div class="nearmiss">'+sub+'</div>'+
-    '<div class="coingain">🍬 '+T('coinGain',earned)+'　<span class="tot">'+T('coinTotal',Math.round(COINS))+'</span></div>'+
+    '<div class="coingain">🍬 <span class="cgN">'+T('coinGain',earned)+'</span>　<span class="tot">'+T('coinTotal',Math.round(COINS))+'</span></div>'+
     (win?'<div class="gardenReward">'+T('gardenReward',G.gardenSeedGain)+'</div>':'')+
     (showCodeNudge ? '<div class="codeNudge">'+T('codeNudge')+'</div>' : '');
   if(showCodeNudge){ CODE_NUDGED=true; saveGame(); }
@@ -6537,11 +6541,35 @@ function endGame(win){
   overEl.classList.toggle('win',!!win);
   const endedGame=G;
   const revealTimer=setTimeout(()=>{celebrationTimers.delete(revealTimer);
-    if(G===endedGame&&G.over)overEl.classList.remove('hide');
+    if(G===endedGame&&G.over){overEl.classList.remove('hide');coinCountUp(earned,COINS,win?450:0);}
   },win?1600:320);
   celebrationTimers.add(revealTimer);
 }
 
+// v0.9.92：結算畫面的糖果幣從 0 數到這一局賺的數字（約 0.65 秒），數完彈一下；總數同步往上加。
+// 只用既有的 T('coinGain')／T('coinTotal')，11 種語言不用新字串；最後停下來的文字跟上一版完全一樣。
+// ⚠ 一定要在結算畫面「顯示出來之後」才開始數（過關延遲 1.6 秒才出現，先數完玩家就看不到）；
+//   開始前先量好最終寬度、鎖住 min-width，數字變長時整行才不會左右晃。
+let COIN_ANIM=0;
+function coinCountUp(earned,total,delay=0){   // delay：過關面板要淡入 0.8 秒，先停在 +0 等看得清楚再數
+  cancelAnimationFrame(COIN_ANIM);COIN_ANIM=0;
+  const box=document.querySelector('#overSub .coingain');if(!box)return;
+  const n=box.querySelector('.cgN'),tt=box.querySelector('.tot');if(!n||!tt)return;
+  box.classList.remove('coinPop');
+  if(!(earned>0)||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  for(const el of [n,tt]){el.style.display='inline-block';el.style.minWidth=el.getBoundingClientRect().width+'px';}
+  const base=Math.round(total)-earned,t0=performance.now()+delay,D=650;
+  const show=v=>{n.textContent=T('coinGain',v);tt.textContent=T('coinTotal',base+v);};
+  show(0);
+  const step=()=>{
+    if(!box.isConnected){COIN_ANIM=0;return;}
+    // ⚠ 用 performance.now() 不用 rAF 的時間戳：後者可能早於 t0（第一版算出「+-7」），夾成 0 之後又會卡住再跳
+    const k=Math.min(1,Math.max(0,(performance.now()-t0)/D));show(Math.round(earned*(1-Math.pow(1-k,3))));
+    if(k<1){COIN_ANIM=requestAnimationFrame(step);return;}
+    COIN_ANIM=0;show(earned);box.classList.add('coinPop');
+  };
+  COIN_ANIM=requestAnimationFrame(step);
+}
 document.getElementById('btnPlay').onclick=()=>{
   const i=Math.min(SEL_IDX,LEVELS.length-1);
   if(isLocked(i)){ showLockBox(i); return; }     // v0.9.27
