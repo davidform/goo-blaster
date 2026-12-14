@@ -972,7 +972,7 @@
 </div>
 <script>
 'use strict';
-const BUILD='v0.9.87';
+const BUILD='v0.9.88';
 //====================== 多語系（v0.9.19）======================
 // 預設英文。原本 289 條中文字串全部抽成 key，翻譯放在 L10N 表裡。
 // 設計重點：
@@ -2065,6 +2065,7 @@ function hurtEnemy(e,dmg,fromBullet){
   const crit=Math.random()<P.crit;
   const d=crit?dmg*2:dmg;
   e.hp-=d; e.flash=.09;
+  if(!(e.jig>.5))e.jig=1;   // v0.9.88：果凍抖動（純視覺）。還在抖的前半段不重來，連續中彈才會一直晃而不是卡住
   // v0.9.22：盔甲在血量掉到 50% 時碎裂，露出底下的尖刺。
   // 這是純視覺 + 音效 + 震動的階段轉換，不動任何數值。
   if(e.armor && !e.armorBroken && e.hp<=e.maxhp*0.5){
@@ -4578,6 +4579,7 @@ function update(dt,rawdt){
     // 不是猜測。防呆：這種情況直接跳過，不影響其他敵人的處理。
     if(!e) continue;
     if(e.flash>0)e.flash-=dt;
+    if(e.jig>0)e.jig=Math.max(0,e.jig-dt*4.5);
     e.wob+=dt*7;
     let ang=Math.atan2(P.y-e.y,P.x-e.x);
     let sp=e.spd;
@@ -5299,7 +5301,9 @@ function drawBlob(e,detail){
     :'hsl('+hue+','+(e.boss?48:27)+'%,'+(e.superBoss?Math.max(34,46-2*Math.max(0,e.chIdx-3)):e.boss?46:53)+'%)';
   // v0.9.84：落地瞬間壓扁、空中拉長（land＝1 代表貼地），跟上面的蹦跳同一個相位
   const land=e.boss?0:1-Math.abs(Math.sin(e.wob*.5));
-  const sx=1+Math.sin(e.wob)*.05+land*land*.12,sy=1-Math.sin(e.wob)*.05-land*land*.10;
+  let sx=1+Math.sin(e.wob)*.05+land*land*.12,sy=1-Math.sin(e.wob)*.05-land*land*.10;
+  // v0.9.88：中彈果凍抖動——先橫向壓扁、再彈回拉長、慢慢停（約 0.22 秒）。Boss 體型大、幅度減半。只影響畫面，判定圓不變
+  if(e.jig>0){const k=e.jig,j=Math.sin((1-k)*Math.PI*3)*k*(e.boss?.08:.18);sx*=1+j;sy*=1-j;}
   if(e.flash>0){ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(e.x,e.y,R*sx,R*sy,0,0,6.283);ctx.fill();}
   else paintClay(ctx,e.x,e.y,R,bodyColor,false,sx,sy);
   if(detail){                       // 場上敵人太多時省略細節，肉眼看不出來
