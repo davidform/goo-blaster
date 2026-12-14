@@ -8,7 +8,8 @@
   1. 中彈後 e.jig=1；還在抖的前半段（>0.5）再中彈不重來，後半段才重來
      （否則連續射擊時 jig 一直被拉回 1、sin(0)=0，敵人反而完全不動）
   2. hurtEnemy 不改 x / y / r（判定圓不變）
-  3. 抖動約 0.22 秒內停下（用遊戲時間量，輪詢，不用固定 sleep）
+  3. 抖動約 0.22 秒內停下（固定步長呼叫 update；第一版用 G.t 量，平行負載下 G.t 與
+     遊戲節奏 dt 脫鉤，量到 1.2 秒——是工具錯，不是功能錯）
   4. 讀真實畫素：壓扁的瞬間比靜止時寬 ≥ 8%，回彈拉長時窄 ≥ 4%
   5. draw() 不改 jig、變換矩陣平衡；Boss／140 隻敵人帶著 jig 畫都不丟錯
 
@@ -140,12 +141,14 @@ def main():
           G.E.length = 0; G.E.push(window.__e); return [G.E.length, bossOk]; }""")
         check(n[1] is True, f"140 隻敵人＋帶 jig 的 Boss 畫面不丟錯（{n[1]}）")
 
-        print("3. 約 0.22 秒內停下（遊戲時間）")
-        r = pg.evaluate("""async () => { const e = window.__e; e.spd = 0; e.jig = 1; G.hitstop = 0;
-          const t0 = G.t; const until = performance.now() + 20000;
-          while (e.jig > 0 && performance.now() < until) await new Promise(r => setTimeout(r, 16));
-          const dt = G.t - t0; G.hitstop = 1e9; return [e.jig, dt]; }""")
-        check(r[0] == 0 and 0.12 <= r[1] <= 0.45, f"jig 歸零，耗時 {r[1]:.3f} 秒遊戲時間（0.12～0.45）")
+        print("3. 約 0.22 秒內停下（固定步長 1/60 直接呼叫 update，不受機器負載影響）")
+        r = pg.evaluate("""() => { const e = window.__e; e.spd = 0; e.jig = 1; let n = 0;
+          const sc = speedScale();
+          while (e.jig > 0 && n < 600) { G.B.length = 0; update(1 / 60, 1 / 60); n++; }   // 清掉主角自動射出的子彈，不然會再打中、把 jig 重設
+          return [e.jig, n, sc]; }""")
+        secs = r[1] / 60
+        check(r[0] == 0 and 0.15 <= secs * r[2] <= 0.3,
+              f"jig 歸零：{r[1]} 步 × 1/60 秒 × 節奏 {r[2]:.2f} ＝ {secs * r[2]:.3f} 秒（0.15～0.30）")
 
         check(not errs, f"沒有 pageerror（{errs[:2]}）")
         b.close()
