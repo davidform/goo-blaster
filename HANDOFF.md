@@ -17,10 +17,10 @@
 ## ⚠ 兩個開發位置（2026-12-13 發現）
 - v0.9.41～v0.9.83 是在負責人電腦上的原始 repo 開發的；這個 GitHub repo 只收到
   `build: publish verified …` 產物 commit（Source 如 `2e6a74b` 不在這裡），docs-14 也沒有這段紀錄。
-- v0.9.84～v0.9.89 是在雲端分支 `claude/determined-pascal-d3dmox` 上、以 v0.9.83 產物為基礎做的。
+- v0.9.84～v0.9.90 是在雲端分支 `claude/determined-pascal-d3dmox` 上、以 v0.9.83 產物為基礎做的。
   **下一次在電腦上開發前，要先把這個分支的 index.html／tests／docs 併回原始 repo**，否則會互相覆蓋。
 
-## 目前狀態：v0.9.89（分支 claude/determined-pascal-d3dmox，尚未併入 main、尚未發布）
+## 目前狀態：v0.9.90（分支 claude/determined-pascal-d3dmox，尚未併入 main、尚未發布）
 - v0.9.84：戰鬥畫面立體感（兩層影子、敵人蹦跳、主角移動時小跳、軟糖質感）。純繪圖，判定與數值未改。
   效能（容器同批 A/B、第50關最壞場景）44.0 → 43.7 FPS（誤差內）。測試 tests/py_depth_fx.py。
 - v0.9.85：關卡卡片上方的小場景（主角＋這一關的對手、通關旗、未解鎖霧）。只吃剩餘空間，
@@ -30,11 +30,12 @@
 - v0.9.87：小手機（30～55px）改畫矮版場景，不再留空白帶。py_stage_view 第 10 項。
 - v0.9.88：敵人中彈果凍抖動（純視覺，無頓幀）。測試 tests/py_hit_jiggle.py。
 - v0.9.89：命中星芒（純視覺、不用亂數；固定種子重播與 v0.9.88 逐欄相同）。測試 tests/py_hit_spark.py。
-- 下一步候選（一版一項）：擊殺噴濺（量效能）；頓幀（要 A/B 難度）；金幣數字跳動；
+- v0.9.90：擊殺果凍噴濺（純視覺、不用亂數；重播與 v0.9.89 逐欄相同）。測試 tests/py_kill_splat.py。
+- 下一步候選（一版一項）：頓幀（要 A/B 難度）；金幣數字跳動；
   德/俄導覽標籤折行。
 
 ## 已知問題：測試套件落後於 v0.9.83
-- 未修改的 v0.9.83 在雲端容器全套 48 支有 16 支紅；v0.9.84～89 的失敗都在這 16 支之內（不是迴歸）。
+- 未修改的 v0.9.83 在雲端容器全套 48 支有 16 支紅；v0.9.84～90 的失敗都在這 16 支之內（不是迴歸）。
 - 單獨跑會過（負載）：py_test9、py_v0927、py_range_music。
 - 單獨跑也紅（測試過時）：py_ab_base（TIER_SPD 不存在）、py_audit_fixes、py_meta、py_v0926_edge、py_ui_fixes、
   py_btn_conflict、py_save_code、py_touch_real、py_v0930、test10、test11（點擊逾時，選單已改版）、
@@ -60,3 +61,5 @@
 - `docs: record v0.9.88 history and refresh handoff`
 - `v0.9.89: add a brief star spark where bullets hit enemies (visual only)`
 - `docs: record v0.9.89 history and refresh handoff`
+- `v0.9.90: add a jelly pop splash when enemies are defeated (visual only)`
+- `docs: record v0.9.90 history and refresh handoff`
