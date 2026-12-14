@@ -972,7 +972,7 @@
 </div>
 <script>
 'use strict';
-const BUILD='v0.9.89';
+const BUILD='v0.9.90';
 //====================== 多語系（v0.9.19）======================
 // 預設英文。原本 289 條中文字串全部抽成 key，翻譯放在 L10N 表裡。
 // 設計重點：
@@ -1773,7 +1773,7 @@ function newGame(){
      // 陷入「打不動→沒經驗→更打不動」的死亡螺旋。第1~10關維持原本的 {bubble:1}
      // 完全不動（那是已經調過、驗過的基準），只有第11關之後才給起始裝備。
      wep:startingWeapons(L), evo:{}},
-  E:[], B:[], EB:[], PT:[], HIT:[], GEM:[], GOO:[], TXT:[], FW:[], fw:false, fwT:0,
+  E:[], B:[], EB:[], PT:[], HIT:[], SPLAT:[], GEM:[], GOO:[], TXT:[], FW:[], fw:false, fwT:0,
   spawnAcc:0, waveIdx:0, boss:null, bossDone:[false,false,false], chests:0,
   kills:0, gooArea:0, paused:false,
   revives:metaLv('revive')         // v0.9.17：重生蠟燭，每關限用
@@ -2026,6 +2026,11 @@ function burst(x,y,n,hue,spd){
 // v0.9.89：命中星芒（純視覺）。⚠ 不可以用 Math.random——遊戲的亂數序列要跟上一版一模一樣，
 // 難度測試與 A/B 基準才不會被一個視覺效果無聲地改掉。最多 24 個，滿了丟最舊的。
 function hitSpark(x,y,a){ const H=G.HIT; if(!H)return; if(H.length>=24)H.shift(); H.push({x,y,a,t:0}); }
+// v0.9.90：擊殺噴濺（純視覺）：一圈果凍環＋6 顆果凍滴拋物線飛出落地，0.35 秒。
+// ⚠ 同 hitSpark：不可以用 Math.random（角度用擊殺數決定）。最多 16 個——核彈一次清場也只畫最新的 16 個。
+function killSplat(e){ const S=G.SPLAT; if(!S)return; if(S.length>=16)S.shift();
+  const hue=e.boss?e.hue:({slime:282,bunny:327,drone:218,bomber:28}[e.type]??282);
+  S.push({x:e.x,y:e.y,r:Math.min(e.r,60),hue,off:(G.kills%6)*.17,t:0}); }
 function toast(txt,color){ G.TXT.push({txt,color:color||'#fff',t:0,life:1.5,big:true}); }
 function pop(x,y,txt,color,sz){
   G.TXT.push({x,y,txt,color:color||'#fff',t:0,life:.65,vy:-56,sz:sz||16});
@@ -2095,6 +2100,7 @@ function killEnemy(e){
   const i=G.E.indexOf(e); if(i<0)return;
   const P=G.P;
   G.E.splice(i,1); G.kills++;
+  killSplat(e);
   burst(e.x,e.y,e.boss?60:9,e.hue,e.boss?2.4:1);
   addGoo(e.x,e.y,e.boss?70:e.r*1.5,e.hue);
   // v0.9.16：後期關卡的晶核給更多經驗（L.xpMul）。原因是玩家每一關都從 Lv.1
@@ -4808,6 +4814,7 @@ function update(dt,rawdt){
     p.vx*=(1-dt*3.2); p.vy*=(1-dt*3.2);
     if(p.life<=0) G.PT.splice(i,1);
   }
+  if(G.SPLAT) for(let i=G.SPLAT.length-1;i>=0;i--){ const q=G.SPLAT[i]; q.t+=dt; if(q.t>=.35) G.SPLAT.splice(i,1); }
   if(G.HIT) for(let i=G.HIT.length-1;i>=0;i--){ const h=G.HIT[i]; h.t+=dt; if(h.t>=.12) G.HIT.splice(i,1); }
   for(let i=G.TXT.length-1;i>=0;i--){
     const t=G.TXT[i]; t.t+=dt;
@@ -5025,6 +5032,23 @@ function draw(){
     const a=clamp(p.life/p.max,0,1);
     ctx.fillStyle='hsla('+p.hue+',38%,48%,'+a+')';
     ctx.beginPath(); ctx.arc(p.x,p.y,p.r*a,0,6.283); ctx.fill();
+  }
+  // v0.9.90：擊殺噴濺——每個噴濺只畫 3 次（環、6 顆果凍滴、6 個高光各合成 1 條路徑）
+  if(live&&G.SPLAT&&G.SPLAT.length){
+    for(const q of G.SPLAT){
+      const k=clamp(q.t/.35,0,1),R=q.r;
+      ctx.strokeStyle='hsla('+q.hue+',34%,60%,'+(.75*(1-k))+')';ctx.lineWidth=R*.34*(1-k)+.5;
+      ctx.beginPath();ctx.ellipse(q.x,q.y,R*(1+.9*k),R*(1+.9*k)*.8,0,0,6.283);ctx.stroke();
+      ctx.fillStyle='hsla('+q.hue+',32%,50%,'+(1-k*k)+')';ctx.beginPath();
+      const d=R*(.6+1.9*k),up=R*4.8*k*(1-k),rr=R*.24*(1-.45*k);
+      for(let n=0;n<6;n++){const a=q.off+n*1.0472,x=q.x+Math.cos(a)*d,y=q.y+Math.sin(a)*d*.62-up;
+        ctx.moveTo(x+rr,y);ctx.arc(x,y,rr,0,6.283);}
+      ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,'+(.7*(1-k))+')';ctx.beginPath();   // 小高光：跟敵人本體同一套軟糖質感
+      for(let n=0;n<6;n++){const a=q.off+n*1.0472,x=q.x+Math.cos(a)*d-rr*.32,y=q.y+Math.sin(a)*d*.62-up-rr*.35;
+        ctx.moveTo(x+rr*.3,y);ctx.arc(x,y,rr*.3,0,6.283);}
+      ctx.fill();
+    }
   }
   // v0.9.89：命中星芒——白色四芒星＋一圈小環，0.12 秒內往外張開。
   // ⚠ 全部星芒合成 3 條路徑、只描 3 次：第一版每個星芒各描 3 次（24 個＝72 次），
