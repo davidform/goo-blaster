@@ -811,6 +811,37 @@
  #garden.themePage .challengeActive:has([data-phase=won]) #festivalChoose,
  #garden.themePage .challengeActive:has([data-phase=retry]) #festivalChoose{width:calc(100% - 66px);}
 }
+/* v0.9.86：糖果感按鈕（介面立體化第 ③ 項）。純樣式，放在最後面以同樣的選擇器蓋過前面的扁平版。
+   每種按鈕沿用自己原本的「底邊顏色」，只加：①更厚的底邊 ②頂部光澤＋底部暗面（inset）③柔和落影；
+   按下時整顆往下陷到底邊、放開時微微回彈。不改尺寸、不改文字、不改背景色。 */
+.btn,.btn.alt{background-image:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,0) 58%);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.24),inset 0 -3px 0 rgba(0,0,0,.13),0 5px 0 #40594f,0 9px 14px rgba(47,58,50,.20);
+  transition:transform .16s cubic-bezier(.3,1.7,.55,1),box-shadow .16s ease-out;}
+.btn:active,.btn.alt:active{transform:translateY(4px);transition-duration:.05s;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.12),inset 0 -1px 0 rgba(0,0,0,.13),0 1px 0 #40594f,0 2px 4px rgba(47,58,50,.18);}
+.btn.small{box-shadow:inset 0 2px 0 rgba(255,255,255,.7),inset 0 -3px 0 rgba(90,80,50,.08),0 4px 0 var(--edge),0 7px 12px rgba(66,73,64,.13);}
+.btn.small:active{transform:translateY(3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(90,80,50,.08),0 1px 0 var(--edge),0 2px 3px rgba(66,73,64,.12);}
+.btn.danger{box-shadow:inset 0 2px 0 rgba(255,255,255,.5),inset 0 -3px 0 rgba(129,63,73,.10),0 4px 0 #c99492,0 7px 12px rgba(129,63,73,.16);}
+.btn.danger:active{transform:translateY(3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 1px 0 #c99492,0 2px 3px rgba(129,63,73,.14);}
+#btnPlay{box-shadow:inset 0 3px 0 rgba(255,255,255,.24),inset 0 -4px 0 rgba(0,0,0,.14),0 7px 0 #40594f,0 12px 18px rgba(47,58,50,.24);}
+#btnPlay:active{transform:translateY(6px);box-shadow:inset 0 2px 0 rgba(255,255,255,.12),inset 0 -1px 0 rgba(0,0,0,.14),0 1px 0 #40594f,0 2px 5px rgba(47,58,50,.2);}
+#gardenLife .btn{box-shadow:inset 0 2px 0 rgba(255,255,255,.24),inset 0 -3px 0 rgba(0,0,0,.12),0 4px 0 #557663,0 7px 12px rgba(47,58,50,.16);}
+#gardenLife .btn+ .btn,#gardenLife .festivalLevels .btn[aria-pressed=false]{box-shadow:inset 0 2px 0 rgba(255,255,255,.6),inset 0 -3px 0 rgba(90,80,50,.08),0 4px 0 #c6b793,0 7px 12px rgba(66,73,64,.12);}
+#gardenLife .btn:active{transform:translateY(3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 1px 0 #8d9b80,0 2px 3px rgba(47,58,50,.14);}
+#playControls #btnPause,#playMute{box-shadow:inset 0 2px 0 rgba(255,255,255,.75),0 4px 0 #aeb69f,0 6px 10px rgba(66,73,64,.16);transition:transform .16s cubic-bezier(.3,1.7,.55,1),box-shadow .16s;}
+#playControls #btnPause:active,#playMute:active{transform:translateY(3px) scale(.96);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 1px 0 #aeb69f,0 2px 3px rgba(66,73,64,.14);}
+.folioNav button{box-shadow:inset 0 2px 0 rgba(255,255,255,.55),0 3px 0 #aab99f;transition:transform .16s cubic-bezier(.3,1.7,.55,1);}
+.folioNav button:active:not(:disabled){transform:translateY(3px);box-shadow:0 0 0 #aab99f;}
+.mbuy{box-shadow:inset 0 2px 0 rgba(255,255,255,.5),0 4px 0 #c0ab86,0 6px 10px rgba(66,73,64,.12);transition:transform .16s cubic-bezier(.3,1.7,.55,1);}
+.mbuy:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #c0ab86;}
+#hubNav button[aria-current="page"] .navIcon{box-shadow:inset 0 2px 0 rgba(255,255,255,.65),0 3px 0 #b3c4a8;}
+#hubNav button:active .navIcon{transform:translateY(2px);box-shadow:0 1px 0 #b3c4a8;}
+#btnSound[aria-pressed=true],#gardenLife .festivalLevels .btn[aria-pressed=true]{box-shadow:inset 0 2px 0 rgba(255,255,255,.2),inset 0 -3px 0 rgba(0,0,0,.14),0 4px 0 #294835,0 7px 12px rgba(41,72,53,.2);}
+#btnSound[aria-pressed=false]{box-shadow:inset 0 2px 0 rgba(255,255,255,.6),inset 0 -3px 0 rgba(90,80,50,.08),0 4px 0 #c6b793,0 7px 12px rgba(66,73,64,.12);}
+#btnSound:active{transform:translateY(3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 1px 0 #8f8a6f,0 2px 3px rgba(66,73,64,.14);}
+/* 停用與「減少動態效果」：停用的維持扁平不下陷；不要回彈（只保留下陷本身作為按下的回饋）。 */
+.btn:disabled,.btn:disabled:active,.btn.small:disabled,.btn.small:disabled:active,.mbuy.maxed,.mbuy:disabled{box-shadow:none;transform:none;}
+@media(prefers-reduced-motion:reduce){.btn,.btn.alt,#playControls #btnPause,#playMute,.folioNav button,.mbuy{transition:none;}}
 </style>
 </head>
 <body>
@@ -941,7 +972,7 @@
 </div>
 <script>
 'use strict';
-const BUILD='v0.9.85';
+const BUILD='v0.9.86';
 //====================== 多語系（v0.9.19）======================
 // 預設英文。原本 289 條中文字串全部抽成 key，翻譯放在 L10N 表裡。
 // 設計重點：
