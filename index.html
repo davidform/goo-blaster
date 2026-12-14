@@ -972,7 +972,7 @@
 </div>
 <script>
 'use strict';
-const BUILD='v0.9.86';
+const BUILD='v0.9.87';
 //====================== 多語系（v0.9.19）======================
 // 預設英文。原本 289 條中文字串全部抽成 key，翻譯放在 L10N 表裡。
 // 設計重點：
@@ -6038,12 +6038,13 @@ function stageViewTick(now){
   STAGE_VIEW.key=key;
   if(cvs.width!==bw||cvs.height!==bh){cvs.width=bw;cvs.height=bh;}
   const x=cvs.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);
-  if(h<56||w<120)return;                                        // 太小就不畫（小螢幕把空間留給文字）
+  if(h<30||w<120)return;                                        // 太小就不畫（不到 30px 時剩下的高度看起來就只是正常間距）
   drawStageView(x,w,h,STAGE_VIEW.i,still?0:now/1000);STAGE_VIEW.frames++;
 }
 function drawStageView(x,w,h,i,t){
   const ch=worldChapter(i),p=CHAPTER_WORLD[ch],L=LEVELS[i];
-  const gy=h*.80,R=Math.min(h*.17,w*.075,64),sv=Math.min(h,w*.55);   // sv：遠景的尺度（平板很高時不讓太陽/山跟著變巨大）
+  // v0.9.87：矮於 56px（320×568 這類小手機）改畫「矮版」——角色按高度放大，不再留一條空白帶
+  const gy=h*.80,R=h<56?Math.min(h*.30,w*.075):Math.min(h*.17,w*.075,64),sv=Math.min(h,w*.55);   // sv：遠景的尺度（平板很高時不讓太陽/山跟著變巨大）
   // 天空＋遠景（遠山用章節墨色、很淡：退後當背景，角色才跳得出來）
   const sky=x.createLinearGradient(0,0,0,gy);sky.addColorStop(0,p.sky);sky.addColorStop(1,p.ground);
   x.fillStyle=sky;x.fillRect(0,0,w,h);
@@ -6063,12 +6064,12 @@ function drawStageView(x,w,h,i,t){
     x.beginPath();x.ellipse(cx+r*.12,gy,r*.85*k,r*.22*k,0,0,6.283);x.fill();};
   // 已通關：路邊插一面小旗（顏色用章節的光色）
   if(i<STAGE_VIEW.frontier||PROGRESS>LEVELS.length){
-    const fx=w*.10;x.strokeStyle=p.ink;x.lineWidth=2.5;x.beginPath();x.moveTo(fx,gy+2);x.lineTo(fx,gy-R*2.6);x.stroke();
-    x.fillStyle=p.glow;x.beginPath();x.moveTo(fx,gy-R*2.6);x.lineTo(fx+R*1.1,gy-R*2.25);x.lineTo(fx,gy-R*1.9);x.closePath();x.fill();
+    const fx=w*.10,fh=Math.min(R*2.6,gy*.9);x.strokeStyle=p.ink;x.lineWidth=2.5;x.beginPath();x.moveTo(fx,gy+2);x.lineTo(fx,gy-fh);x.stroke();
+    x.fillStyle=p.glow;x.beginPath();x.moveTo(fx,gy-fh);x.lineTo(fx+R*1.1,gy-fh+R*.35);x.lineTo(fx,gy-fh+R*.7);x.closePath();x.fill();
   }
   // 對手：章節 Boss 關畫一隻大的，其他關 2～3 隻小怪，跟遊戲裡一樣一蹦一蹦
   const foes=[];
-  if(L.superBoss)foes.push({x:w*.74,r:R*1.85,hue:BOSS_CHAPTER[L.bossChapter||0].hue,ph:0,boss:true});
+  if(L.superBoss)foes.push({x:w*.74,r:Math.min(R*1.85,gy*.48),hue:BOSS_CHAPTER[L.bossChapter||0].hue,ph:0,boss:true});
   else{const n=2+(i%5>=2?1:0),hues=[282,327,218,28];
     for(let k=0;k<n;k++)foes.push({x:w*(.60+k*.13),r:R*(.62+.06*((i+k)%3)),hue:hues[(i+k)%4],ph:k*1.7});}
   for(const f of foes){

@@ -248,6 +248,34 @@ def main():
             check(ok, f"{vw}×{vh}：畫布 {r['cw']}×{r['ch']} 跟顯示尺寸 {r['ew']}×{r['eh']} 一致（或太小不畫）")
         c.close()
 
+        print("10. 小手機（320×568）不留空白帶：改畫矮版，而且角色/旗子/Boss 不被切頭（v0.9.87）")
+        c = b.new_context(viewport={"width": 320, "height": 568}, device_scale_factor=2, locale="en-US")
+        pg = c.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
+        pg.goto(url)
+        pg.wait_for_function("typeof renderStage==='function' && typeof G!=='undefined'", timeout=60000)
+        for prog, sel in [(1, 0), (51, 4), (51, 49)]:
+            pg.evaluate(OPEN, [prog, sel])
+            ok = wait_more(pg, frames(pg))
+            st = pg.evaluate(STATS)
+            check(ok and st["sd"] > 12 and st["h"] / 2 < 56,
+                  f"第{sel+1}關：矮版場景有畫（高 {st['h']/2:.0f}px、標準差 {st['sd']:.1f}）")
+        clip = pg.evaluate("""() => {
+          const keep = [PROGRESS, STAGE_VIEW.frontier]; const bad = [];
+          PROGRESS = 51; STAGE_VIEW.frontier = 49;
+          for (const h of [30, 40, 55]) {
+            const c = document.createElement('canvas'); c.width = 274; c.height = h; const x = c.getContext('2d');
+            for (let i = 0; i < LEVELS.length; i++) for (const t of [0, 0.37, 1.9]) {
+              x.clearRect(0, 0, 274, h); drawStageView(x, 274, h, i, t);
+              const d = x.getImageData(0, 0, 274, 1).data; let m = 0;
+              for (let k = 4; k < d.length; k += 4) m = Math.max(m, Math.abs(d[k]-d[0]) + Math.abs(d[k+1]-d[1]) + Math.abs(d[k+2]-d[2]));
+              if (m > 24) bad.push(h + 'px 第' + (i+1) + '關 t=' + t + ' 差' + m);
+            }
+          }
+          [PROGRESS, STAGE_VIEW.frontier] = keep; return bad;
+        }""")
+        check(not clip, f"30/40/55px × 50 關 × 3 時間點：最上面一列只有天空（{len(clip)} 例被切頭 {clip[:3]}）")
+        c.close()
+
         check(not errs, f"沒有 pageerror（{errs[:2]}）")
         b.close()
     httpd.shutdown()
