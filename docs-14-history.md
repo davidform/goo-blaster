@@ -2430,3 +2430,33 @@ py_garden_timer 在全平行滿載時偶爾抓到它（該測試在庭院頁開�
   兩支新測試（py_garden_stale_rows、py_results_hud）各 4 份平行＋CPU 節流 4 倍＋2 條佔滿 CPU：8/8 綠，無殘留程序。
 - 教訓：AGENTS 第 4 節「序列化作業」只在開工時檢查一次 `const BUILD=` 不夠——別的對話可以在你跑測試的那半小時發布。
   推之前再 `git fetch` 看一次 main，撞號就改號，不要兩個不同的 build 共用一個版本號。
+
+## itch.io 推送 v0.9.97（2026-12-15，不升版號；**網頁版尚未上線**）
+
+### 做了什麼
+- 負責人要求「更新 itch.io 到 v0.9.97」。舊流程（舊分支 `native/ITCH-PUBLISHING.md`）是在已退役的 Surface 上用已登入的 butler，
+  這個雲端容器什麼都沒有 → 另建個人雲端環境 `goo-blaster`（只多開 itch.io、api.itch.io、broth.itch.zone、html-classic.itch.zone、
+  storage.googleapis.com），金鑰由負責人在安全表單填入，只存在環境設定、由網路代理注入，**不在 repo、對話與紀錄裡**。
+- butler v15.32.0 從官方 broth.itch.zone 下載。先用本機假伺服器確認它送 `Authorization: <金鑰>`，再設定金鑰。
+- 推送前 itch.io 是 **v0.9.83**（build 2047572）。上傳資料夾只放 `index.html`，取自 main，SHA `633fa2b4…9913`，
+  與三輪測試時的 SHA 相同；EDITION full、預設英文，跟 v0.9.83 公開版一致。
+- `butler push … davidform/goo-blaster:html5 --userversion v0.9.97` → build **2723390**，12:41:20 UTC completed；
+  API 顯示上傳 19167726 的 `build_id` 已是 2723390，build 的四個檔案（signature／patch／archive／unpacked）都 uploaded。
+
+### 卡在哪裡
+- 網頁版要等 itch.io 把 build 解壓到 html-classic.itch.zone。**v0.9.83 當時 build 完成後 48 秒就上線**
+  （嵌入網址 `?v=` 換算 16:59:22，build 完成 16:58:34）。這次等了 36 分鐘：新 build 的網址一直 404，
+  `itch.io/embed-upload/19167726` 仍指向 2047572。
+- 推測是 itch.io 這端的解壓工作沒觸發或失敗（**推測**；API 看不到解壓工作的狀態）。同一份檔案重推一次（build 2723727，
+  內容 100% 相同）想重新觸發，又等 5 分鐘仍沒變 → 照「猜錯兩次就停下來」，不再重試。
+- **結果：玩家現在玩到的仍是 v0.9.83。** 沒有做公開版的逐位元比對與實際開關卡（驗證腳本已備妥，對 v0.9.83 試跑過：
+  讀版本、開第 1 關、按畫面上的暫停鍵，時間停住、0 個錯誤）。
+
+### 下一步
+- 請負責人登入 https://itch.io/game/edit/4906809 看 html5 那個檔案是否顯示處理中或錯誤；必要時重新勾一次
+  「This file will be played in the browser」並存檔（**推測**這會重新觸發解壓，未驗證）。
+- 上線後要做：下載公開檔案，確認「開頭＝測試版完整內容、結尾只多 itch 的 htmlgame.js」，再實際開一關、暫停。
+- main 這時已是 v0.9.98（另一個對話的庭院修正）。itch 是否直接改推 v0.9.98，等解壓問題解決再決定；本次只推負責人指定的 v0.9.97。
+- 沒做：Devlog、遊戲頁介紹與截圖同步（舊流程第 7、9 步）。這兩項要用已登入的瀏覽器，這個雲端環境做不到。
+
+- Commit Summary：`docs: record the v0.9.97 itch.io push (web player still on v0.9.83)`
