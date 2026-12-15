@@ -2185,6 +2185,7 @@ document 上多掛 touchend／pointerup／click／keydown 四個監聽器，呼�
 ### 沒有做的事
 - 沒有做任何效能優化。等 Pixel 截圖回來，依數字決定下一版只動哪一項（docs-15 的分流：JS 高→空間網格；
   JS 低但 FPS 低→繪圖／解析度；偶發尖峰→看 worst 的秒數對應什麼事件）。
-- 手機上已安裝的 Android App 都是 v0.9.96 以前建置的，沒有這個面板；要用網頁版（GitHub Pages，main 更新後）。
+- 手機上已安裝的 Android App 都是 v0.9.96 以前建置的，沒有這個面板；要用網頁版（GitHub Pages）。
+- 發布：負責人同意後 main 快轉到 v0.9.96，「Deploy to GitHub Pages」成功（2026-12-15）。itch.io 未更新。
 
 - Commit Summary：`v0.9.96: add hidden FPS/stutter monitor to the diagnostic mode (tap version 5 times)`
