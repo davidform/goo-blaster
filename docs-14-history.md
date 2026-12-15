@@ -1111,3 +1111,41 @@ resize 這一項第一版抓不到，因為換行的標籤不重算也會自己�
 - 副武器二選一讓第 50 關起始武器總等級由 12 降到 7——如果那不是刻意的，就是一個沒人發現的難度變化。
 
 - Commit Summary：`test: update 16 stale tests to the current game and fix shared test ports`
+
+## v0.9.94：第一次點擊就有聲音
+
+### 真機回報
+Pixel（Android Chrome）：剛打開網頁沒聲音，要點底部導覽換頁才出聲。
+
+### 根因（推論，雲端重現不了）
+瀏覽器只把某些事件當成「使用者手勢」，AudioContext 必須在手勢之後才能 resume。
+HTML 規格列的手勢事件是 keydown、mousedown、滑鼠的 pointerdown、**觸控的 pointerup**、**touchend**。
+**touchstart 與觸控的 pointerdown 不算。**
+遊戲原本只在 document 的 pointerdown／touchstart 解鎖音訊，所以手機上第一下點擊時 resume 被擋。
+第二下時手勢已經成立（黏著狀態），所以才會「換一頁就有聲音」。
+地圖上的地點按鈕在 onclick 裡自己會解鎖，所以點那些按鈕會有聲音；點其他地方不會。
+⚠ 雲端無頭 Chromium 的 CDP 觸控本身就算手勢，重現不了，修正要靠負責人在 Pixel 上確認。
+
+### 只動了什麼
+document 上多掛 touchend／pointerup／click／keydown 四個監聽器，呼叫同樣的 `SFX.unlock(); ensureMenuMusic();`。
+兩個函式本來就是冪等的：已 running 不 resume；同主題音樂不重啟；遊戲中不播首頁音樂。
+靜音設定與數值都沒動。
+
+### 測試（`tests/py_audio_unlock.py`，新增）
+- 把 `AudioContext.prototype.resume`／`state` 換成「照規格的手勢事件才放行」的模擬，點首頁標題（本身沒有功能）。
+- 驗證：
+  - 觸控一次完整點擊就 resume
+  - 滑鼠、鍵盤第一下就 resume
+  - 多點幾下不重啟音樂
+  - 遊戲中點擊不播首頁音樂
+- 對照 v0.9.93：觸控、鍵盤兩項紅。滑鼠在舊版本來就會過，因為滑鼠的 pointerdown 算手勢。
+- 寫測試踩到的坑：
+  - 第一版點的是地圖地點，它的 onclick 自己會解鎖，舊版也會過，測不出差別。
+  - 模擬的 resume 一開始用 reject，但真的 Chrome 是一直等著，會變成假的 pageerror。
+
+### 三輪驗證
+- 第一輪：全套 57 支全綠。
+- 第二輪：新舊對照如上。
+- 第三輪：全套＋兩條佔滿 CPU 的程序：57 支全綠；無殘留程序。
+
+- Commit Summary：`v0.9.94: start audio on the first tap on phones (touchend/pointerup gesture)`
