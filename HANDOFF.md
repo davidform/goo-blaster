@@ -22,7 +22,7 @@
 - 負責人目前的電腦 DEMJA 沒有本機副本；要本機開發就 clone 本 repo 到 C:\Workspace\goo-blaster。
 - `tools/merge_cloud_branch.py` 已用不到，保留作為未來「兩份歷史要合併」時的工具。
 
-## 目前狀態：v0.9.94（main 已發布到 GitHub Pages；itch.io 未更新）
+## 目前狀態：v0.9.95（main 已發布到 GitHub Pages；itch.io 未更新）
 - v0.9.84：戰鬥畫面立體感（兩層影子、敵人蹦跳、主角移動時小跳、軟糖質感）。純繪圖，判定與數值未改。
   效能（容器同批 A/B、第50關最壞場景）44.0 → 43.7 FPS（誤差內）。測試 tests/py_depth_fx.py。
 - v0.9.85：關卡卡片上方的小場景（主角＋這一關的對手、通關旗、未解鎖霧）。只吃剩餘空間，
@@ -39,13 +39,15 @@
 - v0.9.93：底部導覽標籤不再從單字中間硬切（先縮字到 ≥9.5px，否則在軟連字號處換行）。測試 tests/py_nav_labels.py。
   剩下的：280 寬摺疊機外螢幕 it/ru 有 3 個標籤要分三行（斷在音節）。
 - v0.9.94：手機第一次點擊就有聲音（多聽 touchend/pointerup/click/keydown）。測試 tests/py_audio_unlock.py。待 Pixel 確認。
+- v0.9.95：關卡縮短（第1關 70→60、第5關 140→100、第10關 215→150、第50關 240→200 秒），只動 dur。
+  Boss 與波次跟著提早（比例制）。笨 bot A/B：第10關實際時間 257→197 秒、掉心不增；第5關以後通關率工具分辨不出。待 Pixel 確認是否變難。
 - 負責人 Pixel 試玩 v0.9.93 回饋（2026-12-15）：有點卡（玩到第10關）；關卡太長（第10關 215 秒會累）；
-  美術、音效（程式合成）、排版不滿意。排序：v0.9.95 縮短關卡時間 → FPS 顯示找卡頓 → 介面/美術設計稿給負責人挑 → CC0 音效。
+  美術、音效（程式合成）、排版不滿意。排序：v0.9.95 縮短關卡時間（已完成）→ FPS 顯示找卡頓 → 介面/美術設計稿給負責人挑 → CC0 音效。
 - 團隊會議（2026-12-15，報告含營收預估，負責人要求不放在公開 repo；只在對話中交付）CEO 順序：測試修綠（已完成）→ 以 GitHub 為主要版本（已定）→ Pixel 真機 A/B → Play 付費上架。
 - 下一步候選（一版一項）：結算畫面「CLEAR!」壓到計時、「Seeds +1」壓到關卡名（v0.9.83 以前就有）。
 
 ## 測試套件（2026-12-15 修綠）
-- 全套 56 支全綠（單獨、平行、平行＋CPU 滿載都綠）。原本 16 支紅：13 支是 v0.9.41～83 的刻意改動沒同步到測試，
+- 全套 57 支全綠（單獨、平行、平行＋CPU 滿載都綠）。原本 16 支紅：13 支是 v0.9.41～83 的刻意改動沒同步到測試，
   3 支是負載＋5 組測試共用 HTTP 埠。新增 tests/port_check.py 在開跑前擋埠重複。細節在 docs-14。
 - ⚠ 原始 repo 可能有自己更新過的測試；併回時 tests/ 要逐支比對。
 - ⚠ 待負責人確認：副武器二選一讓第 50 關起始武器總等級 12→7，是否刻意。
@@ -59,22 +61,5 @@
 - Pixel 10 Pro 卡頓回報：仍未在真機定位原因（見 docs-15）。
 
 ## 本輪 Commit Summary
-- `v0.9.84: add depth shading and visual-only hop to enemies and player`（＋3 個修正 commit）
-- `v0.9.85: add an animated hero-and-foes scene to the stage card`（＋1 個修正 commit）
-- `v0.9.86: give buttons a candy look with depth and press-in feedback`
-- `docs: record v0.9.86 history and refresh handoff`
-- `v0.9.87: draw a compact stage scene on short phones instead of a blank band`
-- `docs: record v0.9.87 history and refresh handoff`
-- `v0.9.88: make enemies jiggle like jelly when hit (visual only)`（＋1 個 test 修正 commit）
-- `docs: record v0.9.88 history and refresh handoff`
-- `v0.9.89: add a brief star spark where bullets hit enemies (visual only)`
-- `docs: record v0.9.89 history and refresh handoff`
-- `v0.9.90: add a jelly pop splash when enemies are defeated (visual only)`
-- `docs: record v0.9.90 history and refresh handoff`
-- `v0.9.91: add a short rate-limited hitstop on regular kills`
-- `docs: record v0.9.91 history and refresh handoff`
-- `v0.9.92: count up earned candy coins on the results screen`（＋1 個 test 修正 commit）
-- `docs: record v0.9.92 history and refresh handoff`
-- `v0.9.93: keep bottom nav labels on one line or break them only at syllables`
-- `test: update 16 stale tests to the current game and fix shared test ports`
-- `build: add script to merge the cloud branch back into the source repo`（＋CRLF 修正）
+- v0.9.84～v0.9.94 的 Commit Summary 都記在 docs-14 各節末尾。
+- `v0.9.95: shorten level durations (stage 10 215→150s, stage 50 240→200s)`
