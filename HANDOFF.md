@@ -24,7 +24,7 @@
 - 負責人目前的電腦 DEMJA 沒有本機副本；要本機開發就 clone 本 repo 到 C:\Workspace\goo-blaster。
 - `tools/merge_cloud_branch.py` 已用不到，保留作為未來「兩份歷史要合併」時的工具。
 
-## 目前狀態：v0.9.95（main 已發布到 GitHub Pages；itch.io 未更新）
+## 目前狀態：v0.9.96（main 已發布，Pages 部署工作流程成功 2026-12-15；itch.io 未更新）
 - v0.9.84：戰鬥畫面立體感（兩層影子、敵人蹦跳、主角移動時小跳、軟糖質感）。純繪圖，判定與數值未改。
   效能（容器同批 A/B、第50關最壞場景）44.0 → 43.7 FPS（誤差內）。測試 tests/py_depth_fx.py。
 - v0.9.85：關卡卡片上方的小場景（主角＋這一關的對手、通關旗、未解鎖霧）。只吃剩餘空間，
@@ -43,13 +43,19 @@
 - v0.9.94：手機第一次點擊就有聲音（多聽 touchend/pointerup/click/keydown）。測試 tests/py_audio_unlock.py。待 Pixel 確認。
 - v0.9.95：關卡縮短（第1關 70→60、第5關 140→100、第10關 215→150、第50關 240→200 秒），只動 dur。
   Boss 與波次跟著提早（比例制）。笨 bot A/B：第10關實際時間 257→197 秒、掉心不增；第5關以後通關率工具分辨不出。待 Pixel 確認是否變難。
+- v0.9.96：FPS／卡頓監視器。主畫面**連點版本號 5 下**（既有診斷模式）→ 左上黑底面板：FPS、p95/最長幀、
+  update/draw 各幾 ms、本關 >25ms/>50ms 次數、最嚴重 3 次在第幾秒、物件數、解析度、記憶體。只在診斷模式量測，
+  重播證明開／關遊戲狀態逐欄相同；開銷 0.26µs/幀。測試 tests/py_perf_hud.py。**沒有做任何優化**。
+- **等負責人**：Pixel Chrome 開網頁版（確認版本號 v0.9.96，不是就重新整理）→ 連點版本號 5 下 → 玩第 10 關，卡的時候截圖＋結算畫面截圖。
+  判讀：JS（upd+draw）接近幀間隔→遊戲程式太重；JS 小但 FPS 低→繪圖/解析度；平常順但 worst 集中某秒→事件或記憶體回收。
+  App 版都是 v0.9.96 以前建的，沒有這個面板。
 - 負責人 Pixel 試玩 v0.9.93 回饋（2026-12-15）：有點卡（玩到第10關）；關卡太長（第10關 215 秒會累）；
-  美術、音效（程式合成）、排版不滿意。排序：v0.9.95 縮短關卡時間（已完成）→ FPS 顯示找卡頓 → 介面/美術設計稿給負責人挑 → CC0 音效。
+  美術、音效（程式合成）、排版不滿意。排序：v0.9.95 縮短關卡時間（已完成）→ v0.9.96 FPS 顯示（已完成，等截圖）→ 依截圖只修一項瓶頸 → 介面/美術設計稿給負責人挑 → CC0 音效。
 - 團隊會議（2026-12-15，報告含營收預估，負責人要求不放在公開 repo；只在對話中交付）CEO 順序：測試修綠（已完成）→ 以 GitHub 為主要版本（已定）→ Pixel 真機 A/B → Play 付費上架。
 - 下一步候選（一版一項）：結算畫面「CLEAR!」壓到計時、「Seeds +1」壓到關卡名（v0.9.83 以前就有）。
 
 ## 測試套件（2026-12-15 修綠＋補回舊分支測試）
-- 預設套件 **101 支**（92 py＋8 js＋1 效能）。2026-12-15：--jobs 4 全綠（test10/11 修執行器後重跑綠）；上限 12＋CPU 滿載 98 綠，
+- 預設套件 **102 支**（93 py＋8 js＋1 效能；含 v0.9.96 的 py_perf_hud）。2026-12-15：--jobs 4 全綠（test10/11 修執行器後重跑綠）；上限 12＋CPU 滿載 98 綠，
   其餘 3 支單獨重跑 2 綠。細節在 docs-14 最後兩節。
 - `run_tests.sh` 有同時上限 `GOO_JOBS`（預設核心數×3）：101 支同時開，4 核容器不加負載也 59 紅（量到的是機器）。
 - ⚠ py_v0927_perf「有同伴 ≥30 FPS」在 2026-12-15 的容器單獨跑也紅（28.8）：同批 A/B 修綠前版本一樣 24～33 浮動，相對損失都 <5%。
@@ -70,8 +76,8 @@
 - Pixel 10 Pro 卡頓回報：仍未在真機定位原因（見 docs-15）。
 
 ## 本輪 Commit Summary
-- v0.9.84～v0.9.94 的 Commit Summary 都記在 docs-14 各節末尾。
-- `v0.9.95: shorten level durations (stage 10 215→150s, stage 50 240→200s)`
+- v0.9.84～v0.9.95 的 Commit Summary 都記在 docs-14 各節末尾。
 - `docs: restore v0.9.41–83 history from the old repo branch`
+- `v0.9.96: add hidden FPS/stutter monitor to the diagnostic mode (tap version 5 times)`
 - `test: restore 44 suite tests and fixes from the old repo branch`
 - `test: cap run_tests.sh concurrency and harden three timing checks`

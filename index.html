@@ -27,6 +27,8 @@
      font-family:-apple-system,"PingFang TC","Noto Sans TC",system-ui,sans-serif;
      touch-action:pan-y;}   /* v0.9.8：見下方 #galaxyWrap 註解 */
   #wrap{position:fixed;inset:0;touch-action:pan-y;}
+  #perfHud{position:fixed;left:calc(env(safe-area-inset-left,0px) + 4px);top:calc(env(safe-area-inset-top,0px) + 124px);z-index:60;pointer-events:none;
+    font:600 10px/1.35 ui-monospace,Menlo,Consolas,monospace;color:#eafff0;background:rgba(18,24,20,.66);padding:3px 6px;border-radius:6px;white-space:pre;}
   canvas{display:block;width:100%;height:100%;touch-action:none;}
   .ui{position:absolute;inset:0;pointer-events:none;touch-action:pan-y;}
   .panel{position:absolute;inset:0;display:flex;flex-direction:column;
@@ -976,9 +978,11 @@
     </div>
   </div>
 </div>
+<!-- v0.9.96：FPS／卡頓監視器（只在診斷模式出現，見 perfBegin()）。不攔截任何點擊。 -->
+<div id="perfHud" class="hide" aria-hidden="true"></div>
 <script>
 'use strict';
-const BUILD='v0.9.95';
+const BUILD='v0.9.96';
 //====================== 多語系（v0.9.19）======================
 // 預設英文。原本 289 條中文字串全部抽成 key，翻譯放在 L10N 表裡。
 // 設計重點：
@@ -4447,9 +4451,79 @@ function nukeTimeScale(){
   const k=clamp((t-.9)/(NUKE_FX_END-.9),0,1);
   return .16+.84*k*k*(3-2*k);
 }
+//====================== v0.9.96：FPS／卡頓監視器 ======================
+// 負責人在 Pixel 真機回報「有點卡」，但我們手上從來沒有真機的幀時間資料（docs-15）：
+// 不知道是一直偏低（每幀都太重）、還是偶發卡一下（某個事件／記憶體回收），
+// 也不知道是遊戲程式（update/draw）慢，還是瀏覽器繪圖合成慢。這個面板就是要回答這三件事。
+// 入口：主畫面連點版本號 5 下（v0.9.20 的隱藏診斷模式），一般玩家看不到。
+// ⚠ 只在 DIAG_ON 時量測；關閉時 loop() 只多一次布林判斷，遊戲邏輯、亂數、畫面完全不變。
+// ⚠ 面板只有數字與技術縮寫（FPS／ms／p95），刻意不走 T()——這是開發者儀表，不是玩家介面。
+// 卡頓門檻用 >25ms 而不是 >33ms：60Hz 掉一幀的間隔是 33.3ms，正好落在門檻上，
+//   幀時間的正常抖動會讓同一種卡頓有時算、有時不算；25ms（1.5 個 60Hz 幀）才穩定。
+const PERF_N=256;   // 環狀緩衝：120Hz 螢幕約 2 秒、60Hz 約 4 秒，足夠算「最近 1 秒」
+const PERF={on:false,el:null,last:0,gap0:0,t0:0,u:0,d:0,shown:0,i:0,n:0,
+  gap:new Float32Array(PERF_N),upd:new Float32Array(PERF_N),drw:new Float32Array(PERF_N),
+  g:null,frames:0,l25:0,l50:0,worst:[]};
+function perfLevelReset(){ PERF.g=G; PERF.frames=0; PERF.l25=0; PERF.l50=0; PERF.worst=[]; }
+function perfBegin(now){
+  if(!PERF.on){
+    PERF.on=true; PERF.last=0; PERF.n=0; PERF.shown=0; perfLevelReset();
+    PERF.el=PERF.el||document.getElementById('perfHud');
+    if(PERF.el){ PERF.el.textContent='FPS ...'; PERF.el.classList.remove('hide'); }
+  }
+  if(PERF.g!==G) perfLevelReset();            // 開了新的一關（newGame() 換掉 G）→ 本關統計歸零
+  PERF.gap0=PERF.last?now-PERF.last:0;        // 0＝不算（剛打開／剛從背景回來）
+  PERF.last=now; PERF.u=0; PERF.d=0;
+}
+function perfEnd(now){
+  PERF.d=performance.now()-PERF.t0;
+  const gap=PERF.gap0;
+  if(gap>0){
+    const i=PERF.i; PERF.gap[i]=gap; PERF.upd[i]=PERF.u; PERF.drw[i]=PERF.d;
+    PERF.i=(i+1)%PERF_N; if(PERF.n<PERF_N) PERF.n++;
+    if(G&&G.running){                         // 本關統計只算「關卡進行中」（含選卡暫停），不算選單
+      PERF.frames++;
+      if(gap>50) PERF.l50++;
+      if(gap>25){
+        PERF.l25++;
+        const w=PERF.worst;                   // 最嚴重的 3 次：幾毫秒、發生在第幾秒、當下是否在選卡
+        w.push({ms:gap,t:G.t,p:!!G.paused}); w.sort((a,b)=>b.ms-a.ms); if(w.length>3) w.length=3;
+      }
+    }
+  }
+  if(now-PERF.shown>=500){ PERF.shown=now; perfShow(); }
+}
+function perfOff(){ PERF.on=false; if(PERF.el) PERF.el.classList.add('hide'); }
+// 跳到背景時 rAF 會停住，回來的第一幀間隔可能是好幾秒——那是頁面被暫停，不是卡頓。
+document.addEventListener('visibilitychange',()=>{ PERF.last=0; });
+function perfStats(){            // 最近 1 秒（從最新一幀往回加到滿 1000ms）
+  let i=PERF.i,m=0,sum=0,su=0,sd=0; const a=[];
+  while(m<PERF.n&&sum<1000){ i=(i+PERF_N-1)%PERF_N; sum+=PERF.gap[i]; su+=PERF.upd[i]; sd+=PERF.drw[i]; a.push(PERF.gap[i]); m++; }
+  if(!m) return null;
+  a.sort((x,y)=>x-y);
+  return {fps:m*1000/sum, p95:a[Math.min(m-1,Math.floor(m*.95))], max:a[m-1], upd:su/m, drw:sd/m, n:m};
+}
+function perfShow(){
+  if(!PERF.el) return;
+  const s=perfStats(); if(!s) return;
+  const f=(x,d)=>x.toFixed(d), mem=performance.memory;
+  const lines=[
+    'FPS '+f(s.fps,1)+'  p95 '+f(s.p95,0)+'  max '+f(s.max,0)+' ms',
+    'js upd '+f(s.upd,1)+' + draw '+f(s.drw,1)+' ms',
+  ];
+  if(G){
+    lines.push('Lv'+(G.lvIdx+1)+' '+f(G.t,0)+'s  >25ms '+PERF.l25+'  >50ms '+PERF.l50+'  /'+PERF.frames);
+    if(PERF.worst.length) lines.push('worst '+PERF.worst.map(w=>f(w.ms,0)+'@'+f(w.t,0)+(w.p?'p':'s')).join(' '));
+    lines.push('E'+G.E.length+' eB'+G.EB.length+' B'+G.B.length+' PT'+G.PT.length+' GOO'+G.GOO.length);
+  }
+  lines.push(DPR+'x '+cv.width+'x'+cv.height+(mem?'  heap '+f(mem.usedJSHeapSize/1048576,0)+'MB':''));
+  PERF.el.textContent=lines.join('\n');
+}
 let lastT=performance.now();
 function loop(now){
   requestAnimationFrame(loop);
+  const pf=DIAG_ON;                 // v0.9.96：卡頓監視器（見 PERF）
+  if(pf) perfBegin(now); else if(PERF.on) perfOff();
   gardenWorldTick(now);
   // A queued frame may predate start()'s new timestamp; never run time backwards.
   let dt=Math.min(Math.max((now-lastT)/1000,0),.05); lastT=Math.max(lastT,now);
@@ -4471,11 +4545,15 @@ function loop(now){
     else{
       const scale = Math.min(G.slowmo>0 ? .32 : 1,nukeTimeScale());
       if(G.slowmo>0) G.slowmo-=dt;
+      if(pf) PERF.t0=performance.now();
       update(dt*scale, dt);
+      if(pf) PERF.u=performance.now()-PERF.t0;
     }
   }
   if(G) updateFW(dt);
+  if(pf) PERF.t0=performance.now();
   if(G) draw();
+  if(pf) perfEnd(now);
 }
 // 等級越高，整場模擬跑得越快（關卡時鐘仍走真實時間，倒數不會作弊）
 function speedScale(){ return 1+Math.min(.60,(G.P.lv-1)*.035); }
