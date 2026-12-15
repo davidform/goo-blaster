@@ -36,16 +36,15 @@
 - v0.9.92：結算畫面糖果幣從 0 數上去、數完彈一下（無新字串）。測試 tests/py_coin_count.py。
 - v0.9.93：底部導覽標籤不再從單字中間硬切（先縮字到 ≥9.5px，否則在軟連字號處換行）。測試 tests/py_nav_labels.py。
   剩下的：280 寬摺疊機外螢幕 it/ru 有 3 個標籤要分三行（斷在音節）。
+- 團隊會議（Claude outputs/team-meeting-2026-12-15.md）CEO 順序：測試修綠（已完成）→ 分支併回原始 repo → Pixel 真機 A/B → Play 付費上架。
 - 下一步候選（一版一項）：結算畫面「CLEAR!」壓到計時、「Seeds +1」壓到關卡名（v0.9.83 以前就有）。
 
-## 已知問題：測試套件落後於 v0.9.83
-- 未修改的 v0.9.83 在雲端容器全套 48 支有 16 支紅；v0.9.84～93 的失敗都在這 16 支之內（不是迴歸）。
-- 單獨跑會過（負載）：py_test9、py_v0927、py_range_music。
-- 單獨跑也紅（測試過時）：py_ab_base（TIER_SPD 不存在）、py_audit_fixes、py_meta、py_v0926_edge、py_ui_fixes、
-  py_btn_conflict、py_save_code、py_touch_real、py_v0930、test10、test11（點擊逾時，選單已改版）、
-  py_nuke_calm、py_polaroid（仍找 v0.9.32 的亮綠本體/白外框）。
-- 先確認原始 repo 是否已有更新過的測試；沒有的話，逐支修測試是獨立的一件工作（tests/ 不碰 index.html，可平行）。
-- 雲端環境：需 `pip install playwright==1.63.0 --break-system-packages`；淺層 clone 要 `git fetch --unshallow` 才有 py_ab_base 的 50b166b。
+## 測試套件（2026-12-15 修綠）
+- 全套 56 支全綠（單獨、平行、平行＋CPU 滿載都綠）。原本 16 支紅：13 支是 v0.9.41～83 的刻意改動沒同步到測試，
+  3 支是負載＋5 組測試共用 HTTP 埠。新增 tests/port_check.py 在開跑前擋埠重複。細節在 docs-14。
+- ⚠ 原始 repo 可能有自己更新過的測試；併回時 tests/ 要逐支比對。
+- ⚠ 待負責人確認：副武器二選一讓第 50 關起始武器總等級 12→7，是否刻意。
+- 雲端環境：需 `pip install playwright==1.63.0 --break-system-packages`。
 
 ## Android／發布（2026-09 狀態，未重新驗證）
 - appId com.demjastudio.gooblaster；Windows 上 JDK21/Gradle8.14.3/SDK36 建置與 Pixel 離線存檔驗證過的是 v0.9.40。
@@ -72,3 +71,4 @@
 - `v0.9.92: count up earned candy coins on the results screen`（＋1 個 test 修正 commit）
 - `docs: record v0.9.92 history and refresh handoff`
 - `v0.9.93: keep bottom nav labels on one line or break them only at syllables`
+- `test: update 16 stale tests to the current game and fix shared test ports`

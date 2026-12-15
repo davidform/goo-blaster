@@ -1064,3 +1064,50 @@ resize 這一項第一版抓不到，因為換行的標籤不重算也會自己�
 - 第三輪：全套＋兩條佔滿 CPU 的程序：失敗 15 支都在基準內（多出的 `py_v0927` 是負載敏感那支，單獨重跑通過）；`py_nav_labels` 綠；無殘留程序。
 
 - Commit Summary：`v0.9.93: keep bottom nav labels on one line or break them only at syllables`
+
+## 測試套件修綠（2026-12-15，不升版號，只動 tests/ 與 run_tests.sh）
+
+### 起點
+未修改的 v0.9.83 在雲端容器全套有 16 支紅：13 支連單獨跑也紅（測試過時），3 支只在平行時紅（負載）。
+原則：每一支都先查「是遊戲壞了，還是遊戲刻意改了、測試沒跟上」，**只有後者才改測試**，而且守的東西不變、只換驗收方式。
+查到的 13 支全部屬於後者——都是 v0.9.41～83 在原始 repo 做的刻意改動，那段沒有紀錄在這個 repo。
+
+### 13 支過時測試（遊戲刻意改了什麼 → 測試怎麼改）
+| 測試 | 遊戲那邊的刻意改動 | 測試改成 |
+|---|---|---|
+| py_ab_base | 跟 v0.9.20 比，期間大量刻意平衡（TIER_SPD 移除等） | 基準改成 v0.9.83（3afcb4e），比全部 50 關＋開局抽樣 7 關；守「v0.9.84 起都說純視覺」這句話 |
+| py_audit_fixes | 副武器改成二選一（`startingWeapons()` 只給選的那把，取 graffiti/yoyo 最大值） | 起始總等級 第25關 6→4、第50關 12→7，並驗兩種選擇、沒選的那把是 0 |
+| py_meta | 🌀 翻滾大師改成「距離 +4%/級」（`P.dashReach`），不再縮冷卻 | 買滿＝距離 ×1.12、冷卻維持 3 秒 |
+| py_v0926_edge | 最終 Boss 改名 Omega → Jelly Dragon（11 語言 sb9） | 不寫死名字，驗每章名字＝自己的 sb0~sb9 |
+| py_ui_fixes | 糖果屋改成翻頁（‹ 1/2 ›）、關卡圖改成一次一章 | 翻完所有頁每項強化都出現且不被裁切；開選單顯示的那章包含目前關卡（第1/23/50關） |
+| py_btn_conflict、py_touch_real、test10 | 開機進 Home，#btnPlay 在冒險頁 | 走真實路徑：點 Adventure → 開始，輪詢到遊戲開始 |
+| py_save_code、py_v0930 | 備份碼按鈕移到設定頁 | 先點 Settings（重載後也要） |
+| test11 | 「從第 1 關重來」加了確認框 | 多按一次確定 |
+| py_nuke_calm | 主角本體色 #6ff0e0 → #9dc5b1（柔和配色） | 換參考色，並補「主角色跟同一點背景分得開」 |
+| py_polaroid | 拍立得改用 drawSoftHero（鼠尾草綠本體、深綠輪廓線） | 換色票；本體/輪廓線只算角色圓內（照片底色 #cadfdc 跟新本體色很近，圓外會誤算） |
+
+⚠ test10／test11 原本**只印 JSON、從不判定**（結果錯了也 exit 0），這次補上判定（各 6／8 項）。
+
+### 3 支負載敏感＋找到的真正原因
+1. **5 組測試共用同一個 HTTP 埠**：py_v0927/py_lifeline、py_boss_skin/py_card_hp_weight、py_save_code/py_ab_lifeline，
+   以及 **這個對話新增的** py_candy_buttons/py_hit_spark、py_hit_jiggle/py_stage_view。
+   兩支剛好同時跑，後開的就 `Address already in use`，單獨重跑一定綠，看起來跟「負載」一模一樣（py_v0927 就是這樣紅的）。
+   改成不重複的埠，並新增 `tests/port_check.py`，`run_tests.sh` 開跑前先檢查（拿修正前的 tests/ 驗過，5 組全抓到）。
+2. **py_test9**：用「牆鐘 dur+45 秒」判逾時；平行時第 1 關只跑到遊戲時間 45～53 秒就被判沒通關。
+   改成看遊戲時間有沒有在前進（60 秒沒動或總牆鐘超過 dur×8+120 才判逾時）。bot 一個參數都沒改。
+3. **py_range_music**：固定等 1.5 秒收音符，滿載時收不到 4 種 → 先等 1.5 秒，不夠再輪詢到 ≥6 種（最多 20 秒）。
+其餘幾支載入後的固定 sleep 也一併改成輪詢。
+
+### 驗證（雲端容器）
+- 突變驗證（測試本身有沒有用）：py_ab_base（改第 31 關 hp 1%）、py_polaroid（拿掉輪廓線）、py_ui_fixes（翻頁失效）、
+  test11（確定鈕失效）、py_test9（第 1 關改到打不過；遊戲卡住不動）——**全部紅**。
+- 第一輪：全套 **56 支全綠**（原本 16 支紅）。
+- 第二輪：上面的突變＋卡住遊戲的 py_test9 在 71 秒內正確判逾時。
+- 第三輪：全套＋兩條佔滿 CPU 的程序：第一次 py_range_music 紅（固定等待）→ 修正後重跑 **56 支全綠**；無殘留程序。
+
+### 要注意
+- 這些改動推論自程式碼與註解，**不是**原始 repo 的紀錄。負責人電腦上的原始 repo 可能已經有自己的更新版測試——
+  合併時 tests/ 會衝突，要逐支比對，不要直接覆蓋。
+- 副武器二選一讓第 50 關起始武器總等級由 12 降到 7——如果那不是刻意的，就是一個沒人發現的難度變化。
+
+- Commit Summary：`test: update 16 stale tests to the current game and fix shared test ports`
