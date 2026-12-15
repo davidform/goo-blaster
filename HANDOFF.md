@@ -55,16 +55,13 @@
 - 下一步候選（一版一項）：結算畫面「CLEAR!」壓到計時、「Seeds +1」壓到關卡名（v0.9.83 以前就有）。
 
 ## 測試套件（2026-12-15 修綠＋補回舊分支測試）
-- 預設套件 **102 支**（93 py＋8 js＋1 效能；含 v0.9.96 的 py_perf_hud）。2026-12-15：--jobs 4 全綠（test10/11 修執行器後重跑綠）；上限 12＋CPU 滿載 98 綠，
-  其餘 3 支單獨重跑 2 綠。細節在 docs-14 最後兩節。
+- 預設套件 **102 支**（93 py＋8 js＋1 效能；含 v0.9.96 的 py_perf_hud）。2026-12-15 合併 v0.9.96 後 `run_tests.py --jobs 4` **102/102 全綠**；
+  上限 12＋CPU 滿載（v0.9.95）98 綠，其餘 3 支單獨重跑 2 綠。細節在 docs-14 最後一節。
 - `run_tests.sh` 有同時上限 `GOO_JOBS`（預設核心數×3）：101 支同時開，4 核容器不加負載也 59 紅（量到的是機器）。
-- ⚠ py_v0927_perf「有同伴 ≥30 FPS」在 2026-12-15 的容器單獨跑也紅（28.8）：同批 A/B 修綠前版本一樣 24～33 浮動，相對損失都 <5%。
-  沒動 index.html，不是迴歸；AGENTS 第 5 節的老問題（待辦：改相對基準）。
+- ⚠ py_v0927_perf「≥30 FPS」在 2026-12-15 容器單獨跑也紅（28.8）；同批 A/B 修綠前版本一樣 24～33 浮動。AGENTS 第 5 節老問題。
 - ⚠ 遊戲問題待修（另開一版）：庭院頁開著時套用存檔，`gardenRefreshTimers()` 讀到沒有 progress 的舊列，每秒丟錯（index.html:3289，已重現）。
-- 修綠：原本 16 支紅（13 支測試過時、3 支負載與共用埠）；tests/port_check.py 開跑前擋埠重複。
-- 補回：舊分支 v0.9.41～83 的預設套件 44 支＋診斷 4 支＋6 個檔案的改良。未補 4 支發布工具測試（devlog/APK/Pages/studio 工具不在 main）。
-- py_chapter_health／py_ordinary_shot_pace／py_art_perf 的基準 commit 只在 `codex/soft-world-ui`：**不要刪那個分支**。
-- Windows 用 `run_tests.py`（讀 run_tests.sh 的清單）；雲端用 `bash run_tests.sh`。
+- 修綠 16 支（tests/port_check.py 擋埠重複）；補回舊分支 44 支＋診斷 4 支，未補 4 支發布工具測試（工具不在 main）。
+- 3 支測試的基準 commit 只在 `codex/soft-world-ui`：**不要刪那個分支**。Windows 用 `run_tests.py`，雲端用 `bash run_tests.sh`。
 - 副武器二選一（第 50 關起始武器總等級 12→7）：v0.9.63 原始紀錄確認是刻意設計，已結案。
 - 雲端環境：需 `pip install playwright==1.63.0 --break-system-packages`。
 

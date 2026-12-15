@@ -2243,6 +2243,9 @@ test_devlog_workflow、test_mobile_release_gate、test_pages_workflow、test_stu
   相對損失每次都在 ±5% 內（門檻 20%）。這次沒動 index.html，所以不是效能迴歸；就是 AGENTS.md 第 5 節記的「絕對門檻對機器極度敏感」。
   v0.9.84 那次容器量到約 44 FPS，這次的容器明顯比較慢。
 
+- **合併 v0.9.96 之後**（另一個對話同時發布了 FPS 監視器，main 多了 index.html 改動與 py_perf_hud）：在合併後的狀態重跑
+  `run_tests.py --jobs 4`，**102/102 全綠**，index.html SHA 前後相同；這次 py_v0927_perf 31.1→32.5 FPS（+4.7%）也綠——同一台容器在 30 上下浮動。
+
 ### 第三輪找到的遊戲問題（沒有修，另開一版）
 `gardenRefreshTimers()`（index.html，庭院每秒更新）假設每塊田的列是照目前 GARDEN 畫的。庭院頁開著時存檔被換掉（`applySaveObject`）、
 而任務步驟沒變，就不會重畫 → 那一列沒有 `<progress>` → 每秒丟 `Cannot set properties of null (setting 'value')`，那塊田的進度條與收成鈕停在舊狀態。
