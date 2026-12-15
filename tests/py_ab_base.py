@@ -1,6 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""數值基準對照：目前版本 vs v0.9.20 基準。
+"""數值基準對照：目前版本 vs v0.9.83 基準（3afcb4e）。
+
+⚠ 2026-12-15 重設基準：原本比的是 v0.9.20（50b166b），但 v0.9.21～v0.9.83 之間有大量**刻意**的
+   平衡改動（第 7 關 ring 縮放、軟糖再生上限、TIER_SPD 移除…），那些改動在負責人電腦上的原始 repo
+   開發，這裡沒有逐版紀錄，跟 v0.9.20 比只會永遠紅、守不住任何東西。
+   v0.9.84 起的每一版都宣稱「純視覺、一個數值都沒動」——這支現在守的就是這句話：
+   全部 50 關的參數、ETYPE、tier 倍率表、START_WEP、開局狀態、永久強化價格、升級卡池
+   都必須與 v0.9.83 byte-identical。真的要改數值的那一版，要在這裡記一筆刻意差異並把基準往前推。
+
+以下是 v0.9.20 時代的原始說明（保留作為脈絡）：
 
 ⚠ v0.9.23 之後**關卡表刻意不同了**（100 關 → 50 關），所以這支不再比對整張
    LEVELS。它現在守的是「沒有被意外改動」的那些東西：
@@ -21,10 +30,11 @@ from playwright.sync_api import sync_playwright
 
 from test_paths import BROWSER_CHANNEL, REPO, ARTIFACTS, GAME_ROOT
 import subprocess
-OLD = str(ARTIFACTS / 'index.v0920.bak')
+OLD = str(ARTIFACTS / 'index.v0983.bak')
+BASE_COMMIT, BASE_BUILD = '3afcb4e', 'v0.9.83'
 # Pinned historical baseline, never substitute the current build.
 with open(OLD, 'wb') as baseline:
-    baseline.write(subprocess.check_output(['git', 'show', '50b166b:index.html'], cwd=REPO))
+    baseline.write(subprocess.check_output(['git', 'show', BASE_COMMIT + ':index.html'], cwd=REPO))
 NEW = os.path.join(GAME_ROOT, 'index.html')
 ROOT = str(ARTIFACTS / 'ab_root'); PORT=8798
 os.makedirs(ROOT+"/old",exist_ok=True); os.makedirs(ROOT+"/new",exist_ok=True)
@@ -40,7 +50,7 @@ PROBE = """()=>{
   const out={};
   out.build=BUILD;
   // 1) 每一關的完整難度參數（CUR() 用的那組）
-  out.levels = LEVELS.slice(0,10).map((L,i)=>({
+  out.levels = LEVELS.map((L,i)=>({
     i, dur:L.dur, hearts:L.hearts, rate:L.rate, hp:L.hp, espd:L.espd,
     bspd:L.bspd, bossHp:L.bossHp, nboss:L.nboss, chest:L.chest, tier:L.tier
   }));
@@ -51,7 +61,7 @@ PROBE = """()=>{
             !!e.kite, e.cdMin, e.cdMax, e.shootRange, !!e.boom];
   });
   // 3) tier 倍率表
-  out.tiers=[TIER_HP, TIER_CD, TIER_SPD].map(a=>a?Array.from(a):null);
+  out.tiers=['TIER_HP','TIER_CD','TIER_SPD'].map(n=>{try{const a=eval(n);return a?Array.from(a):null}catch(e){return null}});
   // 4) 起始武器表
   out.startWep = (typeof START_WEP!=='undefined') ? START_WEP : null;
   // 5) 抽樣關卡的實際開局狀態（含永久強化買滿 / 完全沒買 兩種）
@@ -80,7 +90,7 @@ PROBE = """()=>{
 def probe(pg_ctx, path):
     pg=pg_ctx.new_page(); errs=[]
     pg.on("pageerror",lambda e:errs.append(str(e)))
-    pg.goto(f"http://127.0.0.1:{PORT}/{path}/index.html"); pg.wait_for_timeout(700)
+    pg.goto(f"http://127.0.0.1:{PORT}/{path}/index.html"); pg.wait_for_function("typeof start==='function' && typeof LEVELS!=='undefined'", timeout=60000)
     r=pg.evaluate(PROBE); pg.close()
     assert not errs, (path, errs[:2])
     return r
@@ -94,26 +104,10 @@ with sync_playwright() as pw:
 srv.shutdown()
 
 print(f"舊版 {old['build']}  vs  新版 {new['build']}")
-assert old['build']=='v0.9.20', old['build']
-assert new['build']>'v0.9.20', new['build']
+assert old['build']==BASE_BUILD, old['build']
+assert new['build']>=BASE_BUILD, new['build']
 
 fails=[]
-# 第 5 關（index 4）刻意改了兩個欄位：dur 120→140、nboss 2→1（升格為章節 Boss 關）
-for side in (old,new):
-    pass
-DELIB={'dur':(120,140),'nboss':(2,1)}
-o4,n4=old['levels'][4],new['levels'][4]
-for k,(ov,nv) in DELIB.items():
-    same = (o4[k]==ov and n4[k]==nv)
-    print(("  PASS  " if same else "  FAIL  ")+f"第5關 {k} 由 {ov} 改成 {nv}（刻意）", (o4[k],n4[k]))
-    if not same: fails.append('level5-' + k)
-o4c=dict(o4); n4c=dict(n4)
-for k in DELIB: o4c.pop(k); n4c.pop(k)
-same4 = json.dumps(o4c,sort_keys=True)==json.dumps(n4c,sort_keys=True)
-print(("  PASS  " if same4 else "  FAIL  ")+"第5關的其他欄位完全沒動")
-if not same4: fails.append('level5-other')
-old['levels'][4]=new['levels'][4]   # 已個別驗過，從整體比對中排除
-
 for k in ['levels','tiers','startWep','starts','meta_upg','upgrades']:
     same = json.dumps(old[k],sort_keys=True)==json.dumps(new[k],sort_keys=True)
     print(("  PASS  " if same else "  FAIL  ")+f"{k} 兩版完全相同")
@@ -127,7 +121,7 @@ for k in ['levels','tiers','startWep','starts','meta_upg','upgrades']:
 
 # ETYPE：新版少了 name 欄位，其餘 13 個數值欄位必須一模一樣
 same_et = json.dumps(old['etype'])==json.dumps(new['etype'])
-print(("  PASS  " if same_et else "  FAIL  ")+"ETYPE 的 13 個數值欄位兩版完全相同（name 已移除，不影響）")
+print(("  PASS  " if same_et else "  FAIL  ")+"ETYPE 的 13 個數值欄位兩版完全相同")
 if not same_et:
     fails.append('etype')
     for a,bb in zip(old['etype'],new['etype']):
@@ -136,5 +130,5 @@ if not same_et:
 print()
 if fails:
     print("❌ 兩版數值有差異："+", ".join(fails)); sys.exit(1)
-print(f"=== 結論：{new['build']} 與 v0.9.20 的所有難度輸入 byte-identical ===")
+print(f"=== 結論：{new['build']} 與 {old['build']} 的所有難度輸入 byte-identical ===")
 print("    → 笨 bot 的成績差異必定是隨機雜訊，不存在造成迴歸的機制。")

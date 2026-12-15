@@ -51,6 +51,8 @@ with sync_playwright() as pw:
         errs=[]; pg.on("pageerror",lambda e:errs.append(str(e)))
         pg.goto(f"http://127.0.0.1:{PORT}/index.html")
         ready(pg)
+        # 2026-12-15 更新：#btnCode 現在在「設定」頁（v0.9.41～83 改成底部導覽），開機時看不見——走真實路徑先點 Settings。
+        pg.click("#navSettings")
         return pg,c,errs
 
     # ═══ 1. 按鈕存在、點開會出現合法格式的碼 ═══
@@ -77,7 +79,7 @@ with sync_playwright() as pw:
     code = pg.eval_on_selector("#codeExportArea", "el=>el.value")
     # 模擬「localStorage 被系統清掉」：直接清掉存檔、重新整理頁面（回到全新玩家狀態）
     pg.evaluate("()=>localStorage.clear()")
-    pg.reload(); ready(pg)
+    pg.reload(); ready(pg); pg.click("#navSettings")   # 重載後回到 Home，要再進設定頁
     fresh = pg.evaluate("()=>({p:PROGRESS,c:Math.round(COINS)})")
     ck("重新整理後確實變成新玩家（前提條件）", fresh["p"]==1 and fresh["c"]==0, fresh)
     pg.click("#btnCode")
@@ -90,7 +92,7 @@ with sync_playwright() as pw:
     is_err = pg.eval_on_selector("#codeStatus", "el=>el.classList.contains('err')")
     ck("成功訊息不是錯誤樣式", not is_err)
     # 存檔也要確實寫回 localStorage（不是只活在記憶體裡，重整一次要還在）
-    pg.reload(); ready(pg)
+    pg.reload(); ready(pg); pg.click("#navSettings")   # 重載後回到 Home，要再進設定頁
     persisted = pg.evaluate("()=>({p:PROGRESS,c:Math.round(COINS)})")
     ck("重整後持久化（不是只在記憶體裡）", persisted["p"]==23 and persisted["c"]==999, persisted)
     ck("無 JS 錯誤", not errs, errs[:2])

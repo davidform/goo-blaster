@@ -13,7 +13,7 @@
 驗收標準（全部用真的讀畫素驗證，不是讀原始碼）：
   1. 過關圖與失敗圖必須「不一樣」——表情真的有隨勝負改變
   2. 兩張圖的角色區域都必須有深色（#0d2430 系）畫素 = 臉真的畫上去了
-  3. 兩張圖都必須有角色本體色（#6ff0e0 系）與白色外框 = 角色本體還在
+  3. 兩張圖都必須有角色本體色（#9dc5b1 系，2026-12-15 前是 #6ff0e0）與深綠輪廓線（#405f57，原為白框）= 角色本體還在
   4. 深色畫素必須落在角色圓形範圍內，而且左右兩側都要有 = 是「兩隻眼睛」
      而不是隨便一塊黑
 
@@ -85,10 +85,14 @@ def classify(px):
     r, g, b = px
     if r < 70 and 20 <= g < 90 and 30 <= b < 100:
         return "dark"          # #0d2430 系
-    if r < 160 and g > 190 and b > 180:
-        return "body"          # #6ff0e0 系
-    if r > 215 and g > 235 and b > 230:
-        return "outline"       # #e8fffb 系
+    # 2026-12-15 更新：主角在 v0.9.41～83 之間（原始 repo，docs-15「柔和配色」）改由 drawSoftHero() 畫——
+    # 本體 #6ff0e0 亮青綠 → #9dc5b1 鼠尾草綠（paintClay 有明暗，所以給一個範圍），
+    # 外框 #e8fffb 白框 → #405f57 深綠輪廓線；臉 #364f48 仍落在上面的 dark。
+    # 守的東西不變：本體、輪廓線、兩隻眼睛都要在，且表情隨勝負改變。
+    if 115 <= r <= 205 and 160 <= g <= 235 and 140 <= b <= 220 and g - r >= 15:
+        return "body"          # #9dc5b1 系
+    if 50 <= r <= 82 and 88 <= g <= 112 and 76 <= b <= 100:
+        return "outline"       # #405f57 系
     return "other"
 
 
@@ -109,10 +113,11 @@ def scan(shot):
         for x in range(CX - CR - 6, CX + CR + 7):
             i = (y * w + x) * 4
             kind = classify(d[i:i + 3])
-            if kind in counts:
+            inside = (x - CX) ** 2 + (y - CY) ** 2 <= (CR + 4) ** 2
+            # 2026-12-15：本體/輪廓線也只算圓內——照片底色 #cadfdc 跟新的鼠尾草綠很接近，圓外會被誤算成本體
+            if kind in counts and (inside or kind == "dark"):
                 counts[kind] += 1
             if kind == "dark":
-                inside = (x - CX) ** 2 + (y - CY) ** 2 <= (CR + 4) ** 2
                 if not inside:
                     dark_outside += 1
                 else:
@@ -157,7 +162,7 @@ def main():
                 if counts["body"] < 3000:
                     fails.append(f"{label}：角色本體色太少（{counts['body']}）——本體不見了")
                 if counts["outline"] < 500:
-                    fails.append(f"{label}：白色外框太少（{counts['outline']}）——輪廓線不見了")
+                    fails.append(f"{label}：輪廓線太少（{counts['outline']}）——輪廓線不見了")
 
             # 表情必須真的有隨勝負改變。
             # ⚠ 這裡刻意「不」比整張圖：照片區的 130 顆泡泡是每次呼叫都重抽的隨機顏色

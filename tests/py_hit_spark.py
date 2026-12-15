@@ -19,7 +19,7 @@ from test_paths import BROWSER_CHANNEL, GAME_ROOT
 from playwright.sync_api import sync_playwright
 
 ROOT = GAME_ROOT
-PORT = 9020
+PORT = 9021  # 2026-12-15：原本 9020 與 py_candy_buttons 撞埠
 
 
 class _Server(socketserver.TCPServer):

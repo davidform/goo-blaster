@@ -21,6 +21,8 @@ echo "測試根目錄：$GAME_DIR"
 
 # 語法先過，不然後面 33 支都會用同一個原因失敗
 if ! node "$REPO/tests/syntax_check.js"; then echo "❌ 語法檢查沒過"; exit 1; fi
+# 平行跑的測試若共用同一個 HTTP 埠，後開的會 Address already in use（看起來像負載造成的偶發紅字）
+if ! python3 "$REPO/tests/port_check.py"; then echo "❌ 測試埠重複"; exit 1; fi
 
 if [ "${1:-}" = "quick" ]; then
   PY="py_test9 py_ab_base py_bullet_density py_i18n py_cjk_scan py_v0927 py_native_store py_save_code py_v0930"

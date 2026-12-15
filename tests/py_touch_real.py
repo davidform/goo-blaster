@@ -30,9 +30,11 @@ def run(scheme):
         errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.goto(url)
-        pg.wait_for_timeout(600)
+        # 2026-12-15 更新：v0.9.41～83 之間（原始 repo）改成「開機進主畫面 Home」，#btnPlay 在冒險頁（Adventure）上，
+        # 開機時看不見——所以走真實玩家路徑：先點底部導覽的 Adventure，再點開始，並輪詢到遊戲真的開始（不用固定 sleep）。
+        pg.click("#navAdventure", no_wait_after=True)
         pg.click("#btnPlay", no_wait_after=True)   # 單頁遊戲不會導航，等它只會白等到逾時
-        pg.wait_for_timeout(800)
+        pg.wait_for_function("()=>G&&G.running", timeout=60000)
 
         cdp = ctx.new_cdp_session(pg)
         def touch(t, pts):

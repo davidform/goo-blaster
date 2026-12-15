@@ -58,7 +58,7 @@ with sync_playwright() as pw:
     pg.on("pageerror", lambda e: errs.append("PAGEERROR: " + str(e)))
     pg.on("console", lambda m: errs.append("CONSOLE: " + m.text) if m.type == "error" else None)
     pg.goto(f"http://127.0.0.1:{PORT}/index.html")
-    pg.wait_for_timeout(400)
+    pg.wait_for_function("typeof start==='function' && typeof LEVELS!=='undefined'", timeout=60000)
 
     print("關卡數值曲線（rate=出怪率，前一關的相對變化）")
     curve = pg.evaluate("""LEVELS.map((L,i)=>({n:i+1,name:L.n,tier:L.tier,rate:L.rate,
@@ -75,15 +75,22 @@ with sync_playwright() as pw:
     for lv in range(LEVELS_TO_RUN):
         pg.evaluate("""(l)=>{ clearInterval(window.__drag); clearInterval(window.__auto);
                               LV_IDX=l; start(); }""", lv)
-        pg.wait_for_timeout(500)
+        pg.wait_for_function("()=>G&&G.running", timeout=60000)
         pg.evaluate(DUMB)
         dur = pg.evaluate("G.winT")
-        t0 = time.time()
+        # 2026-12-15：原本是「牆鐘 dur+45 秒」就判逾時。全套平行跑時遊戲時間只有牆鐘的一半左右，
+        # 第 1 關（約 70 秒遊戲時間）實測跑到 45～53 秒就被判「逾時＝沒通關」→ 紅字，
+        # 單獨跑一定綠（AGENTS.md 第 3 節第 1 條）。改成看「遊戲時間有沒有在前進」：
+        # 只要 G.t 還在動就繼續等；連續 60 秒牆鐘 G.t 都沒前進、或總牆鐘超過 dur×8+120 秒，才判逾時。
+        # bot 本身一個參數都沒改。
+        t0 = time.time(); last_t = -1; last_move = time.time()
         res = None
-        while time.time() - t0 < dur + 45:
+        while time.time() - t0 < dur * 8 + 120 and time.time() - last_move < 60:
             pg.wait_for_timeout(1000)
-            r = pg.evaluate("""({t:+G.t.toFixed(0),hearts:G.P.hearts,max:G.P.maxHearts,
+            r = pg.evaluate("""({t:+G.t.toFixed(0),gt:G.t,hearts:G.P.hearts,max:G.P.maxHearts,
                                  over:G.over,win:G.win,lv:G.P.lv,kills:G.kills})""")
+            if r["gt"] > last_t + 0.05:
+                last_t = r["gt"]; last_move = time.time()
             if r["over"]:
                 res = r; break
         if res is None:

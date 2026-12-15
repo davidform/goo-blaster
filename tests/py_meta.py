@@ -24,7 +24,7 @@ def page(b, init=None):
     c=b.new_context(viewport={"width":390,"height":844},device_scale_factor=2,is_mobile=True,has_touch=True)
     pg=c.new_page()
     if init: pg.add_init_script(init)
-    pg.goto(f"http://127.0.0.1:{PORT}/index.html"); pg.wait_for_timeout(400)
+    pg.goto(f"http://127.0.0.1:{PORT}/index.html"); pg.wait_for_function("typeof start==='function' && typeof META!=='undefined'", timeout=60000)
     return pg
 
 with sync_playwright() as pw:
@@ -68,7 +68,7 @@ with sync_playwright() as pw:
     pg=page(b)
     pg.evaluate("""()=>{ COINS=5000; saveGame(); showShop();
         document.querySelectorAll('#shopList .mrow')[0].querySelector('.mbuy').click(); }""")
-    pg.reload(); pg.wait_for_timeout(400)
+    pg.reload(); pg.wait_for_function("typeof start==='function' && typeof META!=='undefined'", timeout=60000)
     r=pg.evaluate("()=>({M:JSON.stringify(META),C:Math.round(COINS)})")
     print(f"  重載後: META={r['M']} COINS={r['C']}")
     assert 'hearts' in r['M'], "FAIL: 買的強化沒有存進去"
@@ -84,7 +84,8 @@ with sync_playwright() as pw:
         start(); update(0.001,0.001);
         const a={hearts:G.P.hearts,dmg:+G.P.dmg.toFixed(2),atkSpd:+G.P.atkSpd.toFixed(2),
                  pickup:G.P.pickup,dashCDmax:+G.P.dashCDmax.toFixed(2),wep:G.P.wep.bubble,
-                 revives:G.revives,atkRange:G.P.atkRange,metaXP:+G.P.metaXP.toFixed(2)};
+                 revives:G.revives,atkRange:G.P.atkRange,metaXP:+G.P.metaXP.toFixed(2),
+                 dashReach:+G.P.dashReach.toFixed(2)};
         return {無:b, 滿:a};
     }""")
     print(f"  無強化: {r['無']}")
@@ -94,8 +95,10 @@ with sync_playwright() as pw:
     assert n=={'hearts':3,'dmg':1,'atkSpd':1,'pickup':110,'dashCDmax':3,'wep':1,'revives':0}, \
         "FAIL: 沒買強化時的起始數值被改動了——第1關基準線會失效"
     a=r['滿']
+    # 2026-12-15 更新：🌀 翻滾大師在 v0.9.41～83 之間（原始 repo）改成「翻滾距離 +4%/級」
+    # （P.dashReach，字串 m_dash_d 已 11 語言），不再縮短冷卻。所以買滿 3 級＝距離 ×1.12、冷卻維持 3 秒。
     assert a['hearts']==5 and a['dmg']>n['dmg'] and a['atkSpd']>n['atkSpd'] \
-       and a['wep']>n['wep'] and a['revives']==2 and a['dashCDmax']<n['dashCDmax'], \
+       and a['wep']>n['wep'] and a['revives']==2 and a['dashReach']==1.12 and a['dashCDmax']==n['dashCDmax'], \
         "FAIL: 永久強化沒有正確套用"
     print("  PASS\n")
 

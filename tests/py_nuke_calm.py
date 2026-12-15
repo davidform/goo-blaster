@@ -250,11 +250,23 @@ async def main():
             # 六次取樣中，同一個顏色通道的最大變化量
             return max(max(s[k] for s in sam) - min(s[k] for s in sam) for k in range(3))
 
-        # 先證明取樣點真的打在玩家本體上（非無敵時應為 #6ff0e0 = 111,240,224）。
+        # 先證明取樣點真的打在玩家本體上。
         # 少了這一關，取樣點打歪到背景時上下兩個判斷都會「因為都不變」而誤判。
+        # 2026-12-15 更新：主角本體色在 v0.9.41～83 之間（原始 repo，docs-15「柔和配色」）由亮青綠 #6ff0e0
+        # 改成鼠尾草綠 #9dc5b1 = 157,197,177；v0.9.84 的立體高光會讓中心再亮一點（實測約 171,204,186）。
+        # 同時要求「跟背景不一樣」：背景也偏淺綠，只靠容差可能誤認，所以另外量一次把主角移出畫面中心的背景色。
         r0, g0, b0 = off[0]
-        ck(abs(r0 - 111) <= 26 and abs(g0 - 240) <= 26 and abs(b0 - 224) <= 26,
-           f"取樣點確實打在玩家本體上（非無敵時 rgb({r0},{g0},{b0}) ≈ 青綠 111,240,224）")
+        ck(abs(r0 - 157) <= 26 and abs(g0 - 197) <= 26 and abs(b0 - 177) <= 26,
+           f"取樣點確實打在玩家本體上（非無敵時 rgb({r0},{g0},{b0}) ≈ 鼠尾草綠 157,197,177）")
+        bg = await pg.evaluate("""async()=>{
+            const cv=document.getElementById('cv'),g=cv.getContext('2d');
+            const keep=G.P.r; G.P.r=0.001;              // 讓主角幾乎不佔畫素，只看背景
+            await new Promise(r=>setTimeout(r,150));
+            const d=g.getImageData(Math.round(cv.width/2),Math.round(cv.height/2),1,1).data;
+            G.P.r=keep; return [d[0],d[1],d[2]];
+        }""")
+        ck(max(abs(bg[k] - off[0][k]) for k in range(3)) >= 12,
+           f"主角色與同一點的背景色分得開（背景 rgb{tuple(bg)} vs 主角 rgb{tuple(off[0])}）")
         ck(spread(off) <= 12,
            f"非無敵時顏色穩定（通道變化 {spread(off)}，門檻 ≤12）")
         ck(spread(on) >= 60,

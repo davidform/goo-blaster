@@ -31,7 +31,7 @@ from test_paths import BROWSER_CHANNEL, GAME_ROOT
 from playwright.sync_api import sync_playwright
 
 ROOT = GAME_ROOT
-PORT = 8990
+PORT = 8991  # 2026-12-15：原本 8990 與 py_hit_jiggle 撞埠
 
 
 class _Server(socketserver.TCPServer):

@@ -35,7 +35,7 @@ with sync_playwright() as pw:
                         is_mobile=True,has_touch=True,locale="en-US")
         pg=c.new_page(); pg.set_default_timeout(60000)
         errs=[]; pg.on("pageerror",lambda e:errs.append(str(e)))
-        pg.goto(f"http://127.0.0.1:{PORT}/index.html"); pg.wait_for_timeout(700)
+        pg.goto(f"http://127.0.0.1:{PORT}/index.html"); pg.wait_for_function("typeof start==='function' && !!document.getElementById('navSettings')", timeout=60000)
         return pg,c,errs
 
     # ═══ 1. Boss 血條交接：前一隻還活著就不能被搶走血條 ═══
@@ -171,6 +171,7 @@ with sync_playwright() as pw:
     # 4d. 在存檔備份碼的輸入框打字時，字母鍵不能被核彈快捷鍵攔截
     print("\n=== 4d. 在備份碼輸入框打字時，e 不會被當成遊戲操作 ===")
     pg,c,errs=page()
+    pg.click("#navSettings")   # 2026-12-15：#btnCode 現在在設定頁（底部導覽），開機時看不見
     pg.click("#btnCode")
     pg.click("#codeImportArea")
     pg.keyboard.type("test e key")

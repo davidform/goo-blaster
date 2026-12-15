@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
     // 模擬「玩過舊的 5 關版」留下的存檔
     await p.addInitScript(()=>{ try{ localStorage.setItem('gooblaster_progress','5'); }catch(e){} });
     await p.goto(require('node:url').pathToFileURL(require('node:path').join(process.env.GOO_ROOT || require('node:path').resolve(__dirname, '..'), 'index.html')).href);
-    await p.waitForTimeout(400);
+    await p.waitForFunction(()=>typeof start==='function'&&typeof PROGRESS!=='undefined');
     R.staleSave = await p.evaluate(()=>({
       progress:PROGRESS,
       playBtn:document.getElementById('btnPlay').textContent,
@@ -25,7 +25,7 @@ const { chromium } = require('playwright');
     const c = await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
     const p = await c.newPage();
     await p.goto(require('node:url').pathToFileURL(require('node:path').join(process.env.GOO_ROOT || require('node:path').resolve(__dirname, '..'), 'index.html')).href);
-    await p.waitForTimeout(300);
+    await p.waitForFunction(()=>typeof start==='function'&&typeof PROGRESS!=='undefined');
     R.sequential = await p.evaluate(()=>{
       const seq=[{start:PROGRESS}];
       for(let k=0;k<4;k++){
@@ -46,8 +46,10 @@ const { chromium } = require('playwright');
       return {before, after1, after3:PROGRESS};
     });
     // 從第 1 關重來
+    // 2026-12-15：v0.9.41～83 之間「從第 1 關重來」加了確認框（btnReset 只打開 #confirmBox），要再按確定。
     R.reset = await p.evaluate(()=>{
       document.getElementById('btnReset').click();
+      document.getElementById('btnResetConfirm').click();
       return {progress:PROGRESS, btn:document.getElementById('btnPlay').textContent};
     });
     await c.close();
@@ -59,8 +61,10 @@ const { chromium } = require('playwright');
     const p = await c.newPage();
     const errs=[]; p.on('pageerror',e=>errs.push(e.message));
     await p.goto(require('node:url').pathToFileURL(require('node:path').join(process.env.GOO_ROOT || require('node:path').resolve(__dirname, '..'), 'index.html')).href);
-    await p.waitForTimeout(300);
-    await p.click('#btnPlay'); await p.waitForTimeout(300);
+    await p.waitForFunction(()=>typeof start==='function'&&typeof PROGRESS!=='undefined');
+    // 2026-12-15：開機進 Home，#btnPlay 在冒險頁——先點底部導覽 Adventure；輪詢到遊戲開始。
+    await p.waitForFunction(()=>!!document.getElementById('navAdventure')&&typeof start==='function');
+    await p.click('#navAdventure'); await p.click('#btnPlay'); await p.waitForFunction(()=>G&&G.running);
     R.touchRecovery = await p.evaluate(async ()=>{
       const cvs=document.getElementById('cv');
       const mk=(id,x,y)=>new Touch({identifier:id,target:cvs,clientX:x,clientY:y});
@@ -111,4 +115,19 @@ const { chromium } = require('playwright');
 
   console.log(JSON.stringify(R,null,1));
   await b.close();
+  // 2026-12-15：原本只印 JSON、從不判定（沉默失敗）。補上判定。
+  const seqOk=R.sequential.slice(1).every((x,i)=>x.played===i+1 && x.progressAfter===i+2);
+  const ck=[
+    ['舊版 5 關存檔不會讓新玩家跳關', R.staleSave.progress===1 && R.staleSave.oldKeyCleared===true],
+    ['循序解鎖 1→2→3→4→5、不跳關', R.sequential[0].start===1 && seqOk],
+    ['endGame 重複呼叫不會重複推進', R.doubleEnd.after3===R.doubleEnd.after1],
+    ['確認後真的從第 1 關重來', R.reset.progress===1],
+    ['touchend 被吞掉後，下一次觸控能接手搖桿', R.touchRecovery.afterLostTouchEnd.active===true && Math.abs(R.touchRecovery.afterLostTouchEnd.dy)>20],
+    ['全部放開後搖桿釋放', R.touchRecovery.released.active===false],
+    ['加速鍵放開後搖桿還在、全部放開才釋放', R.twoFinger.afterBtnRelease.joyActive===true && R.twoFinger.allReleased===true],
+    ['無 JS 錯誤', !(R.errs||[]).length],
+  ];
+  let bad=0; for(const [n,ok] of ck){ console.log((ok?'  PASS  ':'  FAIL  ')+n); if(!ok)bad++; }
+  if(bad){ console.log('❌ 失敗 '+bad+' 項'); process.exit(1); }
+  console.log('✅ 全部通過');
 })();

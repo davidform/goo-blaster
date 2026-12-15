@@ -31,7 +31,7 @@ with sync_playwright() as pw:
                     is_mobile=True,has_touch=True,locale="en-US")
     pg=c.new_page(); errs=[]
     pg.on("pageerror",lambda e:errs.append(str(e)))
-    pg.goto(f"http://127.0.0.1:{PORT}/index.html"); pg.wait_for_timeout(700)
+    pg.goto(f"http://127.0.0.1:{PORT}/index.html"); pg.wait_for_function("typeof start==='function'", timeout=60000)
 
     print("=== 1. 實際射出的子彈數（攔截 shootE，非公式推算）===")
     def volley(lv, rage):
@@ -122,7 +122,7 @@ with sync_playwright() as pw:
         for(let i=0;i<10;i++){
             const lv=(i+1)*5-1;
             const sup=buildBosses(LEVELS[lv]).filter(x=>x.superBoss)[0];
-            out.push({關:lv+1, ch:sup.chIdx, name:sup.name, icon:sup.icon,
+            out.push({關:lv+1, ch:sup.chIdx, name:sup.name, icon:sup.icon, 期望name:T('sb'+i),
                       期望icon:BOSS_CHAPTER[i].icon, hp:sup.hp});
         }
         return out;
@@ -131,7 +131,12 @@ with sync_playwright() as pw:
     for x in r: print(f"  第{x['關']:>2}關 ch{x['ch']} {x['icon']} {x['name']}")
     ck("10 章的 chIdx 與圖示都對應正確", not bad, bad[:2])
     ck("Boss 血量隨章節遞增", all(r[i]['hp']<r[i+1]['hp'] for i in range(9)))
-    ck("最終章是 Omega, the Ender", 'Omega' in (r[9]['name'] or ''), r[9]['name'])
+    # 2026-12-15 更新：最終 Boss 在 v0.9.41～83 之間（原始 repo）由「Omega, the Ender」改名為
+    # 「Jelly Dragon／果凍巨龍」（11 語言的 sb9 都已改）。名字可能再改，所以這裡不寫死字串，
+    # 改驗「每一章的 Boss 名字都來自自己那一章的字典 key（sb0~sb9）、且不是空的」——這才是 atk 重排要守的東西。
+    ck("10 章的 Boss 名字都對應自己章節的 sb key 且非空", all(x['name'] and x['name']==x['期望name'] for x in r),
+       [(x['關'], x['name'], x['期望name']) for x in r if x['name']!=x['期望name']][:2])
+    ck("最終章是 sb9（目前英文：Jelly Dragon）", r[9]['name']==r[9]['期望name'], r[9]['name'])
 
     print("\n=== 5. 第1~4關沒有章節Boss（新手不該被縮放邏輯影響）===")
     r=pg.evaluate("""()=>{

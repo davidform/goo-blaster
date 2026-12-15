@@ -15,12 +15,15 @@ CASES = [("右下角（右手拇指自然位置）", 322, 742),
          ("左下角", 70, 742),
          ("右下但再往左一點", 250, 742)]
 
+# 2026-12-15 更新：v0.9.41～83 之間（原始 repo）改成「開機進主畫面 Home」，#btnPlay 在冒險頁（Adventure）上，
+# 開機時看不見——所以走真實玩家路徑：先點底部導覽的 Adventure，再點開始，並輪詢到遊戲真的開始（不用固定 sleep）。
 with sync_playwright() as p:
     b = p.chromium.launch(channel=BROWSER_CHANNEL)
     for label, sx, sy in CASES:
         c = b.new_context(viewport={"width":390,"height":844}, is_mobile=True, has_touch=True)
         pg = c.new_page(); pg.set_default_timeout(60000); pg.goto(f"http://127.0.0.1:{PORT}/index.html")
-        pg.wait_for_timeout(400); pg.click("#btnPlay", no_wait_after=True)   # 單頁遊戲不會導航，等它只會白等到逾時; pg.wait_for_timeout(700)
+        pg.click("#navAdventure", no_wait_after=True); pg.click("#btnPlay", no_wait_after=True)   # 單頁遊戲不會導航，等它只會白等到逾時
+        pg.wait_for_function("()=>G&&G.running&&typeof BTN!=='undefined'&&BTN.r>0", timeout=60000)
         geo = pg.evaluate("({bx:BTN.x,by:BTN.y,br:BTN.r,hit:BTN.r*1.3})")
         cdp = c.new_cdp_session(pg)
         t = lambda ty, pts: cdp.send("Input.dispatchTouchEvent",

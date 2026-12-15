@@ -29,7 +29,7 @@ from statistics import mean, median
 from playwright.async_api import async_playwright
 
 ROOT = os.environ.get('GOO_AB_ROOT', '/home/claude/goo/ab')
-PORT = 8873
+PORT = 8874  # 2026-12-15：原本 8873 與 py_save_code 撞埠
 MAX_WALL_S = 130
 
 # 逐字沿用 tests/py_balance.py 的笨bot——換一隻 bot 就換了尺標，A/B 會失去意義

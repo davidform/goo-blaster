@@ -23,7 +23,7 @@ def new_page(pw_b):
                           is_mobile=True, has_touch=True)
     pg = c.new_page()
     pg.goto(f"http://127.0.0.1:{PORT}/index.html")
-    pg.wait_for_timeout(400)
+    pg.wait_for_function("typeof SFX!=='undefined' && typeof start==='function'", timeout=60000)
     return pg
 
 with sync_playwright() as pw:
@@ -132,6 +132,12 @@ with sync_playwright() as pw:
         pg5.evaluate("()=>{ window.__notes.length=0; }")
         pg5.evaluate("(lv)=>{ SFX.musicStart(); SFX.musicSetLevel(lv); }", lv)
         pg5.wait_for_timeout(ms)
+        # 2026-12-15：固定等 1.5 秒在全套＋CPU 滿載時只收到不到 4 種頻率（音樂排程跟著掉幀）→ 偶發紅字。
+        # 先等原本的 1.5 秒，不夠就輪詢到收到 ≥6 種頻率（最多再等 20 秒）——比對的內容不變。
+        try:
+            pg5.wait_for_function("()=>new Set(window.__notes).size>=6", timeout=20000)
+        except Exception:
+            pass
         return set(pg5.evaluate("()=>window.__notes"))
     a=collect(0); b2=collect(1)
     print(f"  第1關收到 {len(a)} 種頻率、第2關 {len(b2)} 種，交集 {len(a&b2)} 種")

@@ -32,7 +32,7 @@ from playwright.sync_api import sync_playwright
 
 
 ROOT = GAME_ROOT
-PORT = 8807
+PORT = 8809  # 2026-12-15：原本 8807 與 py_boss_skin 撞埠
 N = 4000          # 每種狀態抽幾次
 
 

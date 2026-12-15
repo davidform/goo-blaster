@@ -25,7 +25,7 @@ def page(b):
     pg=c.new_page()
     errs=[]
     pg.on("pageerror", lambda e: errs.append(str(e)))
-    pg.goto(f"http://127.0.0.1:{PORT}/index.html"); pg.wait_for_timeout(400)
+    pg.goto(f"http://127.0.0.1:{PORT}/index.html"); pg.wait_for_function("typeof showMenu==='function'", timeout=60000)
     return pg, c, errs
 
 fails=[]
@@ -192,19 +192,28 @@ with sync_playwright() as pw:
     print(f"  {r}")
     check("shopList 的 touch-action 允許直向捲動", r["touchAction"] in ("pan-y","pan-y pinch-zoom"), r["touchAction"])
     check("內容確實超出容器（有東西可捲）", r["scrollH"]>r["clientH"], f"{r['scrollH']}>{r['clientH']}")
-    # 真的用觸控滑一下看 scrollTop 有沒有變
-    cdp=c.new_cdp_session(pg)
-    box=pg.evaluate("""()=>{const r=document.getElementById('shopList').getBoundingClientRect();
-                         return {x:r.x+r.width/2,y:r.y+r.height/2};}""")
-    cdp.send("Input.dispatchTouchEvent",{"type":"touchStart","touchPoints":[{"x":box["x"],"y":box["y"],"id":1}]})
-    for i in range(1,9):
-        cdp.send("Input.dispatchTouchEvent",{"type":"touchMove",
-            "touchPoints":[{"x":box["x"],"y":box["y"]-i*18,"id":1}]})
-        pg.wait_for_timeout(16)
-    cdp.send("Input.dispatchTouchEvent",{"type":"touchEnd","touchPoints":[]})
-    pg.wait_for_timeout(400)
-    st=pg.evaluate("()=>document.getElementById('shopList').scrollTop")
-    check("實際觸控滑動後有捲動", st>0, f"scrollTop={st}")
+    # 2026-12-15 更新：v0.9.41～83 之間（原始 repo）糖果屋改成「翻頁（folio）」而不是捲動——
+    # #shopList 現在是 overflow:clip，底下有「‹ 1/2 ›」。原本「觸控滑動後 scrollTop>0」的驗收已不適用。
+    # 守的東西不變：**每一項永久強化都要拿得到、而且看得完整**（不能被裁掉一半）。
+    seen=set(); clipped=[]; pages=0
+    for _ in range(10):
+        pg.wait_for_function("()=>{const s=FOLIO_STATE.get(document.getElementById('shopList').closest('.folio')?.dataset.folio);return !!s;}", timeout=10000)
+        r3=pg.evaluate("""()=>{
+            const list=document.getElementById('shopList'),root=list.closest('.folio'),st=FOLIO_STATE.get(root.dataset.folio);
+            const box=list.getBoundingClientRect(),out=[];
+            for(const e of list.querySelectorAll('.mrow')){ if(!e.getClientRects().length||e.closest('.folioOff')) continue;
+                const r=e.getBoundingClientRect(); out.push([e.querySelector('.mn')?.textContent||'', r.top>=box.top-1&&r.bottom<=box.bottom+1]); }
+            return {rows:out, page:st.page, pages:st.pages.length};
+        }""")
+        pages=r3['pages']
+        for name,ok in r3['rows']:
+            seen.add(name)
+            if not ok: clipped.append(name)
+        if r3['page']>=r3['pages']-1: break
+        pg.evaluate("()=>document.getElementById('shopList').closest('.folio').querySelector(':scope>.folioNav button:last-child').click()")
+    total=pg.evaluate("()=>META_UPGRADES.length")
+    check("翻完所有頁，每一項永久強化都出現過", len(seen)==total, f"{len(seen)}/{total}（共 {pages} 頁）")
+    check("每一列都完整顯示、沒有被裁掉", not clipped, str(clipped[:3]))
     pg.close(); c.close()
 
     # ---------- 4. 關卡圖反轉 + 每5關背景 ----------
@@ -228,16 +237,16 @@ with sync_playwright() as pw:
     check("背景帶數＝總關數/5", r["背景帶數"]==-(-nLv//5), str(r["背景帶數"]))
     check("銜接線數＝帶數-1", r["銜接線數"]==r["背景帶數"]-1, str(r["銜接線數"]))
     check("所有節點都在（＝總關數）", r["節點數"]==50, str(r["節點數"]))
-    # 進度為第1關時，畫面應該捲到最底部（第1關的位置）
-    r2=pg.evaluate("""()=>{
-        PROGRESS=1; SEL_IDX=0; showMenu();
-        const w=document.getElementById('galaxyWrap');
-        return new Promise(res=>requestAnimationFrame(()=>requestAnimationFrame(()=>
-            res({scrollTop:w.scrollTop, max:w.scrollHeight-w.clientHeight}))));
-    }""")
-    print(f"  新玩家開啟選單: scrollTop={r2['scrollTop']:.0f} / 最大={r2['max']:.0f}")
-    check("新玩家開選單時自動捲到底部（第1關）", r2["scrollTop"] > r2["max"]*0.8,
-          f"{r2['scrollTop']:.0f}/{r2['max']:.0f}")
+    # 2026-12-15 更新：關卡圖不再是一整條可捲動的 #galaxyWrap（現在是 display:none），
+    # 冒險頁改成「一次顯示一章（5 關）＋ ‹ 第 N 章 › 翻頁」。原本「新玩家捲到底部看到第1關」
+    # 對應的驗收是：**開選單時顯示的那一章，必須包含玩家目前的關卡**。
+    for prog,sel in [(1,0),(23,22),(50,49)]:
+        r2=pg.evaluate("""([prog,sel])=>{
+            PROGRESS=prog; SEL_IDX=sel; ROUTE_CHAPTER=null; showMenu(); setHubPage('adventure');
+            const on=[...document.querySelectorAll('.gnode')].filter(e=>!e.classList.contains('folioOff')).map(e=>+e.dataset.k);
+            return {chap:ROUTE_CHAPTER, on};
+        }""",[prog,sel])
+        check(f"進度第{prog}關開選單：顯示第{sel//5+1}章且包含第{sel+1}關", r2['chap']==sel//5 and sel in r2['on'] and len(r2['on'])==5, str(r2))
     check("無 JS 錯誤", not errs, str(errs[:2]))
     pg.close(); c.close()
     b.close()

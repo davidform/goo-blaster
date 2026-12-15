@@ -46,7 +46,7 @@ from playwright.sync_api import sync_playwright
 #   光把頁面載完就可能超過 15 秒——短逾時在那個情境下必定假紅字。
 
 ROOT = GAME_ROOT
-PORT = 8861
+PORT = 8862  # 2026-12-15：原本 8861 與 py_v0927 撞埠（全套平行時 py_v0927 偶發 Address already in use）
 N = 6000          # 每種狀態抽幾次（比 py_card_hp_weight 多，因為要比的是比值的比值）
 
 LIFELINE = ['shield', 'regen', 'panic']

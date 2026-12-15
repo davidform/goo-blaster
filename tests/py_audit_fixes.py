@@ -29,7 +29,7 @@ with sync_playwright() as pw:
                         is_mobile=True,has_touch=True,locale="en-US")
         pg=c.new_page(); errs=[]
         pg.on("pageerror",lambda e:errs.append(str(e)))
-        pg.goto(f"http://127.0.0.1:{PORT}/index.html"); pg.wait_for_timeout(500)
+        pg.goto(f"http://127.0.0.1:{PORT}/index.html"); pg.wait_for_function("typeof start==='function'", timeout=60000)
         return pg,c,errs
 
     print("=== A-1：永久強化「愛用武器」在每一關都要完整生效 ===")
@@ -50,18 +50,30 @@ with sync_playwright() as pw:
         ck(f"第{x['關卡']:>3}關 愛用武器 +3 完整生效",
            x["實際獲得"]==3, f"{x['無強化']}→{x['買滿後']} (+{x['實際獲得']})")
     # 起始總戰力不能因為這個修正而暴增或暴跌
+    # 2026-12-15 更新：v0.9.41～83 之間（原始 repo 開發）改成「副武器二選一」——
+    # startingWeapons() 把 START_WEP 的 graffiti/yoyo 取最大值，只給玩家選的那一把（SECONDARY_WEAPON）。
+    # 所以總等級 = bubble + max(graffiti, yoyo)，不再是三把加總：第25關 2+2=4、第50關 2+5=7。
+    # 守的東西不變：起始戰力跟著章節表走、不會暴增或暴跌；外加「只有選的那把副武器有等級」。
     r2=pg.evaluate("""()=>{
         const out=[];
-        for(const lv of [10,24,49]){
+        for(const sec of ['graffiti','yoyo']){
+          SECONDARY_WEAPON=sec;
+          for(const lv of [0,10,24,49]){
             META={}; LV_IDX=lv; start();
-            out.push({關卡:lv+1, 總等級:G.P.wep.bubble+G.P.wep.graffiti+G.P.wep.yoyo});
+            const w=G.P.wep, sw=LEVELS[lv].startWep||{};
+            out.push({關卡:lv+1, 副武器:sec, 總等級:w.bubble+w.graffiti+w.yoyo,
+                      預期:(sw.bubble||1)+Math.max(sw.graffiti||0,sw.yoyo||0),
+                      另一把:sec==='graffiti'?w.yoyo:w.graffiti});
+          }
         }
+        SECONDARY_WEAPON='graffiti';
         return out;
     }""")
-    exp={11:3, 25:6, 50:12}   # v0.9.23：每章 5 關後，關卡→章節的對應改變
+    exp={1:1, 11:3, 25:4, 50:7}   # 以 START_WEP 章節表推得；與 r2 的「預期」欄互相驗證
     for x in r2:
-        ck(f"第{x['關卡']}關 起始武器總等級 = {exp[x['關卡']]}",
-           x["總等級"]==exp[x["關卡"]], str(x["總等級"]))
+        ck(f"第{x['關卡']}關（副武器 {x['副武器']}）起始武器總等級 = {exp[x['關卡']]}",
+           x["總等級"]==exp[x["關卡"]]==x["預期"], f"{x['總等級']}（表推得 {x['預期']}）")
+        ck(f"第{x['關卡']}關（副武器 {x['副武器']}）沒選的那把是 0", x["另一把"]==0, str(x["另一把"]))
     ck("無 JS 錯誤", not errs, str(errs[:2]))
     pg.close(); c.close()
 
