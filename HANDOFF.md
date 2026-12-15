@@ -72,9 +72,12 @@
 - itch.io（2026-12-15）：網頁版 **v0.9.99 已上線**（build 2724365，SHA＝main，真實遊戲頁實玩第 1 關＋暫停）。
   ⚠ butler push 之後要**開遊戲頁按 Run game** 才會解壓（推測 itch 改成按需解壓）；embed-upload 頁不觸發、也不代表玩家看到的版本。
   未做：Devlog、遊戲頁介紹與截圖（要已登入瀏覽器）。詳見 docs-14 最後兩節。
+- OpenAI API（2026-12-15）：GPT-6.3 Astra（`gpt-6.3-astra`）金鑰存在雲端環境 goo-blaster，由 proxy 注入，不在 repo。已實測連通。
+  用途：介面／排版設計稿（獨立檔，**不碰 index.html**，AGENTS 第 4 節）。**每次付費呼叫前先問負責人**。
   金鑰只存在雲端環境 goo-blaster 的設定，不在 repo；流程文件只在舊分支 native/ITCH-PUBLISHING.md。
 - Pixel 10 Pro 卡頓回報：仍未在真機定位原因（見 docs-15）。隱私政策 https://davidform.github.io/goo-blaster/privacy.html。
 
 ## 本輪 Commit Summary
 - v0.9.84～v0.9.99、補回歷史與補回測試的 Commit Summary 都記在 docs-14 各節末尾。
 - `docs: record itch.io v0.9.99 going live (extraction triggered by Run game)`
+- `docs: note the OpenAI API key for design proposals`
