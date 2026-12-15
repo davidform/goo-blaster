@@ -56,7 +56,7 @@
 - 下一步候選（一版一項）：結算畫面「CLEAR!」壓到計時、「Seeds +1」壓到關卡名（v0.9.83 以前就有）。
 
 ## 測試套件（2026-12-15 修綠＋補回舊分支測試）
-- 預設套件 **103 支**（94 py＋8 js＋1 效能）。v0.9.97 三輪結果見 docs-14 最後一節。
+- 預設套件 **103 支**（94 py＋8 js＋1 效能）。v0.9.97：第一輪 102 綠（py_v0927_perf 環境紅，舊版同批也紅）；滿載 102 綠，py_perf_hud 門檻已修。
 - `run_tests.sh` 有同時上限 `GOO_JOBS`（預設核心數×3）：101 支同時開，4 核容器不加負載也 59 紅（量到的是機器）。
 - ⚠ py_v0927_perf「≥30 FPS」在 2026-12-15 容器單獨跑也紅（28.8）；同批 A/B 修綠前版本一樣 24～33 浮動。AGENTS 第 5 節老問題。
 - 庭院計時器丟錯：v0.9.97 已修（原本推測的「App 開機合併存檔」路徑是錯的，docs-14 已更正）。
@@ -77,4 +77,4 @@
 - `docs: restore v0.9.41–83 history from the old repo branch`
 - `v0.9.96: add hidden FPS/stutter monitor to the diagnostic mode (tap version 5 times)`
 - `test: restore 44 suite tests and fixes from the old repo branch`；`test: cap run_tests.sh concurrency and harden three timing checks`
-- `v0.9.97: rebuild garden plot rows when a loaded save changes their layout`
+- `v0.9.97: rebuild garden plot rows when a loaded save changes their layout`；`test: make py_perf_hud's stats-reset check immune to real slow frames`
