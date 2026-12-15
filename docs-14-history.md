@@ -2517,3 +2517,70 @@ v0.9.98 記下的小問題：選單（popover）開著、焦點在空地的作�
 - 改了一處焦點，另一處「依賴焦點已經掉了」的程式（選單關閉時把焦點還給地圖）就跟著壞——新測試第 9 項在第一次跑就抓到。
 
 - Commit Summary：`v0.9.99: keep keyboard focus on the same garden control when the garden is rebuilt`
+
+## itch.io 推送 v0.9.97（2026-12-15，不升版號；**網頁版尚未上線**）
+
+### 做了什麼
+- 負責人要求「更新 itch.io 到 v0.9.97」。舊流程（舊分支 `native/ITCH-PUBLISHING.md`）是在已退役的 Surface 上用已登入的 butler，
+  這個雲端容器什麼都沒有 → 另建個人雲端環境 `goo-blaster`（只多開 itch.io、api.itch.io、broth.itch.zone、html-classic.itch.zone、
+  storage.googleapis.com），金鑰由負責人在安全表單填入，只存在環境設定、由網路代理注入，**不在 repo、對話與紀錄裡**。
+- butler v15.32.0 從官方 broth.itch.zone 下載。先用本機假伺服器確認它送 `Authorization: <金鑰>`，再設定金鑰。
+- 推送前 itch.io 是 **v0.9.83**（build 2047572）。上傳資料夾只放 `index.html`，取自 main，SHA `633fa2b4…9913`，
+  與三輪測試時的 SHA 相同；EDITION full、預設英文，跟 v0.9.83 公開版一致。
+- `butler push … davidform/goo-blaster:html5 --userversion v0.9.97` → build **2723390**，12:41:20 UTC completed；
+  API 顯示上傳 19167726 的 `build_id` 已是 2723390，build 的四個檔案（signature／patch／archive／unpacked）都 uploaded。
+
+### 卡在哪裡
+- 網頁版要等 itch.io 把 build 解壓到 html-classic.itch.zone。**v0.9.83 當時 build 完成後 48 秒就上線**
+  （嵌入網址 `?v=` 換算 16:59:22，build 完成 16:58:34）。這次等了 36 分鐘：新 build 的網址一直 404，
+  `itch.io/embed-upload/19167726` 仍指向 2047572。
+- 推測是 itch.io 這端的解壓工作沒觸發或失敗（**推測**；API 看不到解壓工作的狀態）。同一份檔案重推一次（build 2723727，
+  內容 100% 相同）想重新觸發，又等 5 分鐘仍沒變 → 照「猜錯兩次就停下來」，不再重試。
+- **結果：玩家現在玩到的仍是 v0.9.83。** 沒有做公開版的逐位元比對與實際開關卡（驗證腳本已備妥，對 v0.9.83 試跑過：
+  讀版本、開第 1 關、按畫面上的暫停鍵，時間停住、0 個錯誤）。
+
+### 下一步
+- 請負責人登入 https://itch.io/game/edit/4906809 看 html5 那個檔案是否顯示處理中或錯誤；必要時重新勾一次
+  「This file will be played in the browser」並存檔（**推測**這會重新觸發解壓，未驗證）。
+- 上線後要做：下載公開檔案，確認「開頭＝測試版完整內容、結尾只多 itch 的 htmlgame.js」，再實際開一關、暫停。
+- main 這時已是 v0.9.98（另一個對話的庭院修正）。itch 是否直接改推 v0.9.98，等解壓問題解決再決定；本次只推負責人指定的 v0.9.97。
+- 沒做：Devlog、遊戲頁介紹與截圖同步（舊流程第 7、9 步）。這兩項要用已登入的瀏覽器，這個雲端環境做不到。
+
+- Commit Summary：`docs: record the v0.9.97 itch.io push (web player still on v0.9.83)`
+
+## itch.io 網頁版沒有解壓的調查（2026-12-15，不升版號；**仍未上線**）
+
+### 起因
+上一節推了 v0.9.97，API 顯示完成，但網頁版一直是 v0.9.83。負責人要求處理。
+
+### 量到的（全部實測，API 與公開網址）
+| build | 推送方式 | API | html-classic 有沒有解壓 |
+|---|---|---|---|
+| 2047572（10/1，v0.9.83） | 舊電腦 butler（≤15.31），單一 index.html | completed | ✅ 58 秒內上線 |
+| 2723390、2723727（v0.9.97） | butler 15.32.0，單一 index.html | completed | ❌ 404 |
+| 2724299（v0.9.99） | butler 15.32.0，index.html＋version.txt | completed | ❌ 404 |
+| 2724365（v0.9.99） | **butler 15.31.0**，單一 index.html（完全照舊流程） | completed | ❌ 404 |
+
+- 嵌入頁 `itch.io/embed-upload/19167726` 一直指向 `html/19167726-2047572`（v0.9.83）。
+- 單一檔案的 build 現在會多一個 `unpacked` 檔、上傳 size 變成 index.html 本身大小；v0.9.83 那次沒有。butler 15.31 推的也有 → 是 itch 端的改變。
+- butler 只有 15.32.0（10/6 建置）會在本機「Scanning launch targets」並回報（`launch_targets_source: client`）；15.31.0 以前都沒有。
+
+### 兩次猜測，都錯
+1. **單一檔案被存成 `unpacked`，解壓流程打不開**：推兩個檔案（多一個只寫版本號的 version.txt）→ build 沒有 `unpacked`、size 回到 zip 大小，但仍沒解壓。
+   （沒放 LICENSE.txt：裡面有聯絡 email，內容也是寫給 GitHub Pages 的。）
+2. **butler 15.32 的本機啟動檔掃描讓伺服器跳過處理**：換 butler 15.31.0、單一 index.html（＝10/1 成功的做法）→ `launch_targets_source` 變回空，仍沒解壓。
+→ 照 AGENTS 3-7 停下來。butler 版本與檔案數都排除，**問題在 itch.io 端**；API 看不到也觸發不了解壓。
+
+### 現況
+- 上傳 19167726 綁的是 **2724365＝v0.9.99、單一 index.html，SHA `bf9b12ae…592d3e`**（＝main cc89901，v0.9.99 三輪測試的檔案；EDITION full、預設英文）。
+  itch 端一旦重新處理，上線的就是正確版本。玩家目前仍玩到 v0.9.83，沒有變差。
+- 下一步需要負責人（要登入後台，雲端做不到）：https://itch.io/game/edit/4906809 → Uploads 看 html5 檔案是否顯示處理中／錯誤；
+  確認「This file will be played in the browser」仍勾選，存檔（**推測**會重新觸發解壓，未驗證）。仍不行就聯絡 itch.io 支援，附上 upload 19167726、build 2724365。
+- 上線後要做（舊流程第 4、5 步）：嵌入頁指向新 build、下載公開檔確認開頭＝測試版完整內容、結尾只多 itch 的 htmlgame.js，再實際開一關。
+- 沒做：Devlog、遊戲頁介紹與截圖（要已登入的瀏覽器）。
+
+### 教訓
+- 「API 說 completed」不等於上線。網頁版要看嵌入頁實際指向哪個 build、CDN 上那個 build 的網址是否 200。
+- 這次兩個假設都有證據撐（檔案型態不同、butler 版本行為不同），但都只是「跟失敗同時出現」的差異。照原流程原樣重做一次，才排除掉自己這端。
+
+- Commit Summary：`docs: record the itch.io extraction investigation (v0.9.99 pushed, still not extracted)`

@@ -23,7 +23,7 @@
   docs-14「測試套件修綠」的反推已對照原始紀錄加註（補註一節）。
 - 負責人目前的電腦 DEMJA 沒有本機副本；要本機開發就 clone 本 repo 到 C:\Workspace\goo-blaster。`tools/merge_cloud_branch.py` 已用不到，保留備用。
 
-## 目前狀態：v0.9.99（分支 claude/vibrant-bell-83hcb9，未併 main）；main＝v0.9.98（d23180d 已發布、Pages 成功）；itch.io 未更新
+## 目前狀態：v0.9.99（main cc89901、Pages 部署成功）；itch.io 網頁版仍是 v0.9.83（新 build 都沒解壓，見 Android／發布）
 - v0.9.84：戰鬥畫面立體感（兩層影子、敵人蹦跳、主角移動時小跳、軟糖質感）。純繪圖，判定與數值未改。
   效能（容器同批 A/B、第50關最壞場景）44.0 → 43.7 FPS（誤差內）。測試 tests/py_depth_fx.py。
 - v0.9.85：關卡卡片上方的小場景（主角＋這一關的對手、通關旗、未解鎖霧）。只吃剩餘空間，
@@ -68,13 +68,14 @@
 ## Android／發布（2026-09 狀態，未重新驗證）
 - appId com.demjastudio.gooblaster；Windows 上 JDK21/Gradle8.14.3/SDK36 建置與 Pixel 離線存檔驗證過的是 v0.9.40。
 - native/ 有重做與稽核腳本；android/ 被 Git 忽略，原生獨立遠端 repo 尚未建立。
-- 尚未執行：release 簽章、Play Console 申報、iOS。itch.io 是否已發布到 v0.9.83 未在此核對。
-- 隱私政策 https://davidform.github.io/goo-blaster/privacy.html。
-- Pixel 10 Pro 卡頓回報：仍未在真機定位原因（見 docs-15）。
+- 尚未執行：release 簽章、Play Console 申報、iOS。
+- itch.io（2026-12-15）：**網頁版卡在 v0.9.83**（build 2047572）。12 月推的 4 個 build（v0.9.97×2、v0.9.99×2）API 都 completed、
+  也綁到上傳 19167726，但沒有一個被解壓到 html-classic（404）。換 butler 15.31（照 10/1 舊流程、單一 index.html）也一樣 → 問題在 itch 端。
+  現在綁的是 2724365＝v0.9.99 單一 index.html（SHA bf9b12ae…）。**等負責人**到 https://itch.io/game/edit/4906809 看 html5 檔案狀態／重存。
+  金鑰只存在雲端環境 goo-blaster 的設定，不在 repo；流程文件只在舊分支 native/ITCH-PUBLISHING.md。
+- Pixel 10 Pro 卡頓回報：仍未在真機定位原因（見 docs-15）。隱私政策 https://davidform.github.io/goo-blaster/privacy.html。
 
 ## 本輪 Commit Summary
-- v0.9.84～v0.9.96、補回歷史與補回測試的 Commit Summary 都記在 docs-14 各節末尾。
-- `v0.9.97: stop drawing the battle HUD under the results screen (CLEAR! over the timer)`
-- `test: make py_perf_hud's level-reset check immune to CPU load`；`docs: record v0.9.97 release to main`
-- `v0.9.98: rebuild garden plot rows when a loaded save changes their layout`
-- `v0.9.99: keep keyboard focus on the same garden control when the garden is rebuilt`
+- v0.9.84～v0.9.99、補回歷史與補回測試的 Commit Summary 都記在 docs-14 各節末尾。
+- `docs: record the v0.9.97 itch.io push (web player still on v0.9.83)`
+- `docs: record the itch.io extraction investigation (v0.9.99 pushed, still not extracted)`
