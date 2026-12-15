@@ -41,7 +41,7 @@ else
       py_meta py_range_music py_spawn py_touch_real py_ui_edge py_ui_fixes \
       py_v0926_edge py_v0927 py_native_store py_save_code py_lv5_stress py_test9 py_v0930 \
       py_polaroid py_regen_cap py_boot_sel py_card_hp_weight py_revive_fx py_nuke_calm \
-      py_shell py_lifeline py_depth_fx py_stage_view py_candy_buttons py_hit_jiggle py_hit_spark py_kill_splat py_kill_stop py_coin_count py_nav_labels py_audio_unlock py_perf_hud \
+      py_shell py_lifeline py_depth_fx py_stage_view py_candy_buttons py_hit_jiggle py_hit_spark py_kill_splat py_kill_stop py_coin_count py_nav_labels py_audio_unlock py_perf_hud py_garden_stale_rows \
       py_soft_ui py_audio_quality py_l10n_context py_revive_collision py_dash_protection py_visible_target \
       py_range_reach py_range_ui py_report_export py_field_ui py_enemy_weight py_shop_pacing py_world_story \
       py_upgrade_queue py_fire_trail py_chapter_health py_ordinary_shot_pace py_nuke_cinematic py_readability \

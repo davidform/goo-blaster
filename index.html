@@ -982,7 +982,7 @@
 <div id="perfHud" class="hide" aria-hidden="true"></div>
 <script>
 'use strict';
-const BUILD='v0.9.96';
+const BUILD='v0.9.97';
 //====================== 多語系（v0.9.19）======================
 // 預設英文。原本 289 條中文字串全部抽成 key，翻譯放在 L10N 表裡。
 // 設計重點：
@@ -3273,6 +3273,7 @@ function gardenWorldPaint(dt){
 function gardenWorldTick(now){gardenRefreshTimers();if(now-GV.last<50)return;const dt=Math.min((now-GV.last)/1000,.1);GV.last=now;gardenWorldPaint(dt);}
 
 let GARDEN_TIMER_SECOND=-1;
+function gardenPlotShape(p){return p?'crop'+p.crop:'empty';}
 function gardenRefreshTimers(){
  const host=document.getElementById('garden'),second=Math.floor(Date.now()/1000);
  if(!host||host.classList.contains('hide')||document.hidden||second===GARDEN_TIMER_SECOND)return;
@@ -3280,6 +3281,11 @@ function gardenRefreshTimers(){
  const q=gardenQuestState(),root=document.getElementById('gardenQuest');
  // Rebuild only on a state boundary; ticking must not replace focused controls.
  if(root&&root.dataset.step!==q.kind){renderGarden();return;}
+ // v0.9.97: each row is drawn for one plot shape (empty / crop N). If GARDEN was swapped while
+ // this page was open (a save applied without a redraw), a row may lack the meter and harvest
+ // button ticked below, or carry another crop's meter. Redraw on that boundary as well.
+ const rows=host.querySelectorAll('.gardenPlot');
+ if(rows.length!==GARDEN.plots.length||GARDEN.plots.some((p,i)=>rows[i].dataset.shape!==gardenPlotShape(p))){renderGarden();return;}
  if(q.kind==='grow'){
   document.getElementById('gardenQuestDetail').textContent=T('gardenGrowInfo',gardenTime(q.remaining));
   document.getElementById('gardenQuestAction').textContent=T('gardenGrowing',gardenTime(q.remaining));
@@ -3288,7 +3294,7 @@ function gardenRefreshTimers(){
   const spot=host.querySelector('.gardenSpot[data-kind="plot"][data-index="'+i+'"]');
   const status=gardenPlotStatus(p);
   if(spot){spot.dataset.mark=gardenReady(p)?'✓':gardenTime(gardenRemaining(p));spot.setAttribute('aria-label',T('gardenPlot',i+1)+' · '+status);spot.title=spot.getAttribute('aria-label');}
-  const row=host.querySelectorAll('.gardenPlot')[i];if(!row)return;
+  const row=rows[i];
   row.querySelector('p').textContent=T('gardenCrop'+p.crop)+' · '+status;
   const meter=row.querySelector('progress');meter.value=gardenGrowth(p);meter.setAttribute('aria-label',status);
   const button=row.querySelector('button');button.disabled=!gardenReady(p);button.textContent=gardenReady(p)?T('gardenHarvest'):status;
@@ -3309,7 +3315,7 @@ function renderGarden(){
  document.getElementById('gardenHelp').textContent=T('gardenHelp');
  const list=document.getElementById('gardenPlots');list.replaceChildren();
  GARDEN.plots.forEach((plot,i)=>{
-  const row=document.createElement('section');row.className='gardenPlot';
+  const row=document.createElement('section');row.className='gardenPlot';row.dataset.shape=gardenPlotShape(plot);
   const art=document.createElement('div');art.className='gardenPlantArt';art.innerHTML=gardenSprout(plot?plot.crop:0,plot?gardenGrowth(plot):-1);row.appendChild(art);
   const body=document.createElement('div');body.className='gardenPlotBody';row.appendChild(body);
   const title=document.createElement('strong');title.textContent=T('gardenPlot',i+1);body.appendChild(title);

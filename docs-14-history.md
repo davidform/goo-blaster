@@ -2251,6 +2251,7 @@ test_devlog_workflow、test_mobile_release_gate、test_pages_workflow、test_stu
 而任務步驟沒變，就不會重畫 → 那一列沒有 `<progress>` → 每秒丟 `Cannot set properties of null (setting 'value')`，那塊田的進度條與收成鈕停在舊狀態。
 已用固定步驟重現（index.html:3289）。玩家路徑：App 開機時 `hydrateFromNative()` 合併原生存檔後只重畫關卡、不重畫庭院，若玩家已在庭院頁就會發生（機率低）。
 py_garden_timer 在全平行滿載時偶爾抓到它（該測試在庭院頁開著時呼叫 applySaveObject）。要改 index.html、升版號，照第 1.4 條另開一版。
+（v0.9.97 已修。⚠ 上面「玩家路徑」是推測，實跑不成立：`hydrateFromNative()` 呼叫的 `applyLanguage()` 會 `renderGarden()`。見下一節。）
 
 ### 教訓
 - 「測試過時」有兩種：遊戲改了測試沒改，或**測試改了但沒跟著搬過來**。這次是後者——只搬產物（index.html）不搬測試，等於把安全網留在舊電腦上。
@@ -2260,3 +2261,68 @@ py_garden_timer 在全平行滿載時偶爾抓到它（該測試在庭院頁開�
 
 - Commit Summary：`test: restore 44 suite tests and fixes from the old repo branch`
   （同一系列另有 `test: let run_tests.py read the JSON head of test10/test11 output` 與 `test: cap run_tests.sh concurrency and harden three timing checks`）
+
+## v0.9.97：庭院頁開著時換掉存檔，每塊田的列跟著重畫
+
+### 起因
+上一節「第三輪找到的遊戲問題」：`gardenRefreshTimers()` 每秒直接寫第 i 列的 `<progress>` 與按鈕，假設第 i 列是照**目前的** `GARDEN.plots[i]` 畫的；
+只有任務步驟（`gardenQuestState().kind`）變了才重畫。庭院頁開著時 GARDEN 被整份換掉、任務步驟又沒變 → 舊列沒有 `<progress>`
+→ 每秒丟 `Cannot set properties of null (setting 'value')`，那塊田的進度條與收成鈕停在舊狀態。
+
+### 只動了什麼（index.html 三處＋版本號）
+- 新增 `gardenPlotShape(p)`：空地是 `'empty'`，有作物是 `'crop0'`／`'crop1'`／`'crop2'`。
+- `renderGarden()` 畫每一列時記下 `row.dataset.shape`。
+- `gardenRefreshTimers()` 在既有的「任務步驟變了就重畫」後面多一個邊界：列數不符、或任何一列的 shape 跟目前地塊不符 → `renderGarden()` 並 return。
+  迴圈改用同一份 `rows`（原本每塊田各 `querySelectorAll` 一次），`if(!row)return` 拿掉——前面的檢查保證每列都在。
+- BUILD v0.9.96 → v0.9.97。數值、存檔格式、字串都沒動。
+
+### 為什麼選「計時器比對結構」，不選「套用存檔的路徑重畫」
+- 會換掉 GARDEN 的路徑不只一條（`applySaveObject`、`hydrateFromNative`、存檔備份碼匯入、`pickBetterSave` 合併），以後還可能多。
+  只修路徑＝每多一條就要有人記得補；在**唯一會寫進舊列的地方**檢查，任何路徑都涵蓋。
+- 比對「作物種類」，不只比「有沒有 progress」：實測舊版還有兩種**不丟錯、但畫面錯**的情況——
+  同一格換了作物（`<progress max>` 還是舊作物的天數，比例錯）、有作物變空地（空地還掛著舊進度條、沒有種植鈕）。只檢查缺 progress 修不到。
+- 不是 null 判斷吞錯：吞掉之後進度條仍停在舊狀態。
+- 只在結構真的變了才重建：平常每秒仍是原地更新數值，不會搶走焦點（測試 L2、D5 釘住）。
+
+### ⚠ 上一節推測的玩家路徑不成立（實跑更正）
+上一節寫「App 開機 `hydrateFromNative()` 合併原生存檔後只重畫關卡、不重畫庭院」。實際上它呼叫的 `applyLanguage()` 裡就有 `renderGarden()`。
+用假 Capacitor（原生讀取卡住→先進庭院頁→再放行）在 **v0.9.96 實跑：零錯誤、每列正確**。存檔備份碼匯入只能在設定頁操作，當時庭院頁是隱藏的。
+→ **目前遊戲裡找不到會觸發這個 bug 的玩家路徑**。這一版的價值是：
+1. 消除 `py_garden_timer` 滿載時的偶發紅字（它在庭院頁開著時呼叫 `applySaveObject`，到下一個 `reload()` 之間剛好 tick 一次就紅）。
+2. `gardenRefreshTimers()` 不再依賴「每條換存檔的路徑都記得重畫」這個沒寫下來的約定。
+
+### 量到的
+- v0.9.96 跑新測試：**14 項紅**——2 個 pageerror（每秒一次）；第 1 塊 `max` 3（作物 1 只要 2）；第 2 塊沒有進度條；
+  開著的第 2 塊小視窗寫「Moon Blossom · Ready to harvest」卻只給「Plant」，上方庫存也停在舊值。
+- v0.9.97：全綠；同一個小視窗變成可按的「Harvest」、進度條滿格、庫存同步。
+  截圖 `_private/test-artifacts/garden97-before-swap.png`／`garden97-after-swap.png`（測試產出，不進 git）。
+
+### 測試（`tests/py_garden_stale_rows.py`，新增，進 run_tests.sh；預設套件 103 支）
+全部要求「畫面上每一列跟目前地塊狀態一致」（列數、進度條有無／max／value、收成鈕可否按、作物名），不是只要求沒有 pageerror。
+- **L1 真實遊戲迴圈**：重現步驟逐字，外加第 2 塊的小視窗開著。先驗 fixture：任務步驟換前換後都是 harvest、
+  換完當下畫面確實是舊的（**同一個 JS 工作內量**，不然新版可能先 tick 修好、fixture 假紅）。再輪詢到一致，或舊版滿 2 個錯誤就停。
+- **L2 穩定狀態**：時間 +30 秒，第 1 塊進度 1.000→1.333，三列都沒有重建。
+- **D1～D5 確定性**：同一個 JS 工作內「換存檔＋跑一次計時器」，遊戲迴圈插不進來。D1 重現步驟、D2 有作物→空地、D3 同格換作物、
+  D4 列不見了、D5a～d 沒變／全空地／只過了時間／原地長熟 → 都不重建。
+- **N 原生晚到**：假 Capacitor 的 `get` 卡住直到測試放行。舊版也綠（見上），留著它是要釘住「這條路徑一直都會重畫」。
+- **突變驗證**：①shape 只比「有沒有作物」→ D3 紅；②每秒都重建 → L2、D5a～c 紅；③拿掉檢查（＝舊版行為）→ 14 項紅。
+
+### 三輪驗證
+- 第一輪 `python3 run_tests.py --jobs 4`：**103/103 全綠**，index.html SHA 前後相同；py_v0927_perf 42.8→42.9 FPS（+0.2%）。
+- 第二輪：v0.9.96 紅 14 項、v0.9.97 綠；三個突變各自被對應的檢查抓到；補 D5d（原地長熟，收成鈕原地變可按、不重建）。
+- 第三輪：新測試 8 份＋py_garden_timer 4 份同時開、CPU 節流 4 倍、2 條佔滿 CPU 的程序：**12/12 綠**（74 秒）。
+  整套 `bash run_tests.sh`（上限 12）＋2 條佔滿 CPU 的程序（平行批次跑完才停，效能測試之後單獨跑）：**103/103 全綠**；py_v0927_perf 44.4→43.9 FPS（−1.1%）。無殘留程序。
+- 零永久強化的新手狀態：這一版不碰戰鬥；py_test9（第 1 關笨 bot）在第一、三輪都通關。
+
+### 沒有做的事
+- 換存檔但每塊田結構都沒變時（例如只有種子／花瓣數不同），上方庫存文字要等下一次重畫才更新（不丟錯）。
+  已實跑確認：結構相同、種子 3→9／花瓣 0→50，計時器 tick 後仍顯示「Seeds: 3 · Petals: 0」。
+  目前沒有玩家路徑會在庭院頁開著時換存檔，沒有處理。
+- 沒有改 `hydrateFromNative()`／`applySaveObject()`。
+
+### 教訓
+- 每秒原地更新的程式碼依賴一個隱藏前提（DOM 是照目前狀態畫的）。前提要在**使用它的地方**檢查，不要靠每個改狀態的人記得重畫。
+- 上一節的玩家路徑是讀程式碼推測、卻寫成了事實；實跑才發現不成立。推測要標明是推測（AGENTS 第 6 節）。
+- 不丟錯不代表沒壞：舊版有兩種情況畫面錯但完全安靜。測試要檢查「畫面跟狀態一致」，不只檢查「沒有 pageerror」。
+
+- Commit Summary：`v0.9.97: redraw garden plot rows when a save is swapped while the garden page is open`
