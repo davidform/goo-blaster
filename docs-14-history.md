@@ -2548,7 +2548,7 @@ v0.9.98 記下的小問題：選單（popover）開著、焦點在空地的作�
 
 - Commit Summary：`docs: record the v0.9.97 itch.io push (web player still on v0.9.83)`
 
-## itch.io 網頁版沒有解壓的調查（2026-12-15，不升版號；**仍未上線**）
+## itch.io 網頁版沒有解壓的調查（2026-12-15，不升版號；寫這節時仍未上線，**已解決，見下一節**）
 
 ### 起因
 上一節推了 v0.9.97，API 顯示完成，但網頁版一直是 v0.9.83。負責人要求處理。
@@ -2584,3 +2584,33 @@ v0.9.98 記下的小問題：選單（popover）開著、焦點在空地的作�
 - 這次兩個假設都有證據撐（檔案型態不同、butler 版本行為不同），但都只是「跟失敗同時出現」的差異。照原流程原樣重做一次，才排除掉自己這端。
 
 - Commit Summary：`docs: record the itch.io extraction investigation (v0.9.99 pushed, still not extracted)`
+
+## itch.io 網頁版 v0.9.99 上線（2026-12-15，不升版號）
+
+### 根因（行為是實測的，itch 內部原因是**推測**）
+- 遊戲頁載入遊戲時打的是 `davidform.itch.io/goo-blaster/html_url/19167726?sig=…`，不是上一節一直在看的 `embed-upload/19167726`。
+- 這個網址回 `{"status":"extracting"}`。用無頭瀏覽器開遊戲頁、按「Run game」後，itch 才解壓並載入
+  `html/19167726-2724365/index.html`。`embed-upload` 頁不會觸發解壓。
+- **推測**：itch 現在改成「有人從遊戲頁要求遊戲時才解壓」。10/1 v0.9.83 能 58 秒上線，是因為舊流程第 4 步本來就是「開公開頁、按 Run game」。
+- 上一節說「玩家仍玩到 v0.9.83」**沒有驗證過**：那是看 embed-upload 頁得出的，玩家用的是遊戲頁的載入網址。解壓前玩家實際看到什麼，量不到了。
+
+### 驗證（全部實測）
+- 公開檔 `html-classic.itch.zone/html/19167726-2724365/index.html` 回 200。前 739839 bytes 的 SHA `bf9b12ae…592d3e`＝main 的 v0.9.99（三輪測試的檔案）；
+  後面只多一行 itch 的 `<script defer src="https://static.itch.io/htmlgame.js">`。
+- `embed-upload/19167726` 改指向 2724365。
+- 真實 itch 遊戲頁（iframe 內）實玩：BUILD v0.9.99、EDITION full、語言 en；#navAdventure → #btnPlay 進第 1 關，遊戲時間在走（2.03 秒）；
+  #btnPause 暫停後時間凍住（4.73 → 4.73）；頁面錯誤 0。截圖已交付負責人。
+- 環境：goo-blaster 雲端環境多加 `davidform.itch.io`、`static.itch.io` 兩個主機（負責人核准）。金鑰仍只在環境設定，不在 repo。
+
+### 以後推 itch 的流程（補一步）
+1. butler push（推哪個 build 都行，這次用 15.31.0、單一 index.html，build 2724365；15.32.0 的 2724299 沒用到）。
+2. **開遊戲頁按 Run game**（或打遊戲頁的 html_url 網址）觸發解壓；不要用 embed-upload 頁判斷有沒有上線。
+3. 下載 html-classic 上的檔案比 SHA、開一關、暫停。
+
+### 沒做
+- Devlog、遊戲頁介紹與截圖同步（要已登入的瀏覽器）。
+
+### 教訓
+- 上一節的教訓「看嵌入頁實際指向哪個 build」本身也錯了一半：要看的是**玩家那條路**（遊戲頁 → Run game）。量測點選錯，兩個假設都在錯的地方找原因。
+
+- Commit Summary：`docs: record itch.io v0.9.99 going live (extraction triggered by Run game)`
