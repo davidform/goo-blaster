@@ -2310,3 +2310,18 @@ py_garden_timer 在全平行滿載時偶爾抓到它（該測試在庭院頁開�
 - 橫向時面板文字（金色／粉色）壓在灰暗的遊戲畫面上，對比偏低，敵人也會從字後透出。與 HUD 無關，是面板上方透明的既有取捨。
 
 - Commit Summary：`v0.9.97: stop drawing the battle HUD under the results screen (CLEAR! over the timer)`
+
+### 發布（2026-12-15，先併入 main 補回的 44 支測試）
+- 發布前 main 已被另一個對話更新（308e18f：補回舊分支 44 支測試＋`GOO_JOBS` 同時上限），v0.9.97 還沒跑過那些測試
+  → 先合併（5cae819）。合併沒有動到 index.html（與 v0.9.97 提交逐位元相同）。
+- 用合併後的完整套件重跑三輪：
+  - 第一輪：**103/103 全綠**（同時上限 12；py_v0927_perf 46.0 FPS）。
+  - 第二輪：Windows 用的 `run_tests.py` 也會跑到 py_results_hud／py_perf_hud，2/2 綠。
+  - 第三輪（全套＋2 條佔滿 CPU）：第一次 102/103，**py_perf_hud 紅**「start() 後統計歸零」，讀到 `l25=7`、worst `[66.7, 66.7, 50]`。
+    遊戲其實有歸零（塞進去的 999ms 那筆不見了），是**我在 v0.9.96 寫的測試不夠確定**：先塞 7 次假卡頓、再要求歸零後 <7，
+    但滿載時歸零後真的又卡了 7 次。改成塞 100 萬（一幀最多 +1，真實的幀不可能累積到），並檢查「>25ms 次數 ≤ 歸零後幀數」。
+    驗證：拿掉歸零的突變版 → 紅（`l25=1000000, frames=41`）；正式版單獨跑綠。重跑第三輪：**103/103 全綠**、無殘留程序。
+- main 快轉到 8b701ac，「Deploy to GitHub Pages」success。itch.io 未更新。網站本身被容器的網路代理擋住，沒有直接打開看。
+- 教訓：檢查「有沒有歸零」時，塞進去的標記值要大到真實資料不可能湊出來；7 次卡頓在滿載的機器上幾秒就湊得出來。
+
+- Commit Summary：`test: make py_perf_hud's level-reset check immune to CPU load`
