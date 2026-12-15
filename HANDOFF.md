@@ -1,5 +1,5 @@
 # GOO BLASTER — 目前交接
-更新：2026-12-14；本檔只保留現況，不複製完整對話。詳細歷史在 docs-14-history.md。
+更新：2026-12-15；本檔只保留現況，不複製完整對話。詳細歷史在 docs-14-history.md。
 
 ## 接手方式
 - 先完整讀 AGENTS.md 與本檔，再核對 git status、git log、BUILD 與本次任務。
@@ -17,10 +17,10 @@
 ## ⚠ 兩個開發位置（2026-12-13 發現）
 - v0.9.41～v0.9.83 是在負責人電腦上的原始 repo 開發的；這個 GitHub repo 只收到
   `build: publish verified …` 產物 commit（Source 如 `2e6a74b` 不在這裡），docs-14 也沒有這段紀錄。
-- v0.9.84～v0.9.91 是在雲端分支 `claude/determined-pascal-d3dmox` 上、以 v0.9.83 產物為基礎做的。
+- v0.9.84～v0.9.92 是在雲端分支 `claude/determined-pascal-d3dmox` 上、以 v0.9.83 產物為基礎做的。
   **下一次在電腦上開發前，要先把這個分支的 index.html／tests／docs 併回原始 repo**，否則會互相覆蓋。
 
-## 目前狀態：v0.9.91（分支 claude/determined-pascal-d3dmox，尚未併入 main、尚未發布）
+## 目前狀態：v0.9.92（分支 claude/determined-pascal-d3dmox，尚未併入 main、尚未發布）
 - v0.9.84：戰鬥畫面立體感（兩層影子、敵人蹦跳、主角移動時小跳、軟糖質感）。純繪圖，判定與數值未改。
   效能（容器同批 A/B、第50關最壞場景）44.0 → 43.7 FPS（誤差內）。測試 tests/py_depth_fx.py。
 - v0.9.85：關卡卡片上方的小場景（主角＋這一關的對手、通關旗、未解鎖霧）。只吃剩餘空間，
@@ -33,11 +33,12 @@
 - v0.9.90：擊殺果凍噴濺（純視覺、不用亂數；重播與 v0.9.89 逐欄相同）。測試 tests/py_kill_splat.py。
 - v0.9.91：一般擊殺頓幀 0.03 秒、每 2 秒最多一次（凍結比例 +1.5%）。測試 tests/py_kill_stop.py；
   難度 A/B 工具 tests/py_ab_killstop.py（存活秒數雜訊大，可靠的是凍結%）。打擊感系列完成。
-- 下一步候選（一版一項）：金幣數字跳動；
+- v0.9.92：結算畫面糖果幣從 0 數上去、數完彈一下（無新字串）。測試 tests/py_coin_count.py。
+- 下一步候選（一版一項）：
   德/俄導覽標籤折行。
 
 ## 已知問題：測試套件落後於 v0.9.83
-- 未修改的 v0.9.83 在雲端容器全套 48 支有 16 支紅；v0.9.84～91 的失敗都在這 16 支之內（不是迴歸）。
+- 未修改的 v0.9.83 在雲端容器全套 48 支有 16 支紅；v0.9.84～92 的失敗都在這 16 支之內（不是迴歸）。
 - 單獨跑會過（負載）：py_test9、py_v0927、py_range_music。
 - 單獨跑也紅（測試過時）：py_ab_base（TIER_SPD 不存在）、py_audit_fixes、py_meta、py_v0926_edge、py_ui_fixes、
   py_btn_conflict、py_save_code、py_touch_real、py_v0930、test10、test11（點擊逾時，選單已改版）、
@@ -67,3 +68,5 @@
 - `docs: record v0.9.90 history and refresh handoff`
 - `v0.9.91: add a short rate-limited hitstop on regular kills`
 - `docs: record v0.9.91 history and refresh handoff`
+- `v0.9.92: count up earned candy coins on the results screen`（＋1 個 test 修正 commit）
+- `docs: record v0.9.92 history and refresh handoff`
