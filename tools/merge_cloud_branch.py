@@ -58,9 +58,23 @@ def content(bid):
     return git("cat-file", "blob", bid).stdout if bid else b""
 
 
+def norm(data):
+    """比較用：只差在 CRLF/LF 的兩份內容視為相同（原始 repo 可能用 autocrlf 存成 LF）。"""
+    return data.replace(b"\r\n", b"\n")
+
+
+def like(data, ref):
+    """把 data 的換行改成跟 ref（原始 repo 那份）一樣，避免整檔都變成「換行改了」。"""
+    if not ref:
+        return data
+    if b"\r\n" in ref:
+        return norm(data).replace(b"\n", b"\r\n")
+    return norm(data)
+
+
 def stage(path, data):
-    """把內容寫進 index，再讓 git 依自己的換行設定寫出工作目錄檔案（Windows autocrlf 也安全）。"""
-    bid = git("hash-object", "-w", "--stdin", inp=data).stdout.decode().strip()
+    """把內容寫進 index（套用跟 git add 一樣的換行轉換），再讓 git 寫出工作目錄檔案。"""
+    bid = git("hash-object", "-w", "--stdin", "--path=" + path, inp=data).stdout.decode().strip()
     git("update-index", "--add", "--cacheinfo", f"100644,{bid},{path}")
     git("checkout", "--", path)
 
@@ -98,7 +112,7 @@ def main():
     if git("cat-file", "-e", BASE + "^{commit}", check=False).returncode != 0:
         raise SystemExit(f"❌ 找不到基準 commit {BASE}（v0.9.83 產物）。雲端分支可能被重寫過，請停下來回報。")
 
-    local_ix, base_ix, cloud_ix = (content(blob(r, "index.html")) for r in ("HEAD", BASE, cloud))
+    local_ix, base_ix, cloud_ix = (norm(content(blob(r, "index.html"))) for r in ("HEAD", BASE, cloud))
     print(f"  原始 repo 目前：{build_of(local_ix)}（分支 {orig_branch}，{head[:7]}）")
     print(f"  合併基準：      {build_of(base_ix)}（{BASE}，對應原始 repo 的 {BASE_SOURCE}）")
     print(f"  雲端分支：      {build_of(cloud_ix)}（{cloud[:7]}）")
@@ -120,42 +134,43 @@ def main():
     took, merged, same, conflicts, notes = [], [], [], [], []
     for st, path in changed:
         b, c, l = blob(BASE, path), blob(cloud, path), blob("HEAD", path)
-        if l == c:
+        nb, nc, nl = (norm(content(x)) if x else None for x in (b, c, l))
+        if nl == nc:
             same.append(path); continue
-        if path in APPEND_DOCS and l != b:
-            bd, cd, ld = content(b), content(c), content(l)
+        if path in APPEND_DOCS and nl != nb:
+            bd, cd, ld = nb, nc, norm(content(l))
             if not cd.startswith(bd):
                 conflicts.append(path); notes.append(f"{path}：雲端版不是單純在檔尾追加，沒有自動處理"); continue
             extra = cd[len(bd):]
             if extra.strip() and extra.strip() in ld:
                 same.append(path); continue
-            sep = b"" if ld.endswith(b"\n") else (b"\r\n" if b"\r\n" in ld else b"\n")
-            stage(path, ld + sep + extra); merged.append(path + "（雲端新增的章節接在檔尾）"); continue
-        if path in STATUS_DOCS and l != b:
+            sep = b"" if ld.endswith(b"\n") else b"\n"
+            stage(path, like(ld + sep + extra, content(l))); merged.append(path + "（雲端新增的章節接在檔尾）"); continue
+        if path in STATUS_DOCS and nl != nb:
             with open(path.replace(".md", ".cloud.md"), "wb") as fh:
                 fh.write(content(c))
             notes.append(f"{path}：原始 repo 也改過，雲端版另存為 {path.replace('.md', '.cloud.md')}（未提交），請人工合併後刪掉它")
             continue
-        if l == b:   # 只有雲端改過 → 直接採用雲端版
+        if nl == nb:   # 只有雲端改過 → 直接採用雲端版（換行跟原始 repo 那份一致）
             if c is None:
                 git("rm", "-q", "--", path)
             else:
-                stage(path, content(c))
+                stage(path, like(content(c), content(l)) if l else content(c))
             took.append(path); continue
         # 兩邊都改過 → 三方合併
         if c is None or l is None:
             conflicts.append(path); notes.append(f"{path}：一邊刪除、一邊修改，沒有自動處理"); continue
         with tempfile.TemporaryDirectory() as td:
             ps = []
-            for tag, bid in (("local", l), ("base", b), ("cloud", c)):
-                p = os.path.join(td, tag); open(p, "wb").write(content(bid)); ps.append(p)
+            for tag, data in (("local", nl), ("base", nb or b""), ("cloud", nc)):
+                p = os.path.join(td, tag); open(p, "wb").write(data); ps.append(p)
             r = subprocess.run(["git", "merge-file", "-p", "-L", "原始repo", "-L", "v0.9.83", "-L", "雲端分支", *ps],
                                capture_output=True)
         if r.returncode == 0:
-            stage(path, r.stdout); merged.append(path)
+            stage(path, like(r.stdout, content(l))); merged.append(path)
         elif r.returncode > 0:
             with open(path, "wb") as fh:
-                fh.write(r.stdout)
+                fh.write(like(r.stdout, content(l)))
             conflicts.append(path)
         else:
             conflicts.append(path); notes.append(f"{path}：無法合併（可能是二進位檔），維持原始 repo 版本")
