@@ -1021,3 +1021,46 @@ MutationObserver 記下**每一次**文字變化（只記畫面顯示之後的�
 - 第三輪：全套＋同時多跑兩份 `py_coin_count`：失敗 14 支都在基準內，三份都綠；效能 45.3 FPS；無殘留程序。
 
 - Commit Summary：`v0.9.92: count up earned candy coins on the results screen`
+
+## v0.9.93：底部導覽標籤不再從單字中間硬切
+
+### 根因
+`#hubNav button` 設了 `overflow-wrap:anywhere`，按鈕放不下時瀏覽器可以在**任何字母**之間換行、而且不加連字號。
+修前實測 14 處：320 寬 en「Adventur/e」、de「Abenteue/r」「Verbesse/rn」、it「Avventur/a」「Potenzia/menti」、
+ru「Приключ/ение」「Улучшен/ия」「Настрой/ки」；360、390 寬還有 de／it／ru 各幾處。
+範圍比原本說的「德俄」大：**英文、義大利文也中**。
+
+### 只動了什麼（純介面，數值未改）
+1. `i18n/build_v0993.py`：只在 7 種語言的導覽 key（navAdventure／navUpgrades／navSettings 等）加軟連字號 U+00AD。
+   腳本自己驗證：去掉軟連字號後與原字典逐字相同、key 數不變。這些 key 只用在 HTML，不會畫到 canvas 上。
+2. CSS：`#hubNav .navLabel` 改回 `overflow-wrap:normal; hyphens:manual`，只准在空白或軟連字號處換行。
+3. `fitNavLabels()`：先看一行放不放得下；放不下就縮字（下限 9.5px）。縮了還放不下才換行，在音節處斷開並顯示「-」。
+   在換語言、切主畫面頁、視窗改變大小時重算。
+   踩到的坑：`scrollWidth` 對置中的 flex 不準，改用 Range 量文字寬；標籤本身的 `clientWidth` 會跟著內容縮，
+   改用按鈕內寬。
+
+### 量到的
+- 320 寬：en Adventure 10.3px 一行、ru Настройки 9.6px 一行、de Abenteuer 10.2px 一行。
+  仍需換行的只有 de Verbes-sern（320）、it Potenzia-menti（320／360／390）、ru Приклю-чение（320／360／390）、ru Улучше-ния（320）。
+- 280 寬（摺疊機外螢幕）：it／ru 有 3 個標籤要分三行，但都斷在音節。這是剩下的極端情況，沒再處理。
+
+### 測試（`tests/py_nav_labels.py`，新增，已加進 `run_tests.sh`）
+11 種語言 × 320／360／390／820 寬，共 220 個標籤，檢查：
+- 計算後的樣式是 normal
+- 不超出按鈕、最多兩行、字級 ≥ 9.5px
+- 能縮進一行的不准換行；放得下的維持 11px
+- 軟連字號只在導覽 key
+- 視窗改變大小與遊戲中切語言都會重算
+
+⚠ 不逐字比對「每個字在第幾行」：Chrome 對軟連字號後一個字的位置回報不準，
+截圖正確的「Potenzia-menti」會被誤判成切斷單字。
+突變驗證（各自都紅）：拿掉 CSS 覆寫、拿掉縮字、拿掉 resize 掛勾。
+resize 這一項第一版抓不到，因為換行的標籤不重算也會自己折回去，所以改用「縮字」那一顆來驗。
+
+### 三輪驗證（雲端容器）
+- 第一輪：失敗 14 支都在基準 16 支內；`py_nav_labels`、`py_layout_fit`、`py_i18n`、`py_cjk_scan` 綠。
+- 第二輪：橫向（568×320、640×360、844×390、932×430，按鈕改成橫排）、1024×768、280×653，共 330 個標籤：
+  除了上面 280 寬的三行，其餘都成立。`py_test9` 單獨重跑通過。
+- 第三輪：全套＋兩條佔滿 CPU 的程序：失敗 15 支都在基準內（多出的 `py_v0927` 是負載敏感那支，單獨重跑通過）；`py_nav_labels` 綠；無殘留程序。
+
+- Commit Summary：`v0.9.93: keep bottom nav labels on one line or break them only at syllables`
