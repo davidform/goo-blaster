@@ -2251,7 +2251,7 @@ test_devlog_workflow、test_mobile_release_gate、test_pages_workflow、test_stu
 而任務步驟沒變，就不會重畫 → 那一列沒有 `<progress>` → 每秒丟 `Cannot set properties of null (setting 'value')`，那塊田的進度條與收成鈕停在舊狀態。
 已用固定步驟重現（index.html:3289）。玩家路徑：App 開機時 `hydrateFromNative()` 合併原生存檔後只重畫關卡、不重畫庭院，若玩家已在庭院頁就會發生（機率低）。
 py_garden_timer 在全平行滿載時偶爾抓到它（該測試在庭院頁開著時呼叫 applySaveObject）。要改 index.html、升版號，照第 1.4 條另開一版。
-（v0.9.97 已修。⚠ 上面「玩家路徑」是推測，實跑不成立：`hydrateFromNative()` 呼叫的 `applyLanguage()` 會 `renderGarden()`。見下一節。）
+（v0.9.98 已修。⚠ 上面「玩家路徑」是推測，實跑不成立：`hydrateFromNative()` 呼叫的 `applyLanguage()` 會 `renderGarden()`。見 v0.9.98 一節。）
 
 ### 教訓
 - 「測試過時」有兩種：遊戲改了測試沒改，或**測試改了但沒跟著搬過來**。這次是後者——只搬產物（index.html）不搬測試，等於把安全網留在舊電腦上。
@@ -2262,7 +2262,72 @@ py_garden_timer 在全平行滿載時偶爾抓到它（該測試在庭院頁開�
 - Commit Summary：`test: restore 44 suite tests and fixes from the old repo branch`
   （同一系列另有 `test: let run_tests.py read the JSON head of test10/test11 output` 與 `test: cap run_tests.sh concurrency and harden three timing checks`）
 
-## v0.9.97：庭院頁開著時換掉存檔，每塊田的列跟著重畫
+## v0.9.97：結算畫面不再透出戰鬥 HUD（「CLEAR!」壓到計時器）
+
+### 起因
+負責人點名：結算畫面「CLEAR!」壓到計時器。v0.9.96 的截圖也看得到「Seeds +1」壓在關卡名上、
+「Cleared! N kills」擠在愛心旁、左下角還有一顆按了沒作用的加速鍵。v0.9.83 以前就有。
+
+### 根因
+- 過關面板 `.panel.win` 上方刻意幾乎透明（12% 暗度），為了不遮住煙火。
+- 但畫布在 `endGame()` 之後仍每幀呼叫 `drawHUD()`，整組戰鬥 HUD（計時、愛心、等級／擊殺、關卡名、Goo%、加速鍵）照畫，
+  直接透到面板文字底下。DOM 的 `#overTitle` 正好排在計時器（top+34、置中）的位置。
+- 失敗面板底色是不透明的 #f4eedf，所以只有過關看得到。
+- 為什麼一直沒被抓到：整套測試沒有任何一支看過「結算面板＋畫布 HUD」同時出現的畫面。
+
+### 只動了什麼
+`drawHUD()` 在開頭的 DOM 按鈕切換（暫停／靜音／核彈，v0.9.10 的唯一判斷來源）之後，加一行：
+`if(G.over && !overEl.classList.contains('hide')) return;`
+- 條件是「面板真的出現」，不是 `G.over`：過關後有 1.6 秒煙火才出面板，那段時間計時器與愛心照常顯示。
+- 煙火在 `draw()` 裡、`drawHUD()` 之前畫，不受影響。
+- 沒有改版面、字串、數值；11 語系不用動。
+
+### 測試（`tests/py_results_hud.py`，新增，進 run_tests.sh）
+- 過關後、面板出現前：HUD 照常畫。面板出現後：`drawHUD()` 在畫布上 0 筆繪圖呼叫（攔截 canvas 方法計數）。
+- 讀畫素：面板出現後整張畫布＝把 `drawHUD` 換成空函式的參考畫面（逐點相同）；對照組（同狀態把面板藏起來）差 69981 點。
+- 「CLEAR!」標題範圍內：修正後 HUD 殘留 **0** 點。
+- 暫停／靜音／核彈鍵在結算畫面隱藏；失敗結算同樣不畫；按「再玩一次」後 HUD 回來。
+- Pixel 7／英文 與 iPhone SE／德文兩組。
+- **用 v0.9.96 跑同一支：8 項紅**（標題範圍內 HUD 殘留 5210 點）→ 測試抓得到這個 bug。
+
+### 三輪驗證
+- 第一輪：全套 59 支，**既有 58 支全綠**；新測試紅 1 項——我把 `endGame(true)` 和「面板出現前 HUD 照常畫」的計數
+  分在兩次 evaluate，平行時兩次之間超過 1.6 秒、面板已經出現。改成同一次同步執行（計時器不可能插進來）後，
+  8 份平行＋2 條佔 CPU 全綠。
+- 第二輪：橫向版面（結算改成左右兩欄）HUD 不再透出；面板出現後煙火照畫（457 個粒子）；
+  過關 0.3 秒內就按「再玩一次」，新局 HUD 正常、舊面板不會冒出來。
+- 第三輪：全套＋兩條佔滿 CPU 的程序。
+  - 第一次：58/59，**py_test9 紅**（第 1 關笨 bot 第 69 秒陣亡）。這是新手底線，所以沒有直接重跑了事，先證明跟這版無關：
+    - 固定種子＋固定時間戳重播第 1 關到結束（含面板出現後 3 秒），v0.9.96 與 v0.9.97 **所有快照逐欄相同**（亂數呼叫 8241 次）。
+      改動只在 `G.over` 且面板已顯示時才執行，遊戲進行中不會走到。
+    - 單獨跑 2/2 通關。
+    - **同一批 A/B**（各 4 份交錯啟動＋2 條佔 CPU）：v0.9.96 4/4、v0.9.97 4/4 通關。
+    → 極端負載下的機率事件，不是迴歸。
+  - 重跑：**59 支全綠**（py_test9 第 1 關零失誤通關）；無殘留程序。
+
+### 看到但沒做（下一版候選）
+- py_test9：平行 59 支＋佔滿 CPU 時，第 1 關笨 bot 偶爾會陣亡（本輪 8 次中 1 次；v0.9.96 那批沒遇到）。
+  單獨跑與同批 A/B 都是全過，跟這版無關；但 v0.9.95 把第 1 關縮到 60 秒後還沒在極端負載下量過通關率，值得留意。
+- 橫向時面板文字（金色／粉色）壓在灰暗的遊戲畫面上，對比偏低，敵人也會從字後透出。與 HUD 無關，是面板上方透明的既有取捨。
+
+- Commit Summary：`v0.9.97: stop drawing the battle HUD under the results screen (CLEAR! over the timer)`
+
+### 發布（2026-12-15，先併入 main 補回的 44 支測試）
+- 發布前 main 已被另一個對話更新（308e18f：補回舊分支 44 支測試＋`GOO_JOBS` 同時上限），v0.9.97 還沒跑過那些測試
+  → 先合併（5cae819）。合併沒有動到 index.html（與 v0.9.97 提交逐位元相同）。
+- 用合併後的完整套件重跑三輪：
+  - 第一輪：**103/103 全綠**（同時上限 12；py_v0927_perf 46.0 FPS）。
+  - 第二輪：Windows 用的 `run_tests.py` 也會跑到 py_results_hud／py_perf_hud，2/2 綠。
+  - 第三輪（全套＋2 條佔滿 CPU）：第一次 102/103，**py_perf_hud 紅**「start() 後統計歸零」，讀到 `l25=7`、worst `[66.7, 66.7, 50]`。
+    遊戲其實有歸零（塞進去的 999ms 那筆不見了），是**我在 v0.9.96 寫的測試不夠確定**：先塞 7 次假卡頓、再要求歸零後 <7，
+    但滿載時歸零後真的又卡了 7 次。改成塞 100 萬（一幀最多 +1，真實的幀不可能累積到），並檢查「>25ms 次數 ≤ 歸零後幀數」。
+    驗證：拿掉歸零的突變版 → 紅（`l25=1000000, frames=41`）；正式版單獨跑綠。重跑第三輪：**103/103 全綠**、無殘留程序。
+- main 快轉到 8b701ac，「Deploy to GitHub Pages」success。itch.io 未更新。網站本身被容器的網路代理擋住，沒有直接打開看。
+- 教訓：檢查「有沒有歸零」時，塞進去的標記值要大到真實資料不可能湊出來；7 次卡頓在滿載的機器上幾秒就湊得出來。
+
+- Commit Summary：`test: make py_perf_hud's level-reset check immune to CPU load`
+
+## v0.9.98：庭院頁開著時換掉存檔，每塊田的列跟著重畫
 
 ### 起因
 上一節「第三輪找到的遊戲問題」：`gardenRefreshTimers()` 每秒直接寫第 i 列的 `<progress>` 與按鈕，假設第 i 列是照**目前的** `GARDEN.plots[i]` 畫的；
@@ -2274,7 +2339,7 @@ py_garden_timer 在全平行滿載時偶爾抓到它（該測試在庭院頁開�
 - `renderGarden()` 畫每一列時記下 `row.dataset.shape`。
 - `gardenRefreshTimers()` 在既有的「任務步驟變了就重畫」後面多一個邊界：列數不符、或任何一列的 shape 跟目前地塊不符 → `renderGarden()` 並 return。
   迴圈改用同一份 `rows`（原本每塊田各 `querySelectorAll` 一次），`if(!row)return` 拿掉——前面的檢查保證每列都在。
-- BUILD v0.9.96 → v0.9.97。數值、存檔格式、字串都沒動。
+- BUILD v0.9.97 → v0.9.98。數值、存檔格式、字串都沒動。
 
 ### 為什麼選「計時器比對結構」，不選「套用存檔的路徑重畫」
 - 會換掉 GARDEN 的路徑不只一條（`applySaveObject`、`hydrateFromNative`、存檔備份碼匯入、`pickBetterSave` 合併），以後還可能多。
@@ -2294,8 +2359,8 @@ py_garden_timer 在全平行滿載時偶爾抓到它（該測試在庭院頁開�
 ### 量到的
 - v0.9.96 跑新測試：**14 項紅**——2 個 pageerror（每秒一次）；第 1 塊 `max` 3（作物 1 只要 2）；第 2 塊沒有進度條；
   開著的第 2 塊小視窗寫「Moon Blossom · Ready to harvest」卻只給「Plant」，上方庫存也停在舊值。
-- v0.9.97：全綠；同一個小視窗變成可按的「Harvest」、進度條滿格、庫存同步。
-  截圖 `_private/test-artifacts/garden97-before-swap.png`／`garden97-after-swap.png`（測試產出，不進 git）。
+- 修正版：全綠；同一個小視窗變成可按的「Harvest」、進度條滿格、庫存同步。
+  截圖 `_private/test-artifacts/garden98-before-swap.png`／`garden98-after-swap.png`（測試產出，不進 git）。
 
 ### 測試（`tests/py_garden_stale_rows.py`，新增，進 run_tests.sh；預設套件 103 支）
 全部要求「畫面上每一列跟目前地塊狀態一致」（列數、進度條有無／max／value、收成鈕可否按、作物名），不是只要求沒有 pageerror。
@@ -2307,9 +2372,9 @@ py_garden_timer 在全平行滿載時偶爾抓到它（該測試在庭院頁開�
 - **N 原生晚到**：假 Capacitor 的 `get` 卡住直到測試放行。舊版也綠（見上），留著它是要釘住「這條路徑一直都會重畫」。
 - **突變驗證**：①shape 只比「有沒有作物」→ D3 紅；②每秒都重建 → L2、D5a～c 紅；③拿掉檢查（＝舊版行為）→ 14 項紅。
 
-### 三輪驗證
+### 三輪驗證（合併前，疊在 v0.9.96 上；合併後重跑見下面「撞號與合併」）
 - 第一輪 `python3 run_tests.py --jobs 4`：**103/103 全綠**，index.html SHA 前後相同；py_v0927_perf 42.8→42.9 FPS（+0.2%）。
-- 第二輪：v0.9.96 紅 14 項、v0.9.97 綠；三個突變各自被對應的檢查抓到；補 D5d（原地長熟，收成鈕原地變可按、不重建）。
+- 第二輪：v0.9.96 紅 14 項、修正版綠；三個突變各自被對應的檢查抓到；補 D5d（原地長熟，收成鈕原地變可按、不重建）。
 - 第三輪：新測試 8 份＋py_garden_timer 4 份同時開、CPU 節流 4 倍、2 條佔滿 CPU 的程序：**12/12 綠**（74 秒）。
   整套 `bash run_tests.sh`（上限 12）＋2 條佔滿 CPU 的程序（平行批次跑完才停，效能測試之後單獨跑）：**103/103 全綠**；py_v0927_perf 44.4→43.9 FPS（−1.1%）。無殘留程序。
 - 零永久強化的新手狀態：這一版不碰戰鬥；py_test9（第 1 關笨 bot）在第一、三輪都通關。
@@ -2325,4 +2390,4 @@ py_garden_timer 在全平行滿載時偶爾抓到它（該測試在庭院頁開�
 - 上一節的玩家路徑是讀程式碼推測、卻寫成了事實；實跑才發現不成立。推測要標明是推測（AGENTS 第 6 節）。
 - 不丟錯不代表沒壞：舊版有兩種情況畫面錯但完全安靜。測試要檢查「畫面跟狀態一致」，不只檢查「沒有 pageerror」。
 
-- Commit Summary：`v0.9.97: redraw garden plot rows when a save is swapped while the garden page is open`
+- Commit Summary：`v0.9.98: redraw garden plot rows when a save is swapped while the garden page is open`

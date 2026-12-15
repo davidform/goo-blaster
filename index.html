@@ -982,7 +982,7 @@
 <div id="perfHud" class="hide" aria-hidden="true"></div>
 <script>
 'use strict';
-const BUILD='v0.9.97';
+const BUILD='v0.9.98';
 //====================== 多語系（v0.9.19）======================
 // 預設英文。原本 289 條中文字串全部抽成 key，翻譯放在 L10N 表裡。
 // 設計重點：
@@ -3281,7 +3281,7 @@ function gardenRefreshTimers(){
  const q=gardenQuestState(),root=document.getElementById('gardenQuest');
  // Rebuild only on a state boundary; ticking must not replace focused controls.
  if(root&&root.dataset.step!==q.kind){renderGarden();return;}
- // v0.9.97: each row is drawn for one plot shape (empty / crop N). If GARDEN was swapped while
+ // v0.9.98: each row is drawn for one plot shape (empty / crop N). If GARDEN was swapped while
  // this page was open (a save applied without a redraw), a row may lack the meter and harvest
  // button ticked below, or carry another crop's meter. Redraw on that boundary as well.
  const rows=host.querySelectorAll('.gardenPlot');
@@ -5652,6 +5652,13 @@ function drawHUD(){
   if(G.running&&!G.paused){const mr=muteEl.getBoundingClientRect();MUTE.x=mr.x+mr.width/2;MUTE.y=mr.y+mr.height/2;}
 
   nukeBtnEl.classList.toggle('hide', !(G.running && !G.paused && P.nukeHeld));
+  // v0.9.97：結算面板出現後，不再畫戰鬥 HUD（計時器、愛心、等級、關卡名、Goo%、加速鍵、Boss 血條…）。
+  // 過關面板上方刻意幾乎透明（.panel.win，為了不遮住煙火），HUD 會整片透上來：
+  // 「CLEAR!」疊在計時器上、「Seeds +1」疊在關卡名上、「Cleared! N kills」擠在愛心旁。
+  // ⚠ 條件是「面板真的出現」而不是 G.over：過關後有 1.6 秒煙火才出面板，那段時間計時器與愛心照常顯示。
+  // ⚠ 放在上面 DOM 按鈕切換之後：暫停／靜音／核彈鍵的顯示仍由這裡統一判斷（v0.9.10）。
+  // 煙火在 draw() 裡、drawHUD() 之前畫（drawFW），不受影響。失敗面板底色不透明，畫面看起來不變。
+  if(G.over && !overEl.classList.contains('hide')) return;
   // 受擊全螢幕紅閃 + 邊緣暗角（比血條扣血更快被眼睛接收到）
   if(G.hurt>0){
     const a=G.hurt;

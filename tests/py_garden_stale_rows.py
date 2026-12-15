@@ -1,4 +1,4 @@
-"""🌱 庭院頁開著時換掉存檔 —— v0.9.97 新增。
+"""🌱 庭院頁開著時換掉存檔 —— v0.9.98 新增。
 
 為什麼有這支：
   gardenRefreshTimers() 每秒更新每塊田那一列（進度條、收成鈕），它假設第 i 列是依
@@ -99,14 +99,14 @@ with sync_playwright() as pw:
     expect(p.evaluate("[...document.querySelectorAll('#garden .gardenPlot')].map(r=>!!r.querySelector('progress'))") == [True, False, False],
            'fixture: plots 2 and 3 are drawn without a growth meter')
     p.evaluate("gardenSelect('plot',1)")   # 玩家正看著第 2 塊（空地）的小視窗
-    p.screenshot(path=str(ARTIFACTS / 'garden97-before-swap.png'))
+    p.screenshot(path=str(ARTIFACTS / 'garden98-before-swap.png'))
     # 換存檔與「當下畫面是舊的」要在同一個 JS 工作內量，不然新版可能已經先 tick 修好了。
     r = p.evaluate(f"()=>{{applySaveObject({SAVE_B});return {{step:gardenQuestState().kind,stale:({CHECK})()}};}}")
     stale = r['stale']
     expect(r['step'] == 'harvest', 'fixture: quest step is still harvest after the swap (no step-change redraw)')
     expect(len(stale) > 0, f'fixture: right after the swap the rows are stale ({len(stale)} mismatches)')
     ok = settle(p, errors)
-    p.screenshot(path=str(ARTIFACTS / 'garden97-after-swap.png'))
+    p.screenshot(path=str(ARTIFACTS / 'garden98-after-swap.png'))
     expect(not errors, f'no page errors from the live timer (got {len(errors)}: {errors[:1]})')
     expect(ok, 'every plot row matches GARDEN.plots: ' + '; '.join(p.evaluate(CHECK)))
     popup = p.evaluate('''()=>{const r=document.querySelectorAll('#garden .gardenPlot')[1],b=r?.querySelector('.gardenPlotBody > button.btn');
@@ -194,7 +194,7 @@ window.Capacitor={Plugins:{Preferences:{
     c.close()
     b.close()
 
-(ARTIFACTS / 'garden97-stale-rows.json').write_text(json.dumps({'fails': fails, **report}, indent=1, ensure_ascii=False), encoding='utf-8')
+(ARTIFACTS / 'garden98-stale-rows.json').write_text(json.dumps({'fails': fails, **report}, indent=1, ensure_ascii=False), encoding='utf-8')
 if fails:
     print(f'FAIL {len(fails)} check(s):'); [print('  -', f) for f in fails]
     sys.exit(1)
