@@ -74,6 +74,8 @@
   未做：Devlog、遊戲頁介紹與截圖（要已登入瀏覽器）。詳見 docs-14 最後兩節。
 - OpenAI API（2026-12-15）：GPT-6.3 Astra（`gpt-6.3-astra`）金鑰存在雲端環境 goo-blaster，由 proxy 注入，不在 repo。已實測連通。
   用途：介面／排版設計稿（獨立檔，**不碰 index.html**，AGENTS 第 4 節）。**每次付費呼叫前先問負責人**。
+  第一份：主畫面設計稿 A/B/C 在 `design/home-2026-12-15/`（11 語言驗收通過，約 US$1.35）。**等負責人挑一份**，再一版一項做進遊戲。
+  ⚠ 長請求要用 `"background": true` 再輪詢：代理 5 分鐘會切斷連線（502）。
   金鑰只存在雲端環境 goo-blaster 的設定，不在 repo；流程文件只在舊分支 native/ITCH-PUBLISHING.md。
 - Pixel 10 Pro 卡頓回報：仍未在真機定位原因（見 docs-15）。隱私政策 https://davidform.github.io/goo-blaster/privacy.html。
 
@@ -81,3 +83,4 @@
 - v0.9.84～v0.9.99、補回歷史與補回測試的 Commit Summary 都記在 docs-14 各節末尾。
 - `docs: record itch.io v0.9.99 going live (extraction triggered by Run game)`
 - `docs: note the OpenAI API key for design proposals`
+- `docs: add three home-screen design proposals from GPT-6.3 Astra`
