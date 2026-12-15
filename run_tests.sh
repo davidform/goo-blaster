@@ -34,7 +34,15 @@ else
       py_meta py_range_music py_spawn py_touch_real py_ui_edge py_ui_fixes \
       py_v0926_edge py_v0927 py_native_store py_save_code py_lv5_stress py_test9 py_v0930 \
       py_polaroid py_regen_cap py_boot_sel py_card_hp_weight py_revive_fx py_nuke_calm \
-      py_shell py_lifeline py_depth_fx py_stage_view py_candy_buttons py_hit_jiggle py_hit_spark py_kill_splat py_kill_stop py_coin_count py_nav_labels py_audio_unlock"
+      py_shell py_lifeline py_depth_fx py_stage_view py_candy_buttons py_hit_jiggle py_hit_spark py_kill_splat py_kill_stop py_coin_count py_nav_labels py_audio_unlock \
+      py_soft_ui py_audio_quality py_l10n_context py_revive_collision py_dash_protection py_visible_target \
+      py_range_reach py_range_ui py_report_export py_field_ui py_enemy_weight py_shop_pacing py_world_story \
+      py_upgrade_queue py_fire_trail py_chapter_health py_ordinary_shot_pace py_nuke_cinematic py_readability \
+      py_clay_depth py_nuke_icon py_boss_solid py_dash_cadence py_build_slots py_garden py_garden_design \
+      py_garden_context py_garden_tabs py_selection_feedback py_bottom_nav py_viewport_layout py_no_scroll \
+      py_screen_states py_privacy_entry py_garden_world py_garden_quest py_garden_timer py_garden_village \
+      py_garden_festival py_garden_feedback py_garden_level_timer py_music_scenes py_victory_audio py_town_home"
+  # ↑ 第二行起的 44 支：v0.9.41～83 在原始 repo 寫的預設套件測試，2026-12-15 自 codex/soft-world-ui 補回。
   JS="test5 test6 test8 test9 test10 test11 testaudio testlead"
   # ⚠ 效能測試不能跟其他 36 支搶 CPU：平行時整台機器只剩個位數 FPS，
   #   連「有同伴 vs 沒同伴」的相對比較都失去解析度（2.6 fps vs 1.6 fps
@@ -42,6 +50,8 @@ else
   SOLO="py_v0927_perf"
   # 診斷型測試（跑很久、要嚴格的同批次對照）不進預設套件，需要時單獨跑：
   #   py_v0927_ab_lv1（第1關 A/B）／py_lv5_diag／py_lv5_growth／py_card_pool
+  #   py_art_perf（同批 FPS 對照，--baseline <commit>）／diagnose_progression（零強化 vs 滿強化進程）
+  #   render_audio_samples（輸出 WAV 給人耳聽）／check_runner_checkpoint（Windows 報告檔鎖定，其他平台 SKIP）
 fi
 
 cd "$REPO"
