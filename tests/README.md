@@ -165,3 +165,5 @@ main 的 tests/ 在 v0.9.83（3afcb4e）時只拿到 `index.html`，原始 repo�
 - **沒有補回**：test_devlog_workflow、test_mobile_release_gate、test_pages_workflow、test_studio。它們測的 `native/devlog.py`、`native/build_test_apk.py`、`native/publish_test_apk.py`、`native/publish_pages.py`、`studio/` 在 main 不存在；要用時連同工具一起從舊分支取回。
 - py_chapter_health／py_ordinary_shot_pace／py_art_perf 的基準 commit 只在 `codex/soft-world-ui` 分支上，**不要刪那個分支**（或先把基準 HTML 固定成檔案）。
 - py_bottom_nav／py_garden_tabs／py_privacy_entry 原本把截圖寫進 repo 的 `store/screenshots/<BUILD>/`（舊 repo 當上架素材提交），在 main 改寫到 `_private/test-artifacts/store-screenshots/<BUILD>/`，不會留下未追蹤檔案。
+- `run_tests.sh` 加了同時執行上限 `GOO_JOBS`（預設 CPU 核心數×3，0＝不設限）。101 支同時開時，4 核容器不加負載也有 59 支紅（瀏覽器啟動逾時／當掉），量到的是機器不是遊戲。
+- py_revive_collision、py_dash_protection：「等條件成立」與「讀狀態／開槍」原本分兩次呼叫，滿載時中間遊戲時間可能跑過 3.2 秒復活無敵而誤判；改成同一幀完成（`wait_for_function(...).json_value()`）。

@@ -38,7 +38,9 @@ with sync_playwright() as pw:
  reveal(p, p.locator('#gardenArrange')).click();assert p.locator('.gardenTile').count()==16 and reveal(p, p.locator('.gardenTool').first).is_visible()
  reveal(p, p.locator('#gardenArrange')).click();assert p.locator('.gardenTile').first.is_hidden()
  # The ranger is an ambient host even before the first resident moves in.
- reveal(p, p.locator('.gardenSpot[data-kind=guest]').first).click();assert p.evaluate('GV.cheerUntil>GV.time')
+ # 2026-12-15: the ranger walks, so Playwright's 'stable element' wait never settles on slow frames (30 s timeout
+ # under full-parallel load). force=True keeps a real pointer click at its current position.
+ reveal(p, p.locator('.gardenSpot[data-kind=guest]').first).click(force=True);assert p.evaluate('GV.cheerUntil>GV.time')
  reveal(p, p.locator('#navAdventure')).click();before=p.evaluate('GV.time');p.wait_for_function('t=>performance.now()>t+200',arg=p.evaluate('performance.now()'))
  assert p.evaluate('GV.time')==before
  p.reload();assert p.evaluate('GARDEN.house===1&&GARDEN.petals===0&&GARDEN.seeds===4')

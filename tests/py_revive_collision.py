@@ -26,8 +26,9 @@ with sync_playwright() as p:
      G.P.hearts=1;G.P.iframe=0;G.hasMoved=true;DIAG.touch=3;
      for(let i=0;i<count;i++)shootE(i===hit?G.P.x:G.P.x+160,G.P.y,0,0,1,5);
      return G.t;}''',[count,hit])
-   page.wait_for_function('(t)=>G.revives===0&&G.t>t+.25',arg=before,timeout=20000)
-   row=page.evaluate('({hearts:G.P.hearts,max:G.P.maxHearts,bullets:G.EB.length,running:G.running,invincible:G.P.iframe>0})')
+   # 2026-12-15: read the state in the same frame the condition holds. Two calls let a starved test process
+   # miss the 3.2 s revive window under full-parallel load (invincible False although the revive was correct).
+   row=page.wait_for_function('(t)=>G.revives===0&&G.t>t+.25&&({hearts:G.P.hearts,max:G.P.maxHearts,bullets:G.EB.length,running:G.running,invincible:G.P.iframe>0})',arg=before,timeout=20000).json_value()
    assert row['hearts']==row['max'] and row['bullets']==0 and row['running'] and row['invincible'],row
    assert not errors,errors
    rows.append({'count':count,'hitIndex':hit,**row})

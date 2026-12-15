@@ -48,10 +48,17 @@
 - 團隊會議（2026-12-15，報告含營收預估，負責人要求不放在公開 repo；只在對話中交付）CEO 順序：測試修綠（已完成）→ 以 GitHub 為主要版本（已定）→ Pixel 真機 A/B → Play 付費上架。
 - 下一步候選（一版一項）：結算畫面「CLEAR!」壓到計時、「Seeds +1」壓到關卡名（v0.9.83 以前就有）。
 
-## 測試套件（2026-12-15 修綠）
-- 全套 57 支全綠（單獨、平行、平行＋CPU 滿載都綠）。原本 16 支紅：13 支是 v0.9.41～83 的刻意改動沒同步到測試，
-  3 支是負載＋5 組測試共用 HTTP 埠。新增 tests/port_check.py 在開跑前擋埠重複。細節在 docs-14。
-- 原始 repo 當時有同步更新測試：舊分支 tests/ 120 項（main 修綠前 67），修綠的 13 支兩邊內容都不同，尚未逐支比對或補回缺的測試。
+## 測試套件（2026-12-15 修綠＋補回舊分支測試）
+- 預設套件 **101 支**（92 py＋8 js＋1 效能）。2026-12-15：--jobs 4 全綠（test10/11 修執行器後重跑綠）；上限 12＋CPU 滿載 98 綠，
+  其餘 3 支單獨重跑 2 綠。細節在 docs-14 最後兩節。
+- `run_tests.sh` 有同時上限 `GOO_JOBS`（預設核心數×3）：101 支同時開，4 核容器不加負載也 59 紅（量到的是機器）。
+- ⚠ py_v0927_perf「有同伴 ≥30 FPS」在 2026-12-15 的容器單獨跑也紅（28.8）：同批 A/B 修綠前版本一樣 24～33 浮動，相對損失都 <5%。
+  沒動 index.html，不是迴歸；AGENTS 第 5 節的老問題（待辦：改相對基準）。
+- ⚠ 遊戲問題待修（另開一版）：庭院頁開著時套用存檔，`gardenRefreshTimers()` 讀到沒有 progress 的舊列，每秒丟錯（index.html:3289，已重現）。
+- 修綠：原本 16 支紅（13 支測試過時、3 支負載與共用埠）；tests/port_check.py 開跑前擋埠重複。
+- 補回：舊分支 v0.9.41～83 的預設套件 44 支＋診斷 4 支＋6 個檔案的改良。未補 4 支發布工具測試（devlog/APK/Pages/studio 工具不在 main）。
+- py_chapter_health／py_ordinary_shot_pace／py_art_perf 的基準 commit 只在 `codex/soft-world-ui`：**不要刪那個分支**。
+- Windows 用 `run_tests.py`（讀 run_tests.sh 的清單）；雲端用 `bash run_tests.sh`。
 - 副武器二選一（第 50 關起始武器總等級 12→7）：v0.9.63 原始紀錄確認是刻意設計，已結案。
 - 雲端環境：需 `pip install playwright==1.63.0 --break-system-packages`。
 
@@ -66,3 +73,5 @@
 - v0.9.84～v0.9.94 的 Commit Summary 都記在 docs-14 各節末尾。
 - `v0.9.95: shorten level durations (stage 10 215→150s, stage 50 240→200s)`
 - `docs: restore v0.9.41–83 history from the old repo branch`
+- `test: restore 44 suite tests and fixes from the old repo branch`
+- `test: cap run_tests.sh concurrency and harden three timing checks`

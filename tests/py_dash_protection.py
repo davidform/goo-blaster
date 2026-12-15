@@ -32,10 +32,11 @@ with sync_playwright() as p:
    cv.dispatchEvent(new TouchEvent('touchend',{touches:[move],changedTouches:[dash],bubbles:true}));
    endJoy();
  }''')
- page.wait_for_function('G.t>.7&&G.P.dashT<=0',timeout=20000)
- before=page.evaluate('''()=>{const before={hearts:G.P.hearts,iframe:G.P.iframe,t:G.t};shootE(G.P.x,G.P.y,0,0,1,5);return before;}''')
- page.wait_for_function('(t)=>G.t>t+.1',arg=before['t'])
- after=page.evaluate('({hearts:G.P.hearts,iframe:G.P.iframe,revives:G.revives})')
+ # 2026-12-15: condition, shot and reads happen in the frame the condition holds. As separate calls a
+ # starved test process let game time run past the 3.2 s revive protection under full-parallel load.
+ before=page.wait_for_function('''()=>{if(!(G.t>.7&&G.P.dashT<=0))return false;
+   const before={hearts:G.P.hearts,iframe:G.P.iframe,t:G.t};shootE(G.P.x,G.P.y,0,0,1,5);return before;}''',timeout=20000).json_value()
+ after=page.wait_for_function('(t)=>G.t>t+.1&&({hearts:G.P.hearts,iframe:G.P.iframe,revives:G.revives})',arg=before['t'],timeout=20000).json_value()
  assert before['iframe']>1 and after['hearts']==before['hearts'] and 0<after['iframe']<before['iframe'],(before,after)
  assert not errors,errors
  (ARTIFACTS/'dash-protection.json').write_text(json.dumps({'rows':rows,'before':before,'after':after,'errors':errors},indent=2));b.close()
