@@ -21,10 +21,9 @@
   （121 commits，與 main 無共同祖先；index.html 與 3afcb4e＝v0.9.83 只差換行）。**只複製文字，不 merge、不刪該分支。**
   該分支另有 main 沒有的 docs-15-upgrade-design／docs-16～22、native/、store/、tests/ 檔案，需要時 `git show origin/codex/soft-world-ui:<路徑>`。
   docs-14「測試套件修綠」的反推已對照原始紀錄加註（補註一節）。
-- 負責人目前的電腦 DEMJA 沒有本機副本；要本機開發就 clone 本 repo 到 C:\Workspace\goo-blaster。
-- `tools/merge_cloud_branch.py` 已用不到，保留作為未來「兩份歷史要合併」時的工具。
+- 負責人目前的電腦 DEMJA 沒有本機副本；要本機開發就 clone 本 repo 到 C:\Workspace\goo-blaster。`tools/merge_cloud_branch.py` 已用不到，保留備用。
 
-## 目前狀態：v0.9.96（main 已發布，Pages 部署工作流程成功 2026-12-15；itch.io 未更新）
+## 目前狀態：v0.9.97（分支 claude/vibrant-bell-83hcb9；main 仍是 v0.9.96，已發布 Pages；itch.io 未更新）
 - v0.9.84：戰鬥畫面立體感（兩層影子、敵人蹦跳、主角移動時小跳、軟糖質感）。純繪圖，判定與數值未改。
   效能（容器同批 A/B、第50關最壞場景）44.0 → 43.7 FPS（誤差內）。測試 tests/py_depth_fx.py。
 - v0.9.85：關卡卡片上方的小場景（主角＋這一關的對手、通關旗、未解鎖霧）。只吃剩餘空間，
@@ -46,6 +45,8 @@
 - v0.9.96：FPS／卡頓監視器。主畫面**連點版本號 5 下**（既有診斷模式）→ 左上黑底面板：FPS、p95/最長幀、
   update/draw 各幾 ms、本關 >25ms/>50ms 次數、最嚴重 3 次在第幾秒、物件數、解析度、記憶體。只在診斷模式量測，
   重播證明開／關遊戲狀態逐欄相同；開銷 0.26µs/幀。測試 tests/py_perf_hud.py。**沒有做任何優化**。
+- v0.9.97：庭院頁開著時換存檔，每秒更新讀到舊列丟錯 → 列的形狀（每塊田種什麼）對不上就重建一次。實跑確認玩家路徑（App 合併存檔、備份碼）原本就不會觸發，
+  受影響的是 py_garden_timer 滿載時紅。測試 tests/py_garden_stale_rows.py（v0.9.96 與 3 個突變都紅）。
 - **等負責人**：Pixel Chrome 開網頁版（確認版本號 v0.9.96，不是就重新整理）→ 連點版本號 5 下 → 玩第 10 關，卡的時候截圖＋結算畫面截圖。
   判讀：JS（upd+draw）接近幀間隔→遊戲程式太重；JS 小但 FPS 低→繪圖/解析度；平常順但 worst 集中某秒→事件或記憶體回收。
   App 版都是 v0.9.96 以前建的，沒有這個面板。
@@ -55,11 +56,10 @@
 - 下一步候選（一版一項）：結算畫面「CLEAR!」壓到計時、「Seeds +1」壓到關卡名（v0.9.83 以前就有）。
 
 ## 測試套件（2026-12-15 修綠＋補回舊分支測試）
-- 預設套件 **102 支**（93 py＋8 js＋1 效能；含 v0.9.96 的 py_perf_hud）。2026-12-15 合併 v0.9.96 後 `run_tests.py --jobs 4` **102/102 全綠**；
-  上限 12＋CPU 滿載（v0.9.95）98 綠，其餘 3 支單獨重跑 2 綠。細節在 docs-14 最後一節。
+- 預設套件 **103 支**（94 py＋8 js＋1 效能）。v0.9.97 三輪結果見 docs-14 最後一節。
 - `run_tests.sh` 有同時上限 `GOO_JOBS`（預設核心數×3）：101 支同時開，4 核容器不加負載也 59 紅（量到的是機器）。
 - ⚠ py_v0927_perf「≥30 FPS」在 2026-12-15 容器單獨跑也紅（28.8）；同批 A/B 修綠前版本一樣 24～33 浮動。AGENTS 第 5 節老問題。
-- ⚠ 遊戲問題待修（另開一版）：庭院頁開著時套用存檔，`gardenRefreshTimers()` 讀到沒有 progress 的舊列，每秒丟錯（index.html:3289，已重現）。
+- 庭院計時器丟錯：v0.9.97 已修（原本推測的「App 開機合併存檔」路徑是錯的，docs-14 已更正）。
 - 修綠 16 支（tests/port_check.py 擋埠重複）；補回舊分支 44 支＋診斷 4 支，未補 4 支發布工具測試（工具不在 main）。
 - 3 支測試的基準 commit 只在 `codex/soft-world-ui`：**不要刪那個分支**。Windows 用 `run_tests.py`，雲端用 `bash run_tests.sh`。
 - 副武器二選一（第 50 關起始武器總等級 12→7）：v0.9.63 原始紀錄確認是刻意設計，已結案。
@@ -76,5 +76,5 @@
 - v0.9.84～v0.9.95 的 Commit Summary 都記在 docs-14 各節末尾。
 - `docs: restore v0.9.41–83 history from the old repo branch`
 - `v0.9.96: add hidden FPS/stutter monitor to the diagnostic mode (tap version 5 times)`
-- `test: restore 44 suite tests and fixes from the old repo branch`
-- `test: cap run_tests.sh concurrency and harden three timing checks`
+- `test: restore 44 suite tests and fixes from the old repo branch`；`test: cap run_tests.sh concurrency and harden three timing checks`
+- `v0.9.97: rebuild garden plot rows when a loaded save changes their layout`

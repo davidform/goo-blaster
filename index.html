@@ -982,7 +982,7 @@
 <div id="perfHud" class="hide" aria-hidden="true"></div>
 <script>
 'use strict';
-const BUILD='v0.9.96';
+const BUILD='v0.9.97';
 //====================== 多語系（v0.9.19）======================
 // 預設英文。原本 289 條中文字串全部抽成 key，翻譯放在 L10N 表裡。
 // 設計重點：
@@ -3273,6 +3273,8 @@ function gardenWorldPaint(dt){
 function gardenWorldTick(now){gardenRefreshTimers();if(now-GV.last<50)return;const dt=Math.min((now-GV.last)/1000,.1);GV.last=now;gardenWorldPaint(dt);}
 
 let GARDEN_TIMER_SECOND=-1;
+// Which crop each plot row was built for ('-' = empty): the timer only updates rows of this shape.
+function gardenPlotShape(){return GARDEN.plots.map(p=>p?p.crop:'-').join(',');}
 function gardenRefreshTimers(){
  const host=document.getElementById('garden'),second=Math.floor(Date.now()/1000);
  if(!host||host.classList.contains('hide')||document.hidden||second===GARDEN_TIMER_SECOND)return;
@@ -3280,6 +3282,9 @@ function gardenRefreshTimers(){
  const q=gardenQuestState(),root=document.getElementById('gardenQuest');
  // Rebuild only on a state boundary; ticking must not replace focused controls.
  if(root&&root.dataset.step!==q.kind){renderGarden();return;}
+ // v0.9.97: a save applied with this page open (same quest step) can leave rows built for other plots;
+ // an empty-plot row has no <progress>, so updating it threw every second. Rebuild once when they differ.
+ if(document.getElementById('gardenPlots').dataset.shape!==gardenPlotShape()){renderGarden();return;}
  if(q.kind==='grow'){
   document.getElementById('gardenQuestDetail').textContent=T('gardenGrowInfo',gardenTime(q.remaining));
   document.getElementById('gardenQuestAction').textContent=T('gardenGrowing',gardenTime(q.remaining));
@@ -3307,7 +3312,7 @@ function renderGarden(){
  const upgrade=document.getElementById('gardenUpgrade'),cost=[12,45,120][GARDEN.house];
  upgrade.textContent=cost?T('gardenUpgrade',cost):T('gardenMax');upgrade.disabled=!cost||GARDEN.petals<cost;
  document.getElementById('gardenHelp').textContent=T('gardenHelp');
- const list=document.getElementById('gardenPlots');list.replaceChildren();
+ const list=document.getElementById('gardenPlots');list.replaceChildren();list.dataset.shape=gardenPlotShape();
  GARDEN.plots.forEach((plot,i)=>{
   const row=document.createElement('section');row.className='gardenPlot';
   const art=document.createElement('div');art.className='gardenPlantArt';art.innerHTML=gardenSprout(plot?plot.crop:0,plot?gardenGrowth(plot):-1);row.appendChild(art);

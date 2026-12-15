@@ -2250,6 +2250,8 @@ test_devlog_workflow、test_mobile_release_gate、test_pages_workflow、test_stu
 `gardenRefreshTimers()`（index.html，庭院每秒更新）假設每塊田的列是照目前 GARDEN 畫的。庭院頁開著時存檔被換掉（`applySaveObject`）、
 而任務步驟沒變，就不會重畫 → 那一列沒有 `<progress>` → 每秒丟 `Cannot set properties of null (setting 'value')`，那塊田的進度條與收成鈕停在舊狀態。
 已用固定步驟重現（index.html:3289）。玩家路徑：App 開機時 `hydrateFromNative()` 合併原生存檔後只重畫關卡、不重畫庭院，若玩家已在庭院頁就會發生（機率低）。
+> ⚠ 更正（v0.9.97 實跑）：上面這條玩家路徑是錯的——`hydrateFromNative()` 呼叫的 `applyLanguage()` 裡就有 `renderGarden()`。
+> 用假 Capacitor 實跑 v0.9.96，這條路徑與匯入備份碼都不會丟錯。修正與完整核對見下方 v0.9.97 一節。
 py_garden_timer 在全平行滿載時偶爾抓到它（該測試在庭院頁開著時呼叫 applySaveObject）。要改 index.html、升版號，照第 1.4 條另開一版。
 
 ### 教訓
@@ -2260,3 +2262,63 @@ py_garden_timer 在全平行滿載時偶爾抓到它（該測試在庭院頁開�
 
 - Commit Summary：`test: restore 44 suite tests and fixes from the old repo branch`
   （同一系列另有 `test: let run_tests.py read the JSON head of test10/test11 output` 與 `test: cap run_tests.sh concurrency and harden three timing checks`）
+
+## v0.9.97：庭院頁開著時換存檔，每秒丟錯
+
+### 起因
+2026-12-15 補回舊分支測試的第三輪（滿載）時 `py_garden_timer` 紅了一次，追出來是遊戲問題（見「測試補回」一節）。
+
+### 根因
+`gardenRefreshTimers()` 在庭院頁開著時每秒跑一次，只更新現有列的文字與進度條、不重建，這樣才不會換掉玩家正在按的按鈕。
+它唯一的重建條件是「任務步驟變了」。但每一列的結構取決於畫的當下那塊田的狀態：
+空地列有作物選擇＋種植鈕、沒有 `<progress>`；有作物的列有 `<progress>`（上限＝該作物天數）＋收成鈕。
+存檔整份被換掉、任務步驟剛好沒變時，列還是照舊的田畫的：
+- 空地 → 有作物：讀不到 `<progress>`，每秒丟 `Cannot set properties of null (setting 'value')`，排在它後面的田也停止更新。
+- 有作物 → 空地：留著一顆能按的「Harvest」，按了沒反應（v0.9.96 實測）。
+- 同一塊田換作物：進度條上限還是舊作物的天數（不丟錯，只是錯）。
+
+### 玩家會不會遇到（更正「測試補回」一節的推測）
+上一節寫「App 開機合併原生存檔後不重畫庭院」——是讀程式碼時漏看了 `applyLanguage()` 裡的 `renderGarden()`。
+這次逐一列出 GARDEN 會被整份換掉的地方，**兩條非同步路徑在 v0.9.96 上實跑**（假 Capacitor 的 `get` 延到玩家已在庭院頁才回應；
+備份碼用真實點擊：設定 → 備份碼 → 匯入 → 回庭院；兩者都把田從 `[2,空,空]` 換成會出錯的 `[1,2,空]`）：
+
+| 路徑 | 結果 |
+|---|---|
+| 開機 `loadSave()` | 庭院頁還沒出現 |
+| App 合併原生存檔 `hydrateFromNative()` | `applyLanguage()` 內重畫 → **實跑無錯、列正確** |
+| 匯入備份碼 | 在設定頁操作，庭院頁隱藏；回庭院時 `setHubPage()` 重畫 → **實跑無錯、列正確** |
+| 種植／收成 | `saveGarden()` 重畫 |
+
+→ **v0.9.96 沒有已知的玩家路徑會踩到。** 目前確定會踩到的只有 `py_garden_timer`：它在庭院頁開著時呼叫 `applySaveObject`，
+機器忙時每秒的更新剛好插進來就紅。這一版的價值是讓那支測試不再時紅時綠，並且讓「每秒更新」自己檢查列和資料對不對得上，
+不再依賴「每個換存檔的地方都記得重畫」這個沒有人檢查的約定。
+
+### 只動了什麼
+- 新增 `gardenPlotShape()`：每塊田種什麼（作物編號，空地是 `-`），例如 `1,2,-`。
+- `renderGarden()` 把它記在 `#gardenPlots` 的 `data-shape`。
+- `gardenRefreshTimers()` 在既有的「任務步驟變了就重建」之後多一條：形狀不同就重建一次，這一秒不再做別的。
+- 形狀相同時行為與 v0.9.96 完全相同（不重建、焦點不動）。數值、亂數、存檔格式、字串都沒動。
+
+### 刻意的決定
+- **修在每秒更新這一端，不是在 `applySaveObject()` 後面補 `renderGarden()`**：後者只修一條路徑，下一個改 GARDEN 的人還是要記得；
+  前者讓更新自己發現對不上。
+- **形狀只看「每塊田種什麼／空著」**，不看成長進度：成長本來就是每秒更新在處理的；把會變的東西放進去，就會變成每秒重建，
+  蓋掉玩家正在操作的按鈕（新測試第 5 項釘住）。
+- **不在讀不到 `<progress>` 時默默略過**（`if(meter)`）：那會把丟錯換成畫面安靜地錯，正是這次要避免的。
+
+### 測試（`tests/py_garden_stale_rows.py`，新增，進 run_tests.sh，套件變 103 支）
+等的是遊戲自己的每秒計時器（輪詢 `GARDEN_TIMER_SECOND`，不用固定毫秒）；把 `renderGarden` 包一層計數，誰呼叫都算。
+1. 空地 → 有作物、任務步驟維持 harvest（測試先斷言步驟沒變，否則舊的步驟檢查會把問題蓋掉）：無錯、列與 GARDEN 相符、**正好重建 1 次**（之後的秒數不再重建）
+2. 同一塊田換作物（上限 2 → 1）：列換成新作物的上限
+3. 有作物 → 空地：舊的收成列換成種植列
+4. 庭院頁隱藏時換存檔：計時器不跑、不重建；打開頁面後列正確
+5. 形狀沒變：開著 popover、焦點在作物按鈕上，3 秒內 **0 次重建**、焦點還是同一顆按鈕
+
+### 測試抓不抓得到（同一支測試換版本跑）
+| 版本 | 結果 |
+|---|---|
+| v0.9.96 | 紅：3 秒丟 3 次錯 |
+| 突變：`renderGarden` 不記形狀 | 紅：每秒重建（3 秒 3 次） |
+| 突變：形狀不看作物、只看有沒有種 | 紅：換作物後上限還是 2 |
+| 突變：形狀每次都不同 | 紅：每秒重建 |
+| v0.9.97 | 綠 |
