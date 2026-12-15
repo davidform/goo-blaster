@@ -978,7 +978,7 @@
 </div>
 <script>
 'use strict';
-const BUILD='v0.9.93';
+const BUILD='v0.9.94';
 //====================== 多語系（v0.9.19）======================
 // 預設英文。原本 289 條中文字串全部抽成 key，翻譯放在 L10N 表裡。
 // 設計重點：
@@ -1563,6 +1563,10 @@ function ensureMenuMusic(){
 // 所以另外在 document 這層攔一次，確保「點任何一個選單按鈕」都能觸發音樂/解鎖。
 document.addEventListener('pointerdown',()=>{ SFX.unlock(); ensureMenuMusic(); },{capture:true});
 document.addEventListener('touchstart',()=>{ SFX.unlock(); ensureMenuMusic(); },{capture:true,passive:true});
+// v0.9.94：Android Chrome 只把「手指放開」（touchend / pointerup）、click、keydown 算成使用者手勢，
+// touchstart / 觸控的 pointerdown 不算——第一下點擊時 AudioContext.resume() 會被擋，要點第二下才有聲音
+// （真機回報：剛打開網頁沒聲音，要點底部導覽換頁才出聲）。在這些事件上再解鎖一次；unlock() 已經 running 時是 no-op。
+for(const ev of ['touchend','pointerup','click','keydown'])document.addEventListener(ev,()=>{ SFX.unlock(); ensureMenuMusic(); },{capture:true,passive:true});
 
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const rndi=(a,b)=>Math.floor(rnd(a,b+1));
