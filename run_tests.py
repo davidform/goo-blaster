@@ -90,8 +90,10 @@ def run(name):
     printed_failure = bool(re.search(r'^\s*FAIL\b', content, re.M))
     if suffix == '.js' and code == 0:
         # These legacy Node tools emit JSON instead of asserting page errors.
+        # test10/test11 now also print PASS/FAIL lines after the JSON (2026-12-15), so read the
+        # leading JSON object only; printed FAIL lines are caught by the regex above.
         try:
-            payload = json.loads(content)
+            payload = json.JSONDecoder().raw_decode(content.lstrip())[0]
             printed_failure = printed_failure or bool(payload.get('errs'))
         except (ValueError, AttributeError):
             printed_failure = True
