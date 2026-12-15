@@ -19,6 +19,9 @@
   `build: publish verified …` 產物 commit（Source 如 `2e6a74b` 不在這裡），docs-14 也沒有這段紀錄。
 - v0.9.84～v0.9.93 是在雲端分支 `claude/determined-pascal-d3dmox` 上、以 v0.9.83 產物為基礎做的。
   **下一次在電腦上開發前，要先把這個分支的 index.html／tests／docs 併回原始 repo**，否則會互相覆蓋。
+- 併回工具：`tools/merge_cloud_branch.py`（逐檔三方合併，基準 3afcb4e＝原始 repo 766a456；只開新分支、不 push、
+  工作目錄不乾淨就停；忽略 CRLF/LF 差異；HANDOFF 衝突時另存 HANDOFF.cloud.md）。
+  雲端已模擬 6 種情況驗過（乾淨/分岔 × autocrlf 開/關、未提交變更、重跑）。**尚未在負責人電腦上實跑**。
 
 ## 目前狀態：v0.9.93（分支 claude/determined-pascal-d3dmox，尚未併入 main、尚未發布）
 - v0.9.84：戰鬥畫面立體感（兩層影子、敵人蹦跳、主角移動時小跳、軟糖質感）。純繪圖，判定與數值未改。
@@ -72,3 +75,4 @@
 - `docs: record v0.9.92 history and refresh handoff`
 - `v0.9.93: keep bottom nav labels on one line or break them only at syllables`
 - `test: update 16 stale tests to the current game and fix shared test ports`
+- `build: add script to merge the cloud branch back into the source repo`（＋CRLF 修正）
