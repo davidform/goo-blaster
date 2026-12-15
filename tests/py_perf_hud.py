@@ -241,13 +241,14 @@ def main():
               f"沒有 performance.memory 時不丟錯、只省略 heap（{r['noMemErr'] or r['noMem'].splitlines()[-1]}）")
 
         print("7. 換一關 → 本關統計歸零")
-        # 假資料要大到真實掉幀碰不到：滿載時換關後本來就會真的掉好幾幀 >25ms（2026-12-15 量到 8 幀），
-        # 舊的 +7／<7 只留 7 幀餘裕。perfEnd 每幀先加 frames 才加 l25/l50，所以歸零後兩者一定 ≤ frames。
-        pg.evaluate("()=>{ PERF.l25+=100000; PERF.l50+=100000; PERF.worst=[{ms:999,t:1,p:false}]; }")
+        # 標記值用 100 萬：歸零後真實的幀一幀最多讓計數 +1，所以「計數 ≤ 歸零後幀數」只有真的歸零才成立。
+        # （原本塞 7 再要求 <7：CPU 滿載時歸零後真的又卡了 7 次 → 誤報。2026-12-15 第三輪抓到）
+        pg.evaluate("()=>{ PERF.l25+=1e6; PERF.l50+=1e6; PERF.worst=[{ms:999,t:1,p:false}]; }")
         pg.evaluate("()=>{ LV_IDX=0; start(); G.hasMoved=true; DIAG.touch=3; }")
         poll(pg, "PERF.g===G && PERF.frames>=3")
         st = pg.evaluate("({l25:PERF.l25,l50:PERF.l50,frames:PERF.frames,worst:PERF.worst.map(w=>w.ms)})")
-        check(999 not in st['worst'] and st['l25'] <= st['frames'] and st['l50'] <= st['frames'], f"start() 後統計歸零（{st}）")
+        check(999 not in st['worst'] and st['l25'] <= st['frames'] and st['l50'] <= st['l25'],
+              f"start() 後統計歸零（{st}）")
 
         print("8. 真的卡一下（主執行緒忙 80ms）")
         poll(pg, "PERF.frames>=10")

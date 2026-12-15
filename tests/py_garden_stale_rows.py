@@ -1,4 +1,4 @@
-"""v0.9.97: the garden page's plot rows must follow GARDEN when a save replaces it while the page is open.
+"""v0.9.98: the garden page's plot rows must follow GARDEN when a save replaces it while the page is open.
 
 v0.9.96 bug: gardenRefreshTimers() (runs once a second while the garden page is visible) only rebuilt the
 page when the quest step changed. Replacing GARDEN with a save whose quest step is the same but whose plots

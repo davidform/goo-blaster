@@ -23,7 +23,7 @@
   docs-14「測試套件修綠」的反推已對照原始紀錄加註（補註一節）。
 - 負責人目前的電腦 DEMJA 沒有本機副本；要本機開發就 clone 本 repo 到 C:\Workspace\goo-blaster。`tools/merge_cloud_branch.py` 已用不到，保留備用。
 
-## 目前狀態：v0.9.97（分支 claude/vibrant-bell-83hcb9；main 仍是 v0.9.96，已發布 Pages；itch.io 未更新）
+## 目前狀態：v0.9.98（分支 claude/vibrant-bell-83hcb9，未併 main）；main＝v0.9.97（8b701ac 已發布、Pages 成功）；itch.io 未更新
 - v0.9.84：戰鬥畫面立體感（兩層影子、敵人蹦跳、主角移動時小跳、軟糖質感）。純繪圖，判定與數值未改。
   效能（容器同批 A/B、第50關最壞場景）44.0 → 43.7 FPS（誤差內）。測試 tests/py_depth_fx.py。
 - v0.9.85：關卡卡片上方的小場景（主角＋這一關的對手、通關旗、未解鎖霧）。只吃剩餘空間，
@@ -31,9 +31,7 @@
 - Pixel 實機兩版都未測。待使用者真機確認：蹦跳是否讓「子彈打在身體偏下」可接受；小場景是否喜歡。
 - v0.9.86：糖果感按鈕（光澤＋實色厚邊、按下會陷）。只改 CSS，尺寸不變。測試 tests/py_candy_buttons.py。
 - v0.9.87：小手機（30～55px）改畫矮版場景，不再留空白帶。py_stage_view 第 10 項。
-- v0.9.88：敵人中彈果凍抖動（純視覺，無頓幀）。測試 tests/py_hit_jiggle.py。
-- v0.9.89：命中星芒（純視覺、不用亂數；固定種子重播與 v0.9.88 逐欄相同）。測試 tests/py_hit_spark.py。
-- v0.9.90：擊殺果凍噴濺（純視覺、不用亂數；重播與 v0.9.89 逐欄相同）。測試 tests/py_kill_splat.py。
+- v0.9.88～90：中彈果凍抖動／命中星芒／擊殺噴濺（純視覺，重播與前版逐欄相同）。測試 py_hit_jiggle、py_hit_spark、py_kill_splat。
 - v0.9.91：一般擊殺頓幀 0.03 秒、每 2 秒最多一次（凍結比例 +1.5%）。測試 tests/py_kill_stop.py；
   難度 A/B 工具 tests/py_ab_killstop.py（存活秒數雜訊大，可靠的是凍結%）。打擊感系列完成。
 - v0.9.92：結算畫面糖果幣從 0 數上去、數完彈一下（無新字串）。測試 tests/py_coin_count.py。
@@ -45,21 +43,23 @@
 - v0.9.96：FPS／卡頓監視器。主畫面**連點版本號 5 下**（既有診斷模式）→ 左上黑底面板：FPS、p95/最長幀、
   update/draw 各幾 ms、本關 >25ms/>50ms 次數、最嚴重 3 次在第幾秒、物件數、解析度、記憶體。只在診斷模式量測，
   重播證明開／關遊戲狀態逐欄相同；開銷 0.26µs/幀。測試 tests/py_perf_hud.py。**沒有做任何優化**。
-- v0.9.97：庭院頁開著時換存檔，每秒更新讀到舊列丟錯 → 列的形狀（每塊田種什麼）對不上就重建一次。實跑確認玩家路徑（App 合併存檔、備份碼）原本就不會觸發，
-  受影響的是 py_garden_timer 滿載時紅。測試 tests/py_garden_stale_rows.py（v0.9.96 與 3 個突變都紅）。
-- **等負責人**：Pixel Chrome 開網頁版（確認版本號 v0.9.96，不是就重新整理）→ 連點版本號 5 下 → 玩第 10 關，卡的時候截圖＋結算畫面截圖。
+- v0.9.98：庭院頁開著時換存檔，每秒更新讀到舊列丟錯 → 列的形狀（每塊田種什麼）對不上就重建一次。實跑確認玩家路徑（App 合併存檔、備份碼）原本就不會觸發，
+  受影響的是 py_garden_timer 滿載時紅。測試 tests/py_garden_stale_rows.py（v0.9.96 與 3 個突變都紅）。原本做成 v0.9.97，與 main 撞號後改號。
+- **等負責人**：Pixel Chrome 開網頁版（確認版本號 v0.9.97，不是就重新整理）→ 連點版本號 5 下 → 玩第 10 關，卡的時候截圖＋結算畫面截圖。
   判讀：JS（upd+draw）接近幀間隔→遊戲程式太重；JS 小但 FPS 低→繪圖/解析度；平常順但 worst 集中某秒→事件或記憶體回收。
   App 版都是 v0.9.96 以前建的，沒有這個面板。
 - 負責人 Pixel 試玩 v0.9.93 回饋（2026-12-15）：有點卡（玩到第10關）；關卡太長（第10關 215 秒會累）；
   美術、音效（程式合成）、排版不滿意。排序：v0.9.95 縮短關卡時間（已完成）→ v0.9.96 FPS 顯示（已完成，等截圖）→ 依截圖只修一項瓶頸 → 介面/美術設計稿給負責人挑 → CC0 音效。
 - 團隊會議（2026-12-15，報告含營收預估，負責人要求不放在公開 repo；只在對話中交付）CEO 順序：測試修綠（已完成）→ 以 GitHub 為主要版本（已定）→ Pixel 真機 A/B → Play 付費上架。
-- 下一步候選（一版一項）：結算畫面「CLEAR!」壓到計時、「Seeds +1」壓到關卡名（v0.9.83 以前就有）。
+- v0.9.97：結算面板出現後不再畫戰鬥 HUD（修「CLEAR!」壓計時器、「Seeds +1」壓關卡名，同一個根因）。測試 tests/py_results_hud.py。
+- 下一步候選（一版一項）：橫向結算畫面文字對比偏低、敵人從字後透出（面板上方透明的既有取捨）。
 
 ## 測試套件（2026-12-15 修綠＋補回舊分支測試）
-- 預設套件 **103 支**（94 py＋8 js＋1 效能）。v0.9.97：第一輪 102 綠（py_v0927_perf 環境紅，舊版同批也紅）；滿載 102 綠，py_perf_hud 門檻已修。
+- 預設套件 **104 支**（95 py＋8 js＋1 效能；含 py_results_hud、py_garden_stale_rows）。v0.9.97 發布前三輪 103/103；
+  v0.9.98 合併後的重跑結果在 docs-14 v0.9.98 節「改號與合併」。
 - `run_tests.sh` 有同時上限 `GOO_JOBS`（預設核心數×3）：101 支同時開，4 核容器不加負載也 59 紅（量到的是機器）。
+- ⚠ 滿載時 py_test9 第 1 關偶爾陣亡（v0.9.97 第三輪 8 次中 1 次；同批 A/B 兩版各 4/4，非迴歸）。再紅先跑同批 A/B。
 - ⚠ py_v0927_perf「≥30 FPS」在 2026-12-15 容器單獨跑也紅（28.8）；同批 A/B 修綠前版本一樣 24～33 浮動。AGENTS 第 5 節老問題。
-- 庭院計時器丟錯：v0.9.97 已修（原本推測的「App 開機合併存檔」路徑是錯的，docs-14 已更正）。
 - 修綠 16 支（tests/port_check.py 擋埠重複）；補回舊分支 44 支＋診斷 4 支，未補 4 支發布工具測試（工具不在 main）。
 - 3 支測試的基準 commit 只在 `codex/soft-world-ui`：**不要刪那個分支**。Windows 用 `run_tests.py`，雲端用 `bash run_tests.sh`。
 - 副武器二選一（第 50 關起始武器總等級 12→7）：v0.9.63 原始紀錄確認是刻意設計，已結案。
@@ -73,8 +73,8 @@
 - Pixel 10 Pro 卡頓回報：仍未在真機定位原因（見 docs-15）。
 
 ## 本輪 Commit Summary
-- v0.9.84～v0.9.95 的 Commit Summary 都記在 docs-14 各節末尾。
-- `docs: restore v0.9.41–83 history from the old repo branch`
-- `v0.9.96: add hidden FPS/stutter monitor to the diagnostic mode (tap version 5 times)`
-- `test: restore 44 suite tests and fixes from the old repo branch`；`test: cap run_tests.sh concurrency and harden three timing checks`
-- `v0.9.97: rebuild garden plot rows when a loaded save changes their layout`；`test: make py_perf_hud's stats-reset check immune to real slow frames`
+- v0.9.84～v0.9.96、補回歷史與補回測試的 Commit Summary 都記在 docs-14 各節末尾。
+- `v0.9.97: stop drawing the battle HUD under the results screen (CLEAR! over the timer)`
+- `test: make py_perf_hud's level-reset check immune to CPU load`
+- `docs: record v0.9.97 release to main`
+- `v0.9.98: rebuild garden plot rows when a loaded save changes their layout`
