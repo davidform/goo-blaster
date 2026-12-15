@@ -2420,3 +2420,13 @@ py_garden_timer 在全平行滿載時偶爾抓到它（該測試在庭院頁開�
 
 - Commit Summary：`v0.9.98: rebuild garden plot rows when a loaded save changes their layout`
   （`test: make py_perf_hud's stats-reset check immune to real slow frames` 與 main 的 8b701ac 同內容，合併時採用 main 的版本）
+
+### 改號與合併（2026-12-15）
+- 這一版做到一半時，另一個對話把**另一個 v0.9.97**（結算畫面不再透出戰鬥 HUD，22333ea）發布到 main（8b701ac／dcacb60）。
+  main 的 v0.9.97 已公開部署，所以這次的庭院修正改號成 **v0.9.98**，用 merge 疊在它後面（09f1bc8；不 rebase、不強推）。
+- 兩邊程式碼不重疊，自動合併。合併後與 main 的差異只剩庭院那幾行與 BUILD。
+- 對方也修了 `py_perf_hud` 同一個門檻（標記值 100 萬、次數 ≤ 幀數），做法相同 → 採用 main 的版本，這邊的 be6afb3 不再生效。
+- 合併後重跑：`run_tests.py --jobs 4` **104/104 全綠**（py_v0927_perf 32.8 FPS），跑前跑後 index.html 未變。
+  兩支新測試（py_garden_stale_rows、py_results_hud）各 4 份平行＋CPU 節流 4 倍＋2 條佔滿 CPU：8/8 綠，無殘留程序。
+- 教訓：AGENTS 第 4 節「序列化作業」只在開工時檢查一次 `const BUILD=` 不夠——別的對話可以在你跑測試的那半小時發布。
+  推之前再 `git fetch` 看一次 main，撞號就改號，不要兩個不同的 build 共用一個版本號。
