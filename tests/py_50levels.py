@@ -48,7 +48,8 @@ with sync_playwright() as pw:
     ck("章節內編號 idxInCh 都是 1..5",
        all(sorted(x["idx"] for x in r if x["ch"]==k)==[1,2,3,4,5] for k in range(10)))
     durs=[x["dur"] for x in r]
-    ck("單關時長 70~240 秒（原本最長 323）", min(durs)==70 and max(durs)==240, (min(durs),max(durs)))
+    ck("單關時長 60~200 秒（v0.9.95 縮短；原本 70~240，更早最長 323）", min(durs)==60 and max(durs)==200, (min(durs),max(durs)))
+    ck("第 10 關 ≤ 150 秒（v0.9.95 真機回饋：三分多鐘太累）", durs[9]<=150, durs[9])
     ck("全破一次的純遊玩時間 < 200 分鐘", sum(durs)/60 < 200, f"{sum(durs)/60:.0f} 分鐘")
     ck("最後一關獨佔 tier 13（終焉）", r[49]["tier"]==13, r[49]["tier"])
 

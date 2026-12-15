@@ -108,6 +108,19 @@ assert old['build']==BASE_BUILD, old['build']
 assert new['build']>=BASE_BUILD, new['build']
 
 fails=[]
+# ── 刻意差異紀錄 ──
+# v0.9.95：關卡時長縮短（真機回饋「第 10 關要玩三分多鐘太累」）。只動 dur，其他欄位仍須與 v0.9.83 相同。
+#   第 1~10 關：70,85,95,110,140,140,150,170,190,215 → 60,70,80,90,100,105,115,125,135,150
+#   第 11~50 關：round(200+(n-10)) → round(160+(n-10))，即 201→240 秒 變 161→200 秒
+OLD_DUR=[70,85,95,110,140,140,150,170,190,215]+[200+(n-10) for n in range(11,51)]
+NEW_DUR=[60,70,80,90,100,105,115,125,135,150]+[160+(n-10) for n in range(11,51)]
+od=[x['dur'] for x in old['levels']]; nd=[x['dur'] for x in new['levels']]
+ok_od = od==OLD_DUR; ok_nd = nd==NEW_DUR
+print(("  PASS  " if ok_od else "  FAIL  ")+"基準版 dur 符合 v0.9.83 紀錄")
+print(("  PASS  " if ok_nd else "  FAIL  ")+"新版 dur 正是 v0.9.95 刻意的新時長（一關都不多不少）")
+if not ok_od: fails.append('old_dur'); print('        ',od)
+if not ok_nd: fails.append('new_dur'); print('        ',nd)
+for L in old['levels']+new['levels']: L.pop('dur')
 for k in ['levels','tiers','startWep','starts','meta_upg','upgrades']:
     same = json.dumps(old[k],sort_keys=True)==json.dumps(new[k],sort_keys=True)
     print(("  PASS  " if same else "  FAIL  ")+f"{k} 兩版完全相同")
@@ -130,5 +143,5 @@ if not same_et:
 print()
 if fails:
     print("❌ 兩版數值有差異："+", ".join(fails)); sys.exit(1)
-print(f"=== 結論：{new['build']} 與 {old['build']} 的所有難度輸入 byte-identical ===")
+print(f"=== 結論：{new['build']} 與 {old['build']} 除刻意的 dur 之外，所有難度輸入 byte-identical ===")
 print("    → 笨 bot 的成績差異必定是隨機雜訊，不存在造成迴歸的機制。")

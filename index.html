@@ -978,7 +978,7 @@
 </div>
 <script>
 'use strict';
-const BUILD='v0.9.94';
+const BUILD='v0.9.95';
 //====================== 多語系（v0.9.19）======================
 // 預設英文。原本 289 條中文字串全部抽成 key，翻譯放在 L10N 表裡。
 // 設計重點：
@@ -2539,47 +2539,47 @@ const LEVELS=[
  // v0.9.6：愛心上限全面改成 3（使用者要求「三顆心」是遊戲識別特徵，不要再有
  // 5→4→3 的關卡差異，也不要有能把上限往上加的升級卡，見下面 UPGRADES 的異動）
  // 第一層：新手 —— 只有慢吞吞的軟泥怪，目標是「第一次碰手機的小孩也能過」
- {tier:0, n:'果凍幼幼園',   dur:70 , hearts:3, rate:0.40, hp:0.30, espd:0.70,
+ {tier:0, n:'果凍幼幼園',   dur:60 , hearts:3, rate:0.40, hp:0.30, espd:0.70,
   bossHp:0.20, nboss:1, types:['slime'], bspd:0.60, atkSlow:1.80, chest:8 , maxE:40,
   ch:0, idxInCh:1,
   d:'學會拖曳移動。怪物慢、血少，不會反擊。'},
- {tier:0, n:'軟糖草原',     dur:85 , hearts:3, rate:0.50, hp:0.40, espd:0.76,
+ {tier:0, n:'軟糖草原',     dur:70 , hearts:3, rate:0.50, hp:0.40, espd:0.76,
   bossHp:0.28, nboss:1, types:['slime'], bspd:0.65, atkSlow:1.70, chest:9 , maxE:50,
   ch:0, idxInCh:2,
   d:'一樣的怪，但變多了。練習用加速鍵脫離包圍。'},
  // 第二層：上手 —— 引入會衝刺的兔子
- {tier:1, n:'霓虹遊樂場',   dur:95 , hearts:3, rate:0.46, hp:0.48, espd:0.80,
+ {tier:1, n:'霓虹遊樂場',   dur:80 , hearts:3, rate:0.46, hp:0.48, espd:0.80,
   bossHp:0.36, nboss:2, types:['slime','bunny'], bspd:0.70, atkSlow:1.60, chest:10, maxE:58,
   ch:0, idxInCh:3,
   d:'★ 兔子登場：速度是軟泥的兩倍。怪的總量先降下來讓你適應。'},
- {tier:1, n:'跳跳糖小鎮',   dur:110, hearts:3, rate:0.58, hp:0.58, espd:0.85,
+ {tier:1, n:'跳跳糖小鎮',   dur:90 , hearts:3, rate:0.58, hp:0.58, espd:0.85,
   bossHp:0.46, nboss:2, types:['slime','bunny'], bspd:0.76, atkSlow:1.45, chest:11, maxE:68,
   ch:0, idxInCh:4,
   d:'兔子變多。開始需要真的走位。'},
  // 第三層：熟練 —— 引入遠程彈幕
- {tier:2, n:'黏黏果醬工廠', dur:140, hearts:3, rate:0.54, hp:0.68, espd:0.88,
+ {tier:2, n:'黏黏果醬工廠', dur:100, hearts:3, rate:0.54, hp:0.68, espd:0.88,
   bossHp:0.56, nboss:1, types:['slime','bunny','drone'], bspd:0.82, atkSlow:1.35, chest:12, maxE:76,
   ch:0, idxInCh:5, superBoss:true, bossChapter:0,
   d:'★ 無人機登場：會從遠處射擊。學會用加速鍵的無敵幀穿過子彈。'},
- {tier:2, n:'彈幕糖果屋',   dur:140, hearts:3, rate:0.68, hp:0.80, espd:0.92,
+ {tier:2, n:'彈幕糖果屋',   dur:105, hearts:3, rate:0.68, hp:0.80, espd:0.92,
   bossHp:0.68, nboss:2, types:['slime','bunny','drone'], bspd:0.88, atkSlow:1.22, chest:13, maxE:88,
   ch:1, idxInCh:1,
   d:'彈幕變密、關卡變長。這關開始要認真管理愛心。'},
  // 第四層：挑戰 —— 引入自爆怪
- {tier:3, n:'爆炸軟糖礦坑', dur:150, hearts:3, rate:0.64, hp:0.92, espd:0.95,
+ {tier:3, n:'爆炸軟糖礦坑', dur:115, hearts:3, rate:0.64, hp:0.92, espd:0.95,
   bossHp:0.80, nboss:3, types:['slime','bunny','drone','bomber'], bspd:0.92, atkSlow:1.12, chest:14, maxE:96,
   ch:1, idxInCh:2,
   d:'★ 自爆怪登場：靠近會爆炸，但也會引燃地上的果凍。三隻 Boss。'},
- {tier:3, n:'暴走糖果城',   dur:170, hearts:3, rate:0.80, hp:1.05, espd:1.00,
+ {tier:3, n:'暴走糖果城',   dur:125, hearts:3, rate:0.80, hp:1.05, espd:1.00,
   bossHp:0.95, nboss:3, types:['slime','bunny','drone','bomber'], bspd:1.00, atkSlow:1.00, chest:15, maxE:106,
   ch:1, idxInCh:3,
   d:'四種敵人全開，沒有新東西了 —— 純粹考驗你的操作。'},
  // 第五層：地獄
- {tier:4, n:'焦糖煉獄',     dur:190, hearts:3, rate:0.98, hp:1.28, espd:1.06,
+ {tier:4, n:'焦糖煉獄',     dur:135, hearts:3, rate:0.98, hp:1.28, espd:1.06,
   bossHp:1.25, nboss:3, types:['slime','bunny','drone','bomber'], bspd:1.08, atkSlow:0.92, chest:16, maxE:118,
   ch:1, idxInCh:4,
   d:'血量、速度、彈速全面上修。'},
- {tier:4, n:'果凍終末',     dur:215, hearts:3, rate:1.20, hp:1.60, espd:1.14,
+ {tier:4, n:'果凍終末',     dur:150, hearts:3, rate:1.20, hp:1.60, espd:1.14,
   bossHp:1.70, nboss:3, types:['slime','bunny','drone','bomber'], bspd:1.20, atkSlow:0.82, chest:17, maxE:130,
   ch:1, idxInCh:5, superBoss:true, bossChapter:1,
   d:'第一個十關章節的壓軸。★ 超級大 Boss 首次登場，血量遠超一般 Boss。（後面每 10 關都會再遇到更恐怖的大 Boss）'}
@@ -3813,7 +3813,7 @@ function buildBosses(L){
         idxInCh: p+1,
         // v0.9.23：關卡時長從「最長 323 秒」壓到「最長 240 秒」。
         // 手機是零碎時間在玩的，單場 5 分半會逼玩家在「還沒打完但要下車」時直接放棄。
-        dur: Math.round(200+(lvlNum-10)/40*40),      // 第11關 201 秒 → 第50關 240 秒
+        dur: Math.round(160+(lvlNum-10)/40*40),      // 第11關 161 秒 → 第50關 200 秒（v0.9.95：原本 201→240，真機回饋太長太累）
         hearts:3,
         rate: Math.min(6.0, +(base.rate*mul).toFixed(3)),
         hp: +(base.hp*mul).toFixed(3),
