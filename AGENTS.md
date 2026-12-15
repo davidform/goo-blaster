@@ -109,6 +109,7 @@ store/                  ← 上架素材（封面、截圖、itch.io 用的 zip�
 | **加速/核彈按鈕排版**（隨視窗較短邊縮放，手機/平板通用） | `function resize` / `BTN` / `#btnNuke` |
 | 目前顯示中的 Boss（HUD 血條讀這個） | `G.boss`（`spawnBoss()` 裡有多 Boss 重疊時的交接保護，見 v0.9.30） |
 | 長翻譯縮字級/折行的共用工具 | `function fitFont` / `function wrapText`（開場提示四行、大字特效都用這套） |
+| **FPS／卡頓監視器**（診斷模式：主畫面連點版本號 5 下） | `const PERF=` / `perfBegin` / `perfEnd` / `perfShow` / `#perfHud`（v0.9.96） |
 
 ---
 
