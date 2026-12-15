@@ -14,14 +14,13 @@
 - Git 可在授權範圍自動 commit/push，只提交本次檔案；商店送審/發布、定價與敏感簽章操作需另行授權。
 - itch.io 已授權：遊戲改版通過規定測試後可自動更新網頁遊戲；不含價格或商店文案。
 
-## ⚠ 兩個開發位置（2026-12-13 發現）
-- v0.9.41～v0.9.83 是在負責人電腦上的原始 repo 開發的；這個 GitHub repo 只收到
-  `build: publish verified …` 產物 commit（Source 如 `2e6a74b` 不在這裡），docs-14 也沒有這段紀錄。
-- v0.9.84～v0.9.93 是在雲端分支 `claude/determined-pascal-d3dmox` 上、以 v0.9.83 產物為基礎做的。
-  **下一次在電腦上開發前，要先把這個分支的 index.html／tests／docs 併回原始 repo**，否則會互相覆蓋。
-- 併回工具：`tools/merge_cloud_branch.py`（逐檔三方合併，基準 3afcb4e＝原始 repo 766a456；只開新分支、不 push、
-  工作目錄不乾淨就停；忽略 CRLF/LF 差異；HANDOFF 衝突時另存 HANDOFF.cloud.md）。
-  雲端已模擬 6 種情況驗過（乾淨/分岔 × autocrlf 開/關、未提交變更、重跑）。**尚未在負責人電腦上實跑**。
+## 主要版本：GitHub（2026-12-15 負責人決定）
+- **GitHub repo 是唯一的主要版本。** 舊的原始 repo（Surface 電腦，v0.9.41～83 在那裡開發）已不再使用，
+  負責人確認 v0.9.83 之後沒有在那台改過遊戲 → 不併回，也不會互相覆蓋。
+- 遺失的只有 v0.9.41～83 的逐版開發紀錄（docs-14 缺那段）；程式碼都在 GitHub（產物 commit 3afcb4e＝v0.9.83）。
+  那段期間的刻意改動，已從程式碼反推記在 docs-14「測試套件修綠」一節。
+- 負責人目前的電腦 DEMJA 沒有本機副本；要本機開發就 clone 本 repo 到 C:\Workspace\goo-blaster。
+- `tools/merge_cloud_branch.py` 已用不到，保留作為未來「兩份歷史要合併」時的工具。
 
 ## 目前狀態：v0.9.93（分支 claude/determined-pascal-d3dmox，尚未併入 main、尚未發布）
 - v0.9.84：戰鬥畫面立體感（兩層影子、敵人蹦跳、主角移動時小跳、軟糖質感）。純繪圖，判定與數值未改。
