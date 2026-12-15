@@ -982,7 +982,7 @@
 <div id="perfHud" class="hide" aria-hidden="true"></div>
 <script>
 'use strict';
-const BUILD='v0.9.98';
+const BUILD='v0.9.99';
 //====================== 多語系（v0.9.19）======================
 // 預設英文。原本 289 條中文字串全部抽成 key，翻譯放在 L10N 表裡。
 // 設計重點：
@@ -3183,7 +3183,7 @@ function gardenContextInit(){
  for(const id of ['gardenHouse','gardenUpgrade','gardenPlots'])pop.append(document.getElementById(id));
  const pace=document.createElement('p');pace.id='gardenContextPace';pop.append(pace);document.getElementById('garden').append(pop);
  document.getElementById('gardenContextClose').onclick=()=>gardenContextClose();
- pop.addEventListener('toggle',e=>{if(e.newState==='closed'){const selected=GV.selected;GV.selected=null;document.querySelectorAll('.gardenSpot[aria-expanded]').forEach(b=>b.setAttribute('aria-expanded','false'));if(selected&&document.activeElement===document.body)document.querySelector('.gardenSpot[data-kind="'+selected.kind+'"][data-index="'+selected.i+'"]')?.focus({preventScroll:true});}});
+ pop.addEventListener('toggle',e=>{if(e.newState==='closed'){const selected=GV.selected;GV.selected=null;document.querySelectorAll('.gardenSpot[aria-expanded]').forEach(b=>b.setAttribute('aria-expanded','false'));if(selected&&(document.activeElement===document.body||pop.contains(document.activeElement)))document.querySelector('.gardenSpot[data-kind="'+selected.kind+'"][data-index="'+selected.i+'"]')?.focus({preventScroll:true});}});
  window.addEventListener('resize',gardenContextPosition);document.getElementById('garden').addEventListener('scroll',gardenContextPosition,{passive:true});
 }
 function gardenContextClose(){const pop=document.getElementById('gardenContext');if(pop?.matches(':popover-open'))pop.hidePopover();}
@@ -3300,9 +3300,31 @@ function gardenRefreshTimers(){
  });
 }
 
+// v0.9.99: renderGarden() rebuilds most garden buttons (map spots, the popover's field row, the quest card, recipes),
+// which dropped keyboard focus to the page. A rebuild now behaves like an in-place update: focus returns to the same
+// control, found by what it is (id, spot, crop, recipe), never by position, so a second Enter cannot hit a different one.
+function gardenFocusKey(el){
+ if(!el||el===document.body||!document.getElementById('garden')?.contains(el))return null;
+ if(el.matches('.gardenSpot'))return '.gardenSpot[data-kind="'+el.dataset.kind+'"][data-index="'+el.dataset.index+'"]';
+ const row=el.closest('.gardenPlot');
+ if(row)return {row:[...document.querySelectorAll('.gardenPlot')].indexOf(row),sel:el.matches('.gardenCropChoice')?'[data-crop="'+el.dataset.crop+'"]':el.matches('.gardenPlantSubmit')?'.gardenPlantSubmit':el.matches('.gardenPlotAction')?'.gardenPlotAction':null};
+ if(el.id)return '#'+el.id;
+ if(el.dataset.craft!==undefined)return '[data-craft="'+el.dataset.craft+'"]';
+ return null;
+}
+function gardenFocusRestore(focused,key,inPopover){
+ const usable=e=>!!e&&e.isConnected&&!e.disabled&&(!e.checkVisibility||e.checkVisibility());
+ if(focused===document.activeElement&&usable(focused))return;
+ const row=key&&typeof key==='object'?document.querySelectorAll('.gardenPlot')[key.row]:null;
+ let target=typeof key==='string'?document.querySelector('#garden '+key):row&&key.sel?row.querySelector(key.sel):null;
+ const pop=document.getElementById('gardenContext');
+ // Inside the open popover a vanished or disabled control falls back to Cancel, where focus starts when it opens.
+ if(!usable(target))target=inPopover&&pop?.matches(':popover-open')?document.getElementById('gardenContextClose'):null;
+ if(usable(target)&&document.activeElement!==target)target.focus({preventScroll:true});
+}
 function renderGarden(){
  const host=document.getElementById('garden');if(!host)return;
- const focused=document.activeElement,focusCrop=focused?.matches('.gardenCropChoice')?focused.dataset.crop:null,focusPlant=focused?.matches('.gardenPlantSubmit');
+ const focused=document.activeElement,focusKey=gardenFocusKey(focused),focusInPopover=!!document.getElementById('gardenContext')?.contains(focused);
  host.querySelector('h1').textContent=T('gardenTitle');
  document.getElementById('gardenHint').textContent=T('gardenHint');
  document.getElementById('gardenStock').textContent=T('gardenStock',GARDEN.seeds,GARDEN.petals);
@@ -3322,7 +3344,7 @@ function renderGarden(){
    const data=GARDEN_CROPS[plot.crop],ready=gardenReady(plot),info=document.createElement('p');
    info.textContent=T('gardenCrop'+plot.crop)+' · '+gardenPlotStatus(plot);body.appendChild(info);
    const progress=document.createElement('progress');progress.max=data.days;progress.value=gardenGrowth(plot);progress.setAttribute('aria-label',gardenPlotStatus(plot));body.appendChild(progress);
-   const button=document.createElement('button');button.className='btn small';button.textContent=ready?T('gardenHarvest'):gardenPlotStatus(plot);button.disabled=!ready;button.onclick=()=>gardenHarvest(i);body.appendChild(button);
+   const button=document.createElement('button');button.className='btn small gardenPlotAction';button.textContent=ready?T('gardenHarvest'):gardenPlotStatus(plot);button.disabled=!ready;button.onclick=()=>gardenHarvest(i);body.appendChild(button);
   }else{
    let chosen=clamp(GV.cropChoices?.[i]??GARDEN_QUEST_CROP,0,Math.min(2,GARDEN.house));
    const choices=document.createElement('div');choices.className='gardenCropChoices';choices.setAttribute('role','group');choices.setAttribute('aria-label',T('gardenChooseCrop'));body.append(choices);
@@ -3340,11 +3362,7 @@ function renderGarden(){
   list.appendChild(row);
  });
  gardenWorldRender();
- if(document.getElementById('gardenContext').matches(':popover-open')&&GV.selected?.kind==='plot'){
-  const row=document.querySelectorAll('.gardenPlot')[GV.selected.i];
-  if(focusCrop!==null)row.querySelector('[data-crop="'+focusCrop+'"]')?.focus({preventScroll:true});
-  else if(focusPlant)row.querySelector('.gardenPlantSubmit')?.focus({preventScroll:true});
- }
+ gardenFocusRestore(focused,focusKey,focusInPopover);
 }
 
 

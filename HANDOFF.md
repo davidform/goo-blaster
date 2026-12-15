@@ -23,7 +23,7 @@
   docs-14「測試套件修綠」的反推已對照原始紀錄加註（補註一節）。
 - 負責人目前的電腦 DEMJA 沒有本機副本；要本機開發就 clone 本 repo 到 C:\Workspace\goo-blaster。`tools/merge_cloud_branch.py` 已用不到，保留備用。
 
-## 目前狀態：v0.9.98（分支 claude/vibrant-bell-83hcb9，未併 main）；main＝v0.9.97（8b701ac 已發布、Pages 成功）；itch.io 未更新
+## 目前狀態：v0.9.99（分支 claude/vibrant-bell-83hcb9，未併 main）；main＝v0.9.98（d23180d 已發布、Pages 成功）；itch.io 未更新
 - v0.9.84：戰鬥畫面立體感（兩層影子、敵人蹦跳、主角移動時小跳、軟糖質感）。純繪圖，判定與數值未改。
   效能（容器同批 A/B、第50關最壞場景）44.0 → 43.7 FPS（誤差內）。測試 tests/py_depth_fx.py。
 - v0.9.85：關卡卡片上方的小場景（主角＋這一關的對手、通關旗、未解鎖霧）。只吃剩餘空間，
@@ -43,9 +43,10 @@
 - v0.9.96：FPS／卡頓監視器。主畫面**連點版本號 5 下**（既有診斷模式）→ 左上黑底面板：FPS、p95/最長幀、
   update/draw 各幾 ms、本關 >25ms/>50ms 次數、最嚴重 3 次在第幾秒、物件數、解析度、記憶體。只在診斷模式量測，
   重播證明開／關遊戲狀態逐欄相同；開銷 0.26µs/幀。測試 tests/py_perf_hud.py。**沒有做任何優化**。
-- v0.9.98：庭院頁開著時換存檔，每秒更新讀到舊列丟錯 → 列的形狀（每塊田種什麼）對不上就重建一次。實跑確認玩家路徑（App 合併存檔、備份碼）原本就不會觸發，
-  受影響的是 py_garden_timer 滿載時紅。測試 tests/py_garden_stale_rows.py（v0.9.96 與 3 個突變都紅）。原本做成 v0.9.97，與 main 撞號後改號。
-- **等負責人**：Pixel Chrome 開網頁版（確認版本號 v0.9.97，不是就重新整理）→ 連點版本號 5 下 → 玩第 10 關，卡的時候截圖＋結算畫面截圖。
+- v0.9.98：庭院頁開著時換存檔，每秒更新讀到舊列丟錯 → 列形狀對不上就重建。玩家路徑原本不會觸發。測試 py_garden_stale_rows（原做成 v0.9.97，撞號改號）。
+- v0.9.99：庭院重畫不再把鍵盤焦點丟回頁面（地圖收成、選單收成／升級、任務卡、廚房）：同身分的按鈕還在就放回，選單裡退到 Cancel。
+  不用位置猜 → 裝飾磁磚／工具／社區訂單、選單外被停用的按鈕仍會掉焦點（記為缺口）。測試 tests/py_garden_focus.py（v0.9.98 與 5 個突變都紅）。
+- **等負責人**：Pixel Chrome 開網頁版（確認版本號 v0.9.97 以上，不是就重新整理）→ 連點版本號 5 下 → 玩第 10 關，卡的時候截圖＋結算畫面截圖。
   判讀：JS（upd+draw）接近幀間隔→遊戲程式太重；JS 小但 FPS 低→繪圖/解析度；平常順但 worst 集中某秒→事件或記憶體回收。
   App 版都是 v0.9.96 以前建的，沒有這個面板。
 - 負責人 Pixel 試玩 v0.9.93 回饋（2026-12-15）：有點卡（玩到第10關）；關卡太長（第10關 215 秒會累）；
@@ -55,8 +56,7 @@
 - 下一步候選（一版一項）：橫向結算畫面文字對比偏低、敵人從字後透出（面板上方透明的既有取捨）。
 
 ## 測試套件（2026-12-15 修綠＋補回舊分支測試）
-- 預設套件 **104 支**（95 py＋8 js＋1 效能；含 py_results_hud、py_garden_stale_rows）。v0.9.97 發布前三輪 103/103；
-  v0.9.98 合併 main 後重跑 104/104 全綠；兩支新測試滿載 8/8（docs-14 v0.9.98 節）。
+- 預設套件 **105 支**（96 py＋8 js＋1 效能；含 py_results_hud、py_garden_stale_rows、py_garden_focus）。v0.9.99 三輪結果見 docs-14 v0.9.99 節。
 - `run_tests.sh` 有同時上限 `GOO_JOBS`（預設核心數×3）：101 支同時開，4 核容器不加負載也 59 紅（量到的是機器）。
 - ⚠ 滿載時 py_test9 第 1 關偶爾陣亡（v0.9.97 第三輪 8 次中 1 次；同批 A/B 兩版各 4/4，非迴歸）。再紅先跑同批 A/B。
 - ⚠ py_v0927_perf「≥30 FPS」在 2026-12-15 容器單獨跑也紅（28.8）；同批 A/B 修綠前版本一樣 24～33 浮動。AGENTS 第 5 節老問題。
@@ -75,6 +75,6 @@
 ## 本輪 Commit Summary
 - v0.9.84～v0.9.96、補回歷史與補回測試的 Commit Summary 都記在 docs-14 各節末尾。
 - `v0.9.97: stop drawing the battle HUD under the results screen (CLEAR! over the timer)`
-- `test: make py_perf_hud's level-reset check immune to CPU load`
-- `docs: record v0.9.97 release to main`
+- `test: make py_perf_hud's level-reset check immune to CPU load`；`docs: record v0.9.97 release to main`
 - `v0.9.98: rebuild garden plot rows when a loaded save changes their layout`
+- `v0.9.99: keep keyboard focus on the same garden control when the garden is rebuilt`
