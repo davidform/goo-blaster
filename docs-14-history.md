@@ -686,6 +686,919 @@ rage 滿血 12.8% / 非滿血 13.0% 是同一件事的另一個切面。
 - 教訓：柔和色彩不直接降低計算量；介面應靠內容與材質增加層次，不能用更多持續粒子掩飾單調。
 - Commit Summary：test: profile render cost and document soft visual direction
 
+> 📎 本段（「v0.9.41」到「2026-10-03 網站圖示補同步」共 56 節）自 `codex/soft-world-ui` 分支補回（2026-12-15），內容逐字未改。文中提到的 docs-15-upgrade-design.md、docs-16～22、native/、store/、i18n/build_v09xx.py 與多支 tests/ 檔案大多只在那個分支上（`git show origin/codex/soft-world-ui:<路徑>`）；`_private/…` 是舊電腦的本機資料夾，從未進 Git。
+
+## v0.9.41：柔和世界與清楚的主畫面導覽（2026-09-09）
+
+- 根因：舊霓虹紫／青綠配色與使用者偏好的柔和參考不符，主畫面功能入口混在一起；概念稿獲使用者核可後實作。這版只處理視覺與主畫面導覽，不改關卡、卡池、傷害、碰撞、商店價格或存檔格式。
+- 改動：奶油／鼠尾草面板、草地與燕麥路徑、原創圖示及章節小屋；薄荷果凍共用於選關、戰鬥與拍立得，勝敗表情保留。敵人低彩度、敵彈莓紅菱形／我方藍色圓彈；核彈、重生、七彩無敵的時間與機制不動。
+- Adventure / Upgrades / Settings 固定導覽只出現在主介面；Candy Shop 保留為強化頁標題。設定集中語言、音效、備份、進度重置；原確認與存檔合併機制保留。切頁及糖果屋返回保留SEL_IDX，商品清單保留scrollTop。
+- 8個新key × 11語言 = 88筆，由i18n/build_v0941.py生成；各語言現有241keys，預設英文。單一離線index.html，沒有外部素材或執行期套件。
+- 新增py_soft_ui.py進入預設套件：11語言 × 4視窗 × 3頁面共132組；真實點擊／觸控、選關與捲動保留、設定入口、戰鬥隱藏導覽、零永久強化開局、升級標題對比。邊角測試先抓到糖果屋Back會跳回最前線，修正後通過；升級頁改奶油底，標題對比8.03:1。
+- 舊畫素測試py_polaroid與py_nuke_calm同步新主角色碼，保留臉／輪廓畫素量、勝敗差異、取樣容差、無敵顏色變化與120°間距的原門檻。py_save_code與py_v0930改走真實設定入口，未刪除存檔斷言。
+- 第一輪全套4工：45/48，SHA d8363c8467a55e7628df0c90647507aab824d2f98dbebecebefa5f76acbdf0c2 不變。失敗為py_card_hp_weight導頁30秒逾時、py_nuke_calm仍期待舊色碼、py_v0927_perf對照僅11.4FPS；原始紀錄20260909-073913-224767-soft-full保留，沒有把失敗改稱通過。
+- 效能診斷：唯讀檢查沒有殘留headless測試程序；新增py_art_perf.py，同批固定亂數v40/v41雙頁三輪FPS為24.92/25.29、16.83/16.35、37.57/37.71。單頁亦波動，不能推論Pixel變順。證據_private/test-artifacts/art-perf-20260909-075543/results.json；此工具不取代原30FPS門檻或真機。
+- 最終全套：48/48通過，紀錄_private/test-runs/20260909-075803-379699-soft-final/results.json（2工、source unchanged）；最終遊戲SHA256為421212514bc35e36f9ea0b1d38d0b0deb2112524d2b5d40a4e2896b4d249ac51。命令：GOO_BROWSER_CHANNEL=msedge、NODE_PATH=_private/test-node/node_modules，.venv/Scripts/python.exe run_tests.py --jobs 2 --label soft-final。
+- 新手bot第1關45秒3/3心通關，第2關通關、第3關陣亡（後兩關參考，硬門檻為第1關）；py_ab_base、彈幕密度、full/demo、存檔、觸控及11語言檢查均通過。單獨原效能門檻45.5→45.1FPS、同伴損失1.0%，沒有修改門檻。
+- 三輪狀態：完整回歸、邊角新UI、CPU4新UI與離線已實跑。GOO_UI_CPU=4執行tests/py_soft_ui.py通過132組、pageerror0；tests/py_release_smoke.py通過CPU4、零強化、離線、實際關閉重開與存檔恢復，外部請求0。證據_private/test-artifacts/soft-cpu4.log及soft-offline.log；套件內第5關CPU4零強化壓測也通過。
+- 未完成：既有48工造成主機失去回應的限制仍在，本機不重試；全平行壓力、Pixel美術可讀性及卡頓定位未完成，不宣稱三輪全綠。因此只提交開發分支，不更新Pages／itch.io／APK／AAB。
+- 教訓：新配色不能只改色碼，必須重新看文字對比、主角辨識與畫素測試的取樣前提；新增導覽時，獨立Back按鈕也必須遵守相同的狀態保留規則。桌機波動不是手機根因的證據。
+- Commit Summary：v0.9.41: introduce soft visuals and clear hub navigation
+
+## v0.9.42：柔和聲音與Boss音樂切換（2026-09-09）
+
+- 根因：使用者不喜歡音樂及射擊音效。實際spawnBoss後theme仍為cute，musicIntensity只改BPM，Boss編曲是死分支；同時發現延遲musicStop能停掉新musicStart、音效與遊戲共用亂數。密集琶音／高頻鼓容易疲勞屬設計判斷，已提供實際合成器的試聽，不冒稱真人聽感調查。
+- 本版只改SFX區塊與BUILD；已用4839c6a逐字比對區塊外相同，證據audio-scope.json。未改關卡、商店、卡池、傷害或視覺。
+- 變更：104/124 BPM的普通／Boss獨立句型、旋律休止與柔和鍵音、減少高頻噪音；三種武器有不同滑音／噴霧與獨立節流，降低命中／拾取連續提示的密度。音訊私有亂數、結束後斷線、靜音不排音源、停止回呼以世代避免干擾新音樂。
+- 量測：固定四小節一般音源132→78、Boss132（錯用cute）→88；代表性混音815→681。新舊各7段OfflineAudioContext WAV與JSON，0削波／非有限樣本，見_private/test-artifacts/audio-v0941與audio-v0942-final。是音訊節點數，不是手機FPS改善比例。
+- 新增py_audio_quality.py至預設套件。真實AudioContext驗三武器同時發聲、Boss出現/死亡主題切換、快速停止重啟、靜音、結束回收及亂數隔離；v41對照明確失敗（音效消耗遊戲亂數22次），v42為0。測試暫停rAF來隔離遊戲時，輪詢必須改計時器，否則Playwright預設rAF輪詢也會被停掉；初版量測工具的逾時已修正，不是遊戲失效。
+- 第一輪完整回歸49/49通過：.venv/Scripts/python.exe run_tests.py --jobs 2 --label audio-full；環境msedge、NODE_PATH=_private/test-node/node_modules。紀錄_private/test-runs/20260909-082740-083723-audio-full/results.json，source unchanged，SHA256 8db9e1206ed2a376c9eb36258f5fd4a181f0c235f122bf1e435fc445697e833f。
+- 第1關bot49秒3/3心通關；第2關通關、第3關陣亡參考；A/B數值、卡池、語言、存檔與觸控皆過。效能單獨39.5→39.3FPS、同伴損失0.5%，原門檻未改；不跨批次比較v41 FPS。
+- 第二輪音訊邊角與舊版反證完成；第三輪GOO_AUDIO_CPU=4執行tests/py_audio_quality.py、tests/py_release_smoke.py皆通過，音源全部結束並斷開、pageerror0、外部請求0、離線冷重啟進度保留。證據audio-cpu4.log、audio-offline.log；套件亦含第5關CPU4零強化壓測。
+- 未完成：全49工平行仍受本機既有48工失去回應限制；Pixel揚聲器/耳機聽感與效能、原生重建及發布未執行。只提交開發分支，不宣稱三輪全綠。
+- 教訓：註解說「兩首主題」不是播放證據；音樂狀態必須從真實Boss路徑驗。聲音微變不能消耗玩法的亂數，否則調音會污染難度比較。
+- Commit Summary：v0.9.42: soften audio and restore boss music transitions
+
+## v0.9.43：清楚的怪物名稱與正確的在地化規則（2026-09-09）
+
+- 根因：舊名稱有生僻／文化限定的用詞，日韓地面Goo為難以理解的音譯；lv10d全部語言沿用改版前「第一章、首次Mega、每10關」的錯誤規則。既有鍵數檢查無法發現原文自己過期。
+- 只改文案與其呈現：i18n/build_v0943.py同步11語言的13個Boss、5段教學／關卡提示、日韓地面膠體術語；保留固定ID、241keys及預設英文。章節與間距由實際關卡表填參數；未改出怪、傷害、卡池、商店或存檔。
+- 手機實際手勢發現v41文字子元素touch-action:none擋住主畫面捲動；修正為pan-y。320×480從說明文字起滑，scrollTop 0→91。截圖核對又抓到Boss計數漏算章節Boss，第5關1→2、第10關3→4，改讀真正出場表。
+- 新增py_l10n_context至預設套件：11語言13個Boss身份、章節5/10…50、日韓术語、50關畫面Boss數及實際小螢幕手勢；舊末章測試從綁死Omega改驗sb9身份。
+- 第一輪localization-full在Windows原子替換results.json時遇到暫時存取拒絕，程序中斷；其間補了Boss計數，亦非最後來源版本。不列完整通過。原始失敗紀錄保留於20260909-090017-331317-localization-full。
+- 測試報告改為遇短暫PermissionError重試原子替換（最多1秒），不覆寫成部分JSON。實際開啟不允許刪除的Windows讀取handle，0.25秒後釋放，0.263秒完成checkpoint，證據_private/test_checkpoint_retry.py。
+- 最終完整回歸及CPU4驗證另記於下方完成紀錄；母語者與跨國玩家理解度調查仍未執行。
+- 教訓：術語應以角色與實際可玩的語境驗證；主畫面的靜態overflow檢查不能代替從文字區開始的觸控手勢。Boss數也不能直接等同一般Boss設定欄位。
+- Commit Summary：v0.9.43: clarify monster names and localized game rules
+
+- 最終完成紀錄：完整 50/50，run_tests.py --jobs 2 --label localization-final；紀錄20260909-091709-010332-localization-final/results.json，source unchanged，SHA256 fe9a39cec887aaaccdc84e3c79e17204edde9fa27787e366b8a2e5b45df57b05。
+- GOO_L10N_CPU=4 的 py_l10n_context、py_release_smoke 通過；真實手勢／離線／冷重啟，證據l10n-cpu4.log、l10n-offline.log。截圖l10n-zh-Hant-stage5.png、l10n-en-stage10.png及l10n-small-scroll.png。效能獨立36.6→36.5FPS，同伴損失0.3%，原門檻通過。
+- 全平行、Pixel及發布仍未執行；本版只同步開發分支。後續診斷另重現蠟燭復活清彈索引錯誤，已準備候選修正与反證測試，不能因舊套件通過就忽略。
+
+## v0.9.44：修正復活與重開局時的畫格錯誤（2026-09-09）
+
+- 根因：長局滿強化診斷在第30關遇到undefined.life。hurtPlayer觸發重生蠟燭時清空G.EB，但敵彈反向迴圈仍沿用清空前的索引。若致命子彈不是索引0，下一次迴圈就拋例外。
+- 最小實際重現：1顆心、1次蠟燭、3顆重疊敵彈；更新後已復活成3心且敵彈0，卻同時拋TypeError。證據revive-collision-before.json；真實rAF版測試亦明確失敗（revive-collision-old.log），不依賴診斷用虛擬計時器。
+- 改動：碰撞處理後若敵彈陣列已清空，就結束這個敵彈迴圈，繼續同幀後續更新；延遲到來的舊畫格不得倒退時間。未改復活次數、血量、無敵時間、清彈範圍或關卡平衡。
+- 新tests/py_revive_collision.py加入預設套件：1／3／100顆敵彈、命中在前／中／後位置，實際rAF繼續推進；另驗普通受傷、護盾與沒有蠟燭的死亡路徑。原測試直接呼叫hurtPlayer，因此一直沒有測到其呼叫者的陣列迭代失效。
+- 教訓：驗證狀態已變成「復活」不夠，必須讓真正的碰撞迴圈完成並持續運作；滿級長局可走到新手／孤立函式測試沒有覆盖的路徑。
+- 第一輪完整50/51（20260909-093805-240613-revive-full、遊戲SHA ab9086885ddd20cd43b5bcca5bec2f338a460bdc1420e9629345ff5982aa05fd）：py_v0927等固定300ms後dmgEff仍未初始化。改為輪詢真實初始化狀態，原傷害斷言保留；revive-focused單獨通過。效能單獨37.5→37.3FPS（損失0.7%）。
+- 其後CPU4實際重現負半徑(-4.976)繪圖例外。儀器證明rAF舊時間戳比start()更新的lastT早，負dt會讓復活衝擊環半徑變負；最小重現loop(lastT-50)得到dt=-0.05、G.t=-0.05、首環半徑-16，draw拋IndexSizeError（negative-frame-before.json）。
+- dt下限設0，lastT維持單調；不是只把arc半徑截斷掩蓋時間錯誤。py_revive_collision新增真正呼叫loop/draw的過期畫格案例，CPU4通過後重新跑整套。revive-scope.json核對除BUILD及兩個畫格防護外，與a29d96c一致。
+- Commit Summary：v0.9.44: prevent revival crashes from stale bullets and frames
+- 最終完整51/51：run_tests.py --jobs 2 --label revive-final，20260909-100123-816241-revive-final/results.json；source unchanged，SHA a14d97a6f383d95026d1ffda0108fe6bf0333f3e4505ab180dfa8b905a87fc63。
+- 最終CPU4 py_revive_collision及離線冷重啟py_release_smoke皆過（revive-cpu4-final.log／revive-offline-final.log），pageerror0。效能單獨39.6→39.4FPS，損失0.6%。
+- 全平行、Pixel與發布仍未執行；只同步開發分支。後续另已重現翻滾把較長無敵覆蓋為0.42秒，留下一版單獨修復，不混改本版。
+
+## v0.9.45：翻滾保留既有無敵保護（2026-09-09）
+
+- 根因：tryDash把P.iframe直接覆蓋為0.42，危險時翻滾反而縮短既有保護。實際受傷／急救／護盾／復活的1.45／2.1／0.9／3.2秒全部變成0.42，見dash-iframe-before.json。
+- 只改max(既有保護,0.42)與BUILD；翻滾0.32秒、冷卻及各來源原有秒數不變。dash-scope.json與前一提交逐字核對。
+- py_dash_protection加入預設套件：無保護／短保護／四種受傷來源、真實雙指翻滾、翻滾結束後敵彈仍不得提早扣心。GOO_DASH_CPU=4通過（dash-cpu4.log）；py_release_smoke離線／零強化／CPU4／冷重啟通過（dash-offline.log）。
+- 完整52/52，run_tests.py --jobs 2 --label dash-full；20260909-102121-309160-dash-full/results.json，source unchanged，SHA 94e1b9868c106c6f48d8141254c193f19265a709832613ab64b2110b414a75e5。效能依套件最後單獨執行；完整原始輸出見該目錄py_v0927_perf.log。
+- 同批固定種子第50關診斷，修前約220～236秒陣亡，修後約276～282秒陣亡；沒有將存活延長說成通關率改善。機器操作仍不能代表真人。
+- 教訓：增加保護秒數的實驗完全沒有差異時，應追查後續覆寫，不能繼續加碼數值。全平行、Pixel與發布未執行，沿用既有開發分支限制。
+- Commit Summary：v0.9.45: preserve existing invincibility when dashing
+
+## v0.9.46：大型Boss露出身體即可鎖定（2026-09-09）
+
+- 根因：nearest以固定44px中心邊界排除目標，但末章Boss半徑106px。390px畫面內已露53px身體時，中心仍被判在外，武器不開火。
+- 只把可視邊界改成max(44,e.r)，小怪原44px寬容及Boss距離加權0.16不變；未改敵人、傷害、強化或射程數值。
+- 同幾何實測：目標null／0發→Jelly Dragon／1發，boss-visibility-before與boss-visibility-v0946.json/png；截圖已目視。新增py_visible_target：橫豎兩視窗×四邊×可見／不可見、正常小怪邊界與距離排除。舊版在四邊可見案例皆明確失敗，沒有降低測試門檻。
+- 全套首輪52/53，僅效能28.8FPS未達30；唯讀確認無殘留測試後獨立重跑35.6→35.2FPS通過（target-perf-retry.log）。原失敗保留。完整命令：run_tests.py --jobs 2 --label target-full，20260909-103706-761985-target-full/results.json，source unchanged，SHA eb8d9e671e0f81913aa4034092c7e0941f43893e6a2fef7677d96f5a0c277cd0。效能最後單獨執行，原始數字見py_v0927_perf.log。
+- GOO_TARGET_CPU=4與py_release_smoke通過（target-cpu4.log、target-offline.log）；target-scope.json證明僅BUILD與可視邊界變更。全平行／Pixel／发布仍未執行。
+- 教訓：可見性應使用實際碰撞身體尺寸；固定padding只能描述小怪，不能套到所有大型Boss。
+- Commit Summary：v0.9.46: target large bosses while their bodies are visible
+
+## 效能測量方法修正：絕對FPS須單局量測（2026-09-09）
+
+- v47全套功能54項通過，原雙局效能首輪27.1FPS、獨立重跑23.8FPS未達30；兩次原始失敗皆保留，未改成綠燈。
+- 同批來源A/B先量到雙局舊v46約23.8～27.0、新v47約25.0～29.7，表示雙局競爭也讓已驗證版本低於30。初版單局診斷以敵數100作暖機終點，改射程會改達到該敵數的時間，不能把那些不同遊戲年齡直接比較；另將音訊啟動條件同步原測試。
+- 校正為相同WORST、1.5秒暖機、8秒窗口、相同音訊啟動後，三輪單局v46為56.50／52.15／51.39，v47為50.42／48.60／53.10；中位52.15→50.42（約-3.3%）。來源与工具證據range-matched-20260909-112853/results.json；原有偏差的range-profile-20260909-112414也保留。
+- py_v0927_perf保留雙局的同伴相對損失<20%及對照組>=20可測門檻；**30FPS數值不變**，改以同場景、三輪單局平均驗證。每輪前後實際斷言browser.contexts為空，防止另一局殘留競爭。JS錯誤與3個同伴斷言涵蓋新增單局。
+- py_art_perf同步暖機／音訊條件、記錄遊戲時間與物件數，增加--baseline選擇來源。此為測量工具修正，不改index.html或任何玩法；不把桌機結果當成Pixel證據。
+- Commit Summary：test: measure absolute FPS without a competing game
+
+- 修正後實跑：20260909-113211-349164-range-perf-isolated/results.json，1/1通過、同一遊戲SHA；同批相對32.2→32.3 FPS，單局三輪52.2／50.9／50.8，平均51.3 FPS。
+
+## v0.9.47：射程強化增加實際投射距離（2026-09-09）
+
+- 根因：永久射程只加鎖定半徑，手機可視上限常已封頂；噴槍／溜溜球速度與壽命沒變。390×844的860個可視樣本，四種商店等級皆860；300px噴槍靶皆0傷害，溜溜球最大前進皆149.77px。
+- 本版唯一平衡槓桿是射程收益：永久射程每級投射速度+10%、局內望遠糖鏡每級+15%、合計封頂+60%；同伴繼承。保留原鎖定增加量，未改彈數、壽命、傷害、敵彈、關卡、卡池或價格。零射程強化沿用原速度／碰撞判定。
+- 較快子彈使用整段移動路徑判碰撞，避免低幀率跨過小怪；單純加速候選在最大dt／340px固定靶的12種组合有4組漏判，補整段判定後0組。此檢查只標記實際加速的武器彈，未擴大未強化與碎片彈的命中規則。
+- 實際收益：噴槍永久第2級可打中300px靶（21傷害），第3級溜溜球前進206.55px；不是只驗P.atkRange標籤。py_range_reach覆蓋36組武器／永久／局內混合、上限／負值／未定義、同伴、敵彈／碎片不變、12組最大dt命中及線段幾何。
+- i18n/build_v0947.py同步3鍵×11語言，MD填入速度百分比；241鍵與預設英文不變。py_range_ui實際驗11語言320px商店下一級／滿級及兩階卡片，截圖range-shop-*、range-card-*已目視。
+- py_meta原診斷在runCoins後額外乘1.6，印出832是假高估；改以真實META.coin=4呼叫，確認含加成上限520，總商店8930。遊戲收入與價格沒有改。
+- 全套首輪54/55，僅效能未達門檻；修正單局絕對量測方法後重跑通過（range-perf-retry.log），原失敗保留：run_tests.py --jobs 2 --label range-full，20260909-105935-518167-range-full/results.json；source unchanged，SHA ccbbe524fefb40cb4ff4945c3a8691456ac4a86492487063deeb57ec3c33936c。
+- GOO_RANGE_CPU=4的py_range_reach／py_range_ui、py_release_smoke皆過（range-cpu4.log、range-ui-cpu4.log、range-offline.log）；含離線／零強化／CPU4／冷重啟。
+- 獨立高負載A/B（120敵、三把滿級武器、滿永久、同伴，三輪交錯、未與其他瀏覽器測試競爭）：中位56.79→56.77FPS，比例0.99964；range-perf.json。這是固定場景，不能與完整敵彈場景或Pixel FPS混比。
+- tests/diagnose_progression.py加入可重跑診斷（非硬性勝率門檻）：真實loop／觸控／卡片、固定種子重播一致、三種經濟進程，63個樣本都有勝負，遊戲／工具SHA固定，見v0947-progression.json及docs-16表格。第50關仍無此bot通關，沒有把有限樣本說成真人難度已合理。
+- 教訓：遠距離屬性必須驗實際命中；加速還須驗最大合法步長。金幣上限要用真實META測，不能在結算函式之外再乘加成。
+- 全平行、Pixel手感／效能與母語潤稿未完成；正式Pages／itch／AAB不發布。使用者本日另授權固定Android測試通道，測試APK須另做實際產物與公開下載稽核，結果另記於手機測試流程。
+- Commit Summary：v0.9.47: make range upgrades extend projectile reach
+
+## 固定 Android 手機測試通道（2026-09-09，非遊戲版本改動）
+
+- 使用者經常透過手機遠端操作電腦，無法保持USB連線；依其要求建立固定GitHub Prerelease入口，往後自動依此流程提供測試APK。正式Pages／itch／商店未發布。
+- 固定入口：https://github.com/davidform/goo-blaster/releases/tag/android-test 。Pixel本機瀏覽器下載後選「更新」，不用PC持續開機，不卸載舊版。AGENTS第8節與native/MOBILE-TESTING.md記錄持續授權與限制。
+- native/build_test_apk.py要求完整套件報告、同遊戲SHA的補驗證、已提交遊戲；檢查实际APK內容、App身分、版本、簽章。9項單元測試通過，包含舊SHA／失敗／未完成／非完整報告拒絕及草稿重用，證據mobile-release-gate.log。
+- 建置命令：python native/build_test_apk.py --tests _private/test-runs/20260909-105935-518167-range-full/results.json --retry _private/test-runs/20260909-113211-349164-range-perf-isolated/results.json 。Gradle assembleDebug成功，未建AAB；原始碼BUILD不因流程工具改動增加。
+- 實際v0.9.47 APK 4265582 bytes，Android versionCode由舊1升至94700，versionName 0.9.47-test.0，appId com.demjastudio.gooblaster；來源c1167c3a527a3c02703e09b41eff0e064bed723f。
+- APK SHA256 d4da27d4aa3f8161a188c181a0d4e57dabc9775d23186ec95ba3aa1031505e74；內嵌index.html SHA ccbbe524fefb40cb4ff4945c3a8691456ac4a86492487063deeb57ec3c33936c，等於完整測試的遊戲。
+- apksigner驗證新舊簽章相同；公開指紋fa00189cc20d1c630da9c5ad9d3b1c54ddd230f61b84ecf1ba1531914fa14513固定於native/test-channel.json。没有匯出或提交私鑰。
+- python native/publish_test_apk.py --publish：沿已管理測試通道更新，APK独立檔名、舊檔不刪，伺服器digest與公開未登入下載SHA均吻合；公開頁HTTP200並含版本、APK連結與測試限制。latest.json／published.json保存在_private/mobile-test。
+- 首次上傳成功但停於草稿：GitHub草稿資產URL使用untagged暫時路徑，原永久URL斷言失敗。修正為查找並沿用草稿、公開後核對永久URL；同一release385210316／asset551909536成功，沒有重複發布。另補草稿重用／重複拒絕測試。
+- 外部網頁讀取工具一度Cache miss，另以未登入HTTP實際請求確認200；不把工具cache miss說成網站失效。
+- 未完成：全平行壓測、新APK在Pixel覆蓋更新／進度保留、手機音訊／效能、末章真人難度、母語潤稿。下載頁已明示；簽章相同只證明更新相容条件，不等於手機實測完成。
+- 教訓：遠端控制電腦不應等於透過串流測手遊；固定下載APK可讓手機直接執行，也避免把遠端延遲誤認為遊戲卡頓。
+- Commit Summary：build: add a permanent Android test download channel
+
+## 可重用遊戲工作室流程 v1（2026-09-09，非遊戲版本改動）
+
+- 使用者要求往後付費遊戲有統一架構，減少反覆下指令，並評估多agents。建立studio/game-studio可重用skill、架構／構想簡報、初始化與設定檢查工具，以及本作studio.project.json。
+- 採單一代理預設；只有可獨立的測試／翻譯／上架素材等工作才考慮追加，仍依使用者授權。此次沒有啟用額外agents或付費服務。
+- 共用規則與遊戲設定分離；本作保持單檔與11語言。新作不複製本作App身分／簽章／存檔／售價／發布授權，不把流程架構說成已完成通用遊戲引擎。
+- 8項tests/test_studio.py通過：真實CLI初始化、已有目錄保留、舊App身分與不合法身分拒絕、商業授權不繼承、路徑不可逸出、命令陣列檢查、本作設定讀取。證據studio-system-tests.log。
+- _private/studio-smoke/garden-game為本機初始化驗證資料，未建立新遠端或新Codex任務；輸出明列artifact_exists=false、tests_executed=false、尚未設定5項驗證，不冒稱已完成新遊戲。
+- 官方skill驗證器第一次缺PyYAML而未執行，於開發虛擬環境補安裝後，原始及安裝副本均Skill is valid；未增加遊戲執行期相依。
+- 依當前官方文件的USER位置安裝至C:/Users/Surface/.agents/skills/game-studio；檔案已核對。skill-creator內舊預設.codex/skills已修正為官方現行位置，沒有修改其他技能或全域AGENTS。跨對話自動選用尚待後續實際使用，不保證必定觸發。
+- ChatGPT構想整理為可選流程，idea-brief.md提供完整可貼上的簡報指令；本對話也可直接接收自然語言想法，不必先搬到另一處。
+- 教訓：統一的是可驗證的開發與交付流程，不能把上一款遊戲的商業決定與身分也當成共用設定。
+- Commit Summary：build: establish a reusable paid-game studio workflow
+
+## v0.9.48：Android戰報儲存與明確回饋（2026-09-09）
+
+- 使用者回報通關後「存戰報」沒反應。根因：按鈕只有data URL的a.download／click，Android WebView外殼沒有儲存處理，UI也沒有完成或失敗回饋。原py_polaroid只驗圖片畫素，從未點擊輸出按鈕。
+- 舊版實跑：真實PNG瀏覽器下載內容吻合，但提供Android橋接後原按鈕完全未呼叫，report-export-before.log於等待nativeCalls逾時；這是瀏覽器模擬原生能力的重現，不冒稱已操作Pixel。
+- 新增BattleReportPlugin，以Android ACTION_CREATE_DOCUMENT讓玩家自選檔案位置，寫入PNG並回覆saved／cancelled／reject。無新增儲存／相片權限、不改存檔資料，不代使用者分享給任何人。原生sources與MainActivity註冊納入版本管理，prepare_android每次同步，避免僅修改ignored生成目錄。
+- Web仍下載原始PNG；下載「已開始」不宣稱系統已完成寫檔。Android等待期間禁用連點，成功／取消／失敗／橋接缺失皆有本地化提示；未知結果不得當成功。
+- 小螢幕實測又找到結算按鈕在viewport外且無法捲動，開放結算捲動、限制預覽高度；儲存回饋使用奶油底色，避免煙火背景遮蔽文字。沒有修改關卡、傷害、商店或掉落。
+- i18n/build_v0948.py新增5鍵×11語言，共246鍵；所有原有翻譯不變，report-language-scope.json。成功畫面report-export-zh-Hant.png已目視；用模擬原生成功回應截圖，非手機系統選檔畫面。
+- 第一個完整候選56/56：20260909-122212-675704-report-full，SHA5448298372bc76cd477c5dde2e966b1e24b20fc2b670d93b89b00bef0bcb21dc。後續加強提示底色，重新跑全部，沒有沿用舊SHA當最終證據。
+- 最終python run_tests.py --jobs 2 --label report-final：56/56通過，20260909-124035-339602-report-final/results.json，source unchanged，SHA 027b00f8bccb94a50c16e8c0fa81db3b20af933b432c4ddcefd5c9f8368d66de。效能最後單獨，單局平均46.6FPS；非Pixel性能。
+- 第二／三輪：GOO_REPORT_CPU=4的py_report_export與py_release_smoke通過（report-export-cpu4-final.log、report-offline-final.log），覆蓋零永久強化、真實PNG下載bytes、原生成功／取消／失敗／重試／缺失／未知結果、連點、11語言320px與離線冷重啟。全平行未跑，本機曾失去回應，沒有宣稱三輪全綠。
+- 原生Java實際compileDebugJavaWithJavac成功（report-native-compile.log）；封裝工具另驗最終DEX含BattleReportPlugin與CREATE_DOCUMENT，避免只有HTML更新。真實選檔／磁碟寫入／取消仍須Pixel驗證，後續測試APK沿固定通道提供。
+- 教訓：圖片能畫出來不等於可存到手機；必須測真實按鈕、平台能力與結果回饋。設定／橋接模擬、原生編譯、APK核對與真機是不同證據層。
+- Commit Summary：v0.9.48: restore battle report saving on Android
+
+### v0.9.48 手機測試版交付證據
+
+- python native/build_test_apk.py --tests _private/test-runs/20260909-124035-339602-report-final/results.json 實跑成功，build-v0948.log；149項Gradle任務，BUILD SUCCESSFUL。未建置／發布AAB。
+- 實際APK 4270375 bytes，versionCode 94800、versionName 0.9.48-test.0，appId com.demjastudio.gooblaster；APK SHA256 5df277d0cbced790d4f07e98b3661730288fcd2caf71dece1f16d8454ea50f2b，內嵌遊戲SHA 027b00f8bccb94a50c16e8c0fa81db3b20af933b432c4ddcefd5c9f8368d66de。
+- APK中的DEX確認有BattleReportPlugin及CREATE_DOCUMENT；新舊簽章相同，public fingerprint仍由test-channel.json固定。沒有以原始碼正確代替APK內容核對。
+- python native/publish_test_apk.py --publish 更新既有Prerelease成功；固定入口 https://github.com/davidform/goo-blaster/releases/tag/android-test，release 385210316、asset 552038154。公開未登入下載SHA一致，頁面HTTP200且有正確檔名與Pixel待驗說明；tag已沿歷史前進至 fdeff0293d2354e8c248545b818b5784630f5ad4。
+- i18n/build_v0948.py 重跑維持最終SHA；保留原換行，避免Windows重建僅改換行就使驗證報告失配。5鍵×11語言、所有原翻譯不變。
+- native/backup_android.py兩次實跑，加入原生來源與測試通道工具的內容斷言；最終android-source-20260909-130737.zip共80檔、418753 bytes，復原所需的MainActivity與BattleReportPlugin來源均在內，不含私鑰。
+- 未完成：Pixel實際選位置／PNG寫入／取消後重試／覆蓋更新與進度保留；全平行、母語潤稿及後期真人難度。這次沒有宣稱手機操作已通過，也沒有正式商店發布。
+- Commit Summary：docs: record v0.9.48 mobile test delivery
+
+## v0.9.49：右上操作鍵與遠方寶箱提示（2026-09-09）
+
+- 使用者回報暫停／聲音重疊、遠方寶箱提示疑似消失。原先一顆 DOM、一顆 Canvas，位置各自計算；手機實際重疊未在本機直接復現，不能把推測當根因實證。
+- 兩顆改為同一 flex 列，44px 觸控目標、12px 間距，畫面與觸控同一個 DOM；模擬安全區在 resize 之外更新仍不重疊。初版直列截圖壓到統計文字，已改橫列。
+- 舊寶箱提示按每箱重疊畫；改為八方向分組、箱體高對比輪廓與數量，最近箱決定箭頭方向。24箱→8個提示×3，畫面內寶箱不增加提示，過期箱排除。普通敵人／商店／核彈效果未改。
+- 完整57/57：`_private/test-runs/20260909-135759-427624-field-ui-final/results.json`，SHA `d27fb9af56213d453c2b5b99e65247da9ef0720c2d4e22e555255130588d6fb6`；第1關笨bot與第5關壓力皆過，單局有同伴46.1FPS、同批相對-0.6%。不是Pixel數據。
+- 邊角：真實 touch 點擊、四種視窗×兩種安全區、24遠方箱與畫面內箱；`tests/py_field_ui.py`／`field-ui.json`。CPU4 `field-ui-cpu4.log`、CPU4／離線／新存檔／冷啟動 `field-ui-offline.log`。
+- 已檢視 `field-ui-v49.png`；初次完整批次 `20260909-135646-813755-field-ui-full` 因截圖發現統計遮擋而中止，不列通過。子程序核對僅剩新批次。
+- 教訓：跨 DOM／Canvas 的位置假設不等於手機安全區正確；文字、圖示與真正點擊區要一起驗。更多狹窄橫向箱標碰撞仍在本次世界演出整合時檢查。
+- 全平行仍因Surface曾無回應未重跑；Pixel新排版待使用者。v49為本次八項工作中的第一個序列提交，最終測試APK於本次整合驗證後提供；公開通道目前仍v48。
+
+## v0.9.50：強敵移速與敵種差異（2026-09-09）
+
+- 使用者要求強敵稍慢，像Boss；量到舊版末關兔／射手／爆破怪皆156上限，原型差異被壓平。舊移速同時乘關卡espd與向上tier表，越耐打反而越快。
+- 唯一平衡變數是普通敵人移動規則：以第一關0.70節奏為起點，耐久倍率越大稍慢、最低70%；保留原型速度差異／隨機0.9–1.12／玩家60%上限。移除舊TIER_SPD增長表。Boss、血量、彈速、攻速、掉落、價格與永久效果未改。
+- 固定亂數／實際末波spawn，第一關slime43.83→43.83；第50關slime143.65→30.68、bunny156→61.37、drone156→38.60、bomber156→47.51。30%指相對新規則初期步調，移除舊複合加速後對舊末關降幅更大，不能稱僅降30%。
+- 同一敵種耐久倍率1→10，20步真實update移動13.308→9.819；112個實體案例／50關可用敵種來源A/B核對其餘數值相同。證據enemy-weight.json／enemy-weight-ab.json。
+- 第9關描述同步11語言，i18n/build_v0950.py。完整初輪57/58，py_ab_base引用已移除TIER_SPD而失敗：`_private/test-runs/20260909-142237-869825-enemy-weight-full/results.json`。
+- 另人工看log發現py_balance預設仍含不存在的100關，吞例外後被runner列PASS；已改實際[1,5,10,20,30,50]、例外／JS錯／未完成均非零退出，不把未完成當敗北。
+- 修正基準工具只放行已驗證的移速表移除，繼續鎖血量／攻速／敵種／商店等項目，移除「bot差異必定雜訊」錯誤結論。
+- 兩支同SHA補驗證2/2：`_private/test-runs/20260909-144428-666138-enemy-weight-recheck/results.json`。合併58項均過，不宣稱單批58/58；單局有同伴48.0FPS、同批相對-0.8%。CPU4 enemy-weight-cpu4.log；CPU4／離線／新存檔／冷啟動 enemy-weight-offline.log。
+- 固定種子117/271、同bot／觸控／實際loop前後對照16個完整樣本：第9關zero：0/2→0/2；第9關max：2/2→2/2；第50關zero：0/2→0/2；第50關max：0/2→0/2。late-speed-ab.json／log，重播完全一致；這是有限bot樣本，不是人類勝率或Pixel效能。
+- SHA `4e84f759de441ac33d0e538a1e2b166177f86b8e108eba37cb8193bef810476b`。全平行未執行；Pixel與後段難度主觀體驗仍待試玩。最終APK在本次v51／v52整合後提供。
+- 教訓：舊測試的綠燈可能含已吞掉的例外，驗證難度之前必須逐項核對樣本是否真的完成；移速比較須包含上限夾制後的實際值。
+
+## v0.9.51：糖果屋高階成長成本（2026-09-09）
+
+- 使用者回報商店容易全部MAX。原成本8930、單局上限520；從零資金即使每場達上限，理論僅18場可買滿，後段容易失去成長目標。
+- 本版只改永久商店价格：前兩級原價，第3／4／5級分別×2／2.5／3，總成本16250（全額起點、每場520的理論下限32場）。不代表真人在第32關買滿，也不製造進度鎖或無限強化。
+- 愛心與復活都只有兩級，所以價格完全保留；已購能力／MAX存檔／能力上限／收益公式與每場3–520範圍不變。US$2.99付費售價沒有變動。
+- 實際UI：不足1幣不能買；剛好價格可買、扣到0，重載仍保存；滿級存檔777幣及全部能力保留。tests/py_shop_pacing.py／shop-pacing.json／已檢視shop-pacing-v51.png。
+- 固定種子操作＋每場以實賺收入買最便宜戰鬥升級，前後各連續10場全部通過前10關、沒有重試。收入3369→3409、購得級數22→20；shop-campaign-ab.json／log。這是單一策略的兩段確定性旅程，不是人類通關率，也沒有驗證50關完整經濟。
+- 完整59/59：`_private/test-runs/20260909-145033-416041-shop-pacing-full/results.json`；單局有同伴46.4FPS。SHA `c9c29339cd073be1c2c8658aa8d7450ab30f5b0e0d63a6d461d140b043104d14`。CPU4 shop-pacing-cpu4.log，CPU4／離線／新存檔／冷啟動 shop-pacing-offline.log。
+- 既有py_ab_base明列已授權價格表、檢查原8930與新16250，再驗其餘原型／玩家數值未變；不把價格差異忽略掉。
+- 第50關滿级bot仍0/2（v50），本版價格不會改變已滿級戰力，不能宣稱已解決末關難度。全平行與Pixel待驗；本次最終APK在v52整合後提供。
+- 教訓：拉長成長應集中在高階投資，保留新手救命能力；價格表檢查不能代替帶著真實收入的實際闖關。
+
+## v0.9.52：章節世界、故事與戰鬥演出（2026-09-09）
+
+- 使用者要求主畫面由可愛逐步變成陰森／末日、每關故事、核彈升空以及十隻更鮮明的章節Boss。本版只做表達，不再改敵速、價格、Boss血量／攻擊或道具效果。
+- 十章自製內嵌SVG：村莊、空城、荊棘林、廢車站、古堡、冰鐘塔、天空斷橋、熔金礦、裂隙廢墟、末日火海。地圖逐章變暗；戰鬥地面沿用章節色相但混入奶油色，保留HUD可讀性。無外部資產／執行期依賴。
+- 50關各有章節背景＋旅程推進短篇，可展開閱讀、預設收起，不強迫重試時重看。這是10章背景×5個進程段落組合，非550篇獨立創作。18新key×11語言；另改第9／10關名稱避免第一章就稱末日／終局。總264key×11，預設英文不動，builder重跑位元組相同。
+- 十章Boss原有特徵組合各不相同；加明確金屬頭盔、第4章起有盔甲者的六角外盾、第5章起2→4→6尖牙、第7章起怒眉／金瞳與更暗本體。盾與盔甲皆外觀，沒有增加減傷。實際生成第5至50關Boss並截圖，各章skin組合及影像均不同。
+- 核彈按下立刻沿用既有清怪／清彈／Boss免疫／2.5秒淨空；另外火箭升空0.48秒後閃光、爆音與擴散環，1.35秒收尾。沒有跨局setTimeout。測試確認爆音一次、BossHP未變、普通怪清除與演出回收。
+- 補給方向標涵蓋普通箱與核彈；同方向數量合併，稀有核彈優先圖示。修正橫向與短螢幕擁擠，避開持有核彈按鈕。六視窗×兩安全区、真實觸控暫停／靜音、24箱／25補給均測；控制鍵補11語言可存取標籤。
+- 完整60/60：`_private/test-runs/20260909-151918-794758-world-story-full/results.json`，SHA `0a79ad312c1a53648a64e5a09c32a22580c1b6830625f9ea6aefc495af91e82f`；單局有同伴44.2FPS，效能最後獨立執行。
+- 邊角／CPU4：world52-field-cpu4.log、world52-story-cpu4.log；零永久強化／CPU4／離線／真實瀏覽器冷啟動：world52-offline.log。CPU邊角與完整套件的一般測試同時執行，均在獨立效能前結束；不是全平行48工測試。
+- 已檢視十章場景、十Boss、手機地圖／故事、核彈時間序列與field-ui-v0.9.52.png。草稿測試曾因捲動未夾上限及測試箱在玩家身上造成假畫面而調整工具；正式來源完整批次失敗情況見原始報告，不隱藏紀錄。
+- 尚未執行：Pixel新APK實裝／效能／覆蓋更新、11語言母語者驗收、全平行壓測。v50第50關MAX bot仍0/2；本版純演出不聲稱修好末關難度。
+- 教訓：測試須同時看實際遊戲截圖與控制區幾何；獨立的稀有道具箭頭也可能造成「寶箱標示消失」體感。多章氣氛要靠地標與輪廓，僅改背景色不足。
+
+### v0.9.52 手機測試交付（2026-09-09）
+
+- `7522f97` 遊戲提交已push至codex/soft-world-ui；固定android-test標籤前進至同commit，未更新main／Pages／itch／正式商店。
+- 建置命令：`.venv/Scripts/python.exe native/build_test_apk.py --tests _private/test-runs/20260909-151918-794758-world-story-full/results.json`。Gradle assembleDebug成功，效能測試全部結束後執行。
+- APK `goo-blaster-v0.9.52-95200.apk`，versionCode 95200，versionName 0.9.52-test.0，4286598bytes；applicationId com.demjastudio.gooblaster。
+- APK SHA256 `5db689e8189cf7ba1135700fcd09e1703851141f8347511624fb422c0daed9ca`；HTML SHA256 `0a79ad312c1a53648a64e5a09c32a22580c1b6830625f9ea6aefc495af91e82f` 等於完整60/60測試來源。簽章SHA256 `fa00189cc20d1c630da9c5ad9d3b1c54ddd230f61b84ecf1ba1531914fa14513` 與舊版及固定指紋一致；實際DEX含戰報外掛與ACTION_CREATE_DOCUMENT。
+- `native/backup_android.py` 建置來源備份android-source-20260909-154414.zip，80檔／433560bytes，排除私鑰；`native/publish_test_apk.py --publish` 更新既有Prerelease，不刪除舊APK。
+- 固定入口 https://github.com/davidform/goo-blaster/releases/tag/android-test；資產ID 552265091。公開下載重新核對SHA256一致，public_download_verified=true；公開頁HTTP200及v52下載連結另驗。沙盒git網路與web讀取工具曾連線／快取失敗，經核准的公開唯讀網路驗證成功；沒有當成發布失敗或跳過核對。
+- 證據：_private/mobile-test/latest.json、published.json、page-v52.json、build-v52.log、publish-v52.log。Pixel覆蓋更新／真機FPS／PNG儲存仍未執行；全平行未執行，下載頁明示限制。AAB仍v40未簽。
+
+## v0.9.53：連續升級獎勵佇列（2026-09-09）
+
+- 使用者回報有時連升三級。實際34顆×2XP＝68XP，應由Lv.1升至Lv.4、剩17XP、選3張；v52先顯示Lv.2，接著改成Lv.4的1/2、2/2。XP沒有重複加，錯的是首顆晶核開啟選卡後，後續逐顆收集未刷新標題與總數。
+- v53用queueCards集中XP與Boss獎勵入列，已顯示的選項不重抽，只刷新正確等級、總數與剩餘選擇。實測改為Lv.4，1/3→2/3→3/3；選到2/3再加入Boss獎勵變2/4，已选次數保留。
+- 增加11語言cardQueueHint，說明經驗與Boss獎勵可累積；不改XP門檻、晶核價值、卡池／權重、Boss數值或商店。忽略非有限／非正XP輸入；同一舊卡事件只接受一次。
+- Boss延遲420ms的獎勵回呼綁定原本那局，重開後不會把上一局獎勵送進新局。
+- 根本測試缺口：舊測試只呼叫gainXP(120)一次，沒有實際逐顆拾取。新增tests/py_upgrade_queue.py，走真實晶核更新＋觸控選卡，涵蓋遲到獎勵、舊卡事件、跨局回呼、卡池全滿與11語言。新測試套回v52確實失敗，queue53-negative-v52.log保留反證。
+- 完整61/61：`_private/test-runs/20260909-192602-386494-upgrade-queue-final/results.json`；SHA `12e085900b78e800e44a765545ebe0e12ae1324a0855045eeb8d19440c33052e`；單局有同伴45.0FPS。CPU4 queue53-cpu4.log、CPU4／離線／零永久強化／冷啟動queue53-offline.log通過。
+- 第一個完整批次20260909-192515-753182-upgrade-queue-full因註冊檔讀取cp950錯誤未加新測試而主動終止；修正UTF-8後重跑完整61項，不將中止批次算通過。早期提示排成第四張窄卡，截圖後改成獨立說明區；正式測試對應最終SHA。
+- 已檢視upgrade-queue-v53.png。全平行與Pixel尚未執行；本次APK在火焰糖獨立版本整合後提供。
+- 另完成docs-15-upgrade-design.md：三種打法、十種現有寶箱定位、火焰糖試作與三個未實作候選。第50關Boss取消小怪推擠候選4/4仍敗，不採用；實際血量523002与可見時間另留boss-windows53.json供下個平衡版。
+- 教訓：每一顆資源各呼叫一次與一次加總不是同一個UI事件流程；正常多級收益必須顯示清楚，不可少給升級掩蓋問題。
+
+## v0.9.54：火焰糖改為走位火焰路徑（2026-09-09）
+
+- 使用者希望重新構思升級與寶箱玩法。確認原火焰糖只引燃既有果凍，空場時0塊果凍→0作用卻提示全面引燃；升級與地上寶箱的搭配方案見docs-15-upgrade-design.md。
+- 本版只改火焰糖效果：拾取立即留一塊火焰，接下來6遊戲秒隨移動每0.45秒留火焰，每塊2秒、半徑34、每秒24基礎傷害。只直接傷害普通敵人，玩家不受傷；普通自爆怪死亡仍可觸發既有爆炸，不代表所有間接Boss傷害被禁止。
+- 重疊每幀只計一次傷害；同地刷新、再次拾取只刷新6秒，不堆層；最多16塊。新增狀態每局重設，暫停不消耗時間，結束後清理。火焰有地面輪廓與主角上方火焰秒數，不額外大量生粒子。
+- 寶箱權重10／前段89份／後段97份、XP／收益／永久能力／其他九種寶箱／Boss數值不動。只更新c_fire_go×11，265key×11，builder重跑相同。
+- 實際update測得重疊兩塊仍24傷害／秒，直接Boss傷害0；空場立即1塊，移動後形成路徑；6秒刷新、2秒尾段、暫停／到期／新局與上限均測。tests/py_fire_trail.py；已檢視fire-trail-v54.png。
+- 完整首跑61/62：`_private/test-runs/20260909-194555-526485-fire-trail-full/results.json`；py_l10n_context仍要求新火焰說明包含凝膠，屬舊功能文字假設。移出凝膠術語清單，新火焰11語言由py_fire_trail驗證；同SHA補跑`_private/test-runs/20260909-201300-555777-fire-context-retry/results.json`通過，合併62/62。SHA `2a06dd5423f5d20a1be553fcb536acc09b4ad42edf0a5010ab5b9685c0ba2548`。CPU4 fire54-cpu4.log，CPU4／離線／零永久強化／冷啟動fire54-offline.log通過；單局有同伴48.4FPS。
+- 完整套件結束後獨立跑150敵人／0與16塊火焰ABBA：52.9→57.0FPS，比率1.076；fire-active-perf.json。不是Pixel數字。
+- 16個完成同批對照（固定種子117／271、t>=15雙方強制各給一顆火焰糖）：第1關zero2/2→2/2，第9關zero0/2→0/2、max2/2→2/2，第50關max0/2→0/2。fire54-ab.json，另核對同種子重播完全一致；不是玩家勝率，也沒有證明末關已解決。
+- 第50關血量候選在獨立目錄另做驗證，本版不混入。全平行與Pixel尚未執行，最終APK待本次範圍整合後提供。
+- 教訓：有提示、有特效名稱不等於有可用的戰術；需要空場也有作用、走位有差異，並控制重疊與物件數量。
+
+## v0.9.55：後段章節Boss血量重新定標（2026-09-09）
+
+- 使用者要求進行下一步，承接「糖果屋MAX後仍卡末關」。先量可見性：第50關Boss523002HP，第223秒出場；基準seed117最終可見幀26.6%，玩家第322.52秒死時仍剩398227HP。取消小怪推Boss候選4/4仍敗，已拒用，沒有一起改移動。
+- 根因判斷：章節Boss基礎HP成長與關卡bossHp倍率相乘，後段武器／永久能力接近封頂仍持續提高Boss耐久，且第240秒後會狂暴。只是提高商店價格不會改善這個滿級狀態。
+- 本版只改第15／20／25／30／35／40／45／50關的章節BossHP；保留前十關、所有一般Boss、登場時間、移動、彈幕／雷射、狂暴、卡池、價格與道具。
+- 以第10關80240HP為錨點，後續每章增加該錨點的2.5%＝2006HP。十章實際HP：23296、80240、82246、84252、86258、88264、90270、92276、94282、96288。末章523002→96288（-81.6%），這是大幅重新定標，不能描述為微調。難度仍來自後段彈幕／雷射／多Boss重疊，HP在章節間仍嚴格遞增。
+- 完成32個同批、確定性實際遊戲迴圈樣本，並核對相同種子重播一致。初始117／271及未參與選值的619／1043／2027；MAX第50關由0/8→4/8，成功局239.82–290.32遊戲秒。追加樣本本身0/6→2/6，不能只引用初始2/2。
+- MAX第15／30／45關合计4/4→4/4；第1關zero2/2→2/2；第50關zero0/2→0/2。這不是真人50%勝率，也不是MAX必過；保留操作差異與失敗。證據boss-health55-ab.json與boss-health55-holdout.json，沒有用未完成run當死亡或成功。
+- tests/py_chapter_health.py使用固定v54Git版本逐項比對50關Boss排程，只有上述8個HP不同；實際生成十章Boss確認hp/maxhp、半血碎甲與擊殺通關。草稿測試誤填第5關期望28288，實際v54與v55均23296，已修期望並保留health55-preview.log；遊戲前十關沒有改。
+- 完整63/63：`_private/test-runs/20260909-201434-055020-chapter-health-full/results.json`；SHA `2cb6787d111a950c14ae1bae78d24fa6294dcda278c0fd31d14d04e49a4da9ef`；單局有同伴56.5FPS。CPU4 health55-cpu4.log／health55-queue-cpu4.log／health55-fire-cpu4.log；CPU4／離線／新存檔／冷啟動health55-offline.log。
+- 三個版本已分開：v53只修獎勵流程，v54只改火焰糖，v55只改後段章節BossHP。仍未做全平行與新Pixel真機；最終APK需核對實際內容、同簽章、公開下載再回報。
+- 教訓：0/N不是可忽略背景訊號；先拒絕無效候選，再用額外種子驗證可用候選。輸出已封頂時，敵人血量的乘法成長未必等同有趣的挑戰。
+
+### v0.9.55 手機測試交付（2026-09-09）
+
+- 三個遊戲提交已分開並push：5f65558 `v0.9.53: keep stacked upgrade rewards accurate and bound to their run`；e14d846 `v0.9.54: turn fire candy into a bounded movement trail`；3244ce3 `v0.9.55: scale late chapter boss health to capped player growth`。
+- 最終完整命令 `.venv/Scripts/python.exe run_tests.py --jobs 2 --label chapter-health-full`，63/63，來源未變；上述四份CPU／離線報告通過。效能全部結束後執行 `native/build_test_apk.py --tests _private/test-runs/20260909-201434-055020-chapter-health-full/results.json`。
+- APK `goo-blaster-v0.9.55-95500.apk`，versionCode95500、versionName0.9.55-test.0、4288528bytes；App com.demjastudio.gooblaster，來源 `3244ce3eeaf1a4dcc10fbb117444b1e49ffd3c4e`。
+- APK SHA256 `9f2229ac26d43dfeee79d7622d48c729efac8a59d0d76d328f41e17e0122cab9`；APK內HTML SHA256 `2cb6787d111a950c14ae1bae78d24fa6294dcda278c0fd31d14d04e49a4da9ef`，與測試原始碼一致。簽章 `fa00189cc20d1c630da9c5ad9d3b1c54ddd230f61b84ecf1ba1531914fa14513` 與舊APK一致；DEX戰報外掛與CREATE_DOCUMENT存在。
+- `native/backup_android.py`備份80檔至android-source-20260909-203116.zip；核對notes後`native/publish_test_apk.py --publish`更新既有Prerelease，舊APK保留。
+- 固定入口 https://github.com/davidform/goo-blaster/releases/tag/android-test；公開APK https://github.com/davidform/goo-blaster/releases/download/android-test/goo-blaster-v0.9.55-95500.apk。published.json確認無授權標頭公開下載SHA一致；page-v55.json頁面HTTP200／新版連結過。遠端開發分支與android-test標籤均核對3244ce3。
+- 仍未執行：新Pixel實際覆蓋更新／進度保留、火焰手感、後段真人難度、戰報PNG儲存與取消重試、音效／卡頓；全平行與母語者潤稿未做。正式Pages／itch／商店／AAB未更新。不可由原始碼或APK稽核推論上述真機通過。
+
+### v0.9.55 Pixel直接更新與itch.io同步授權（2026-09-09）
+
+- 使用者本次明確要求USB直接更新與往後直接更新itch.io；更新AGENTS第10節、studio.project.json與兩份平台流程。授權只擴大至本作itch既有頁，Pages／商店／價格／簽章不動。
+- ADB實際識別Pixel 10 Pro，原版95200；對既有com.demjastudio.gooblaster執行install -r，Success後95500／0.9.55-test.0。沒有卸載／清資料；原生CapacitorStorage.xml前後逐位元相同，遊戲存檔備份只留_private。
+- 實際手機WebView讀到v55，載入的progress／coins／meta與更新前存檔一致；pixel-update-v55.json、pixel-runtime-v55.json。WebView截圖逾時，未冒稱有截圖；後續ADB發現前景為設定頁，因此沒有擷取其他App畫面。安裝與載入通過不等於難度／音效／戰報PNG實測通過。
+- itch舊版是手動上傳v31，沒有Butler通道。新建davidform/goo-blaster:html5，僅index.html，userversion v0.9.55；upload19167726／build1962179處理完成。舊檔隱藏保留，未刪除；新版為唯一網頁遊玩檔案，價格／公開狀態不變。
+- 公開https://davidform.itch.io/goo-blaster按Run game，看到v0.9.55，實際START GAME與Pause game→Paused／Resume通過。
+- 第一次公開整檔逐位元比較失敗：平台在完整原HTML結尾追加87bytes的static.itch.io/htmlgame.js。精確核對只有這個suffix，原完整遊戲payload SHA仍2cb6787d111a950c14ae1bae78d24fa6294dcda278c0fd31d14d04e49a4da9ef；不是遊戲內容被改，證據itch-v55.json。
+- 本次源碼未變，沿用20260909-201434-055020-chapter-health-full的63/63與同SHAAPK稽核；新增的是USB安裝／載入及公開頁驗證，沒有聲稱重跑三輪或完成手機效能測試。
+
+## v0.9.56：普通射手的中段節奏緩升（2026-09-09）
+
+- 使用者實玩第9關回報小怪包圍、子彈密集，覺得非買復活不可。先用手機更新前實際META（含5心、傷害3／攻速3／武器2／衝刺1，無復活）重現；高頻30Hz reactive bot第9關2/2通過，不代表真人問題不存在。
+- 將同一工具的決策間隔固定為250ms，其他觸控、選卡與實際迴圈不變。只減第9關生成倍率0.98→0.80：0/3→0/3，雖多撐但未採用。較小射擊間隔候選合計1/6→2/6，追加樣本1/3→0/3，亦未採用。
+- 本版只調普通敵人射擊間隔：第7關3倍間隔，逐關線性恢復，至第20關1倍；第9關35/13＝2.6923倍。首次shootCD與後續cdMin/cdMax一致套用；第1–6及20–50關不變。保留生成數量、速度、HP、XP、所有Boss排程／攻擊、商店與卡池。
+- tests/py_ordinary_shot_pace.py以v55 3244ce3實際生成200隻，核對只有7–19關普通射擊計時不同；四種怪20遊戲秒實際射出數：第9關40→12，第6關13→13、第20關49→49。有限窗口降70%，不能等同整局彈幕都降70%。
+- 最終候選16個完成的配對樣本：第9關上述手機強化／無復活／250ms決策1/8→4/8；其中未參與前候選的3013／5057為0/2→1/2。保留所有失敗，種子重播一致；不是人類50%勝率或保證過關。stage9-shot2-ab.json；該次log誤印24，實際JSON16，工具列印數已修正。
+- 相鄰關卡12個完成樣本：第8關0/2→1/2、第10關0/2→0/2；第1關零強化2/2→2/2，結果逐項相同。stage9-shot2-neighbors.json。第10關仍是後續要聽真人回饋的高壓點，不宣稱前十關全面平衡。
+- 完整63/64，效能失敗：_private/test-runs/20260909-223040-368026-ordinary-shot-full/results.json；SHA c5ceb7ee28fc7b685ce8dc2a7ad4d70cd46a61e09f69cbf611927febc201b263；CPU4 shot56-cpu4.log、離線／新存檔／冷啟動shot56-offline.log過。效能最後單獨，未達標（首輪25.7、補跑24.7；同批舊v55 23.75／新v56 23.65）FPS；全平行未執行。補跑20260909-225736-013931-shot56-perf-retry仍失敗；無測試殘留，電池42%、CPU1073MHz。同批ABBA shot56-perf-diagnostic.json舊新均低，不能視為效能驗收通過。暫不發布，後續版須完整全過才建置。
+- 下一版才處理核彈時序；果凍／故事／商店說明仍是私人候選，不混入本數值版。最終APK與itch待本次全部範圍完成後同步。
+- 教訓：不能用每秒30次反應的bot反駁真人；需量決策延遲與傷害來源，並保留0/N與失敗候選。
+
+## v0.9.57：核彈慢動作與白屏停留（2026-09-09）
+
+- 根因：舊版飛彈有升空／爆炸圖形，但世界未跟著放慢；白色層又被橘色衝擊波覆蓋，實際像橙色閃光。使用者要求慢下來與延遲白屏，本版只改核彈時序／表達。
+- 2.1秒演出：前0.9秒世界16%速度，之後平滑回到100%；0.48秒引爆、白屏停留到約1.2秒，再淡出至1.8秒。白色峰值96%，暖橘餘光只在淡出出現。既有0.22秒hitstop保留。
+- 衝擊波先畫、白層後畫；核彈大提示取代重疊的Boss大提示。暫停凍結FX年齡、閃光與遊戲時間，恢復後繼續，爆炸音只一次；新局清空演出。
+- 立即清普通敵人／敵彈、Boss HP、停止普通生成的2.5遊戲秒設定未改；世界dt放慢也會延長淨空、衝刺冷卻與無敵的牆鐘時間，原始關卡時鐘仍照rawdt前進。這是請求的慢動作效果，不可稱作完全沒有玩法時間影響。
+- 新tests/py_nuke_cinematic.py走真實loop並量update(dt/rawdt)、畫素、音效次數、暫停／新局。更新py_world_story的舊1.35秒演出合約到NUKE_FX_END；沒有放寬機制驗收。
+- 64/65；獨立效能未過，禁止據此發布：_private/test-runs/20260909-230337-065023-nuke-cinematic-full/results.json；HTML SHA d41f6645639c19e0c65c7c7c0fbb817ef7c72f52c5cefe92a243396365d2fed3。nuke57-cpu4.log與nuke57-offline.log均PASS，離線／零強化／持久存檔冷啟動已實跑；全平行未執行。
+- 保留私人候選失敗：最初測試以age||END把0當成結束，修量測；第二次實際畫素[245,219,183]揭露橘波蓋白屏，修產品繪製順序；最後發現Boss與核彈文字重疊，補單一大提示驗收。最終nuke57-preview-reviewed.log過，nuke57-0.85.png已檢視。
+- v56普通射擊數值完整保留；下一版只處理地面／故事／衝刺說明。APK與itch仍待最終全項驗證，不以本次提交冒稱已交付。
+
+## v0.9.58：淡色地面、可見關卡目標與衝刺說明（2026-09-09）
+
+- 使用者反映死亡殘影太暗密、故事不容易一目了然，並提出糖果屋衝刺升級。本版只改呈現，沒有改敵人／掉落／商店成本或衝刺數值。
+- 根因：原果凍每塊各自以34%深色畫上主畫面，重疊就累積暗色；改為CSS解析度的單一可重用離屏canvas，以柔和淡色繪製後一次20%合成。仍畫全部果凍，life／burn／半徑及實際作用不變；沒有增加每幀canvas分配。
+- 實際畫素：底色[207,216,192]，1塊與64塊重疊都[201,213,191]，資料繪製前後相同；resize也驗證尺寸同步。goo58-dense.png已檢視。
+- 故事資訊排在地圖之前，顯示本關目標及現有章節小景，長故事仍可展開；小螢幕縮地圖。採用NNG漸進揭露原則：主要任務直接可見、次要細節按需展開（https://www.nngroup.com/articles/progressive-disclosure/）。這是設計推論，尚未做真人理解度研究。
+- 商店原本已有dash三級，只是舊名翻滾大師不夠直覺。改名衝刺訓練，顯示升級後冷卻／總減少與固定0.42秒無敵。0–3級仍3.00／2.65／2.30／1.95秒，成本／上限不變，不重複新增第二套衝刺強化。
+- 滿商店與兩張局內冷卻卡仍下限1.2秒；實際tryDash＋1800幀update，30秒25次衝刺、無敵34.72%，不是無限無敵。此比例是沒有其他無敵來源或核彈慢動作的隔離測試。
+- 透過i18n/build_v0958.py同時完成11語言：新增storyGoalTitle，更新m_dash_n／m_dash_d；266keys×11，預設仍英文。550關卡目標、320×568展開故事／開始鈕、11語言320×480觸控滑動都實跑；尚未母語者潤稿。
+- 65/66；獨立效能門檻未過，暫不發布APK／itch：_private/test-runs/20260909-233021-174242-readability-full/results.json；HTML SHA 3865448b235b1ee0d11f63ca4b2fc14770a72201e6c628c8b9ceb23d2a538da6。CPU4／離線新存檔與重啟：readability58-cpu4.log、readability58-offline.log，visual-cpu-offline-receipt.json核對同SHA。全平行仍未執行。
+- 額外獨立ABBA實際RAF：DPR2手機尺寸、每樣本8秒、150敵人＋64果凍，舊v57 21.3FPS，新v58 24.4FPS，比率1.143；goo58-perf.json。這不是Pixel效能，不取代完整套件的絕對門檻。
+- 保留候選測試失敗：誤呼doDash，改走真實tryDash；最初凍結RAF後拍選單，故事第9關但地圖仍第50關，改UI用真RAF且輪詢地圖捲動到選取關，物理測試才凍結RAF。readability58-preview-reviewed.log與context.log最終過，story58-stage9／stage50與dash-shop58圖片已檢視。
+- 難度與核彈各保留v56／v57獨立提交與測試記錄；此版僅呈現層。最終交付狀態另記，不將本地正確等同APK／公開itch／手機已更新。
+
+## build: 納入發版後 Devlog（2026-09-10，不改BUILD）
+
+- 使用者要求自動處理itch頁面的New devlog，新增本作發版後公開更新日誌授權；不擴及其他作品／社群／email，也不是定時排程。
+- native/devlog.py依已驗證公開遊戲收據產生中英post.json／body.html；阻擋未公開版本、同版不同payload，記錄公開狀態／每一段正文／正確專案網址，重跑不建立新文章。發文由已登入CUA瀏覽器操作，工具不含憑證或隱藏API。
+- 本次公開遊戲仍v55。管理頁原本只有v27文章，無v55草稿；已建立一篇一般更新，內容聚焦升級佇列、火焰糖走位與15關後章節Boss血量，不混入未發布v58。
+- 公開網址：https://davidform.itch.io/goo-blaster/devlog/1657882/v0955-clearer-upgrades-fire-trails-and-late-game-balance；Published標示、完整中英正文及唯一v55附件實際核對，store/devlogs/v0.9.55/post.json與私人devlog-v55-receipt.json有證據。
+- 首次HTML模式fill可視內容完整但post[body]仍空，Save回body長度錯誤；在可視編輯器末尾用真按鍵空格／Backspace觸發同步後，欄位1469字元，Save草稿成功，再發布。語言先選English後Optional欄位名消失，重新查看DOM後選Chinese (Traditional)。保留原因與恢復方式在流程，避免盲目重試及重複文章。
+- 驗證：python tests/test_devlog_workflow.py 9/9；prepare／record實際執行並重試不覆寫已發紀錄；studio check僅設定驗證。遊戲HTML SHA保持3865448b235b1ee0d11f63ca4b2fc14770a72201e6c628c8b9ceb23d2a538da6，未重跑遊戲三輪，v58效能與APK／itch交付待辦仍在。
+
+## GitHub Pages 同步流程（2026-09-10，非遊戲版本）
+
+根因：Pages workflow只接受main push，main與公開頁實際仍v0.9.40；近期commit均在codex/soft-world-ui。使用者同意先補已驗證v55、往後納入APK／itch／Devlog同批發版。
+
+新增native/publish_pages.py：核對來源commit的完整套件清單、同SHA全過報告（可保留失敗加補跑）、itch公開啟動收據與產物；隔離Git index以main為父提交只更新網站白名單。Windows測試檔為混合CRLF／LF，Git source為LF；逐位元組驗證除CRLF正規化外完全相同，部署保留測試原始bytes，公開SHA不打折。不上傳私人資料，不合併v58。更新授權、跨平台流程及設定。
+
+驗證：python tests/test_pages_workflow.py 8/8；包含未公開、錯版本、不同SHA、缺套件、perf失敗與補跑。首輪空JS清單解析有5項error，將regex允許空清單後全過；第一次發布遇選用.nojekyll不存在，在push前停止，改為空標記後成功。studio.py check設定通過，非遊戲測試。
+
+main發布commit 16c9eaa5852e9b47b83027d260387d953bddf91e，Summary `build: publish verified v0.9.55 to GitHub Pages`。Actions https://github.com/davidform/goo-blaster/actions/runs/34413850846 completed/success。公開v40→v55，完整HTML SHA `2cb6787d111a950c14ae1bae78d24fa6294dcda278c0fd31d14d04e49a4da9ef` 與itch／63項既有全過報告相同。獨立Edge行動視窗390×844實際按開始、遊戲3.039秒、暫停成功，pageerrors=[]；截圖已檢視，證據_private/mobile-test/pages-v55.json。
+
+未執行／未完成：沒有重跑未改動v55的遊戲三輪；v58仍65/66、效能未過，未更新APK／itch／Pages至v58；本次沒有手機真機測試。教訓：Git推送不等於所有通道發布；不同平台的換行過濾也可能改SHA，須核對最終公開位元組。
+
+## v0.9.59：俯視微3D光影（2026-09-10）
+
+使用者選擇保留俯視玩法，讓角色與場景更圓潤立體。此次只改繪圖：共用144px離屏角色光影圖（FIFO快取上限96）、淡色橢圓落地陰影、按章節快取的低對比地面浮雕、地圖節點厚度。普通敵人原本每幀填色／描邊改為快取貼圖，Boss本體不再即時shadowBlur。狀態閃白與主角無敵彩虹保留，碰撞半徑、移動、敵人數量、Boss／卡池／商店數值及字典未改。這是Canvas 2.5D視覺，不是新增WebGL模型或斜視角。來源：[MDN Canvas optimization](https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API/Tutorial/Optimizing_canvas)建議快取重複繪圖、避免shadowBlur；實際是否更快仍以本次同環境A/B量測為準。
+
+邊角實跑py_clay_depth：光照上側RGB 200/222/207、下側140/175/159；300種測試顏色後快取仍96張上限；重複顏色重用同張圖。真實開始／方向鍵／暫停、10隻章節Boss、受擊／冰凍／減速、無敵及橫直向resize均無pageerror。繪圖前後G.P／E／GEM／GOO／EB與永久進度相同，禁止Math.random的繪圖檢查亦過。排除版本及繪圖區塊後，原始碼與v58相同。
+
+首輪完整測試20260910-073659-892403-clay-depth-full未完成：py_polaroid失敗，戰報人物改用微3D後漏畫原有品牌外框，win／lose外框僅45／16像素（門檻500）；勝負表情與本體均仍存在。補回原深綠外框後單獨實跑win3395／lose3367，兩種表情差異280／780像素，全過。停止舊runner與子程序，Windows對部分已退出程序回報錯誤，之後CIM確認無殘留；不保留競爭CPU的孤兒測試。修正後HTML SHA d6a623ac167c987a60ec8922ad1db58f6f944ed8a90d3af034cd4569e0f23efc，重新跑整套67項20260910-074742-582529-clay-depth-final，不以舊SHA報告補驗。
+
+另完成itch討論串本次新留言處理：翻譯致謝https://itch.io/post/17308395、Dualspace更新致謝https://itch.io/post/17308411，登入帳號davidform、兩篇公開正文均核對；store/community/topic-6826201.json保存來源及回覆編號。使用者授權本串全部新留言；沒有建立背景排程，也沒有聲稱已玩過對方作品或代填未做的遊戲評價。之前瀏覽器來源授權被自動審查擋下，使用者明確允許後才執行。
+
+教訓：立體光影可共用快取，但替換共用肖像時仍須保留品牌輪廓；既有真實像素測試在此抓到退步，不能以新美術為由降門檻。測試畫面一次生成10Boss會堆疊入場toast，已在測試佈景清除toast並同步關卡資料，未修改遊戲toast行為。
+
+修正版完整67/67通過、source_unchanged=true；獨立第50關高負載三次單局60.0／60.0／53.1FPS，平均57.7≥30，同批同伴對照52.7→52.6（-0.1%）。CPU4繪圖邊角與離線新存檔／冷啟動均PASS；clay59-verification.json保存同SHA證據。全平行未重跑，Pixel尚未驗證。Surface此時接電、電量78%，不能把與前一晚電池狀態的差距全歸因為新美術。
+
+同環境獨立ABBA（v58→v59，DPR2／390×844、150敵＋64果凍、每次8秒、單分頁）：53.83→56.72FPS，比例1.054、約+5.4%，無pageerror，clay59-perf.json。這是瀏覽器比較，不推論Pixel真機FPS；兩輪供電不同的25.5→57.7不能當成單一改動收益。
+
+交付完成：遊戲commit fd85af8c439da213b77e085a9d249b1c7dc67954（`v0.9.59: add soft rounded depth without changing gameplay`）。APK v59/95900/0.9.59-test.0、4290766 bytes，SHA `14bee140755dbc2880ee4c6c41fa2102f8b3fcdac4925ef3b896a0ac4a223e44`，沿用原appId／簽章，DEX含原生戰報外掛；固定Prerelease公開下載SHA一致。備份android-source-20260910-080955.zip，80檔。ADB devices為空，未聲稱Pixel已更新。
+
+itch upload19167726/build1963772，公開完整遊戲payload SHA與測試相同，僅附加平台htmlgame.js；公開整檔SHA e6420bf424287926bfa4254364d732cb332a5183f64085becf254c5a43d7e8b4。CUA實按Run game、第5關與暫停，v59與遊戲已暫停皆確認。第一次全頁getByRole找不到iframe內按鈕，改用已觀察iframe的enter-frame selector成功，未改遊戲。
+
+Pages部署commit5854993c58d35c759243d820042520e9f9ee7168，Actions34420337266 success；公開HTML SHA與測試原始bytes相同，Edge行動視窗實際開始3.0418秒、暫停，零pageerror。Devlog1658361已Published，中英全文與v59附件核對： https://davidform.itch.io/goo-blaster/devlog/1658361/v0959-rounded-visuals-and-a-calmer-midgame 。store/devlogs/v0.9.59/post.json記公開網址，未逐版重複公告v56–58。尚待Pixel新版安裝／存檔與長時間效能、白屏舒適度、難度回饋；全平行及母語潤稿未執行。
+
+
+## v0.9.60：核彈標示置中與放大（2026-09-10）
+
+根因：核彈按鈕雖使用flex置中，但內容為系統emoji，其實際墨跡受字型留白／基線影響，CSS文字框置中不保證符號置中。改為單檔內嵌SVG，圓盤／中心點共用32,32中心，寬高為按鈕內容區54%，比原0.46倍直徑字級稍大；不增加外部資產或相依。既有11語言aria-label保留，SVG對輔助技術隱藏且不攔截觸控。按鈕位置、外框大小、命中區、核彈演出及玩法程式完全不變。
+
+新增py_nuke_icon，實際擷取按鈕PNG後用瀏覽器Canvas解碼量測黃色圓盤；320×568/DPR1、390×844/DPR2、412×915/DPR3、844×390/DPR2、834×1194/DPR2中心誤差各軸≤1 CSS px，五組真實touchscreen.tap皆發射成功，與衝刺鍵不重疊。圓盤內部墨跡約佔外框47.4–48.3%，54%是含圓盤邊線的內容區SVG寬度，兩個數字分母不同。已檢視nuke60-game.png與按鈕近照。
+
+測試開發時先遇未安裝Pillow，改用既有瀏覽器Canvas解碼，不新增測試相依。第一次全框像素量測錯把圓形按鈕外角露出的黃色子彈納入，得到9/7.5px假偏移；改測中央70%範圍，仍能抓偏心且排除框外遊戲像素。初設48%墨跡門檻混淆內容區與邊框，依实际邊框定義修正為46–56%；沒有調整遊戲來迎合錯誤量測。教訓：排版框與實際墨跡須分開驗證，截圖裡的背景不是圖示。
+
+針對性四項py_nuke_icon／py_field_ui／py_v0930／py_nuke_cinematic通過，報告20260910-085341-557988-nuke60-focused。正式完整批次20260910-085409-241472-nuke60-full為68/68通過，source_unchanged=true；測試來源SHA 4d7e83f6ffcf33818625fc92a13f42ea4715a54a83c3b774254a6de361c248ed。
+
+使用者另問是否再立體一些：建議後续以角色厚度、柔和明暗為主，維持地面低對比與彈幕辨識；本版只修核彈標示，沒有擅自加入第二次微3D改動。USB無裝置；Surface接電100%。
+
+補驗證：以v59原始公開payload跑新像素測試，在320×568量到向下3.5 CSS px偏移、測試如預期失敗；v60同尺寸垂直0px，五尺寸各軸≤1px。nuke60-baseline59.log保留對照失敗。CPU4版py_nuke_icon與py_release_smoke（離線、新存檔、瀏覽器冷啟動）皆PASS，nuke60-verification.json記同SHA及log hashes。第1關新手bot滿血通關，前3關均通過；Node test9持續闖關553.6秒後正常結束，沒有略過或延長上限。獨立py_v0927_perf三次56.7／55.1／53.5，平均55.1FPS；同批同伴51.1→50.9（-0.4%），非Pixel量測。全平行未執行，手機未連線。封裝／公開交付待後續收據。
+
+交付完成：遊戲commit293437122c2df48f6632b3e1aa360d1bf216f4bf，Summary `v0.9.60: center and enlarge the nuke button symbol`。APK96000／0.9.60-test.0，4290992 bytes，SHA `8b4c2837340bc2fe4440cac142132112e71f19ef6d27f6f56497147751e09096`，公開下載SHA一致；固定appId／簽章延續、DEX戰報外掛確認。備份android-source-20260910-091848.zip（80檔），USB未連線，未安裝Pixel。
+
+itch upload19167726/build1963926；公開原始payload與測試SHA一致，整檔SHA a1da5f379aa8baf961ddcbc1bd4d64982b7d723f0b3b74b12e1c1a176a1467f0，差異僅既知平台script。CUA確認v60、實際開始第5關／暫停；首次導航未穩定導致Run game selector no_matches，重讀DOM後再按成功。Pages部署8f26191380c45d3ebc89a2b3f144217e9e0d0a8e，Actions34425141870 completed/success；公開完整HTML SHA相同，獨立Edge開始3.038秒後暫停、無JS錯誤，pages-v60.json。
+
+Devlog https://davidform.itch.io/goo-blaster/devlog/1658406/v0960-a-clearer-nuke-button 已Published，中英全文及單一v60附件核對，store/devlogs/v0.9.60/post.json已記網址。HTML編輯模式回可視後，僅press仍未同步隱藏正文；先click編輯區取得焦點再End／Space／Backspace才同步，送出前已核對全文。遊戲三輪與實際公開渠道均完成；全平行、Pixel真機／11語言母語潤稿仍未執行。
+
+
+### v60 Pixel USB同步（2026-09-10，未改遊戲）
+使用者要求同步手機，ADB確認Pixel已連線。先核對手機原安裝APK簽章與既有測試簽章相同、備份原生CapacitorStorage.xml，再install -r從95500更新96000；沒有卸載或清資料。安裝前後原生存檔bytes完全相同，啟動成功。實際Android WebView確認BUILD v0.9.60、NATIVE_READY；進度／金幣／永久強化／語言與更新前備份逐欄相同。私人證據pixel-update-v60.json／pixel-runtime-v60.json。不宣稱已做關卡遊玩、長時間FPS或核彈按鈕真機視覺驗收。index.html未改，未重跑遊戲全套。
+
+
+## 更新後清理流程（2026-09-10，非遊戲改動）
+
+使用者澄清「不清除遊戲進度，刪除不必要留著的」。新增native/cleanup_local.ps1：唯讀盤點預設、-Apply執行，限本機舊APK與測試瀏覽器profile白名單；保留最新v60／上一版v59、存檔／簽章／證據／基準／工具。先驗已公開收據與APK SHA，拒絕執行中測試／Gradle、外部路徑和reparse point，全部目標先檢查再刪除。不刪公開歷史附件、其他App或手機資料。
+
+第一次盤點遭Windows PermissionDenied，在任何刪除前停止；改為明列拒絕存取的目錄為skipped，未修改ACL。再次盤點後實際-Apply清掉v47/v48/v52/v55四份APK與2份測試profile，共28,328,313 bytes（約27.0MiB），21個profile仍因拒絕存取未清。收據_private/mobile-test/cleanup-last-output.json及帶時間戳的cleanup-local報告。遊戲HTML未變、未重跑遊戲三輪；本次驗證為路徑盤點、實際刪除、保留檔SHA与再次盤點。
+
+## v0.9.61 — Boss 身體阻擋移動（2026-09-20）
+
+使用者回報衝刺能進入 Boss 身體。根因是原本碰撞只呼叫 hurtPlayer；衝刺無敵使傷害被忽略，卻沒有任何位移阻擋。新增玩家移動線段對 Boss 圓形碰撞範圍的掃掠檢查，接觸時停在外緣，避免低幀率大步長穿越；初始重疊會分離，Boss 自己移動也不能壓進玩家。不改冷卻、無敵時間、Boss HP、卡池或永久強化。
+
+新增 py_boss_solid 並登記完整套件：第1／5／25／50關、5方向、3步長共60案例，驗證無敵時停止於邊界且不扣心、普通接觸仍扣心、同中心可恢復且可向外逃離。舊v60跑此測試 exit1（預期失敗），v61 CPU4通過。完整 run_tests.py --jobs 2 --label boss-solid61-full，69/69通過、source_unchanged=true，報告_private/test-runs/20260920-212704-286175-boss-solid61-full/results.json；SHA dc5f516f6967cc1d17df961778c7c25654c965dc84dd637b9cf2ad8099da87ed。新手bot第1–3關皆通過，第1關3/3心；獨立效能同批42.0→41.8FPS（同伴影響-0.6%），單局有同伴平均47.5FPS，非手機量測。
+
+教訓：無敵狀態與實體碰撞是兩個規則，不能靠傷害處理兼任阻擋。另有v62衝刺節奏、v63搭配上限、庭院模式待辦；未完成前不宣稱交付。完整平行壓測未執行（Surface凍結紀錄，沿用jobs2），Pixel實玩未執行。
+
+補驗：_private/test-artifacts/boss61-verification.json確認舊版預期失敗、v61 CPU4碰撞、CPU4離線／新存檔／冷啟動皆通過，boss61-contact.png已視覺檢查。舊版最小中心距1.667px（應≥67px），並穿至Boss另一側；新版60組皆保持半徑和外緣。公開通道仍v60，待後續獨立版本完成同批交付。
+
+## v0.9.62 — 衝刺冷卻改為局內選擇（2026-09-20）
+
+使用者回報連按衝刺像持續無敵。根因有兩層：商店dash等級與局內cd卡都扣冷卻，且update先乘speedScale，導致高等角色的冷卻再加速。保留商店購買等級／價格／存檔，效果改4／8／12%衝刺距離；冷卻只由局內卡片3.0→2.6→2.2秒。以speedScale之前的dt計時，仍遵守暫停與核彈慢動作，不增加.42秒遊戲時間無敵。11語言描述由i18n/build_v0962.py更新。
+
+py_dash_cadence實跑24組商店／卡片／角色等級；滿商店滿卡Lv25，舊版間隔0.7667秒、保護佔比32.83%，新版2.2167秒、11.67%。新手初始3秒保持；全部組合保護佔比≤21%。CPU4與離線新存檔／冷啟動通過。證據_private/test-artifacts/dash62-verification.json；商店畫面dash-shop58.png由此次測試產生（沿用舊檔名）。
+
+完整命令run_tests.py --jobs 2 --label dash62-full，報告20260920-215416-831180-dash62-full：69項功能PASS、效能環境門檻FAIL，SHA 293e4a1b662fc2654b2d5a2459c87b4f50c52197300875ac42e1ea016554e6fd、source_unchanged=true。保留首輪8.4FPS、獨立補跑9.3FPS、v61舊版對照9.0FPS的低幀紀錄；沒有殘留測試，系統有.NET最佳化程序，但未證明因果，未停止Windows服務。
+
+當時一般命令帳戶1909鎖定，測試透過工具核准權限執行；22:25一般環境恢復後重跑同一門檻，報告20260920-222510-276434-dash62-perf-standard-session通過。同批23.5→22.8FPS（-3.1%），單局46.5／52.4／53.3、平均50.7FPS。使用既有validate_reports核對同SHA完整＋補跑，全部70項通過；不把環境切換視為已證明的根因，也不把桌機數字当成Pixel FPS。全平行、真機實玩未執行，尚未公開交付。
+
+
+## v0.9.63 — 每局兩種武器、四種能力（2026-09-20）
+
+根因：後期可把全部3武器、13能力都拿滿；卡池空後再給經驗／回血，讓滿配繼續滾動。改為2武器＋4能力槽，已選能力仍可升級、武器仍可進化；卡池滿後每個待選升級給2糖果幣，不再追加經驗或回血。永久攻擊強化、敵人與商店價格不變。第11關起主畫面可選本局副武器，保留該關原本最高副武器等級；11語言由build_v0963.py產生。
+
+首次實跑發現第21關起原始startWep直接給3武器，繞過卡池上限，因此中止第一輪完整測試，保留aborted.json與starter-before.log，修正startingWeapons後重新整批。py_build_slots驗證50關×2副武器、40滿配组合、卡池耗盡補償、不回血、不送經驗、拒絕第三武器／過期選項、寶箱不消耗永久槽、11語言橫直版與真實主畫面選擇。py_audit_fixes的舊3武器等級總和門檻改為新2武器，新增種類數斷言，10章商店主武器+3檢查保留。
+
+完整命令run_tests.py --jobs 2 --label build63-full-final：70PASS、上述舊audit斷言1FAIL；補跑--only py_audit_fixes --label build63-audit-retry通過。完整報告20260920-224239-905698-build63-full-final、補跑20260920-230249-160822-build63-audit-retry，validate_reports確認同SHA合併71/71。來源acc155252e017fd0b0e01614821fdb7a090bfbf91074e0fd8003b95fd787358a。CPU4及離線新存檔／冷啟動通過，build63-verification.json保留證據。新手bot第1、2關通過，第3關本次失敗；第1關硬門檻通過。獨立效能43.0／45.9／46.2平均45.0FPS，同批33.0→33.5（+1.6%）。
+
+同批固定20秒35靶、3seed、滿商店、Lv25的真實update傷害量測：舊版3武器13能力平均54229.4 DPS；新版攻擊搭配2武器4能力43290.2（約-20.2%）；防禦搭配19775.6（約-63.5%）。數字是固定靶場相對比較，不是玩家通關率。build63-power-ab.json的第9關bot舊1/3、新3/3，後期Boss關兩版bot都0/3；集中升級有時反而更有效，不能宣稱每關都更難或整條曲線已完成。教訓：成長上限要同時守住選卡與開局入口，舊全能力GOD測試只是合成極值，不代表可取得的搭配。已檢視build63-cards.png、build63-loadout.png。全平行及Pixel實玩未執行；公開通道仍v60，庭院完成後同批交付。
+
+
+## v0.9.64 — 闖關相連的糖果庭院（2026-09-20）
+
+使用者覺得逐關推進單調，希望種植／家園玩法與闖關相連。新增第四個主畫面分頁糖果庭院，三塊花圃、薄荷嫩芽／莓果花／月光花三植物；初始3種子，每次种植消耗1、收成返還1，每次通關另得1並讓作物成長一次。植物需1／2／3次通關、產1／3／6花瓣，小屋三次修復花12／45／120花瓣，解鎖植物與景觀。失敗不倒退，重玩可成長，不用現實時間或連線，不加攻擊／攻速／無敵。理想全種全收約4、再10、再21次通關完成三階，這是設計計算，非人類耐玩性驗證。
+
+garden欄位加入既有SAVE_VER、localStorage、原生Preferences及備份碼；cleanGarden防無效數字／植物／索引，garden revision獨立合併，保留原本進度／金幣／購買。舊存檔取得空庭院及初始種子。通關結算先經G.over防重複才推進成長，結果頁顯示種子與進入庭院按鈕。19個新增key由i18n/build_v0964.py產生11語言；圖像為內嵌SVG，維持單檔離線。首版非無限建設內容，後續章節收藏尚未實作，見docs-16-garden-design.md。
+
+新py_garden涵蓋真實種植／結果頁返回、未成熟與重複收成、雙重endGame、防無效輸入、三種作物產量、三次小屋修復、戰鬥屬性不變、舊存檔／重啟／備份碼／原生合併、11語言×3尺寸離線。專項8/8通過：20260920-231018-764692-garden64-focused。garden64.png已檢視；關閉中的收成／升級鍵降低對比，空花圃畫土壤加號。完整及CPU4驗證待收據補錄；目前不可宣稱公開交付。
+
+
+v64最終驗證：run_tests.py --jobs 2 --label garden64-full，_private/test-runs/20260920-231308-237941-garden64-full/results.json，72/72、source_unchanged=true，SHA b1d866d1b14d9698caf94fd448f6c10d70c4e4dcc4118a964a4b35128e66c0db，沒有首輪失敗。CPU4專項py_garden／py_boss_solid／py_dash_cadence／py_build_slots／py_release_smoke皆PASS，含離線／新存檔／冷啟動，garden64-verification.json記log hashes。庭院另驗0種子及種子／花瓣上限。新手bot第1、2關滿心通過，第3關陣亡；第1關硬門檻通過。長時間Node test9實跑455.8秒正常完成。獨立效能三次53.8／56.1／56.1平均55.3FPS，同批無同伴41.2→有同伴41.7（+1.2%），不是Pixel數據。Surface全平行、Pixel實玩與母語潤稿仍未執行。Android來源備份android-source-20260920-232738.zip（80檔），USB無裝置。教訓：第二玩法用独立資源與純外觀成長，才不會再次放大已回報的戰力問題；仍需真人評估長期趣味與後期難度。
+
+
+v61–64同批交付完成（2026-09-20）：四個遊戲commit依序dcf470f、19317f0、9d25416、0f1f17a624937e81c19bad2fbe6c66abc37041c8，最終v64。APK96400／0.9.64-test.0，4300800 bytes，SHA c557d7f97251af3890a4ec682e8d83431ce0ecf0436ab1a7a1d1437859497226，固定appId與原簽章一致，內部HTML同測試SHA、DEX戰報外掛存在，Prerelease公開下載SHA一致；USB devices空，未對Pixel安裝。
+
+itch upload19167726/build1997627，https://html-classic.itch.zone/html/19167726-1997627/index.html?v=1789918742 的原始payload完整相同，只追加既知htmlgame.js；公開整檔SHA 227fcf3cb2ea273d61206663e315ba063798256b637401131e58a0cdbd5ee209。CUA實際Run game、看到v0.9.64與Garden、開始第1關、Pause顯示Paused，itch-v64.json保存收據。
+
+Pages部署9b59ad7ee52485bb680369f173b13688bb119fbc，Actions35520352539成功。首次公開HTML下載TimeoutError，第二次同網址下載及完整SHA比對通過；實際遊戲3.0359秒後暫停、0 JS errors，pages-v64.json。沒有因下載逾時重推或改遊戲。
+
+Devlog1670920 Published：https://davidform.itch.io/goo-blaster/devlog/1670920/v0964-a-candy-garden-and-more-meaningful-builds 。先查無同版文章／草稿，單一v64附件，English＋Chinese(Traditional)，先存草稿核對全文再公開。編輯器同步有延遲：真實按鍵後首次textarea仍空，語言欄位失焦後正文同步；送出前逐字忽略空白比對為true。公開DOM全文／Published核對，native/devlog.py record及9項工作流程測試PASS。未發其他社群訊息。
+
+清理先dry-run再-Apply，刪除本機v59 APK及3份測試profile，共32,321,374 bytes（約30.8MiB），保留v64／v60、存檔／簽章／證據／基準。22個舊profile拒絕存取略過，沒有改ACL，cleanup-v64-output.json留存。遊戲最終72項無失敗；v62效能環境失败、v63舊斷言與中止批次、Pages下載逾時均保留紀錄。未執行Pixel新版安裝與長時間實玩／全平行壓測／11語言母語潤稿；後期難度及庭院耐玩性仍需真人回饋。
+
+
+## 2026-09-21 — v0.9.64手機覆蓋更新與itch頁面同步補漏（無遊戲改動）
+
+根因：Butler只同步HTML，不會更新遊戲頁文案、截圖或個人頁引用的社群開頭貼文。使用者截圖是原貼文的舊霓虹宣傳圖，不能將遊戲payload已更新等同所有頁面已更新。
+
+改動：新增native/prepare_itch_screenshots.py，從全新離線存檔透過UI截取主畫面、庭院及第一關實際運行畫面；manifest記來源／圖片SHA及實際遊戲時間。AGENTS與ITCH-PUBLISHING加入每版文案、圖片、原貼文及個人頁核對。遊戲頁及原貼文文字更新v64，原貼文舊三圖移除，公開頁／個人頁讀回確認。
+
+證據：截圖工具實跑20.23秒、3心、0pageerrors，HTML SHA仍b1d866d1b14d9698caf94fd448f6c10d70c4e4dcc4118a964a4b35128e66c0db。第一張遊戲截圖有未觸控提示，檢視後補真實觸控／鍵盤移動並重新產生。富文字第一次輸入殘留舊文，實際公開核對抓到，清空編輯器後重填並再次核對。
+
+手機：開始unauthorized，重連後ADB沒有裝置；Windows仍看到介面，重啟ADB後再次要求手機授權，最後device。核對已安裝簽章及新APK SHA後install -r成功，原生存檔更新前後逐位元一致；實際WebView BUILD=v0.9.64，progress/coins/meta/lang與更新前備份相同。未清資料／卸載。私人證據pixel-update-v64.json；未測Pixel長時間FPS。
+
+未完成：Chrome檔案上傳兩次Not allowed，已告知使用者需開啟ChatGPT擴充功能Allow access to file URLs。新三圖已備妥，尚未上傳，遊戲相簿仍5張舊圖；store/page-sync/v0.9.64.json明列partial狀態。等待權限後補圖，不重複Devlog。純流程／頁面改動，沒有重跑遊戲三輪，沿用未變HTML的既有72/72證據。
+
+教訓：編輯操作成功不等於表單已同步或已保存；逐步核對編輯器、提交及公開正文，頁面圖片與遊戲檔分開驗收。
+
+
+### 2026-09-21 圖片權限完成後續同步
+使用者開啟Chrome檔案網址權限後，三圖上傳成功，image IDs30140438（主畫面）、30140437（庭院）、30140436（遊戲）。原貼文透過Choose image重用已上傳圖片，未新增回覆；公開貼文與個人頁三圖naturalWidth>0、舊原文三圖為0。遊戲相簿三張新圖排最前並保存，公開URL順序與載入確認。
+
+未完成清理：5張舊相簿圖仍在後方；Delete觸發Chrome confirm後，accept在Emulation.setFocusEmulationEnabled逾時，重試一次仍失敗。重新讀頁證明沒有刪除成功；已請使用者確認可見提示，不用逾時當成功。兩個舊編輯分頁不要再保存過期排序。沒有修改HTML，沒有重建APK、重發Devlog或重跑遊戲三輪。
+
+
+## 2026-09-21 宣傳圖片改採真實 Boss 戰（不改遊戲版本）
+- 根因：前次只驗證新版圖片成功上傳，卻拿選單／初始庭院／空場作為動作遊戲主圖；技術成功並未滿足付費市場呈現。
+- 改動：新增可重複的候選擷取工具；用隔離、可達成的升級配置跑完整遊戲loop，正常排程生成敵人／Boss，僅加速時鐘與省略中間繪製。選定大型Boss、裝甲Boss及怪群包圍3張原始影像，來源／配置／SHA記於combat/manifest.json。早期只跑update的候選因未包含外層flash衰減而淘汰，未作宣傳。
+- 公開結果：遊戲相簿前三張30141028/27/26；原貼文17090045與profile三張均naturalWidth>0，正文與版本核對。編輯器曾未保留文字，最終已恢复原文並再次核對。未新增回覆或重發Devlog。
+- 驗證：最終capture_combat_candidates.py實跑exit0、無頁面錯誤；原始HTML SHA保持b1d866d1b14d9698caf94fd448f6c10d70c4e4dcc4118a964a4b35128e66c0db。圖片原圖、縮圖及公開頁目視。此為素材驗證，不是真人通關、FPS或購買轉換證據；無遊戲改動，未重跑三輪遊戲測試。
+- 未完成：相簿後方3張UI圖與5張舊圖仍在，原生刪除確認逾時。Boss受擊純白遮造型、角色特效遮擋、背景層次不足是後續產品議題，本次未動數值或渲染。
+- 共用流程：market-quality.md寫入game-studio並同步已安裝skill，要求技術／玩家體驗／商業呈現分別評估。教訓：不應由使用者反覆提醒付費產品的基本呈現標準，也不能以測試全綠代替品質判斷。
+
+
+## v0.9.65：庭院佈置與居民願望（2026-09-21）
+- 根因：v64庭院雖有種植與家園成長，互動只有收成與累積門檻，缺少當下的選擇。使用者明確表示無趣，希望有創意頁面與玩法。
+- 單一改動：新增庭院空間解謎／自由佈置。16格、五種物件（4/4/2/2/4件）、六位訪客願望；既有農作、戰鬥數值、商店和卡池不變。不是新一套永久戰力。
+- 新手起始提供有少量植物與池塘的布局，可立即做第一個任務；其餘訪客隨通過第2/5/10/15/20關出現。物件免費取放，已入住不會因重排離開。六個有限任務，不宣稱無限重玩性。
+- 存檔新增garden.layout/guests、限制物件數、清除無效值與重複居民；沿用garden.rev、原生Preferences和備份碼。未清除玩家既有進度或購買。
+- 多語：i18n/build_v0965.py同步11種語言的操作／任務／解鎖說明；默认英文保留。此為完整翻譯交付，非母語潤稿證明。
+- 驗證：py_garden原生命周期與py_garden_design專項實跑通過。新增測試含六題正例、斜角/斷路/環形負例、數量上限、重複入住、布局重排、舊資源與備份持久化、原生mock、11語言×3尺寸。最終完整套件20260921-100707-600303-garden65-final為73/73、SHA 659113668783665bd22dd598d99a08605146cc334ea78d6330101bf22dc763eb、source_unchanged。CPU4庭院兩項、離線零外部請求／新存檔／冷重開通過，證據_private/garden65/verification.json；不得把測試通過當成玩家覺得有趣。
+- UI檢視：第一稿任務卡在工具列下方，手機首屏看不到目標；已把任務移到庭院上方，保留自由滑動與至少44px的格子觸控區。最終再將工具列移至格子上方並sticky，完成願望收起重複按鈕。新手及完整佈置截圖已檢視，store/screenshots/v0.9.65；觸控捲到最末格仍可選工具已補測。
+- 教訓：副玩法要提供可見結果與可改變的選擇，不能只追加等待或數值門檻。後續以真人是否願意自己佈置、能否讀懂相鄰規則評估，不以六題程式通過代替體驗。
+
+- 原始完整批因最終手機工具列改版而中止，aborted.json保留，未用於最終驗收。期間py_audio_quality失敗；以音訊時鐘預熱至0.48秒重現泡泡音源0、其餘2/2。根因是測試拿絕對時鐘0.3秒當作上次射擊後的冷卻；改相對前次probe時間，CPU4及最終全套均過，沒有修改遊戲音效。
+- 最終新手bot第1/2/3關均過（3/3、2/3、1/3心），只是本批樣本，不是新的通關率結論。獨立最壞场景54.4/54.6/53.6FPS，平均54.2；同批有無同伴36.2→36.0（-0.6%），不是Pixel數據。全平行因既有Surface凍結限制未跑；手機ADB無裝置，真機驗證未做。
+
+### v65公開交付
+遊戲3528764已push；APK96500同簽章、公開SHA db6b77467e46bd7e928eaaab84ce5c1a9b2fa9f00a2ad84c9aec6345f771c7c3。itch build1999423公開payload一致，真實UI放椅／入住0→1／開始暫停通過；Pages部署ca1fde0、Actions35554519239 success，完整HTML SHA一致，CUA開始／Paused通過。Devlog1671547 Published，中英全文及v65附件確認、workflow9/9。遊戲頁v65文案及前三戰鬥圖＋第四庭院圖30143572載入核對。手機未連線，未聲稱v65真機安裝。
+白名單清理刪舊v60 APK4290992bytes，保留v65/v64與所有存檔簽章證據；22舊profile無權限未動。8張舊相簿圖仍留後方。原討論串首文v65編輯已備妥，但Save被自動核准審查拒絕（認為既有授權未涵蓋原首篇改寫），已向使用者明確詢問，未绕過發布。
+
+
+## v0.9.66：把庭院做成可操作的2.5D村莊（2026-09-21）
+- 根因：v65解謎雖可操作，畫面仍是表單與格子。使用者以FarmVille 3澄清想要有場景厚度、建築、作物與居民的小世界，並確認開始做可玩小場景。
+- 單一改動：庭院場景與操作。保留農作／商店／戰鬥／存檔數值，以原創Canvas等角圖層與快取sprite呈現小屋、池塘、樹、三塊田及布置。場景可拖曳縮放，點田地種植／收成、點屋修復；工具面板收納原布置與願望。
+- 第一版實拍發現收成按鈕遮作物，改成旁側標記；角色放大以便辨識；pointerup停止平移，避免放開後仍追隨滑鼠。繪製只在庭院可見時以20Hz上限更新，reduce-motion停走動，沒有新的網路或runtime相依。
+- 新增py_garden_world：真實拖移不能誤種植、放開不漂移、縮放上下限／回中、既有通關→收成、修復、重啟、33語言尺寸、離線、隱藏時停止場景動畫。
+- 既有庭院測試改走田地熱區與展開工具面板，未放寬原資源／存檔／觸控尺寸斷言。首批因開發時仍修pointer流程source_changed，不作驗收；舊設計測試重啟後未展開面板的問題修正後通過。
+- CPU4新測試原以setHubPage跳過結算流程，CLEAR層延遲出現攔住操作。改用玩家實際btnGarden，不改產品；原失敗20260921-112025-184789-garden66-cpu4保留，重跑20260921-112510-799996-garden66-cpu4-real-navigation通過。其他garden/design CPU4通過；離線／新存檔／冷啟動smoke通過。
+- 素材由native/capture_garden_world.py擷取真實渲染，來源SHA0055b2c47875fc07ebe8b4d8090734a23ebbe0422eb273efe1314f9d0a468c11，527762bytes（比v65增加20828bytes）。隔離可達成存檔，不是人類通關／Pixel效能證據。
+- 教訓：參考畫面是場景與比例的需求，不應只用新規則回應。第一版小村莊仍不代表FarmVille的內容深度；居民只有視覺活動與愛心互動，沒有生活AI或獨立生產。
+
+- 最終全套74/74通過，20260921-111641-240067-garden66-full，source_unchanged。新手bot1/2/3關過（50/59/101秒；3/2/1心）；Node test9實跑475.5秒，非卡住。獨立最壞場景50.1/48.0/50.8平均49.6FPS，同批同伴35.2→35.2（+0.2%）；不是Pixel。
+- 真正touch拖移／點擊＋CPU4補測20260921-113002-454297-garden66-touch-cpu4通過。獨立村莊80次正常繪製：中位0.5ms／p95 0.8ms／最大1ms，17種快取sprite，桌面Edge而非手機。Surface全平行依既有凍結限制未跑，Pixel本次無連線。
+
+
+### v66公開交付
+遊戲3947d1d已push；APK96600同簽章、實際封裝HTML及DEX稽核，公開SHA2535ac88f4775e61e5157475ce273d34cf30fd321650b21e46d4cabf1f8ffff7。itch build1999525公開payload一致，真實UI種植種子3→2、開始與暫停通過。Pages部署ca14d8869534b64158e57cd21483420541b9be15，Actions35558741597 success，公開完整SHA一致，實際開始／Paused通過。Devlog1671600 Published，中英全文／v66附件／新庭院圖確認，workflow9/9；沒有另建重複文章。遊戲頁說明v66及前三戰鬥＋第四村莊30144894確認載入。手機本次ADB無裝置，沒有真機安裝或FPS證據。
+清理白名單刪v64 APK及一個測試profile，共13668045bytes，保留v66/v65及存檔簽章證據；23個拒絕存取profile未動，未改ACL。相簿後方9張歷史圖仍留存。原討論串首文更新仍受前次自動核准拒絕限制，未繞過或重試。
+瀏覽器上傳等待曾逾時造成session reset，原分頁Debugger unattached；改開新的代理分頁，成功上傳一次，未要求使用者重開檔案權限。Devlog語言選擇器fill不觸發篩選，Enter誤選Afar；草稿保存前移除並明確點English與Chinese (Traditional)，送出值en,zh_Hant核對。教訓：UI填值與選中結果必須分開驗證。
+
+
+## v0.9.67：用修復任務串起庭院循環（2026-09-21）
+- 根因：使用者看不懂庭院；v66第一屏沒有目標、材料用途或下一步，種植後的通關成長連結藏在說明。研究FarmVille 3／Hay Day訂單板與Gardenscapes關卡資源修復，來源及取捨見docs-17-garden-loop.md。
+- 單一改動：既有庭院循環的目標與操作引導。第一屏加下一級小屋真實sprite預覽、修復／作物解鎖、花瓣進度及四步流程；主要按鈕依狀態播種空田、去冒險、收成熟田或修復。選作物前列花費／通關數／收益，逐田操作保留。收成與修復顯示回饋。21個新字串同步11語言。
+- 沒有引進訂單貨物、隨機獎勵、計時器或新存檔欄位。12/45/120花瓣成本與作物1/2/3通關→1/3/6花瓣不變；git比對庭院後到檔尾及LEVELS到COINS段完全一致，戰鬥未改。
+- 新測試py_garden_quest從新存檔用真實按鈕及既有endGame結算走4個播種／收成循環，完成第一修復；另測種子不足、成熟混合、上限、重啟、132語言尺寸狀態。通關由測試呼叫結算模擬，不冒稱真人／bot贏4局。
+- 首批d987c5的py_garden因新增任務選單使舊選單總數斷言失敗，改為核對原gardenPlots區3個；py_garden_world兩次觸控後立即斷言失敗，儀器確認點擊命中正確但click尚未派送，改輪詢GV.selected而非固定等待。這是測試時序修正，未改遊戲觸控。初批失敗保留，後續翻譯名稱對齊原作物字典後重新跑全套。
+- 截圖由native/capture_garden_quest.py從新存檔和4次模擬通關结算擷取，包含播種／成長／收成／修復／完成各狀態；store/screenshots/v0.9.67/manifest.json。沒有拼接虛构村莊，非Pixel證據。
+- 教訓：先讓玩家知道目的、成本、動作與回報，再加新系統。有限三次修復不等於完整經營深度；居民生產／加工／新建築尚未實作。
+
+- 最終完整75/75通過、source_unchanged，20260921-184815-132826-garden67-full；CPU4三項3/3過20260921-184839-375860-garden67-cpu4；離線／新存檔／CPU4／冷重啟通過。新手py_test9第1/2關53/79秒過、第3關90秒陣亡；第1關硬門檻過但不隱藏第三關結果。Node test9跑345.9秒，第1–3關過、第4關敗，沒有JS錯誤。兩個bot不是同條件勝率研究。全平行未跑，Pixel無連線。
+- 獨立最壞場景56.8/56.6/56.9FPS，平均56.8；同批同伴50.7→50.5（-0.4%），非Pixel。最終HTML549871bytes，SHA d585a2b305fa4a981b4c941e43d0213c69c8c87af47b9c7944c436a8ba4b5467。
+
+### v67公開交付
+遊戲e3a282d已push；APK96700同簽章與內含HTML／DEX核對、公開SHA ba356090fd369696fc125b64ef26c1eec64ced48a64a10c9b1d0c012c3214ef6。itch2000470公開payload逐位元組一致，CUA既有進度種子2→0、任務切回冒險、實際開始／暫停過。Pages部署44635ccacd42507811d0380c6fb8030b03691e6f，Actions35593022389 success，公開完整SHA與實際開始／Paused核對。Devlog1671866 Published，六段中英全文與v67附件／新圖核對，workflow9/9。遊戲頁v67文字和前三戰鬥＋第四任務圖30151941載入核對。
+驗證工具修正：第一次比對itch附加腳本漏寫defer，讀到完整差異後僅允許實際平台script，不忽略其他差異。Pages初次收據欄位public_payload_verified不是工具要求的game_payload_identical，被安全擋住；將既有證據映射正確欄位，重新預檢75項通過才推送。Devlog準備前補既有規格languages欄位。HTML大小更正549871原始bytes，544276是換行正規化後文字編碼量；測試／封裝／公開SHA一直一致，未改遊戲或重用異版證據。
+白名單清理刪v65 APK4311673bytes，保留v67/v66；24個權限拒絕profile未動。手機無裝置，未安裝本版；原首篇編輯前次核准限制仍在，本次未重試。相簿後方10歷史圖留存，未擅自刪Devlog素材。
+
+
+## v0.9.68 — 收成倒數與收成後才完成種植任務（2026-09-21）
+- 根因：v67作物靠通關數成長，種下就引導冒險；玩家預期農場式時間成長，看到0/1和disabled收成以為沒有反應。不是倒數不更新，而是原機制根本沒有時間。
+- 改動：單一玩法變數從通關成長改成60/180/360秒。readyAt存檔、離線成熟、不枯萎；通關仍給種子。種植與收成同一步，成熟未領取仍不跳到修屋；任務板、田地、詳情倒數每秒更新，植物依時間分階段長大。
+- 保留：戰鬥數值、12/45/120修屋成本、1/3/6花瓣產量、每株1種子/收成返種；既有關卡/商店/居民/布置進度。所有7個變動字串同步11語言，預設英文。
+- 遷移：舊growth/days換成剩餘秒比例，已成熟保留；首次applySaveObject寫入deadline避免重開重置。非法日期回退合法時長，損壞非陣列plots被清理，時鐘倒退最多顯示一個完整作物週期。離線單機無伺服器時間，手動快轉裝置時鐘仍可能提前成熟，不宣稱防作弊。
+- 額外查到同一路徑問題：觸控拖曳後某次tap只有pointerdown/up、touchstart/end，沒有compatibility click；沒有DOM替換、沒有preventDefault、點中正確button、GV.drag.moved=false，probe留_private/garden68-touch-probe.py及garden68-touch-probe.png。觸控pointerup直接觸發，阻擋後續trusted touch click避免重複；鼠標/鍵盤保留。
+- 前後：舊畫面0/1且等候無效，現在1:00實際遞減；舊半熟莓果growth1/2轉成90秒。新task直到領取作物才切換。三田最佳作物/零操作延遲三段修屋下界約4/15/42分鐘，僅推算非真人體驗，舊35次通關模型失效。
+- 測試：新增py_garden_timer並納入完整套件；live一秒倒數、離線deadline/reload、已熟保留、舊部分成長、損壞save、時鐘上下界、通關不跳倒數、task gating、重複收成。quest四輪真實UI到首次修屋，長時間以明示測試時鐘加速；不是等了全部現實時間。
+- 保留初敗：garden68-first world觸控逾時；instrument確認原生未送click後修復，garden68-edges 3/3。garden68-full因最後新增save型別防護主動停止，不能算完整驗收。garden68-cpu4 3/3為舊SHA454d，最終必須另跑。
+- 教訓：不能把自己選的「通關才能種菜」規則當成玩家已接受；種植需要可見時間及真實完成條件。技術測試不代表經營深度或樂趣已完成。
+- 最終SHA d548aa28ba8e6c720158291b4fa31371698e327dae8f8fcd64d5341e9358b79b，553103bytes。garden68-final完整76項主批75過、py_boss_skin在第六語系Page.goto逾時，garden68-boss-retry同SHA27.3秒補跑過；不刪原失敗。全部涵蓋通過。
+- 最終CPU4 garden68-final-cpu4 3/3（world141.8s、quest165.1s、timer33.4s）；離線smoke exit0、0JS錯誤/0外部請求、重開progress9 coins456 dmg2。獨立perf66.1s、單局56.7FPS、同伴50.5→50.3（-0.3%），不與建置/其他測試並跑，非Pixel。
+- py_test9新手第1/2/3關47/69/85秒通關、3/3/2/3/1/3心；Node test9第1–4關通關、第5關73秒陣亡（此bot非全關硬門檻），0JS錯誤。
+- native/capture_garden_timer.py真實新存檔、實際等待61.24秒才成熟、實際收成3花瓣，無時鐘override或注入save；兩張圖與manifest在store/screenshots/v0.9.68。補實際touchscreen收成只結算一次，seeds4/petals1/rev1。證據_private/garden68/verification.json。
+- 未執行全平行（Surface限制）與Pixel（adb devices空）。CUA重連環境Windows1909失敗，公開同步/頁面編輯狀態待後續收據補記。
+
+- v68交付補記：遊戲b369be1已push；Android96800同簽章公開SHA核對；itch build2000616公開payload同源及種植/啟動/暫停通過；Pages141e176b/Actions35600120863成功，公開完整SHA及CUA啟動/暫停通過。
+- itch文案與第四張倒數圖30153616已公開，前三張保留戰鬥；Devlog1671947中英正文及PUBLISHED核對。先前CUA環境錯誤已恢復，不重複上傳或發文。
+- 全平行與Pixel未執行；論壇首文既有核准阻擋未重試。清理保留新舊兩版與玩家進度，拒絕存取profiles不改ACL。
+
+
+## v0.9.69 — 糖果庭院生產、居民委託與村莊建設（2026-09-21）
+- 根因：v68只有收成換花瓣與三次修屋，後續缺乏用途、選擇與可見長期目標。使用者要求盡力完善玩法。
+- 單一範圍：補完整收成後經營循環，未改戰鬥數值、種植時間與修屋成本。新增pantry六格、三食譜／三居民訂單、累積聲望、六建設。數值与官方研究見docs-17-garden-loop.md。
+- 1薄荷→茶1聲望；2莓果→果醬6；各1三作物→月光派10。每田地分鐘同價，訂單1/2/3份輪替、永不過期。建設3/8/16/28/44/64，後段需不同居民交付；聲望不扣除、不加戰鬥能力。
+- 實際UI從全新存檔12輪播種/收成、修屋兩次，每道料理6份、三居民各3訂單、聲望102、六建設完整完成。長等待使用明示測試時鐘加速；按原時間合計34分鐘＋操作，不是假稱真人玩34分鐘。
+- 缺料／未解鎖／可交付／可建設皆有明確提示與按鈕。新居民隨交付在場景出現；甜點店、涼亭、噴泉各兩階外觀，原布置訪客保留。
+- 舊save預設新欄位零；cleanGarden處理壞欄位／上限，序號阻擋重複交單與重複建設。新增py_garden_village納入整套；測offline/reload/backup/merge、負值/Infinity/滿倉、解鎖/建設條件、66語言×尺寸×面板。
+- 檢查中查到提示args若先T()翻譯，切語言後會留下舊料理名；改存key，在顯示時翻譯，補真實UI切語系測試。主動停止village69-final，保留未完成報告；最終SHA必須重跑final2，CPU4與offline也重跑。
+- 截圖native/capture_garden_village.py採明示可達成fixture、真實Canvas/DOM，非真人存檔或手機FPS。檢視手機全圖／三種介面，不替換戰鬥主打前三張。
+- 教訓：修復引導不等於經營內容；每種材料需要用途，每段成就需可見改變。技術通過不代表耐玩性或市場付費驗收；動物、多地圖、居民生活AI、更多食譜仍未實作。
+
+- 最終SHA b79b3cb1442f75d58975c3f2c733aa5a816d9a87d151e506d5b26e584c505838，597252 bytes。village69-final2完整77/77 PASS無補跑；final-cpu4三項PASS（world59.1s/timer16.4s/village189.9s）；offline 0errors/0external、progress9/coins456/dmg2重開保留。
+- 獨立效能69.3秒：同批同伴相對0.0%，單局38.9/30.7/32.8，平均34.1FPS通過≥30；非Pixel，不跨批與舊版FPS作效能因果比較。py_test9第1/2/3關53/66/86秒通關，0JS錯誤。
+
+- v69交付：遊戲c0f944f已push；APK96900同簽章，公開下載SHA e62ad4dc743eeb504b23e8d208c9959661606aefd0f91ed876230cbb3cbef4d9核對。無ADB装置，未安裝手機。
+- itch build2000834公開原始597252bytes一致，僅平台htmlgame.js後綴；CUA實際第5關開始/暫停通過。Pages5a0281e9565411239ea354c93f3aeab63251cd9d、Actions35609306148成功，完整公開SHA與實際開始/暫停通過。
+- itch介紹更新v69；前三戰鬥圖保留、第四張30155292為本版可達成場景，四圖皆載入。Devlog1672032先查9篇無草稿，保存草稿核對後發布，中英六段、版本附件/新圖及Published通過；test_devlog_workflow 9/9。
+- 清理dry-run核對範圍後Apply：3項23083151bytes（v67APK＋兩測試profile），保留v69/v68APK、存檔與簽章。25個拒絕存取profiles未動，0刪除失敗，不改ACL。收據_private/village69/verification.json。
+- 未執行全平行、Pixel安裝/長時FPS；母語潤稿與玩家耐玩性驗收未完成。既有論壇首文核准阻擋未重試。本次僅已授權跨平台測試交付，非付費商店上架驗收。
+
+## 等待時間顯示規範（2026-09-21，文件更新）
+- 使用者要求任何建設／種植等等待都顯示時間，已寫入AGENTS第20節，涵蓋開始前時長、進行中剩餘時間、完成狀態與重開持久性。
+- 現況核對：v69建設／修屋／料理即時完成；作物60/180/360秒已有任務板、物件與詳情倒數。未新增人為等待，未改index.html／BUILD，不重發APK或Devlog。
+- 實跑：`run_tests.py --jobs 1 --only py_garden_timer --label wait-display-audit`，8.0秒PASS、無失敗；報告_private/test-runs/20260921-222120-485936-wait-display-audit/results.json，SHA仍b79b3cb1442f75d58975c3f2c733aa5a816d9a87d151e506d5b26e584c505838。
+- 此輪僅文件與既有功能稽核，未重跑全套／CPU壓力／真機；不冒稱新增遊戲功能或三輪驗收。
+
+
+## v0.9.70 — 三種村莊挑戰與相關動態圖示（2026-09-21）
+- 根因：六項建設完成後只剩相同訂單循環，入口也只有純文字。使用者要求耐玩、不同主題有相關動態圖示。
+- 單一範圍：新增村莊小冒險，三種操作不同的挑戰，各三難度；徽章改變村莊裝飾。原戰鬥、種植倒數、花瓣/材料/料理/建設成本不改。
+- 野餐記憶3/4/5道料理；池塘5×5收3珍珠到旗幟，步數為BFS最短距離＋4/2/0；星光3×3相鄰翻轉由可解盤面反推。成功後改變序列/旋轉/打散，不扣材料、不限每日次數。
+- 存檔medals[3]/outings[3]/theme，清理非法值，主題需有徽章；只持久化成就，未完成挑戰重開後可重試。完成phase guard防重複加紀錄。原備份/合併保留。
+- 原創SVG對應用途：搖葉、蒸氣、小槌、居民、游魚、星光；新主題有野餐旗幟/游魚池/星燈夜色，支援prefers-reduced-motion，不加資產相依。
+- 第一輪timer/i18n 2/2；festival70-loop九挑戰21.1秒PASS。視覺檢視發現頁首太長，遊玩時收起主題列表，縮短header後重跑edges五项PASS；不沿用舊SHA。
+- edges：cjk12.6s/world12.2s/layout27.1s/village25.8s/festival24.2s，全過。99語系尺寸版面、離線、重開/備份/合併、免費重試/錯誤輸入/重複領取驗證。
+- 工具小錯保留：最初呼叫不存在check_syntax.py；改用既有runner語法檢查通過。添加suite腳本首次cp950讀取失敗，設PYTHONUTF8後成功，未更改遊戲內容。
+- 截圖native/capture_garden_festival.py，明示可達成fixture、原始Canvas/DOM；完整村莊及九徽章分別由UI測試驗證，非真人存檔／Pixel效能。
+- 教訓：多一種資源不等於多一種玩法；新目標需要不同決策與可見回饋。九挑戰可通過不代表已證明市場耐玩性。
+
+- 最終SHA c4f376c1544f42c955e10ee334f5b4e8ba34c04ce2bcdf8333f0b72257df2aa1，festival70-final完整78/78 PASS無補跑。Node test9 329.2秒；新手第1關58秒2/3心、第2關58秒滿心、第3關102秒陣亡（非硬門檻），0JS錯誤。
+- CPU4獨立報告三項全過：world124.2/timer26.0/festival431.0秒（壓力驗證，非效能數字）。offline smoke 0錯誤/0外部請求，progress9/coins456/dmg2/selection8重開保留。
+- 所有其他測試結束後獨立perf66.6秒：同伴40.6→40.2FPS（-1.0%），單局58.5FPS，門檻通過，非Pixel；不跨版本批次推論效能提升。
+
+
+### v0.9.70 交付紀錄（2026-09-21）
+- 遊戲commit `e1e2de920a1ca35a81a3ac912fa404d11320f5ba`，Summary `v0.9.70: add themed village challenges and animated icons`，已push。
+- Android 97000 / 0.9.70-test.0、APK4359687bytes，SHA `417035e56504081e81cf03e10a159e6cee3d4ab7c7971d8ea147dc2b57ba7db8`，同原簽章，固定Prerelease下載逐byte驗證，asset579270925。Pixel未連線，不宣稱真機安裝或效能驗收。
+- itch html5 build2001061，公開payload636006bytes等於本地；平台附加87bytes，publicSHA `283d8e53a895b5a53a3e2447574cdac190c54700329d6342ab422ca99f55f999`。Chrome初次傳輸截斷，cache-busted重取完整後實際Start/Pause成功，未改原始碼。
+- Pages deployment `a1f652cd8b5643be79479347858815d1695f80e7`，Actions35618312729成功；公開完整SHA `c4f376c1544f42c955e10ee334f5b4e8ba34c04ce2bcdf8333f0b72257df2aa1` 與遊戲啟動/暫停通過。
+- 商店頁v70介紹已公開；前三張戰鬥保留，第四張30157101為真實池塘操作後畫面（測試可達成fixture），13張歷史圖保留。Devlog1672102中英全文及v70附件經草稿→Published核對；devlog workflow單元9/9通過。
+- 清理13716306bytes：僅舊v68APK及本輪隔離release-profile-wpn5b_g7。第一次清理因未完整列出目標被自動審查拒絕；先列出完整絕對路徑證據，再核准同一白名單腳本。保留v70/v69、玩家進度及憑證；25個既有AccessDenied profile不改ACL，0刪除失敗。
+- 交付彙整 `_private/festival70/verification.json`；全平行、Pixel長時效能、長期耐玩性、母語潤稿仍未驗證。這是三種可重玩小冒險，並非已完成農場動物／多區域／居民生活AI。
+
+## v0.9.71 — 村莊小冒險操作因果與主題回饋（2026-09-22）
+- 接手HEAD20d19b8、v70，只有未追蹤附件，安全pull已最新。未重做v70發布與完整測試；先用CUA實玩新存檔種植、野餐第一階、池塘拾珠、星光第一階，詳見docs-18-garden-feedback.md。
+- 根因：已有主題入口動態，但實際操作結果仍是通用勾號／數字，池塘可走與不可走格外觀一致、星光連動範圍沒有保留，成功後盤面直接消失。
+- 單一改動：操作因果與主題回饋。野餐料理落盤與錯誤提示、魚移動漣漪／可走箭頭／貝殼珍珠收集槽、星光連動虛線／亮燈數，終局保留盤面且停用輸入。900ms動態不鎖輸入、減少動態保留靜態資訊；不改難度、題目、資源、存檔與戰鬥。
+- 前後可觀察數字：第一道野餐正確後可見已送料理0→1；池塘起點可辨識的合法方向0→2；點中心後保留的星光因果標記0→5；池塘／星光完成後可見棋盤0→25／9格。
+- 新增4key×11語言，由i18n/build_v0971.py產生。暫態feedback不存檔、不參與移動合法性及獎勵判定。gardenScene至檔尾與v70逐字相同（僅正規化換行）。
+- 初輪feedback71-initial 3/3 PASS（i18n56.1s/festival77.0s/feedback26.6s）；新測試含隱藏未送答案、錯誤菜、珍珠／方向、連動、終局禁止輸入、重複領取、保存／離線、99語言尺寸版面與減少動態。
+- 截圖store/screenshots/v0.9.71，由native/capture_garden_feedback.py自全新存檔真實操作，僅切語言，無資源／徽章／答案注入。已檢視三種完整面板；非Pixel測試。
+- 教訓：入口動態不等於操作回饋；玩家需要看得見自己剛造成什麼。此版改善可理解性，不宣稱新增內容或證明長期耐玩性；三階後經營選擇仍待後續單獨改善。
+- 最終SHA `51dae94f04efa369f6e85a8dee6b0a66c1f5fd625aea5898b98091c94dc47921`。feedback71-full完整79/79 PASS無補跑，報告`_private/test-runs/20260922-131921-531042-feedback71-full/results.json`。
+- CPU4三項PASS，timer10.8s/feedback39.2s/festival145.6s；報告`_private/test-runs/20260922-134912-526237-feedback71-cpu4/results.json`。offline smoke 0JS錯誤/0外部請求，重開progress9/coins456/dmg2/selection8保留。新測試對v70於「已送料理應保留」斷言預期失敗，log在_private/feedback71。
+- 新手第1/2/3關59/59/90秒通關，3/3、3/3、2/3心，0JS錯誤；獨立效能單局46.4FPS，同批同伴41.1→41.7（+1.3%），非Pixel、不跨版本作效能推論。
+- 工具限制：Windows沙箱帳戶程序啟動1909失敗；既有完整测试程序正常完成，後續測試經工具核准於沙箱外執行。全平行與真機尚未執行；新版平台同步待交付補記。
+
+
+### v0.9.71 交付紀錄
+- 遊戲9011350已push；Summary `v0.9.71: clarify themed garden challenge feedback`。
+- APK97100／0.9.71-test.0同原簽章，4362528bytes，公開SHA48245f783d6b09305ac8efe3e8cbf2b41b8678b08ab173dc0dff8908541c5348，asset580691054；ADB空，未安裝Pixel。
+- itch build2003135，公開payload同SHA，僅平台script後綴；CUA從公開頁Run game→第5關→暫停成功，保留既有瀏覽器進度。
+- Pages部署1a5341e337b76e4770eea707f93c8448230d182f、Actions35693149233成功；公開完整HTML一致，實際Start/Pause成功。
+- itch介紹及第四圖30171953更新，前三戰鬥圖／14歷史圖保留，公開18圖均載入。Devlog1672834經草稿核對後Published，中英正文、v71附件與新圖完整；流程測試9/9。
+- 圖片排序初次即時查DOM早於動畫完成而中止，讀新狀態後使用每次更新狀態的序列完成第四排序，無刪除舊圖。論壇首文及社群頁仍引用v64，舊核准阻擋未重試。
+- cleanup先盤點再Apply，移除v69APK及本輪release-profile-xnb_ryit，共13711759bytes，保留v71/v70及玩家資料；25個AccessDenied目錄未動、0失敗。
+- 收據_private/feedback71/verification.json。全平行、Pixel、長期耐玩性及母語潤稿未驗證，不宣稱商業品質或正式商店驗收已完成。
+
+
+### v0.9.71 Pixel覆蓋更新與關閉倒數核對（2026-09-22）
+- Pixel 10 Pro由96400→97100；實際安裝APK簽章與既有App相同，APK SHA48245f783d6b09305ac8efe3e8cbf2b41b8678b08ab173dc0dff8908541c5348。adb install -r成功，無卸載／清資料。
+- 已在_private/mobile-test/pixel-before-v71-save.xml備份原生存檔；安裝後、啟動前位元組完全不變。啟動後WebView BUILD v0.9.71，進度／金幣／強化／語言／既有庭院欄位均保留。新版正常新增readyAt與其他庭院欄位；最初「整份JSON必須相同」的稽核因正常遷移失敗，改驗所有既有欄位後通過，未改手機資料。
+- 使用者回報程式關閉似乎停止倒數。實機先確認三田成熟狀態重開不倒退，再透過UI收成第一田、種一次薄荷（其餘兩田不動）：60秒→force-stop，14.010秒後啟動剩46秒，runtime/native readyAt相同；再次force-stop直到成熟，重開remaining=0且田地勾號、任務板可收成。
+- 證據_private/mobile-test/pixel-update-v71.json、pixel-runtime-v71.json、pixel-timer71-restart.json、pixel-timer71-growing.json、pixel-timer71-mature.png。沒有調整手機時間／注入資源。第二段測試在成熟斷言通過後，UI輪詢selector的引號造成測試腳本SyntaxError；只重跑UI讀取確認並補收據，未重複收成／種植。
+- 瀏覽器命令：GOO_BROWSER_CHANNEL=msedge，.venv/Scripts/python.exe run_tests.py --jobs 1 --only py_garden_timer --label pixel-timer71-check；13.8秒PASS，SHA未變。覆蓋倒數、離線、重开、遷移、成熟與時鐘邊界。
+- 結論：目前v71實機未重現關閉暫停，不修改計時邏輯、不提高BUILD、不重跑發版。v64存檔不含readyAt，第一次升級才建立時間；這可能解釋觀察，僅為推測。未執行長時待機／重啟手機；不能把本次短時force-stop當成所有情境驗收。教訓：區分舊版進度遷移與已持久化的時間戳，先量測真機再改程式。
+
+
+## v0.9.72 — 小屋等級決定新種作物時間（2026-09-22）
+- 使用者要求有倒數的項目隨升級等級延長，並明確選擇小屋Lv.0／1／2／3倍率1／1.5／2／2.5；目前只有農作需等待，料理／建設／修屋仍立即完成。
+- 根因／原行為：GARDEN_CROPS.seconds同時用於新種、清理存檔、剩餘上限、成長比例及兩個預覽，只有作物種類決定60／180／360秒，完全不讀小屋等級。
+- 單一改動：依小屋等級設定新種時間；薄荷60／90／120／150秒，莓果180／270／360／450秒，月光360／540／720／900秒（實際可種種類仍依原解鎖規則）。成本、產量、戰鬥與其他立即完成行為不變。
+- 每田凍結duration＋readyAt；升級途中已有作物不延長，舊存檔無duration時沿用原基礎時間與原readyAt。gardenRemaining／gardenGrowth／cleanGarden使用該田duration，避免新長倒數被旧60／180／360秒上限截短。舊式growth遷移仍按原比例。
+- 任務板與單田詳情預覽同步計算新時間；新增gardenPace說明当前等級倍率及既有作物不變。i18n/build_v0972.py產生11語言，原有字串未改。
+- 新tests/py_garden_level_timer.py驗四級／各可種作物、預覽與實際秒數、半程進度、未成熟禁止收成、升級不中途延長、舊存檔、極值／非數字、備份／原生合併、關閉整個瀏覽器後離線重開（900秒過120秒後餘780秒）、成熟與重複收成、33語系尺寸組合。既有三支流程測試更新預期等待時間，不改驗收結果。
+- 第一輪新test因JSON物件欄位順序而誤報備份／合併不等；改以解碼後物件比對即通過，保留level72-initial失敗紀錄。遊戲功能未因該測試誤報修改。level72-edges 19.8秒PASS。
+- 真實UI截圖store/screenshots/v0.9.72：新存檔四輪薄荷→第一次修屋→選莓果，僅加速等待，沒有注入資源、進度或升級。中英預覽／倒數畫面已檢視；來源native/capture_garden_level_timer.py。
+- 教訓：加長新種時間時，也必須獨立保存每批所需時間；只改種植公式會讓存檔清理與倒數上限截短時間。此版延長高等級等待，不宣稱已證明更耐玩。
+- CPU4壓力／離線兩項PASS：timer63.7s、level_timer266.9s，_private/test-runs/20260922-162652-776411-level72-cpu4-offline/results.json。與完整回歸並行增加負載，未與效能測試重疊。
+- 完整批次舊py_layout_fit右上角HUD兩項「找不到要比對的兩行」失敗：文字框先擷取，再讀即時果凍%，數值變動導致精確文字比對失配。與同檔左HUD既有做法一致，正規化數字識別行、仍檢查實際擷取字框。保留初次失敗，level72-layout-retry 77.6s PASS；遊戲HUD程式未改。
+- 最終完整80項原始78通過；layout補跑後79/80。py_v0927_perf環境門檻兩次失敗：無同伴對照12.1／11.6FPS，單局約21FPS，不能聲稱效能合格。獨立重跑20260922-165411-961523-level72-perf-retry保留失敗。
+- 已確認沒有殘留tests/run_tests程序；量到SETUP64背景安裝程序（自16:08）兩秒取樣消耗2.33CPU秒。其是否為主要原因仍不確定，已詢問使用者，未擅自中止安裝／改系統設定。
+- 未改動HEAD v71另於同一環境獨立跑py_v0927_perf也未過環境門檻；_private/level72/baseline-v71-perf.log。只能證明旧版也受影響，不用跨批次数字宣稱v72效能相同或通過。
+- 新手py_test9第1/2/3關54／72／90秒通關、愛心2／1／1，0JS錯誤；未變基準py_ab_base通過。
+- 截至此紀錄：v72尚未建置APK／發布／安裝Pixel，公開版及Pixel維持v71；遵守整套全綠後發布，不繞過效能門檻。程式與本地證據保存待環境恢复，待單獨perf通過後續交付。既有v71不重發。
+
+## v0.9.73 — 依戰鬥與庭院主題切換配樂（2026-09-22）
+- 使用者要求戰鬥刺激、農場愉快放鬆；完成後停止功能開發並研究市場與AI團隊流程。
+- 根因：原本只有cute／boss兩種音樂，一般戰鬥共用選單旋律，庭院及三個挑戰沒有各自情緒。先前測試只驗cute與boss切換，未覆蓋庭院入口。
+- 本版單一改動為情境配樂：一般戰鬥132BPM、Boss148、庭院84、野餐112、池塘76、星光68，選單104。各自旋律／和聲／配器／密度不同，不只調速；全部原創程序合成，無外部音檔／執行期依賴／新增字串。
+- 切場景將舊音樂bus淡出並斷線，換新bus避免排程音符疊積。Boss結束回到battle；庭院與挑戰進退即切換，靜音／背景暫停沿用。關卡移調保留；不改戰鬥、存檔、小屋計時倍率。
+- 新py_music_scenes以真實WebAudio與UI驗證三個挑戰、庭院、選單、戰鬥、Boss、回切、30次快速切換、關閉後source歸零、靜音、背景與離線；音樂切換消耗戰鬥Math.random次數為0。已納入完整run_tests.sh。
+- focused：20260922-191326-238846-music73-initial，audio_quality／range_music／music_scenes三項PASS。
+- CPU4離線：20260922-192109-001379-music73-cpu4-offline，audio_quality20.5s、music_scenes45.0s PASS。
+- render_audio_samples.py實際OfflineAudioContext輸出七個場景音檔：戰鬥峰值0.227、Boss0.222、庭院0.134、野餐0.189、池塘0.135、星光0.113。全部clipped=0、nonfinite=0、JS errors=[]；_private/test-artifacts/music73-preview/results.json。此為訊號與播放驗證，非真人聽感驗收。
+- 遊戲SHA bcf79c3942ee5f7dae29d64dff63b7460940ca5b3a34547bbae204b26225c10d。
+- 教訓：情境音樂需要驗證真實頁面轉場與已排程聲音的生命週期；只有theme欄位變更無法證明實際發聲與清理正確。音樂改善也不能當作玩法深度或市場需求的證據。
+- 市場研究見docs-19-market-review.md：檢查官方競品頁與自身itch後台；需求尚未驗證，提出兩週觀察及按角色審查流程。後台精確數字僅保存_private，無公開洩漏。沒有招募、發訊息、投廣告、改價或啟用多代理。
+- 完整81項最終80PASS／1FAIL；來源未變。py_v0927_perf初輪對照18.1FPS，單局31.3／39.0／39.6FPS；失敗為「環境足夠安靜、量得到效能」。確認無殘留測試後独立補跑20260922-193527-534085-music73-perf-retry仍失敗，對照18.2FPS、單局42.8／44.6／42.2FPS。測試無JS錯誤；不能把單局數值通過當整支通過，也不能確定是其他程式造成，未調低門檻。
+- 額外py_release_smoke實跑PASS：全新progress1／coins0／meta{}，CPU4／離線／瀏覽器重啟，還原progress9／coins456／meta.dmg2／selection8，0JS錯誤與0外部請求。新手py_test9第1/2關59/68秒通關，第3關87秒陣亡，符合第1關門檻；不是全關通關。
+- 結果：v73保留於開發分支，APK／Pixel／itch／Pages／Devlog與清理未執行，公開與手機仍v71。依使用者要求停止新增功能，不自行延伸效能重構或市場提案實作。後續需釐清效能量測環境與判準適用性，再以通過的同SHA報告交付。
+
+## v0.9.73交付續作 — 修正效能測量互相競爭（2026-09-22）
+- 使用者要求處理失敗並執行可完成的未執行項目；恢復驗證與既有交付，不新增遊戲功能。
+- 量測發現原perf同時啟動兩個高DPI最壞場景，兩者18.6FPS；同一診斷輪單局無同伴44.3／有同伴41.5FPS。原測試以雙局FPS<20直接推斷外部負載，沒有排除自己製造的繪圖競爭。_private/perf73/diagnostic.json；這是測試條件診斷，不是版本效能比較。
+- tests/py_v0927_perf.py改為同批次AB/BA/BA/AB交错單局，assert無競爭context、固定初始RNG種子、保存可見狀態／實際幀數／牆鐘與原碼及測試SHA。保留原控制20FPS、損失<20%、單局30FPS門檻；單局絕對門檻不再因控制失敗而略過。
+- 補驗20260922-194512-979185-music73-perf-isolated PASS：無同伴43.325、有同伴41.675FPS（-3.81%）。遊戲index.html未改，沿用同SHA完整81項原始80PASS報告＋此補驗，合併81/81。
+- 研究可執行準備已完成：store/research/player-study-kit.md、observations.csv、outcomes.csv。未招募、發訊息、投放或生成假訪談。
+- 反向驗證GOO_PERF_CPU=4：對照24.1、有同伴23.2FPS，預期以exit1拒絕「單局FPS≥30」；_private/perf73/negative-cpu4.log與test-artifacts/perf-isolated-cpu4.json。證明修正未移除效能失敗能力。
+
+- 交付完成：APK97300公開下載SHA 447671ad9363d571ef82e72f48187d666e747244eff6e9559d902a83bf5d0a1d；itch build2003942／Pages e614100a9f1cb5a3f8596652e980b827dbfd7917（Actions35723987696）均核對公開位元組與實際開始／暫停。Pixel未連線，未覆蓋安裝。
+- Devlog1673107已Published並核對中英完整正文；遊戲介紹與小屋倍率截图已同步，保留前三張戰鬥圖及所有歷史截圖。論壇原首文編輯工具貼入位置異常，已還原未儲存；仍待同步，不影響已發布遊戲。
+- 清理先盤點再Apply，移除舊v70 APK與一份暫存，共13,748,740 bytes；保留v73與v71回退、存檔與簽章。25個AccessDenied暫存保留不改ACL。真人聽感／市場觀察／全平行尚未驗證。
+
+## v0.9.74 — 小鎮主頁（2026-09-26）
+- 根因／需求：舊首頁以關卡文字卡與狹長關卡路線為主，缺少使用者參考圖中連續的生活場景。實際走庭院／返回並截圖town74-before後改造。
+- 唯一遊戲改動：首頁新增原創單檔SVG糖果小鎮、河流橋梁、田地、六個建築／地標入口與散步居民；保留原關卡圖和故事於下方。所有新標籤沿用既有11語言字典，種子／花瓣讀GARDEN，金幣沿用存檔。
+- 六入口：冒險捲至關卡詳情，糖果屋開升級，庭院開種植，野餐／池塘／星光直接打開相應挑戰選擇。導航不扣資源，未改戰鬥、存檔格式、種植倒數或價格。
+- 動畫為確定性CSS，沒有呼叫戰鬥Math.random；離開主頁暫停、支援減少動態；使用實際按鈕提供鍵盤及觸控。
+- 邊角py_town_home PASS：六入口、導航前後COINS/META/PROGRESS/GARDEN一致、開戰隱藏、11語言×4尺寸共44版面、44px點擊區、最大進度／資源與減少動態。完整／CPU／離線及發布結果後續補錄。
+- 教訓：完整場景需要能用的入口和持續可讀的目標；不能以裝飾圖片冒稱完整經營內容。本版為六地標小鎮，不宣稱達到參考圖的建物數量或像素美術精度。
+- 量測修正：py_l10n_context原本假定第一屏是stageInfo，新增小鎮後原觸點落在場景而FAIL；改成先捲到實際說明文字，再量測touch手勢前後scrollTop增量>20，另外核對開始按鈕完整可見。083036-town74-swipe-retry PASS，原失敗保留。
+- 截圖工具及新測試補上applyLanguage後的renderStage，符合真實語言按鈕流程；初次截圖只更換字典，未重畫首頁，不當作有效翻譯證據。修正後44組語言尺寸與CPU4（082550-town74-translated-cpu4）通過。
+- 額外release_smoke實跑PASS：新存檔progress1／coins0／meta{}，CPU4與離線／重啟還原，0JS錯誤、0外部請求。新手bot第1／2／3關48／62／113秒通關；只將第1關視為既定硬門檻。
+- 完整批次73/82初輪通過，9項失敗均保留：1項上述版面假設、8項Node因本次shell漏設studio.project.json既有NODE_PATH而未啟動（Cannot find module playwright）。补上_private/test-node/node_modules後以同SHA重跑8項，不安裝新的執行期相依。
+- 效能最後獨立PASS：無同伴42.7／有同伴44.5FPS（+4.3%）；這是當批波動，不宣稱首頁讓戰鬥變快。單局≥30／相對損失<20%門檻保留，0JS錯誤。
+- 合併validate_reports驗證82/82 PASS、同SHA；Node補驗083510-town74-node-retry八項全過，保留原始報告。
+- 交付：2d0e2a3已push；APK97400同簽章，公開SHA 3a1631475f8e9763e3c21d7e3a3fcec0b72d63d50d311cc01b1f5a919f9c8ba2。itch build2017752／Pages 0c486a55b64130e8b8d3560671cde39ec2e82d0d（Actions36205898857）公開payload與開始／暫停均通過。
+- Devlog1677436已Published，中英正文與附件v74核對、record成功；工作流9項PASS。遊戲介紹與新截圖30261011已公開，前三戰鬥圖與歷史圖片保留；原圖及公開縮圖目視確認。
+- 論壇原首文17090045／個人頁引用仍v64：本次UI選取替換出現插在舊字前的問題，已還原未存，列為未完成。Pixel未連線，未宣稱真機更新；全平行未跑。
+- 本地cleanup先盤點再Apply，移除v71回退APK及一份測試profile，釋放13,488,053 bytes，保留v74＋v73和存檔／簽章。25個AccessDenied目錄保留。合併收據／核對／清理命令曾被自動核准阻擋，使用明確檔案patch與各別核對／盤點後完成。
+
+
+## v0.9.75 — 首頁與主題獨立頁面（2026-09-26）
+- 根因：v74把小鎮、關卡路線、開始按鈕放在同頁；挑戰則嵌在庭院任務／場景之後。使用者明確要求首頁選目的地，進入後顯示獨立遊戲頁，各頁可回首頁。
+- 單一改動：導覽與頁面分層。首頁只留小鎮、真實資源及導覽；冒險另顯示關卡與開始；野餐／池塘／星光各自顯示主題規則及遊戲，不顯示其他庭院面板／主題選單。種植、戰鬥及存檔數值未改。
+- 每個目的地新增既有11語言toMenu按鈕；返回列占獨立64px區域，支援safe-area。戰鬥沿用暫停→回主畫面；新啟動／返回顯示小鎮，進入冒險才定位已選關卡。
+- 挑戰入口立即選用相應音樂；既有主題動態圖示／回饋保留。返回首頁清除單次挑戰暫態，保留已存獎章、資源與進度。底部導覽仍可直接切換冒險、強化、庭院及設定。
+- 前後：首頁可見關卡路線／開始按鈕2→0；挑戰頁可見庭院任務板／村莊場景2→0；各目的地頂端回首頁入口0→1。手機截圖store/screenshots/v0.9.75，全部為新存檔實際UI，不注入資源。
+- 視覺檢查抓到挑戰scrollIntoView讓浮動返回鍵蓋標題；改為返回列與可捲內容分開，补真實幾何不重疊斷言。教訓：僅檢查文字溢出不足以證明固定導覽沒有遮擋。
+- 測試改為先透過冒險／小鎮地標進入目的地，再驗證原功能，不降低通關、效能、尺寸或存檔標準。早期兩批完整跑在確認畫面細節後中止（111446與112244），保留紀錄，不作交付證據；111758診斷6項通過但來源中途變更，也不作驗收。
+- 最終HTML SHA b8297cb48e149c91c35a18dddc14b0fb5c536ac97980ba2d477e01fe5930278c。完整20260926-112822-457114-pages75-verified-full為81PASS／1FAIL；py_ui_fixes仍假設首頁有關卡圖，讀隱藏圖0/0。改為實際點城門後驗證原定位，115208-785775-pages75-edges-retry兩項PASS，validate_reports合併82/82。未降低門檻，原失敗保留。
+- 第二輪入口／版面／返回／不重疊／存檔隔離由上述edges驗證；第三輪115228-016840-pages75-cpu4，py_town_home／py_music_scenes／py_l10n_context全部PASS，CPU4。py_release_smoke另實跑PASS：全新progress1/coins0/meta{}，離線與瀏覽器重啟後progress9/coins456/meta.dmg2/selection8，0JS錯誤／0外部請求。
+- 新手py_test9第1／2／3關58／57／95秒通關。效能在全套最後獨立PASS：無同伴39.8／有同伴38.1FPS，損失4.1%。此為當批效能，不宣稱改善。Surface依既定限制未跑全平行，CPU4不取代全平行。
+- 交付：遊戲commit3b76d1b已push；APK97500同簽章，公開下載SHA82e5ff9758b2e57aa644a8ac0a97d897a7aac32916ee53e924f2f77ae5d17b7c。itch build2018298與Pages f11efd29273d53d0ec674323c25ed0ce3408010d（Actions36216389644）核對公開完整payload與實際開始／暫停，itch另驗證池塘返回。
+- Devlog1677545已Published，核對中英正文與v75附件並record；九項工作流程單元測試通過。遊戲介紹與新首頁／池塘截圖已公開，順序為三張原戰鬥圖後接30263551／30263552；原圖及實際公開縮圖目視通過。長批次排序曾逾時，恢復新編輯頁後核對既有附件、短批次操作並公開驗證，沒有重複上傳。
+- cleanup_local.ps1先盤點再Apply，釋放13,456,431 bytes，保留v75與v74、存檔與簽章。25個AccessDenied保留；Pixel無ADB裝置，未真機覆蓋安装；論壇／個人頁沿用v74未解決編輯問題，v75未重試，不能宣稱已同步。未進行全平行壓測及真人聽感／市場驗證。
+
+
+## v0.9.76 — 庭院就地操作與工作頁重排（2026-09-26）
+- 根因：田地／小屋操作位於場景下方，gardenSelect以scrollIntoView帶玩家離開所選物件。廚房、委託與裝飾也堆在同一長頁。
+- 同條件實測390×844：v75點第一田scrollTop增加477px，種植按鈕y787–831被y769開始的導覽遮住；v76增加0px，按鈕y617–661完整可見。基準3b76d1b；context76-comparison.json保留原數據，不重做v75發布。
+- 唯一改動為庭院互動版面：就地popover、作物圖示選擇、聚焦廚房／委託／佈置頁、固定分類列、寬螢幕並排與村莊初始鏡頭。既有11語言文字，無存檔／平衡／倒數改動。
+- 使用瀏覽器原生popover的外側／Escape關閉，加上明確返回按鈕；選取外框及可視範圍限制。其他田地成熟時保留所選作物及焦點。
+- 補tests/py_garden_context.py：44語言尺寸、無選取捲頁、實際種植、焦點／時間邊界、工作页隔離與離線。既有測試改用可見作物按鈕和首頁主題地標；未降低遊戲機制斷言。
+- 初輪131827保留三項FAIL：手機分類按鈕文字擠窄導致田地落在導覽後；任務按鈕超出首屏；倍率說明誤隱藏。修正分類直向圖示及倍率說明，131941三項通過。132252診斷各項通過但途中補焦點保留造成SHA改變，不作最終驗收。
+- 教訓：可見元素不代表可操作，必須量測與固定導覽的重疊；重畫倒數也要保護尚未提交的選擇。詳細研究／限制见docs-20-garden-layout.md；完整測試及交付證據後補。
+
+- 132500完整批次因截圖發現繁中back字串實為「回主畫面」而中止，保留紀錄；改沿用11語言cancel，補中英標籤斷言。最終驗收重新由133204批次執行，不拼接中止報告。
+
+- 最終完整批次py_ui_fixes的HUD幾何項初次FAIL：固定300ms後pause仍0×0，MUTE仍resize初始化下緣114，尚未由drawHUD覆寫。改成等待可見非零暫停键後量測；沿用原112px遮擋門檻，遊戲檔未變，完成後同SHA補驗。
+
+- 最終完整133204初輪82PASS／1FAIL；135414 HUD補驗PASS（實際pause y14–58、mute下緣58，原112門檻通過）。validate_reports核對同SHA合併83/83。
+- 最終HTML SHA 62af7c7fa665bdb0da759d8d565d83176381ba50746e98f9160c0a91785b72cc。py_test9第1關46秒／第2關59秒通關，第3關85秒陣亡，保留觀察，不改硬門檻或平衡。
+- 最後獨立效能PASS：無同伴44.0／有同伴43.7FPS，-0.7%，不是手機FPS證據。UI 44組與村莊六建設／九主題解題／音樂／存檔都已通過完整套件。
+
+- CPU4批次135430四項（context/world/quest/l10n）全PASS，同SHA；release_smoke新progress1/coins0/meta{}、離線/CPU4/真實瀏覽器重開還原progress9/coins456/meta.dmg2/selection8，0JS錯誤、0外部請求。Pixel本次無ADB裝置，不能宣稱已真機更新。
+
+- 交付commit35d793e已push。APK97600／0.9.76-test.0，原applicationId與簽章；公開SHA582dfec36b5b56ae040e1f1a69e39641d7dc1c1b1970ae904289186e7c90b146，固定android-test資產590052403核對通過。itch build2018613/upload19167726，公開完整payload同HTML SHA，CUA實際點田地操作卡／廚房隔離／開始暫停通過。
+- Pages部署d1b43724e1a619db94dc606d0ead19fb97fe02ad／Actions36222857750成功，公開完整HTML逐位元相同，CUA實際冒險→開始→Pause顯示pauseOverlay。最初click逾時後讀狀態確認仍遊玩，再點可見按鈕成功；不把逾時當完成。一次複合核對／收據／預檢指令被自動審查拒絕，已改成分開核對、明確記錄實際CUA證據及發布，無未解阻擋。
+- 中英Devlog1677628 Published，逐段正文／v76附件驗證並record，test_devlog_workflow九項PASS。HTML模式回可視編輯器後以pressSequentially空格再Backspace觸發同步，核對post[body]後才Save；最初直接HTML貼上變轉義字串，未提交並已修正。
+- 公開介紹／圖庫已同步，前三張戰鬥圖保留，30265118為種植卡、30265119為庭院總覽，共24張。多檔上傳完成順序與輸入順序相反，已實際打開兩張公開原圖辨識，不能用陣列順序猜檔案對應。
+- 先前未解的論壇首文17090045亦已修復：保留原三張戰鬥圖，精確選句更新v76、離線倒數、庭院工作頁及回饋問題，再由Choose image選已上傳庭院圖。公開首文與profile引用皆核對兩次版本文字、無v64與四張圖URL；未另發留言或改舊回覆。
+- 論壇編輯教訓：fill空字串未清空，HTML paste與clipboard HTML不保證富文字；最終使用原文selectText選句、明確Backspace刪除、再輸入，提交前查重。Upload image與Choose image是分頁按鈕，不是檔案輸入；選既有圖即可，兩次filechooser逾時未造成重複上傳。
+- cleanup_local先dry-run再Apply，釋放13,477,703 bytes（舊v74 APK與一份測試profile），2項移除／0失敗，25項AccessDenied保留；保留v76/v75 APK、所有進度與簽章。全平行壓測依Surface限制未執行，Pixel未連線，真人體驗與市場驗收仍待回饋。
+
+
+## v0.9.77 — 庭院分類選取顏色同步（2026-09-26）
+- 使用者真機截圖顯示已進佈置頁，第一顆田地按鈕仍綠色。根因是CSS first-child硬編碼綠色，加上gardenArrange漏設aria-pressed。
+- 唯一改動：四分類共用目前GARDEN_TAB狀態，依aria-pressed統一選中綠色／未選米色及陰影；無玩法、倒數、存檔、翻譯變動。
+- 新增py_garden_tabs並納入完整套件；未修改版實跑切廚房即FAIL，記錄farm=false仍rgb(206,222,204)、kitchen=true卻rgb(221,203,167)、arrange狀態null。最初修復仍有舊兄弟選擇器造成未選色不一致，153026失敗保留；修正所有未選按鈕共用顏色後153051通過。
+- 新測試264次真實切換（11語言×4尺寸×6切換），檢查實際computed background而非僅aria狀態，包含重畫／回首頁重入／建築捷徑／離線。CUA實際四分類顏色與頁面一致，截图store/screenshots/v0.9.77。教訓：頁面切換測試只看內容可見，漏掉選取視覺；必須同時測畫面、語意與顏色。
+- 最終HTML SHA 9d3d464837474274aa1df2fabed6ba0b49d4a09ad0e2c829b8f3ffc024e74627；完整與CPU4驗證／交付進行中。
+
+- 完整153126-tabs77-full：84/84全PASS，遊戲SHA未改。py_test9前三關61／69／93秒通關，0JS錯誤；長模擬test9 411.2秒PASS。最後獨立效能88.3秒PASS，當批無同伴35.2／有同伴36.8FPS（+4.5%為量測波動，不宣稱效能改善）。
+
+- 第三輪155806-tabs77-cpu4：264次切換125.7秒PASS；release_smoke另實跑，初始progress1/coins0/meta{}，CPU4離線及真實瀏覽器重開還原progress9/coins456/meta.dmg2/selection8，0JS錯誤／0外部請求。全平行依Surface限制未跑，Pixel無連線。
+
+- 交付commit b7c9a83已push；APK97700／0.9.77-test.0，同applicationId／簽章，公開下載SHA64e0debc8444fda5815f225d5a615bb37b220e1fcb109c0eae56c961bdd6b861，資產590222801核對通過。itch build2018911/upload19167726公開完整payload相同，CUA四分類逐一實測選中色及開始／暫停PASS。
+- Pages部署62a0fc020e1affd70e12800e6c3853b67a17b93b／Actions36228689338成功；完整HTML SHA一致，公開v77分類與開始／暫停通過。中英Devlog1677699 Published，完整正文／單一v77附件核對並record，九項工作流程測試PASS。
+- 商店介紹更新版本與選取色說明，截圖30267050為新存檔實際佈置選中，放在原三張combat後，保留歷史圖片。原圖實際開啟目視、公開縮圖載入通過；論壇17090045原地更新、profile引用核對文字與新圖。編輯器選句替換仍曾留下舊句，提交前核對、獨立選舊句刪除後再Save，沒有重複發文。
+- cleanup先盘點再Apply，釋放13,460,377 bytes，2項移除／0失敗／25項AccessDenied略過，保留v77/v76 APK與所有進度簽章證據。Pixel未連線／全平行未執行，不宣稱真機正式驗收。
+
+## v0.9.78 — 全頁選取回饋與明確返回入口（2026-09-28）
+- 根因：v77只修庭院分類；難度仍由相鄰按鈕CSS決定底色，aria-pressed只更新外框。新py_selection_feedback在未改v77實跑FAIL：未選難度1仍綠，選中難度2與未選3同為米色。
+- 本版單一改動為選取與導覽的視覺辨識。三主題難度依狀態變深綠，冒險選中關卡與設定音效也有對應顏色；庭院作物／擺設／訪客／分類、語言、底部導覽逐項實測。立即操作及星光棋盤保持各自語意，不粗暴把所有button都改成選項。
+- 返回鍵由整條米色13px文字改為48px高、16px白字、箭頭與立體邊框的深綠按鈕，保留64px固定頁首及safe-area；初次目視發現縮小按鈕露出底層HUD，補獨立背景後核對。無新翻譯字串、玩法、存檔或計時改動。
+- 詳細清單docs-21-selection-audit.md。新測試11語言×4尺寸×3主題×3切換=396次點擊，驗证實際computed背景及唯一狀態、鎖定難度、返回、不遮擋、其他控制及離線。v77庭院264次回歸保留。
+- 原始201737-edges四項PASS但執行中補頁首背景，Source unchanged=False，明確排除作最終發版證據。最終SHA 6462ca6a1bf06e14f8fef80c292a9ac8b335f71ad947582fa3844ff3a5c1e4c9；完整201809-selection78-full及202245-selection78-cpu4進行中。
+- 商店截圖store/screenshots/v0.9.78：新存檔實際完成池塘前兩階後選難度3，中英390×844，manifest記錄來源；無注入資源或獎章。CUA本機亦實際解第一階，重進頁面難度2綠、1與3米色，返回頁首無HUD外露。
+- 教訓：修同類視覺bug不能只修截圖中的一組。分辨持續選取／開關／立即動作／棋盤狀態，測語意與畫素樣式一致；焦點外框不是選中狀態。
+- Pixel本次ADB無裝置；Surface依既定限制不跑全平行，CPU4不冒充全平行。發版後續收據待補。
+- CPU4專項202245-selection78-cpu4兩項PASS，來源SHA未變：就地操作44版面388.6秒，選取回饋396次423.3秒；完整測試仍待最後戰鬥模擬及效能。
+- py_release_smoke另實跑PASS：全新progress1 coins0 meta{}，CPU4離線啟動及真實瀏覽器關閉重開還原progress9 coins456 meta.dmg2 selection8，0JS錯誤／0外部請求。
+- 完整201809-selection78-full最終85/85 PASS、SHA不變；最後獨立效能44.2→44.1FPS（-0.2%）PASS，無JS錯誤，非真機FPS。test9長模擬230.7秒PASS。py_test9第1／2關48／62秒通關，第3關54秒陣亡，既定硬门檻為第1關，保留原始結果。
+- 遊戲commit 2cc09a4d025b90825f78a1a8fa66f5ead6e5f6a9已push，Summary：v0.9.78: clarify selected options and home navigation。
+- APK97800／0.9.78-test.0完成實體內容、applicationId與簽章稽核；公開資產595389199重新下載核對SHA 0edd3af57f8998728fca0d7eb6184f27014f871a49a18c640191eb2d0c15f3fb，public_download_verified=true。Pixel未連線，不宣稱已更新手機。
+- itch僅上傳已測index.html，build2029949；20:51台北時間Butler與通道UI均顯示Processing，v77/build2018911仍Active。公開Run game實際iframe亦仍v77，故尚未產生v78公開驗證收據；不重複上傳。
+- 因平台處理未完成，Pages、Devlog、介紹／截圖／原論壇首文與profile、清理暫未執行完成。商店介紹只在編輯器準備未Save；論壇局部編輯工具將文字插到錯位，未提交且reload核對原v77及5張圖片完整保留。不可把準備視為公開更新。
+- 私人pending收據_private/mobile-test/itch-v78-pending.json；後续只需接續待處理build，不重做已完成85項與APK。公開source不同時才重測。
+
+
+## v0.9.79 — 底部中央主畫面與單層捲動（2026-09-29）
+- 使用者指出糖果屋有兩個返回鍵，要求統一放入底列、改善手持觸控。根因為v78共用頂端返回與原商店返回並存；底列未列首頁，且原商店返回實際回冒險。此次將返回統一為中央Home，移除兩個舊位置，維持冒險／強化／主畫面／庭院／設定五個穩定入口。
+- 單一改動是導覽與觸控配置：底列88px加safe-area、按鈕至少48px、4px間隔、選取狀態顯色；內容空間不再預留64px返回頁首，商店改整頁捲動。庭院就地面板改依內容上緣及底列定位。11語言新增短標籤navHome，由i18n/build_v0979.py生成；無平衡／計時／存檔格式變動。
+- 新py_bottom_nav涵蓋44版面、220次tap、商店末項可達、唯一首頁、三主題中途返回、資料不變；未改v78實跑即FAIL（首頁不在底列）。初次scrollIntoView量測義大利文320px末項下緣超過0.47px，改用捲到底的使用情境驗證，保持完整可見門檻。
+- 邊角182213-bottom79-edges四項PASS且SHA未變；中英實際新存檔截圖store/screenshots/v0.9.79已目視，CUA操作商店→首頁→池塘→開始→移動→首頁成功。完整套件新增至86项，進行中。
+- 完整首輪py_ui_fixes仍檢查shopList內層scrollTop而失敗，依新設計改測shop整頁並保留真實觸控滑動；原失敗保留並補驗證。
+- HTML SHA 6c8259ca544dd2087907061a51afa4be3ecdd7dd49cee604508a1883bf8fb538。教訓：共用返回入口改動須清查各頁原有入口；驗證操作目的與手勢，不能將舊捲動容器名稱當永久需求。
+- 接手核對v78 Butler build2029949已Active；不重做已通過v78測試或APK，待本批v79完成後統一同步公開文件。ADB目前無裝置，真機與Surface禁止的全平行均未執行。
+
+- 完整182818-bottom79-full：85/86首輪PASS，唯一py_ui_fixes舊容器測試失敗。185020-bottom79-cpu4-retry三項全部PASS（補跑py_ui_fixes8.9秒，真實滑動scrollTop129；CPU4底列160.8秒、就地面板196.8秒），合併86/86且HTML SHA未變。
+- 獨立效能47.8→49.5FPS（+3.6%為量測波動），既定相對／絕對門檻PASS，0JS錯誤。py_test9第1關54秒／第2關64秒通關，第3關90秒陣亡，保留機率性結果；test9長模擬346.7秒PASS。
+- py_release_smoke另實跑：CPU4離線、新存檔progress1 coins0 meta{}，真實關閉重開恢復progress9 coins456 meta.dmg2 selection8，0JS錯誤／0外部請求。全平行／Pixel仍未執行。
+
+- 遊戲commit bcb3d0f8ffc214cbd6589e132c04bac963e9e309已push，Summary：v0.9.79: unify home navigation in the bottom bar。APK97900／0.9.79-test.0同簽章，公開下載資產597990169核對SHA755559421f431e33d266d5bc57eb3552ad9a15c66f7090ed160bc1080ef6a10a。
+- itch build2035414/upload19167726 Active；公開完整payload核對與CUA強化→首頁→冒險→開始／暫停PASS。Pages部署0246bf171e506d5b8c45a4498efe0f6ad2a5ba52／Actions36558941043成功，公開整份HTML SHA一致並實際開始／暫停PASS。
+- 本批中英Devlog1682140 Published，完整正文／單一v79附件核對並record，9項工作流程測試PASS。商店介紹及30370495新截圖公開核對，前三張仍為既有combat，新圖第四；原圖目視與公開縮圖載入通過。
+- 原公告17090045及profile已同步v79，所有段落、兩個連結及六張圖載入核對。富文字HTML貼上會清空草稿，contenteditable.fill會重複或失效，未提交失敗草稿；最後明確清空→確認空白→CUA typeText原生輸入→工具列恢復連結→圖片工具補回5張舊圖＋新版截圖。圖片庫僅10張近期，前三張combat由原v64檔案重傳，未冒稱新版戰鬥截图，未刪舊資產或歷史回覆。收據store/page-sync/v0.9.79.json。
+- cleanup先盤點後Apply，移除4項，釋放26,930,141 bytes，0刪除失敗／25項AccessDenied略過；保留v79／v78 APK、進度／簽章／全部測試證據。Pixel本次未連線，Surface全平行未執行，實際手持舒適度仍需手機回饋。
+
+
+## v0.9.80 — 設定中的隱私權政策入口（2026-09-29）
+
+- 根因：公開隱私政策已存在，但遊戲設定沒有入口；既有 UI 測試也沒有檢查政策可達性。Google Play 準備時發現此缺口。
+- 單一遊戲改動：設定新增開啟公開政策網站的按鈕，11 語言由 i18n/build_v0980.py 產生；新分頁 noopener/noreferrer，原遊戲與進度保留。沒有改戰鬥、庭院數值或存檔格式。
+- 前後：v79 的新 py_privacy_entry 實跑在缺少按鈕斷言失敗；v80 通過 44 版面、真實點按、離線導覽與保留存檔、新分頁隔離檢查。政策目的頁在測試中用 fixture，不能當公開網站或 Android 外部瀏覽器證據。
+- 完整測試 87/87 PASS：_private/test-runs/20260929-194400-848598-privacy80-full/results.json；來源 SHA a70daa8c6c507d3584a414152220e4141d25a81fab7253ec0271b9a335f79217。
+- 邊角與嚴苛：20260929-200922-480275-privacy80-cpu4 兩項 PASS（privacy 44.6s、bottom nav 111s）；py_release_smoke CPU4、離線、新存檔、真正瀏覽器重開 PASS，0 JS 錯誤／0 外部請求，進度9／456幣／dmg2／selection8正確還原。Surface 未跑全平行，真機仍待測。
+- 新手 bot 第1／2／3關57／60／89秒通關；效能單獨49.2→52.3FPS（+6.4%量測波動，不宣稱效能改善），所有門檻 PASS。
+- 同批商店準備：使用者定價 US$1.99、定位9歲以上與成人；中英政策補列本機庭院資料。Console、正式簽章、封測／送審狀態另見 store/google-play 與 HANDOFF，不把本機通過當上架完成。
+- 教訓：網站有政策不代表 App 內可找到；UI 可點、公開政策可讀、原生開啟與 Console 聲明須分別驗證。截圖 store/screenshots/v0.9.80 已目視。
+
+- v80交付：遊戲8edd220已push；APK98000同簽章且公開SHA915aa00110f0c441259dc70f1ef8e9a98e1e32ce53e776fecb3713fef23d4858核對。itch2035680 Active、Pages3db64d5／Actions36568248919成功，公開完整HTML與開始／暫停通過；政策真實另頁可讀。
+- Devlog1682276已Published、工作流程9項PASS；商店介紹／截圖30372721／論壇17090045／profile已核對版本、完整正文與七圖。局部文字選取可保留既有連結和圖片，比重建整段富文字可靠。
+- Google Play沿用既有草稿，EN-US／zh-TW文案、512圖示、1024×500主視覺與四张1080×1920截圖已存；六圖AI標記已存。前3張為實際可達成戰鬥狀態，第四張為新存檔小鎮，來源與縮圖檢視見assets manifests。沒有送審。
+- 未簽AAB98001／0.9.80-rc.1實際建置與bundletool validate成功，API36／debug=false／full／HTML一致；SHA7d8f7be37fd1ff5a5517a0d85e422ac2783b5f2601d47bd6f408e97e6a5416d6。測試Gradle逐位元組還原。未建立金鑰、簽署、上傳；待使用者確認IARC條款與金鑰操作，商家帳戶由本人處理，US$1.99尚未存Console。
+- 真實帳戶要求12名測試者持續14天，目前0；商店草稿與自動測試不取代封測。Surface全平行、Pixel、原生政策連結與最終Play交付尚未驗證。
+- cleanup先dry-run再Apply：移除2項／13,480,216 bytes，0失敗／25拒絕存取略過；保留v80、v79與進度／證據。下載bundletool及Pages首次載入曾逾時，分別續傳核對官方SHA、重新載入驗證成功，未隱藏失敗。
+
+## 2026-10-01 — Google Play 上傳金鑰與 AAB 簽署（無遊戲改動）
+- 使用者明確同意建立本作專用上傳金鑰並簽署。新增native/sign_play_candidate.ps1，先核對候選／遊戲SHA，拒絕覆寫既有產物及金鑰，未動Google管理的App簽章或測試APK簽章。
+- 金鑰置使用者目錄.goo-blaster-signing，RSA3072／SHA256withRSA／PKCS12；隨機密碼使用Windows DPAPI保存，限定本人與SYSTEM權限，密碼不入命令列／repo／日誌。DPAPI取回密碼後重新開啟keystore實測PASS。異地備份未完成，目錄內提供本人備份說明。
+- 已簽v0.9.80-98001-play-signed.aab，SHA948b7409f4680a8bdaffc6c7891676ed817fabbf0c0a7793867aa9b04958bef5。憑證SHA ed7ec469e074b8489d6515520d1a20e99ec29b4ae25c53f71cc0d56a4fe2eee6。
+- 實跑jarsigner -verify -strict（以專用keystore信任該憑證）與bundletool validate PASS；manifest確認套件／版本／API36／debug=false；逐項ZIP比對原有內容0變更，只新增MANIFEST.MF／SF／RSA三項。重複執行的拒絕覆寫測試PASS，PowerShell語法PASS。
+- 沒有新遊戲測試；index.html SHA未變，沿用已完成87/87。未上傳／未啟動封測／未驗證Play交付或真機。證據_private/play-preparation/signed-candidate.json及簽署／驗證日誌。
+- 使用者截圖已證明IARC於10月1日10:04完成，通知信箱改用demjaholding@gmail.com；目標對象／資料安全尚未核對最後儲存。商家／價格與客服政策同步仍待處理，不把填寫過程當完成。
+- 密碼恢復首測發現Get-Content -Raw保留檔尾換行，ConvertTo-SecureString拒絕；修正為Trim後實測重新開啟keystore PASS。修正未重建金鑰或變更AAB。
+
+## 2026-10-01 — Pixel Google Play 安裝衝突與遷移（無遊戲改動）
+- 使用者截圖確認98001已上傳並於10:50發布內部測試，IARC已完成；12人14天封測尚未啟動。
+- 實機根因：一般使用者沒有本作，但私人空間仍有97100／v0.9.71測試版，debug憑證SHA256 fa00189cc20d1c630da9c5ad9d3b1c54ddd230f61b84ecf1ba1531914fa14513。Play回報其他使用者安裝不相容版本。
+- 私人空間解鎖後先用run-as備份本作資料（55個tar項目），並從實際WebView匯出備份碼；隔離瀏覽器匯入v80後進度／幣／強化／語言／庭院逐項一致。使用者另行明確同意本次移除舊版，才執行pm uninstall --user 10；此例外不改變日後禁止卸載更新的規則。
+- 從Pixel Play頁按安裝成功，實機98001／0.9.80-rc.1，installer=com.android.vending。拉回實際base.apk驗簽PASS，Google交付憑證SHA256 57965f11182c1fa87082dc48573a7b9426ab029361da21ff0128416e1e7268f9，確實不同於測試簽章。內嵌HTML SHA與已驗證v80完全一致。
+- 開啟與force-stop後重開PASS；透過實際備份UI取出的碼與原碼逐字一致（第1關、0幣、英文、庭院預設資料）。原備份是初始狀態，新版已相同，未套用任何改造進度。輸入法曾將自動輸入碼轉成亂碼，沒有按還原套用，改用匯出碼確認；主頁動畫造成uiautomator idle逾時，設定頁取值成功，失敗保留於操作紀錄。
+- 證據_private/pixel-play-migration/backup-verification.json、migration-verification.json、play-signature.txt及實機截圖；私人備份不提交。手機備份／遊戲資料之外未清理，暫時ADB轉送已移除。
+- 未重跑87項或重發v80；真機離線／政策連結／完整操作手感未執行，價格、商家與封測仍待處理。教訓：跨Android使用者也共用套件簽章限制；Play交付憑證與上傳憑證不可混為一談。
+
+## v0.9.81 — 首頁與庭院的螢幕邊界（2026-10-01）
+- 使用者Pixel截圖：首頁最下方主題藏在底部導覽後，庭院捲動時標題／資源進入系統狀態列底層。
+- 根因：首頁地圖用固定最小高度及視窗高度估算，沒有按標題／錢包／版本資訊／底部導覽實際分配空間；庭院安全區只用padding，捲動後仍可進入該區；Android API36的edge-to-edge未啟用Capacitor原生邊界處理。
+- 本版只改畫面邊界：首頁改為標題錢包同列、地圖填滿剩餘高度，橫向六入口排成兩排；庭院捲動區從安全區下方開始，分類列加完整底色。安全區補不透明遮罩，避免露出底層遊戲HUD。Android設定adjustMarginsForEdgeToEdge=force，原生按系統列／瀏海調整WebView邊界，並加入APK／AAB實際設定稽核。
+- 沒有調整戰鬥、庭院資源、倒數、存檔或翻譯字串；預設英文不變。新增py_viewport_layout至完整套件：66組尺寸／11語言，檢查零垂直溢出、入口不重疊／不裁切／至少44px、庭院捲動、32px頂部與24px底部安全區、離線及資料不變。
+- 實跑v80對照確實FAIL：320×568首頁溢出7px；_private/baseline80-layout/regression.log。新版針對性測試PASS，首頁溢出0px。初次截圖發現安全區露出HUD，修正後已目視確認遮罩；未把中途產物當最終驗收。
+- 第一批因UTF-8名單更新失敗而仍用舊87項清單，停止並重新建立88項完整批次；第二批在補安全區遮罩時停止。最終HTML SHA b5eb47b19ab8924ac111944237eda0ade7a058629a428db05def1780fe3dd89e，完整批次_private/test-runs/20261001-185753-386699-viewport81-final/results.json（結果與交付見後續紀錄）。
+- 教訓：DOM存在／按鈕可捲到不等於首頁可完整看見；原生system bars與瀏覽器env安全區必須分別驗證。不能把瀏覽器安全區模擬當成Pixel實機驗收。
+- 最終完整88/88 PASS；CPU4的viewport_layout／bottom_nav／garden_context三項PASS（20261001-192128-638059-viewport81-cpu4）。離線新存檔及實際關閉重開PASS、0 JS錯誤／0外部請求。獨立效能有同伴52.9FPS、同批差+11.4%屬波動；py_test9第1關52秒滿心通關、第2關60秒2心、第3關53秒失敗，硬門檻第1關已滿足。Surface未全平行，未冒充手機效能。
+- 已目視393×759新存檔中英文首頁／庭院圖，來源與SHA見store/screenshots/v0.9.81/viewport-manifest.json。最新adb無裝置，v81 Pixel實測尚未執行；保留現有Play安裝及資料。
+- 交付：遊戲commit5471adf已push；APK98100／0.9.81-test.0，SHA de036d65a6753190645c5c303d425dcf6a00a8c9942a3484aadde8c01fc3e067，原簽章、實際HTML與原生force設定核對、公開重新下載PASS。
+- itch2046126／19167726 Active，完整payload／平台suffix與開始暫停PASS；Pages378329b、Actions36855904052成功且公開完整SHA與開始暫停PASS。中英Devlog1685212已Published，record與9項工作流程PASS；商店／原公告／profile正文及新圖同步，保留原圖，論壇／profile各8張載入成功。
+- Play AAB98101／0.9.81-rc.1，SHA973d7f134539c7108de5db5ce47c27e7201211186e4bc886ec78f05d55a89db5；API36、debug=false、原HTML及force邊界一致。沿用既有uploadkey，strict驗簽／bundletool／manifest／ZIP比對PASS；沒有變更原ZIP項目，只新增3簽章項目。10月1日19:33原內測track4701357753096403615／release2顯示提供給內部測試人員；不是正式上架，12人14天仍未啟動。
+- 簽署已成功，但後續keytool憑證檢查首次因PowerShell拆解未加引號的-J-Duser.language=en參數失敗。修正native/sign_play_candidate.ps1兩個參數引號，保留first-failure日誌，直接對原簽包重新檢查PASS，不覆寫已簽包、不換key。Play只有未提供去混淆檔警告（minifyEnabled=false），裝置支援數不變。
+- 介面自動操作曾有文字插入重複、圖片移動未生效、Play filechooser與完整截圖逾時；未存入錯誤正文。明確selectText selectionType=text、核對選取後刪除，再重填；圖片Move up用Enter逐次核對DOM排序；Play上傳Enter成功，發布截圖改適當範圍成功。最終公開正文及圖均重新確認。
+- cleanup先盤點後Apply：移除2項／13,481,330 bytes，0失敗、25存取拒絕略過；保留v81/v80、手機進度與備份／金鑰。v81 Pixel未連線，尚未核對Play交付APK、更新後存檔及真機安全區；不將瀏覽器或封裝檢查冒充真機。
+
+## v0.9.82 — 固定頁面與自然翻頁（2026-10-01）
+- 使用者影片確認v81庭院上滑後標題仍會離開畫面，並要求所有遊戲頁面取消上下捲動。v81只修安全區與首頁高度，沒有滿足此次更明確的全頁面要求。
+- 根因：庭院標題仍屬捲動內容，分類列吸頂後遮住上方資訊；舊測試只檢查分類列／安全區與可捲到的操作，沒有驗證標題固定或內容無需捲動。
+- 單一改動為排版：主頁維持六入口；冒險改按章節瀏覽五關，強化／庭院長內容按實際高度翻頁；故事與補充說明使用同配色視窗。標題、分類及底部導覽固定，窄屏縮短分類文字但保留完整無障礙名稱。11語言由i18n/build_v0982.py產生。
+- 田地仍使用旁邊的作物選擇面板，小場景以分開的44px田地按鈕避免互相遮住；佈置工具與放置棋盤留在同頁。短橫向庭院分類移至左側；野餐回答、挑戰完成與已套用主題的額外操作分別處理，完成後呈現結果卡。
+- 沒有更動戰鬥、抽卡、數值、種植時間、資源或存檔格式。分頁位置只保留於目前介面，不寫入玩家存檔。場景拖曳與備份碼文字編輯不屬整頁捲動。
+- 新增py_no_scroll與py_screen_states，完整名單90項。使用真實觸控滑動、實際上一頁／下一頁按鈕巡覽所有葉頁，检查相對於容器的裁切，並補11語言的挑戰各階段／語言／備份／故事視窗。原有操作測試透過共用ui_pages.reveal按實際翻頁鍵取得項目，不以程式直接取消隱藏。
+- v81對照實跑在「Garden page scrolls and loses its heading」斷言失敗；同樣觸控上滑量到scrollTop 175px、標題上移175px，新版兩者均0。證據_private/baseline81-pages/regression-final.log及_private/test-artifacts/no-scroll/report.json；新版66組尺寸／語言、1532個可見分頁均無裁切／錯誤。中途發現橫向挑戰完成按鈕溢出、野餐回答換行、長翻譯及小螢幕分類擠壓，均先保留失敗再修正。診斷期間來源曾改動的報告不得當發版門檻。
+- 教訓：不捲動不等於把overflow藏起來；必須巡覽每一分頁，驗證開始／進行／完成狀態與長翻譯。測量工具也要確認正在檢查目標頁，而非仍留在設定頁；補查工具首次的零問題結果因此作廢，修正入口後才找出橫向問題。
+- 第一個完整批次pages82-full中，py_ui_fixes仍要求舊捲動而失敗；改為真實滑動後固定、所有強化／50關可由翻頁到達，補跑PASS。後續320×568實點證實套用主題未露出場景、料理前往種植停在舊頁碼，新增showFolioItem明確定位目標，並加入44組尺寸／語言跨頁驗收。第一批在最後Node測試時停止並保留，不與新HTML混用；py_ui_fixes／py_screen_states在新來源均PASS。
+- 最終完整批次pages82-final，來源SHA 0e00482770105e320d9f44d59bd96772ceeacf2797c814dff4948dbcff0b0d77；90/90 PASS、source_unchanged=true。py_test9前三關57/67/90秒通過、無JS錯誤；獨立效能同批對照54.4fps、有同伴55.1fps（+1.3%），不是Pixel效能。CPU4與交付證據待下列記錄。
+
+- 離線smoke PASS：py_release_smoke.py以四倍CPU節流、零永久強化的新存檔實際開始，再用測試資料第9關／456幣／dmg2保存並關閉瀏覽器；重新啟動完整恢復，無外部請求／JS錯誤。證據_private/test-artifacts/release-smoke-v82.log；注入資料只驗證持久性，不是真人進度。
+- 四倍CPU節流第三輪4/4 PASS：pages82-cpu4；底部導覽122.4秒、就地操作193.2秒、挑戰狀態104.8秒、全頁巡覽373.0秒，來源未變。Surface遵守最多2工作，未做全平行；Pixel尚未連線／真機未驗。
+
+- v82交付（2026-10-02）：遊戲commit9e99161已push；APK98200／0.9.82-test.0，SHA cd1e625b437b0cc3d314476c6efdf337bda29991b2fd0675fe1c41c10bc82101，原debug簽章／force邊界／HTML一致，固定測試通道重新下載核對PASS。
+- itch2047274 Active，完整payload及平台suffix與受測來源一致；Pages8e009276／Actions36889382603成功，公開完整HTML SHA相同。兩平台實際開始／暫停PASS，收據_private/mobile-test/itch-v82.json與pages-v82.json。
+- Play AAB98201／0.9.82-rc.1，SHA749c47e030bdc6cae4074030ecafd3fcaaff6ee932af69b567458a012fb4666d；沿用上傳金鑰，strict驗簽／bundletool／manifest／ZIP PASS，原ZIP項目0改動、只新增3項簽章。10月2日00:09原內測track4701357753096403615／release3有效且提供給內部測試人員；僅缺去混淆檔警告，minify=false，裝置支援數不變。未正式上架／未啟動12人14天封測。
+- 中英Devlog1685583已Published，工作流程9項PASS；商店v82介紹／三張新UI圖30439741、30439740、30439739已公開，仍保留前三張戰鬥主圖。原論壇17090045及profile更新v82並新增庭院圖，兩处各9圖均實際載入成功；收據store/page-sync/v0.9.82.json。
+- 論壇編輯器的DOM文字選取會被鍵盤動作覆蓋為舊游標，未儲存錯誤草稿已撤回。以Ctrl+Home／Ctrl+ArrowDown／Ctrl+Shift+ArrowDown建立真實鍵盤選取，核對後刪除，再分25字pressSequentially插入；長單次輸入曾逾時，按已插入前綴續填，沒有重複公告。Play整頁截圖逾時改局部截圖成功，發布狀態另有文字證據。
+- cleanup先dry-run再Apply：移除2項共13,446,234 bytes、0失敗，25權限拒絕目錄保留；保留v82／v81 APK、手機進度／私鑰／備份。未執行全平行及Pixel更新後存檔／版面驗收，不把瀏覽器／AAB／Console當真機證據。上傳金鑰異地備份、價格最終儲存與封測仍待處理。
+
+## v0.9.83 — 過關慶祝聲音隨結算頁結束（2026-10-02）
+- 使用者影片回報過關後回首頁或庭院仍持續聽見煙火；影片影格確認已離開結算頁，聲音根因另由實際Web Audio與遊戲迴圈驗證，不把影格當聽感證據。
+- 根因：showMenu只隱藏結算畫面，G.fw仍為true；主迴圈每幀都跑updateFW，不受G.running限制，於是每0.34–0.62秒繼續產生煙火。勝利號角已提前排程的音符也沒有離頁清理。
+- 單一改動為結算慶祝生命週期：回任一主選單頁或開始新局時取消煙火／結算延遲回呼、清空粒子並停止／斷開專屬慶祝音源；背景音樂與其他音效不受影響。回呼綁定原局，避免快速重玩後跨局觸發。玩法、獎勵、倒數、存檔及11語言字串均不變。
+- 新測試py_victory_audio實際開Web Audio，追蹤Oscillator／BufferSource的ended與disconnect；透過回首頁／直達庭院／重玩／下一關按鈕退出，再走所有底列及三個主題；涵蓋快速連續過關、背景暫停恢復與離線。
+- v82對照實跑FAIL：返回首頁後fw仍true、164個粒子、煙火呼叫持續累積至15次；修正後四出口的新增煙火皆0、粒子0、音源已停止並斷開。證據_private/audio83/baseline-v82.log及_private/test-artifacts/victory-audio.json。
+- 首次修正驗證發現立即結束測試局後showMenu，320ms後舊結算面板又浮出；追加同生命週期取消與局身分檢查後PASS。保留fixed-first／fixed-diagnostic失敗日誌；run_tests.sh首次更新因預設cp950讀取失敗，指定utf8後完成，沒有略過新測試。
+- 教訓：隱藏畫面不會自動停止rAF／setTimeout或Web Audio已排程節點；必須一起清理，不能只將整個音效匯流排靜音。最終完整／CPU4／離線與交付結果見後续紀錄。
+- 最終完整91/91 PASS，source_unchanged=true：20261002-002932-647933-victory83-final，HTML SHA 6dfd46f3f9769f38b873e7698b7d7317bb4f846c5ec36fb8e169b57b198c00dd。新增音效回歸21.2秒PASS；py_test9前三關57/64/87秒通過、無JS錯誤；Node test9跑571.8秒，第1–5關通過、第6關失敗屬診斷結果，非驗收失敗。獨立效能54.3→54.3FPS（同伴差-0.0%），非Pixel數據。
+- 四倍CPU第三輪3/3 PASS：20261002-005637-940242-victory83-cpu4，音效品質7.9秒、主題音樂17.8秒、勝利清理31.8秒；來源一致。離線／零強化新存檔／實際瀏覽器關閉重開PASS，0外部請求與JS錯誤；_private/test-artifacts/release-smoke-v83.log。全平行與Pixel真機聽感未執行。
+
+- v83交付完成：遊戲2e6a74b已push；APK98300公開SHA 2d8caf14fae7176ad93289812dc6b64aaaaa44287f41c024b21379a4a8e40623，原debug簽章及實際HTML稽核PASS。itch2047572 Active；Pages ca5265ff／Actions36896268358成功，兩平台完整payload與實際開始／暫停PASS。
+- Play AAB98301／0.9.83-rc.1簽包SHA 744f3ce905b2206e64a6b76f284ce3a1a6eb3cdd697d2d7feb055bca59538714；既有上傳key、strict驗簽／bundletool／manifest／ZIP一致性PASS。Console 10月2日01:06 release4提供給內部測試人員，裝置支援數不變，只有缺去混淆檔警告（minify=false）。未正式上架、未啟動封測。
+- 中英Devlog1685658已Published，流程9/9 PASS；https://davidform.itch.io/goo-blaster/devlog/1685658/v0983-leave-the-fireworks-at-the-finish-line。商店與原論壇／profile核對v83、兩處各9張原圖正常載入；音效修正保留現有真實UI圖，收據store/page-sync/v0.9.83.json。
+- cleanup dry-run後Apply，移除2項13,446,775bytes、0失敗、25權限拒絕略過；保留v83/v82APK及所有進度／金鑰／備份。Pixel無連線，真機聽感及更新後存檔未驗；全平行未跑，不能把CPU4或Console當手機驗收。
+- 瀏覽器截圖曾逾時，透過頁面正常鍵盤聚焦後保存成功；DOM generic角色不支援及heading level選項不支援時改用已觀察到的編輯區選擇器，沒有隱藏API改頁／送出或重複發布。
+
+
+## 2026-10-03 網站圖示補同步（遊戲維持v0.9.83）
+
+根因：Pages的192／512圖示仍為舊霓虹角色，itch favicon取自舊封面29349624；更新遊戲HTML與介紹沒有同步這些素材。沿用現有Google Play綠色角色更新兩站。另修正Pages發布工具只比對HTML而跳過素材更新的缺口，補僅圖示變更回歸測試，9/9通過。
+
+Pages部署3afcb4e、Actions37080685003成功，公開HTML SHA維持6dfd46f3f9769f38b873e7698b7d7317bb4f846c5ec36fb8e169b57b198c00dd，兩圖SHA與本機一致，實際開始／暫停通過；itch封面改為30483200，公開favicon／og:image與保存後預覽核對完成。證據store/page-sync/icons-2026-10-03.json及_private/site-icons/。
+
+教訓：網站圖示與遊戲內容分開驗收；素材更新也必須觸發部署。手機Chrome常用網站快取未驗，不宣稱已刷新，也不以清除網站資料處理，避免波及存檔。未改index.html、未重跑既有91項測試、未重發APK／Devlog。
+
 ## 2026-12-13：v0.9.84 —— 戰鬥畫面的立體感（陰影＋蹦跳＋軟糖質感）
 
 > ⚠ 本檔在 v0.9.40 之後沒有 v0.9.41～v0.9.83 的紀錄：那段的原始碼 commit（例如發布 commit
@@ -1111,6 +2024,20 @@ resize 這一項第一版抓不到，因為換行的標籤不重算也會自己�
 - 副武器二選一讓第 50 關起始武器總等級由 12 降到 7——如果那不是刻意的，就是一個沒人發現的難度變化。
 
 - Commit Summary：`test: update 16 stale tests to the current game and fix shared test ports`
+
+### 補註（2026-12-15，v0.9.41～83 原始紀錄補回後核對）
+上面的推論保留不動；拿補回的原始紀錄（本檔 v0.9.41～v0.9.83 各節）與 `origin/codex/soft-world-ui` 的 tests/ 對照，結果如下。
+- **一致**：表中 13 支對應的遊戲改動，原始紀錄都寫明是刻意的——柔和配色＋拍立得＋設定入口（v0.9.41）、末章 Boss 改驗 sb9（v0.9.43）、
+  移除 TIER_SPD（v0.9.50）、衝刺改成距離 4／8／12%（v0.9.62）、2 武器＋4 能力槽與 `startingWeapons` 修正（v0.9.63）、首頁與翻頁（v0.9.75～82）。
+  舊分支的 `py_audit_fixes` 寫著 `exp={11:3, 25:4, 50:7}  # v63：2+1、2+2、2+5`，與這裡反推的 4／7 相同。
+- **需更正 1｜「測試沒跟上」只在這個 repo 成立**：原始 repo 當時都有同步改測試（v0.9.41 改 py_polaroid／py_nuke_calm／py_save_code／py_v0930，
+  v0.9.43 改末章測試，v0.9.50～51 讓 py_ab_base 逐項放行，v0.9.63 改 py_audit_fixes，v0.9.75／79／82 改 py_ui_fixes）。
+  main 在 3afcb4e 只拿到 index.html，tests/ 停在舊版。舊分支 tests/ 有 120 個項目（main 3afcb4e 時 67 個），表中 13 支在兩邊內容都不同（逐支尚未比對）。
+- **需更正 2｜副武器二選一不是「可能沒人發現的難度變化」**：v0.9.63 原文明載是刻意設計（防止後期全武器全能力），
+  還特地修 `startingWeapons` 擋住第 21 關起開局直接給 3 把武器；當時量到固定靶場 DPS 攻擊型 −20.2%、防禦型 −63.5%。上一段最後一條疑慮可結案。
+- **需更正 3｜名稱**：表中「🌀 翻滾大師」是舊名，v0.9.58 已改名「衝刺訓練」（Dash Training）；推論的效果（距離 +4%／級、冷卻不變）正確。
+- **不算矛盾**：py_ab_base 原始做法是保留舊基準、逐項放行已授權改動，這裡改以 v0.9.83 為新基準，守的東西相同。
+  test10／test11 在舊分支也沒有判定（舊 test11 已先點 `#navAdventure`）。py_test9／py_range_music 兩邊相同，負載類修正與原始紀錄不衝突。
 
 ## v0.9.94：第一次點擊就有聲音
 
