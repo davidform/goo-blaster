@@ -55,11 +55,15 @@
 - v0.9.97：結算面板出現後不再畫戰鬥 HUD（修「CLEAR!」壓計時器、「Seeds +1」壓關卡名，同一個根因）。測試 tests/py_results_hud.py。
 - 下一步候選（一版一項）：橫向結算畫面文字對比偏低、敵人從字後透出（面板上方透明的既有取捨）。
 
-## 測試套件（2026-12-15 修綠）
-- 全套 59 支（v0.9.96 起含 py_perf_hud、v0.9.97 起含 py_results_hud），平行＋CPU 滿載全綠（v0.9.97 第三輪重跑）。
-  ⚠ 滿載時 py_test9 第 1 關偶爾陣亡（v0.9.97 第三輪 8 次中 1 次；同批 A/B 兩版各 4/4，非迴歸）。再紅就先跑同批 A/B，不要直接重跑。原本 16 支紅：13 支是 v0.9.41～83 的刻意改動沒同步到測試，
-  3 支是負載＋5 組測試共用 HTTP 埠。新增 tests/port_check.py 在開跑前擋埠重複。細節在 docs-14。
-- 原始 repo 當時有同步更新測試：舊分支 tests/ 120 項（main 修綠前 67），修綠的 13 支兩邊內容都不同，尚未逐支比對或補回缺的測試。
+## 測試套件（2026-12-15 修綠＋補回舊分支測試）
+- 預設套件 **103 支**（94 py＋8 js＋1 效能；含 v0.9.96 的 py_perf_hud、v0.9.97 的 py_results_hud）。2026-12-15 合併 v0.9.96 後 `run_tests.py --jobs 4` **102/102 全綠**；
+  上限 12＋CPU 滿載（v0.9.95）98 綠，其餘 3 支單獨重跑 2 綠。細節在 docs-14 最後一節。
+- `run_tests.sh` 有同時上限 `GOO_JOBS`（預設核心數×3）：101 支同時開，4 核容器不加負載也 59 紅（量到的是機器）。
+- ⚠ 滿載時 py_test9 第 1 關偶爾陣亡（v0.9.97 第三輪 8 次中 1 次；同批 A/B 兩版各 4/4，非迴歸）。再紅先跑同批 A/B。
+- ⚠ py_v0927_perf「≥30 FPS」在 2026-12-15 容器單獨跑也紅（28.8）；同批 A/B 修綠前版本一樣 24～33 浮動。AGENTS 第 5 節老問題。
+- ⚠ 遊戲問題待修（另開一版）：庭院頁開著時套用存檔，`gardenRefreshTimers()` 讀到沒有 progress 的舊列，每秒丟錯（index.html:3289，已重現）。
+- 修綠 16 支（tests/port_check.py 擋埠重複）；補回舊分支 44 支＋診斷 4 支，未補 4 支發布工具測試（工具不在 main）。
+- 3 支測試的基準 commit 只在 `codex/soft-world-ui`：**不要刪那個分支**。Windows 用 `run_tests.py`，雲端用 `bash run_tests.sh`。
 - 副武器二選一（第 50 關起始武器總等級 12→7）：v0.9.63 原始紀錄確認是刻意設計，已結案。
 - 雲端環境：需 `pip install playwright==1.63.0 --break-system-packages`。
 
@@ -74,4 +78,6 @@
 - v0.9.84～v0.9.95 的 Commit Summary 都記在 docs-14 各節末尾。
 - `docs: restore v0.9.41–83 history from the old repo branch`
 - `v0.9.96: add hidden FPS/stutter monitor to the diagnostic mode (tap version 5 times)`
+- `test: restore 44 suite tests and fixes from the old repo branch`
+- `test: cap run_tests.sh concurrency and harden three timing checks`
 - `v0.9.97: stop drawing the battle HUD under the results screen (CLEAR! over the timer)`

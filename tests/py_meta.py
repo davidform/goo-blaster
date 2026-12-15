@@ -57,10 +57,14 @@ with sync_playwright() as pw:
     r=pg.evaluate("""()=>{
         let total=0;
         for(const u of META_UPGRADES) for(let i=0;i<u.max;i++) total+=u.cost(i);
-        const best=runCoins(true,99,10000,323,323)*(1+4*0.15);
+        // 2026-12-15 自原始 repo 補回：舊寫法在 runCoins 之後再乘 1.6、又用不存在的第 100 關，
+        // 印出 832 是假高估。改用真實 META.coin=4（加成滿級）呼叫最後一關，確認含加成仍被每局上限 520 擋住。
+        const previous=META;META={coin:4};
+        const best=runCoins(true,LEVELS.length-1,10000,323,323);META=previous;
         return {買滿總成本:total, 單場最高收益:Math.round(best), 佔比:+(best/total*100).toFixed(1)};
     }""")
     print(f"  {r}")
+    assert r['單場最高收益']==520, f"FAIL: 單場最高收益應被每局上限 520 擋住：{r}"
     assert r['佔比']<20, f"FAIL: 單場最高收益佔買滿成本的 {r['佔比']}%，太高會讓進程瞬間崩掉"
     print("  PASS\n")
 

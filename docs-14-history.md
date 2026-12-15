@@ -2190,6 +2190,77 @@ document 上多掛 touchend／pointerup／click／keydown 四個監聽器，呼�
 
 - Commit Summary：`v0.9.96: add hidden FPS/stutter monitor to the diagnostic mode (tap version 5 times)`
 
+## 測試補回（2026-12-15，不升版號，只動 tests/、run_tests.sh、run_tests.py）
+
+### 起因
+v0.9.41～83 的原始紀錄補回後確認：原始 repo 當時每版都有寫測試，但 main 在 3afcb4e 只拿到 `index.html`，tests/ 停在舊版。
+舊分支 `origin/codex/soft-world-ui` 的 tests/ 有 120 個項目，main 只有 79 個。
+
+### 補回了什麼
+- **預設套件 44 支**：v0.9.41～83 原始 repo 的 `run_tests.sh` 預設清單裡、main 沒有的全部（庭院 11 支，其餘是導覽／畫面、戰鬥機制、音訊、在地化／可讀性）。
+  加進 `run_tests.sh` 的 PY 清單，預設套件由 57 支變成 **101 支**（92 py＋8 js＋1 效能）。共用輔助 `tests/ui_pages.py` 一併補回。
+- **診斷工具 4 支**（不進預設套件）：py_art_perf、diagnose_progression、render_audio_samples、check_runner_checkpoint；
+  `run_tests.py` 補回 Windows 報告檔被鎖時的重試（check_runner_checkpoint 測的就是它，其他平台 SKIP）。
+- **舊分支有、main 從沒改過的 6 個檔案**改用舊分支版本：py_balance（沒跑完就判失敗）、py_layout_fit（HUD 百分比在截圖後變動不誤判）、
+  py_release_smoke（先點 Adventure）、py_v0927（輪詢取代固定等待）、py_v0927_perf（單局交錯 AB/BA/BA/AB）、tests/README.md。
+- **py_meta**：補回原始 repo 的修正——舊寫法在 runCoins 後多乘 1.6、又用不存在的第 100 關，是假高估；改用真實 META.coin=4，並驗每局上限 520。
+- 其餘 19 個兩邊都有、內容不同的檔案逐支比過：除了上面 py_meta 那一處，main 修綠後的版本守得一樣多或更多（例如 test10/test11 有判定、py_ab_base 比全部 50 關），保留 main 版。
+
+### 為了在 main 上跑而改的地方（守的東西不變）
+- **py_chapter_health／py_ordinary_shot_pace**：拿 v0.9.54／55 的 Boss 排程來比。v0.9.95 縮短 `dur`，Boss 出場秒數 `t=round(dur×比例)` 跟著變，兩支都紅。
+  改成讓舊基準先套用目前的 `dur` 再比——排程公式、Boss 血量、其他欄位只要有一點不同仍會紅；`dur` 本身由 py_ab_base 釘住。
+  兩支的基準 commit 只在舊分支上，找不到時會印出「先 git fetch origin codex/soft-world-ui」而不是一串 git 錯誤。
+- **py_bottom_nav／py_garden_tabs／py_privacy_entry**：原本把截圖寫進 repo 的 `store/screenshots/<BUILD>/`（舊 repo 把它們當上架素材提交）。
+  在 main 會留下未追蹤檔案，改寫到 `_private/test-artifacts/store-screenshots/`。
+- **render_audio_samples**：預設瀏覽器 msedge（Windows 限定）改為內建 Chromium。
+- **run_tests.py**：test10／test11 在 JSON 後面多印 PASS 行（修綠那次加的），Windows 用的 run_tests.py 整段 `json.loads` 失敗，全部 PASS 也判紅。
+  改成只讀開頭那段 JSON；印出的 FAIL 行仍由原本的規則抓。（main 之前只用 run_tests.sh 看 exit code，所以沒人發現。）
+- **py_revive_collision／py_dash_protection**：「等條件成立」和「讀狀態／開槍」分兩次呼叫，滿載時中間遊戲時間跑過 3.2 秒復活無敵而誤判
+  （實測讀到 `G.t=3.98`、`iframe<0`）。改成同一幀完成（`wait_for_function(...).json_value()`）。把復活無敵改成 0.2 秒的突變版兩支都紅。
+- **py_garden_world**：點的是會走動的居民，滿載時 Playwright 的「元素靜止」等待 30 秒都等不到。改 `click(force=True)`，仍是真實指標點擊。
+- **run_tests.sh 加同時執行上限 `GOO_JOBS`**（預設核心數×3，4 核＝12；0＝不設限）。101 支同時開，4 核容器**不加任何負載**也 59 支紅
+  （35 支瀏覽器 180 秒內啟動不了、11 支瀏覽器當掉、12 支操作逾時）——量到的是機器。57 支時代全部同時開仍跑得動，補回後就不行了。
+
+### 沒有補回
+test_devlog_workflow、test_mobile_release_gate、test_pages_workflow、test_studio：測的是 `native/devlog.py`、`native/build_test_apk.py`、
+`native/publish_test_apk.py`、`native/publish_pages.py`、`studio/`，這些工具 main 沒有。補測試不補工具只會得到一排紅字（沉默失敗的反面）。要用時連工具一起取回。
+
+### 驗證（雲端容器，4 核）
+- 第一輪（`run_tests.py --jobs 4`）：101 支中 99 綠＋test10／test11（上面那個 run_tests.py 判讀問題，修正後重跑綠）。補回的 44 支第一次跑 42 綠，
+  紅的 2 支就是 py_chapter_health／py_ordinary_shot_pace（dur）。效能 32.1→32.9 FPS（+2.7%）。index.html SHA 前後相同。
+- 第二輪（這次改動的邊角）：
+  - 突變：Boss 出場比例 0.62→0.63（py_chapter_health、py_ordinary_shot_pace 紅）、糖果幣上限 520→600（py_meta 紅）、隱私權網址（py_privacy_entry 紅）、
+    庭院成長時間減半（py_garden_level_timer 紅；py_garden_timer 沒抓到）、復活無敵 3.2→0.2 秒（py_revive_collision、py_dash_protection 紅）。
+  - 只有 main 分支的 clone：兩支基準測試印出「先 git fetch origin codex/soft-world-ui」並判紅；照做之後轉綠。
+  - check_runner_checkpoint 在 Linux 正確 SKIP；render_audio_samples 輸出 12 段 WAV，全部無削波、無非數值。
+- 第三輪：
+  - 100 支同時開＋2 條佔滿 CPU 的程序：53 紅，幾乎全是瀏覽器啟動逾時／當掉／操作逾時 → 加上同時上限（見上）。
+  - `bash run_tests.sh`（上限 12）＋2 條佔滿 CPU 的程序：101 支中 98 綠。紅的 3 支：py_garden_world（改 force 後單獨重跑綠）、
+    py_garden_timer（**遊戲本身的問題，見下**，單獨重跑綠）、py_v0927_perf（滿載程序還開著時跑的：28.1 FPS）。
+  - 無殘留程序。
+- ⚠ **py_v0927_perf 在這台容器單獨跑也紅**：「有同伴 ≥ 30 FPS」量到 28.8。同一時段交替 A/B（修綠前的版本 vs 換成舊分支的版本）：
+  24.7→24.7／25.2→23.9／30.3→30.1／32.7→33.4 FPS——兩個版本一樣在 24～33 之間浮動，連沒有同伴都常常不到 30。
+  相對損失每次都在 ±5% 內（門檻 20%）。這次沒動 index.html，所以不是效能迴歸；就是 AGENTS.md 第 5 節記的「絕對門檻對機器極度敏感」。
+  v0.9.84 那次容器量到約 44 FPS，這次的容器明顯比較慢。
+
+- **合併 v0.9.96 之後**（另一個對話同時發布了 FPS 監視器，main 多了 index.html 改動與 py_perf_hud）：在合併後的狀態重跑
+  `run_tests.py --jobs 4`，**102/102 全綠**，index.html SHA 前後相同；這次 py_v0927_perf 31.1→32.5 FPS（+4.7%）也綠——同一台容器在 30 上下浮動。
+
+### 第三輪找到的遊戲問題（沒有修，另開一版）
+`gardenRefreshTimers()`（index.html，庭院每秒更新）假設每塊田的列是照目前 GARDEN 畫的。庭院頁開著時存檔被換掉（`applySaveObject`）、
+而任務步驟沒變，就不會重畫 → 那一列沒有 `<progress>` → 每秒丟 `Cannot set properties of null (setting 'value')`，那塊田的進度條與收成鈕停在舊狀態。
+已用固定步驟重現（index.html:3289）。玩家路徑：App 開機時 `hydrateFromNative()` 合併原生存檔後只重畫關卡、不重畫庭院，若玩家已在庭院頁就會發生（機率低）。
+py_garden_timer 在全平行滿載時偶爾抓到它（該測試在庭院頁開著時呼叫 applySaveObject）。要改 index.html、升版號，照第 1.4 條另開一版。
+
+### 教訓
+- 「測試過時」有兩種：遊戲改了測試沒改，或**測試改了但沒跟著搬過來**。這次是後者——只搬產物（index.html）不搬測試，等於把安全網留在舊電腦上。
+- 拿舊版當基準的測試，要分清楚「這一版刻意改的變數」和「要守的東西」：把刻意變數（dur）套進基準，而不是把整個比較拿掉。
+- 測試支數翻倍，「全部同時開」這個壓力條件本身就變了：量到的從遊戲變成機器能開幾個瀏覽器。壓力要可重現，所以給上限，而不是把紅字當背景雜訊。
+- 「等條件」和「讀狀態」分兩次呼叫，在滿載時就是兩個不同的時間點。要檢查短暫狀態（3.2 秒無敵），就在同一幀裡讀。
+
+- Commit Summary：`test: restore 44 suite tests and fixes from the old repo branch`
+  （同一系列另有 `test: let run_tests.py read the JSON head of test10/test11 output` 與 `test: cap run_tests.sh concurrency and harden three timing checks`）
+
 ## v0.9.97：結算畫面不再透出戰鬥 HUD（「CLEAR!」壓到計時器）
 
 ### 起因
