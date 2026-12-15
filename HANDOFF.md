@@ -17,8 +17,10 @@
 ## 主要版本：GitHub（2026-12-15 負責人決定）
 - **GitHub repo 是唯一的主要版本。** 舊的原始 repo（Surface 電腦，v0.9.41～83 在那裡開發）已不再使用，
   負責人確認 v0.9.83 之後沒有在那台改過遊戲 → 不併回，也不會互相覆蓋。
-- 遺失的只有 v0.9.41～83 的逐版開發紀錄（docs-14 缺那段）；程式碼都在 GitHub（產物 commit 3afcb4e＝v0.9.83）。
-  那段期間的刻意改動，已從程式碼反推記在 docs-14「測試套件修綠」一節。
+- v0.9.41～83 的逐版開發紀錄已補回 docs-14（2026-12-15，56 節，逐字複製）。來源是遠端分支 `codex/soft-world-ui`＝舊 repo 完整歷史
+  （121 commits，與 main 無共同祖先；index.html 與 3afcb4e＝v0.9.83 只差換行）。**只複製文字，不 merge、不刪該分支。**
+  該分支另有 main 沒有的 docs-15-upgrade-design／docs-16～22、native/、store/、tests/ 檔案，需要時 `git show origin/codex/soft-world-ui:<路徑>`。
+  docs-14「測試套件修綠」的反推已對照原始紀錄加註（補註一節）。
 - 負責人目前的電腦 DEMJA 沒有本機副本；要本機開發就 clone 本 repo 到 C:\Workspace\goo-blaster。
 - `tools/merge_cloud_branch.py` 已用不到，保留作為未來「兩份歷史要合併」時的工具。
 
@@ -49,8 +51,8 @@
 ## 測試套件（2026-12-15 修綠）
 - 全套 57 支全綠（單獨、平行、平行＋CPU 滿載都綠）。原本 16 支紅：13 支是 v0.9.41～83 的刻意改動沒同步到測試，
   3 支是負載＋5 組測試共用 HTTP 埠。新增 tests/port_check.py 在開跑前擋埠重複。細節在 docs-14。
-- ⚠ 原始 repo 可能有自己更新過的測試；併回時 tests/ 要逐支比對。
-- ⚠ 待負責人確認：副武器二選一讓第 50 關起始武器總等級 12→7，是否刻意。
+- 原始 repo 當時有同步更新測試：舊分支 tests/ 120 項（main 修綠前 67），修綠的 13 支兩邊內容都不同，尚未逐支比對或補回缺的測試。
+- 副武器二選一（第 50 關起始武器總等級 12→7）：v0.9.63 原始紀錄確認是刻意設計，已結案。
 - 雲端環境：需 `pip install playwright==1.63.0 --break-system-packages`。
 
 ## Android／發布（2026-09 狀態，未重新驗證）
@@ -63,3 +65,4 @@
 ## 本輪 Commit Summary
 - v0.9.84～v0.9.94 的 Commit Summary 都記在 docs-14 各節末尾。
 - `v0.9.95: shorten level durations (stage 10 215→150s, stage 50 240→200s)`
+- `docs: restore v0.9.41–83 history from the old repo branch`
