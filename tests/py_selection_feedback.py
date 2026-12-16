@@ -71,7 +71,8 @@ with sync_playwright() as pw:
     for k in [1,8,0]:
         reveal(p, p.locator('.gnode[data-k="'+str(k)+'"]')).click()
         assert p.locator('.gnode.sel').get_attribute('data-k')==str(k)
-        assert p.locator('.gnode.sel').evaluate('e=>getComputedStyle(e).backgroundColor')=='rgb(63, 99, 78)'
+        # v0.9.101（冒險頁 B 果凍群島）：選中的關卡改成葡萄紫，跟底部導覽「目前頁」同色（原本是深綠 rgb(63, 99, 78)）
+        assert p.locator('.gnode.sel').evaluate('e=>getComputedStyle(e).backgroundColor')=='rgb(108, 62, 185)'
     p.evaluate('SEL_IDX=49;renderStage()')
     for weapon in ['yoyo','graffiti']:
         reveal(p, p.locator('#startingWeapon')).select_option(weapon)

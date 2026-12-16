@@ -854,8 +854,10 @@
    只換主畫面與底部導覽的外觀：點哪裡去哪裡、存檔、數值都沒動。其他分頁的背景留到下一版（一次一項）。
    ⚠ 地點改用格線（直式 2×3、橫式 3×2）；舊規則的 left/top 都帶 !important，這裡用更高的權重蓋掉。 */
 #menu.homePage{background:linear-gradient(165deg,#6844bd,#9259da 45%,#6541b2);color:#392052;}
-.ui:has(#menu.homePage:not(.hide))::before{background:#6844bd;}
-.ui:has(#menu.homePage:not(.hide)) #hubNav{background:#6541b2;border-top-color:#6541b2;}
+/* v0.9.101：原本用 .ui:has(#menu.homePage:not(.hide))。:has() 讓每次樣式重算多做一輪（主畫面靜置時樣式重算 80→175ms／6 秒，CPU 節流 4 倍），
+   改成 setHubPage()／start() 切 .jellyHub（主畫面、冒險頁才有）。 */
+.ui.jellyHub::before{background:#6844bd;}
+.ui.jellyHub #hubNav{background:#6541b2;border-top-color:#6541b2;}
 #menu.homePage>h1{font-family:ui-rounded,'Arial Rounded MT Bold',system-ui,sans-serif;font-weight:900;font-style:italic;letter-spacing:-1px;color:#fff8fc;-webkit-text-stroke:4px #47215f;paint-order:stroke fill;text-shadow:0 3px #47215f,0 5px #47215f;transform:rotate(-3deg);transform-origin:left center;padding:0 4px;}
 #menu.homePage>h1 .logoGoo{color:#ffdf5a;}
 #menu.homePage #menuWallet{border:2px solid #4e286e;background:linear-gradient(#fff,#ffecfa);border-radius:25px;box-shadow:inset 0 -3px #edcdea,0 3px #47215f;color:#392052;font-weight:900;font-size:15px;padding:6px 12px;}
@@ -919,6 +921,48 @@
 #hubNav button[aria-current=page]:active{background:#5f36a6 linear-gradient(#7448c4,#56309a);}
 #hubNav button:active .navIcon{box-shadow:none;}
 #hubNav button:focus-visible{outline-color:#7a3fd0;}
+/* v0.9.101：冒險頁＝B「果凍群島」（接 v0.9.100 的主畫面）。只換顏色／外框／陰影：
+   版面尺寸（邊框粗細、內距、字級、格線）一律不動 → 既有的版面測試都還成立。要更粗的外框用 inset 陰影補，不加 border。
+   --jelly-adv:start／end 是給 tests/py_adventure_jelly.py 找到這一段用的（拿掉這段、比對版面一樣）。
+   關卡小場景（畫布）與故事小圖用的是章節自己的世界配色，刻意不動（那是「這一章長什麼樣」）。 */
+#menu:not(.homePage){--jelly-adv:start;background:linear-gradient(165deg,#6844bd,#9259da 45%,#6541b2);}
+/* 安全區遮罩與導覽外框：跟主畫面共用 .ui.jellyHub（不用 :has()，理由見 v0.9.100 那段的註解） */
+#menu:not(.homePage)>h1{font-family:ui-rounded,'Arial Rounded MT Bold',system-ui,sans-serif;font-weight:900;font-style:italic;letter-spacing:-1px;color:#fff8fc;-webkit-text-stroke:3px #47215f;paint-order:stroke fill;text-shadow:0 2px #47215f,0 4px #47215f;}
+#menu:not(.homePage)>h1 .logoGoo{color:#ffdf5a;}
+#menu:not(.homePage) #diag{color:#f6edff;}
+/* 章節切換：白色果凍藥丸（跟主畫面的地名標籤同一套） */
+#menu:not(.homePage) #chapterTurns span{color:#fff8fc;font-weight:900;text-shadow:0 1px #47215f,0 2px #47215f;}
+#menu:not(.homePage) #chapterTurns button{background:linear-gradient(#fff,#fff4ff 47%,#f8e1ff 48%,#faeaff);border-color:#512966;color:#392052;font-weight:900;box-shadow:inset 0 0 0 1px #512966,inset 0 3px #fff,inset 0 -3px #e6bce9,0 4px #582673;}
+#menu:not(.homePage) #chapterTurns button:active:not(:disabled){transform:translateY(3px);box-shadow:inset 0 0 0 1px #512966,inset 0 -2px #e6bce9,0 1px #582673;}
+#menu:not(.homePage) #chapterTurns button:disabled{opacity:.45;box-shadow:inset 0 0 0 1px #512966;}
+/* 關卡列：薰衣草果凍海（跟主畫面的小鎮框同一套） */
+#menu:not(.homePage) #galaxyWrap{border-color:#d4b6ff;background:radial-gradient(ellipse at 65% 8%,#daa7fc 0%,#b48df4 45%,#9461de 100%);box-shadow:inset 0 0 0 1px #d4b6ff,inset 0 4px #fff4,0 4px #4b297d;}
+/* 關卡圓點：薄荷＝已通關、檸檬＝下一關、草莓＝Boss 關、葡萄紫＝目前選的（同底部導覽的目前頁）、半透明＝還沒到 */
+#menu:not(.homePage) .gnode{border-color:#fff;color:#392052;box-shadow:inset 0 3px 3px #ffffff80,inset 0 -4px 3px #4b1d7a33,0 3px 0 #4b297d;}
+#menu:not(.homePage) .gnode.done{background:linear-gradient(#c6fff1,#65e4d3 50%,#25b7b0)!important;color:#073331;}
+#menu:not(.homePage) .gnode.cur{background:linear-gradient(#fff9b2,#ffdb5a 50%,#f5a53c)!important;color:#49213d;}
+#menu:not(.homePage) .gnode.boss,#menu:not(.homePage) .gnode.mega{background:linear-gradient(#ffc5e5,#ff83bd 53%,#e24d98)!important;color:#49213d;box-shadow:0 0 0 2px #fff,0 0 0 4px #e24d98,0 3px 0 4px #4b297d;}
+#menu:not(.homePage) .gnode.locked{background:#ffffff40!important;border-color:#ffffff8c;color:#5a3a86;box-shadow:none;}
+#menu:not(.homePage) .gnode.plock{background:#3b2160!important;border-color:#ffd65a;color:#ffd65a;box-shadow:0 3px 0 #2a1546;}
+#menu:not(.homePage) .gnode.sel{background:#6c3eb9 linear-gradient(#8053d2,#6034a5)!important;color:#fff;border-color:#fff;box-shadow:inset 0 3px #ac8bec,0 0 0 3px #512966,0 4px 0 3px #422471;}
+/* 關卡卡片：白色果凍卡＋深紫描邊 */
+#menu:not(.homePage) #stageInfo{background:linear-gradient(#fff,#fff8ff 60%,#fbefff);border-color:#512966;color:#392052;box-shadow:inset 0 0 0 1px #512966,inset 0 -4px #efd9f7,0 4px #4b297d;}
+#menu:not(.homePage) #stageInfo .nm{color:#392052;}
+#menu:not(.homePage) #stageInfo .ds,#menu:not(.homePage) #stageInfo .mt{color:#5e4078;}
+#menu:not(.homePage) #stageInfo .stageView canvas{box-shadow:0 0 0 2px #512966;}
+#menu:not(.homePage) #stageInfo .storyBrief{background:#f4eaff;border-color:#d9c2f5;}
+#menu:not(.homePage) #stageInfo #storyGoalLabel{color:#6a3fb0;}
+#menu:not(.homePage) #stageInfo .storyGoal{color:#4a2d63;}
+#menu:not(.homePage) #stageInfo summary{color:#6a3fb0;}
+#menu:not(.homePage) #stageInfo details{color:#392052;}
+#menu:not(.homePage) #stageInfo .startingLoadout select{border-color:#b893e6;background:#fff;color:#392052;}
+#menu:not(.homePage) #stageInfo .folioNav{border-top-color:#e2cff6;}
+#menu:not(.homePage) #stageInfo .folioNav button{background:linear-gradient(#fff,#f8e1ff);border-color:#512966;color:#392052;box-shadow:inset 0 2px #fff,0 3px #582673;}
+#menu:not(.homePage) #stageInfo .folioNav button:active:not(:disabled){box-shadow:0 0 #582673;}
+#menu:not(.homePage) #stageInfo .folioNav span{color:#5e4078;}
+/* 開始遊戲：黃色果凍大按鈕（跟主畫面的「冒險 ▶」同色）。立體只用 box-shadow／transform，尺寸不變 */
+#menu:not(.homePage) #btnPlay{background:linear-gradient(#fff392,#ffde51 48%,#ffce39 49%,#ffe165);border-color:#512966;color:#49213d;font-weight:900;box-shadow:inset 0 0 0 1px #512966,inset 0 3px #fff7bf,inset 0 -4px #f5a433,0 7px 0 #8d3e55,0 12px 16px #3a137059;}
+#menu:not(.homePage) #btnPlay:active{--jelly-adv:end;box-shadow:inset 0 0 0 1px #512966,inset 0 2px #fff7bf,inset 0 -1px #f5a433,0 1px 0 #8d3e55,0 2px 5px #3a137040;}
 </style>
 </head>
 <body>
@@ -1051,7 +1095,7 @@
 <div id="perfHud" class="hide" aria-hidden="true"></div>
 <script>
 'use strict';
-const BUILD='v0.9.100';
+const BUILD='v0.9.101';
 //====================== 多語系（v0.9.19）======================
 // 預設英文。原本 289 條中文字串全部抽成 key，翻譯放在 L10N 表裡。
 // 設計重點：
@@ -6573,6 +6617,7 @@ function setHubPage(page){
  gardenContextClose();
   menuEl.classList.toggle('hide',page!=='adventure'&&page!=='home');
   menuEl.classList.toggle('homePage',page==='home');
+  menuEl.parentElement.classList.toggle('jellyHub',page==='home'||page==='adventure');   // v0.9.101：紫色安全區遮罩（取代 CSS :has()，見樣式表）
   document.querySelector('#btnHome .navLabel').textContent=T('navHome');document.getElementById('btnHome').setAttribute('aria-label',T('toMenu'));
   if(page==='home'){GF=null;GARDEN_TAB='farm';}
   for(const id of ['menu','garden','settings'])document.getElementById(id).scrollTop=0;
@@ -6603,6 +6648,7 @@ function start(){
   G=newGame(); applyMeta(G); G.running=true;   // v0.9.17：先套用商店買的永久強化再開始
   SFX.unlock(); SFX.musicStart('battle'); SFX.musicSetLevel(LV_IDX);   // v0.9.15：每關換一套調＋節奏型
   menuEl.classList.add('hide'); overEl.classList.add('hide'); cardsEl.classList.add('hide');
+  menuEl.parentElement.classList.remove('jellyHub');
   document.getElementById('pauseOverlay').classList.add('hide');   // btnPause本身跟著G.running自動顯示，見drawHUD()
   lastT=performance.now();
 }
