@@ -2797,3 +2797,11 @@ v0.9.98 記下的小問題：選單（popover）開著、焦點在空地的作�
 - 自己開的測試用伺服器要記得關：第一輪 `py_touch_real` 紅，是我截圖用的伺服器佔了它的埠（8731）。
 
 - Commit Summary：`v0.9.101: Adventure page restyled as Jellypop Islands (design B)`
+
+## v0.9.101 上線（GitHub Pages＋itch.io，2026-12-16，不升版號）
+- Pages：main c14768e，部署 run 49773823370 一次成功。
+- itch.io：檔案取自 `origin/main`，推之前比對 SHA＝`543f57d7…53f04`、BUILD v0.9.101、EDITION full、語言 en → build 2735457。
+  - 推完立刻開遊戲頁：沒有 Run game 鈕，只有「Loading game for the first time…」約 1～3 分鐘，之後才出現 Run game（**推測**：開頁本身就觸發解壓，v0.9.99 那次是按了 Run game 才觸發）。
+  - 驗證（實測）：真實遊戲頁按 Run game → `html/19167726-2735457/index.html`；下載比對前段 SHA＝main；iframe 內 BUILD v0.9.101、冒險頁開始鈕黃色、主畫面紫色六座島；
+    第 1 關遊戲時間在走（2.06 秒）、暫停後凍住（4.76 → 4.76）、頁面錯誤 0。
+- Commit Summary：`docs: record v0.9.101 going live on Pages and itch.io`
