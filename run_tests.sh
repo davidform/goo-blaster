@@ -48,7 +48,7 @@ else
       py_clay_depth py_nuke_icon py_boss_solid py_dash_cadence py_build_slots py_garden py_garden_design \
       py_garden_context py_garden_tabs py_selection_feedback py_bottom_nav py_viewport_layout py_no_scroll \
       py_screen_states py_privacy_entry py_garden_world py_garden_quest py_garden_timer py_garden_stale_rows py_garden_focus py_garden_village \
-      py_garden_festival py_garden_feedback py_garden_level_timer py_music_scenes py_victory_audio py_town_home py_home_jelly py_adventure_jelly py_upgrades_jelly"
+      py_garden_festival py_garden_feedback py_garden_level_timer py_music_scenes py_victory_audio py_town_home py_home_jelly py_adventure_jelly py_upgrades_jelly py_garden_jelly"
   # ↑ 第二行起的 44 支：v0.9.41～83 在原始 repo 寫的預設套件測試，2026-12-15 自 codex/soft-world-ui 補回。
   JS="test5 test6 test8 test9 test10 test11 testaudio testlead"
   # ⚠ 效能測試不能跟其他 36 支搶 CPU：平行時整台機器只剩個位數 FPS，

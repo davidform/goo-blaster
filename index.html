@@ -983,6 +983,57 @@
 #shop .folioNav button{background:linear-gradient(#fff,#fff4ff 47%,#f8e1ff 48%,#faeaff);border-color:#512966;color:#392052;box-shadow:inset 0 0 0 1px #512966,inset 0 2px #fff,0 3px #582673;}
 #shop .folioNav button:active:not(:disabled){box-shadow:inset 0 0 0 1px #512966,0 0 #582673;}
 #shop .folioNav span{--jelly-shop:end;color:#fff8fc;}
+/* v0.9.103：庭院＝B「果凍群島」（種植／料理／村莊／裝飾四個工作區＋田地小視窗）。只換顏色、外框、陰影，不動任何尺寸；
+   --jelly-garden:start／end 是給 tests/py_garden_jelly.py 找到這一段、拿掉再量版面用的。
+   節慶小遊戲頁（.themePage，從主畫面的野餐／池塘／星空島進去）各有自己的主題底色，這一版刻意不動 → 每條規則都掛 :not(.themePage)。
+   遊戲世界（畫布、裝飾棋盤的草地格）也不動，同冒險頁的關卡小場景。
+   按鈕：主要動作＝黃（同開始遊戲／購買）、次要＝白果凍、不能按＝淡紫扁平（同強化頁「錢不夠」，不再用半透明：小朋友要看得懂上面寫什麼）。 */
+#garden:not(.themePage){--jelly-garden:start;background:linear-gradient(165deg,#6844bd,#8a52d3 45%,#6541b2);color:#fff8fc;}   /* 中段比其他頁深一點（#9259da→#8a52d3）：庭院有白字落在畫面中段（料理／村莊的說明），原色只量到 4.31 */
+#garden:not(.themePage)>h1{font-family:ui-rounded,'Arial Rounded MT Bold',system-ui,sans-serif;font-weight:900;font-style:italic;letter-spacing:-1px;color:#fff8fc;-webkit-text-stroke:3px #47215f;paint-order:stroke fill;text-shadow:0 2px #47215f,0 4px #47215f;}
+#garden:not(.themePage) #gardenActions{background:#5e3ca9;border-radius:18px;}   /* 不透明：py_viewport_layout 要求分頁列底下的內容不會透出來（黏在頂端的列） */
+#garden:not(.themePage) #gardenActions button{background:linear-gradient(#fff,#fff4ff 47%,#f8e1ff 48%,#faeaff);border-color:#512966;color:#392052;box-shadow:inset 0 0 0 1px #512966,inset 0 2px #fff,0 3px #582673;}
+#garden:not(.themePage) #gardenActions button[aria-pressed=true]{background:#6c3eb9 linear-gradient(#8053d2,#6034a5);color:#fff;box-shadow:inset 0 3px #ac8bec,0 3px #422471;outline-color:#fff8fc;}
+#garden:not(.themePage) #gardenActions button span{color:inherit;}
+#garden:not(.themePage) #gardenStock{background:#fff8fc;color:#392052;box-shadow:inset 0 0 0 1px #512966;}
+#garden:not(.themePage) #gardenQuest,#garden:not(.themePage) .gardenRecipe,#garden:not(.themePage) .gardenOrder,#garden:not(.themePage) .gardenProject,#garden:not(.themePage) .gardenWish{background:linear-gradient(#fff,#fff8ff 60%,#fbefff);border-color:#512966;color:#392052;box-shadow:inset 0 0 0 1px #512966,inset 0 -4px #efd9f7,0 4px #4b297d;}
+#garden:not(.themePage) #gardenQuest small,#garden:not(.themePage) .gardenOrder small,#garden:not(.themePage) .gardenProject small,#garden:not(.themePage) .gardenWishStatus,#garden:not(.themePage) .gardenLifeHeading small{color:#5e4078;}
+#garden:not(.themePage) .gardenOrder strong{color:#7a2f8c;}
+#garden:not(.themePage) #gardenQuest progress,#garden:not(.themePage) .gardenProject progress{accent-color:#8053d2;}
+#garden:not(.themePage) .questMore{background:linear-gradient(#fff,#f8e1ff);border-color:#512966;color:#392052;}
+#garden:not(.themePage) #gardenQuestCrop{background:#fff;border-color:#512966;color:#392052;}
+#garden:not(.themePage) #gardenNotice,#garden:not(.themePage) .gardenLifeNotice{background:#c6fff1;color:#073331;}
+#garden:not(.themePage) .btn{background:linear-gradient(#fff392,#ffde51 48%,#ffce39 49%,#ffe165);color:#49213d;border-color:#512966;box-shadow:inset 0 0 0 1px #512966,inset 0 2px #fff7bf,0 4px 0 #8d3e55,0 6px 10px #3a137033;}
+#garden:not(.themePage) .btn:active:not(:disabled){box-shadow:inset 0 0 0 1px #512966,0 1px 0 #8d3e55;}
+#garden:not(.themePage) #gardenLife .btn+ .btn{background:linear-gradient(#fff,#fff4ff 47%,#f8e1ff 48%,#faeaff);color:#392052;box-shadow:inset 0 0 0 1px #512966,inset 0 2px #fff,0 4px #582673;}
+#garden:not(.themePage) #gardenLife .btn+ .btn:active:not(:disabled){box-shadow:inset 0 0 0 1px #512966,0 1px #582673;}
+#garden:not(.themePage) .btn:disabled,#garden:not(.themePage) #gardenLife .btn:disabled{opacity:1;background:#ece0fa;color:#5e4078;border-color:#c8aee9;box-shadow:inset 0 0 0 1px #c8aee9;}
+#garden:not(.themePage) #gardenViewport{border-color:#512966;box-shadow:0 5px 0 #4b297d;}
+#garden:not(.themePage) #gardenCamera button{background:#fff8fcf0;border-color:#512966;color:#392052;}
+#garden:not(.themePage) #gardenWorldHint{background:#fff8fcf0;color:#392052;}
+#garden:not(.themePage) .gardenSpot{color:#392052;}
+#garden:not(.themePage) .gardenSpot.house,#garden:not(.themePage) .gardenSpot.building{background:#fff8fceb;border-color:#c8aee9;box-shadow:0 3px 0 #4b297d40;}
+#garden:not(.themePage) .gardenSpot.compactPlot{background:#fff8fc;border-color:#512966;}
+#garden:not(.themePage) .gardenSpot.plot:not(.compactPlot)::after{background:#fff8fcef;box-shadow:0 2px 0 #4b297d40;}
+#garden:not(.themePage) .gardenSpot[aria-expanded=true],#garden:not(.themePage) .gardenSpot:focus-visible{outline-color:#8053d2;}
+#garden:not(.themePage) .gardenLifeIntro{color:#fff8fc;}
+#garden:not(.themePage) .gardenPantry div{background:linear-gradient(#fff,#f8eeff);border-color:#512966;color:#392052;}
+#garden:not(.themePage) .gardenDesignHead span,#garden:not(.themePage) .gardenEditHint{color:#fff8fc;}
+#garden:not(.themePage) .gardenWishTabs button{background:#f6efff;border-color:#c8aee9;color:#392052;}
+#garden:not(.themePage) .gardenWishTabs button[aria-pressed=true]{background:#6c3eb9 linear-gradient(#8053d2,#6034a5);border-color:#422471;color:#fff;}
+#garden:not(.themePage) .gardenTools{background:transparent;}
+#garden:not(.themePage) .gardenTool{background:linear-gradient(#fff,#f8eeff);border-color:#c8aee9;color:#392052;}
+#garden:not(.themePage) .gardenTool small{color:#5e4078;}
+#garden:not(.themePage) .gardenTool[aria-pressed=true]{background:#efe3ff;border-color:#8053d2;}
+#garden:not(.themePage) .gardenWorld{border-color:#fff8fc;}
+#garden:not(.themePage) .folioNav{border-top-color:#ffffff59;}
+#garden:not(.themePage) .folioNav button{background:linear-gradient(#fff,#fff4ff 47%,#f8e1ff 48%,#faeaff);border-color:#512966;color:#392052;box-shadow:inset 0 0 0 1px #512966,inset 0 2px #fff,0 3px #582673;}
+#garden:not(.themePage) .folioNav button:active:not(:disabled){box-shadow:inset 0 0 0 1px #512966,0 0 #582673;}
+#garden:not(.themePage) .folioNav span{color:#fff8fc;}
+#garden:not(.themePage) #gardenContext{background:linear-gradient(#fff,#fff8ff 60%,#fbefff);border-color:#512966;color:#392052;box-shadow:inset 0 0 0 1px #512966,0 12px 36px #2a0f5a59;}
+#garden:not(.themePage) #gardenContextClose{background:#f6efff;border-color:#c8aee9;color:#392052;}
+#garden:not(.themePage) .gardenCropChoice{background:#f6efff;border-color:#c8aee9;color:#392052;}
+@media(max-height:500px) and (min-width:501px){#garden:not(.themePage) #gardenLife .gardenRecipe,#garden:not(.themePage) #gardenLife .gardenOrder,#garden:not(.themePage) #gardenLife .gardenProject{border-radius:12px;}}   /* 橫向小手機：卡片內距只剩 6px（上面排版規則），20px 圓角的深紫外框會切進第一行字；只改圓角、不動任何尺寸 */
+#garden:not(.themePage) .gardenCropChoice[aria-pressed=true]{--jelly-garden:end;background:#efe3ff;border-color:#8053d2;}
 </style>
 </head>
 <body>
@@ -1115,7 +1166,7 @@
 <div id="perfHud" class="hide" aria-hidden="true"></div>
 <script>
 'use strict';
-const BUILD='v0.9.102';
+const BUILD='v0.9.103';
 //====================== 多語系（v0.9.19）======================
 // 預設英文。原本 289 條中文字串全部抽成 key，翻譯放在 L10N 表裡。
 // 設計重點：
@@ -2905,6 +2956,7 @@ function gardenBuild(expected){
 }
 function gardenOpen(tab){
  gardenContextClose();GARDEN_TAB=tab;GV.selected=null;renderGarden();
+ if(!document.getElementById('garden').classList.contains('hide'))menuEl.parentElement.classList.toggle('jellyHub',tab!=='play');   // v0.9.103：節慶小遊戲頁有自己的底色，遮罩不變紫
  document.getElementById('gardenWorkshop').open=tab==='decorate';queueFolio();
  if(tab==='play'){document.getElementById('garden').scrollTop=0;return;}
  document.getElementById('garden').scrollTop=0;
@@ -6637,7 +6689,7 @@ function setHubPage(page){
  gardenContextClose();
   menuEl.classList.toggle('hide',page!=='adventure'&&page!=='home');
   menuEl.classList.toggle('homePage',page==='home');
-  menuEl.parentElement.classList.toggle('jellyHub',page==='home'||page==='adventure'||page==='upgrades');   // v0.9.101：紫色安全區遮罩（取代 CSS :has()，見樣式表）；v0.9.102 加強化頁
+  menuEl.parentElement.classList.toggle('jellyHub',page==='home'||page==='adventure'||page==='upgrades'||(page==='garden'&&GARDEN_TAB!=='play'));   // v0.9.101：紫色安全區遮罩（取代 CSS :has()，見樣式表）；v0.9.102 加強化頁；v0.9.103 加庭院（節慶小遊戲頁除外）
   document.querySelector('#btnHome .navLabel').textContent=T('navHome');document.getElementById('btnHome').setAttribute('aria-label',T('toMenu'));
   if(page==='home'){GF=null;GARDEN_TAB='farm';}
   for(const id of ['menu','garden','settings'])document.getElementById(id).scrollTop=0;

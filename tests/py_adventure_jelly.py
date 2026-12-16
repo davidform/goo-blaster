@@ -172,8 +172,8 @@ with sync_playwright() as pw:
     mask = lambda: p.evaluate("getComputedStyle(document.querySelector('.ui'),'::before').backgroundColor")
     cls = lambda: p.evaluate("document.querySelector('.ui').classList.contains('jellyHub')")
     p.evaluate("PROGRESS=1;SEL_IDX=0;ROUTE_CHAPTER=null;setHubPage('adventure')")
-    # v0.9.102 起強化頁也是果凍群島（紫色遮罩），由 py_upgrades_jelly 檢查；這裡只看還沒換的頁
-    for nav in ['navGarden', 'navSettings']:
+    # v0.9.102 起強化頁、v0.9.103 起庭院也是果凍群島（紫色遮罩），由 py_upgrades_jelly／py_garden_jelly 檢查；這裡只看還沒換的頁
+    for nav in ['navSettings']:
         p.locator('#' + nav).tap(); check(mask() != PURPLE, '其他分頁的安全區遮罩不可是紫色', nav, mask())
         check(not cls(), '其他分頁 .ui 不可有 jellyHub', nav)
     p.locator('#btnHome').tap(); check(mask() == PURPLE, '主畫面遮罩仍是紫色', mask())

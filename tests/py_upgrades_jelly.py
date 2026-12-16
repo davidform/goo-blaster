@@ -146,9 +146,9 @@ with sync_playwright() as pw:
     check(after['c'] == before['c'] - before['price'] and after['lv'] == before['lv'] + 1, '點購買要扣幣、升一級', before, after)
     check(p.locator('#shopCoins').text_content().find(str(after['c'])) >= 0, '糖果幣數字要更新', p.locator('#shopCoins').text_content())
 
-    # ── 6. 遮罩：庭院／設定不是紫色；開始遊戲後不是紫色 ──
+    # ── 6. 遮罩：設定不是紫色（v0.9.103 起庭院也紫，由 py_garden_jelly 檢查）；開始遊戲後不是紫色 ──
     mask = lambda: p.evaluate("getComputedStyle(document.querySelector('.ui'),'::before').backgroundColor")
-    for nav in ['navGarden', 'navSettings']:
+    for nav in ['navSettings']:
         p.locator('#' + nav).tap(); check(mask() != PURPLE, '還沒換的分頁遮罩不可是紫色', nav, mask())
     p.locator('#btnShop').tap(); check(mask() == PURPLE, '回到強化頁遮罩又變紫', mask())
     p.locator('#navAdventure').tap(); p.locator('#btnPlay').tap()

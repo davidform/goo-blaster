@@ -103,7 +103,7 @@ with sync_playwright() as pw:
 
     # ── 3. 離開主畫面：遮罩變回原本顏色；動畫在減少動態時停止 ──
     p.set_viewport_size({'width': 390, 'height': 844})
-    p.locator('#navGarden').tap()
+    p.locator('#navSettings').tap()   # v0.9.103 起庭院也是果凍群島（紫色遮罩），改看還沒換的設定頁
     mask = p.evaluate("getComputedStyle(document.querySelector('.ui'),'::before').backgroundColor")
     check(mask != 'rgb(104, 68, 189)', '其他分頁的安全區遮罩不可是紫色', mask)
     p.locator('#btnHome').tap()
