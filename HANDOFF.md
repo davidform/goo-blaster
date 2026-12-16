@@ -23,18 +23,11 @@
   docs-14「測試套件修綠」的反推已對照原始紀錄加註（補註一節）。
 - 負責人目前的電腦 DEMJA 沒有本機副本；要本機開發就 clone 本 repo 到 C:\Workspace\goo-blaster。`tools/merge_cloud_branch.py` 已用不到，保留備用。
 
-## 目前狀態：v0.9.99（main cc89901、Pages 部署成功）；itch.io 網頁版也是 v0.9.99（已實玩驗證，見 Android／發布）
-- v0.9.84：戰鬥畫面立體感（兩層影子、敵人蹦跳、主角移動時小跳、軟糖質感）。純繪圖，判定與數值未改。
-  效能（容器同批 A/B、第50關最壞場景）44.0 → 43.7 FPS（誤差內）。測試 tests/py_depth_fx.py。
-- v0.9.85：關卡卡片上方的小場景（主角＋這一關的對手、通關旗、未解鎖霧）。只吃剩餘空間，
-  11 語言 × 小手機頁數不變；看不見時休息。測試 tests/py_stage_view.py。
-- Pixel 實機兩版都未測。待使用者真機確認：蹦跳是否讓「子彈打在身體偏下」可接受；小場景是否喜歡。
-- v0.9.86：糖果感按鈕（光澤＋實色厚邊、按下會陷）。只改 CSS，尺寸不變。測試 tests/py_candy_buttons.py。
-- v0.9.87：小手機（30～55px）改畫矮版場景，不再留空白帶。py_stage_view 第 10 項。
-- v0.9.88～90：中彈果凍抖動／命中星芒／擊殺噴濺（純視覺，重播與前版逐欄相同）。測試 py_hit_jiggle、py_hit_spark、py_kill_splat。
-- v0.9.91：一般擊殺頓幀 0.03 秒、每 2 秒最多一次（凍結比例 +1.5%）。測試 tests/py_kill_stop.py；
-  難度 A/B 工具 tests/py_ab_killstop.py（存活秒數雜訊大，可靠的是凍結%）。打擊感系列完成。
-- v0.9.92：結算畫面糖果幣從 0 數上去、數完彈一下（無新字串）。測試 tests/py_coin_count.py。
+## 目前狀態：v0.9.100（主畫面＝B 果凍群島，三輪測試全綠）；itch.io 網頁版見 Android／發布
+- v0.9.84～92（視覺／打擊感系列，純繪圖或極小數值，細節見 docs-14）：84 戰鬥立體感、85 關卡卡片小場景、86 糖果按鈕、
+  87 小手機矮版場景、88～90 中彈抖動／星芒／擊殺噴濺、91 擊殺頓幀 0.03 秒（凍結 +1.5%）、92 結算糖果幣數上去。
+  測試：py_depth_fx、py_stage_view、py_candy_buttons、py_hit_jiggle、py_hit_spark、py_kill_splat、py_kill_stop（A/B 工具 py_ab_killstop）、py_coin_count。
+- Pixel 實機未測：蹦跳是否讓「子彈打在身體偏下」可接受；小場景是否喜歡。
 - v0.9.93：底部導覽標籤不再從單字中間硬切（先縮字到 ≥9.5px，否則在軟連字號處換行）。測試 tests/py_nav_labels.py。
   剩下的：280 寬摺疊機外螢幕 it/ru 有 3 個標籤要分三行（斷在音節）。
 - v0.9.94：手機第一次點擊就有聲音（多聽 touchend/pointerup/click/keydown）。測試 tests/py_audio_unlock.py。待 Pixel 確認。
@@ -53,10 +46,15 @@
   美術、音效（程式合成）、排版不滿意。排序：v0.9.95 縮短關卡時間（已完成）→ v0.9.96 FPS 顯示（已完成，等截圖）→ 依截圖只修一項瓶頸 → 介面/美術設計稿給負責人挑 → CC0 音效。
 - 團隊會議（2026-12-15，報告含營收預估，負責人要求不放在公開 repo；只在對話中交付）CEO 順序：測試修綠（已完成）→ 以 GitHub 為主要版本（已定）→ Pixel 真機 A/B → Play 付費上架。
 - v0.9.97：結算面板出現後不再畫戰鬥 HUD（修「CLEAR!」壓計時器、「Seeds +1」壓關卡名，同一個根因）。測試 tests/py_results_hud.py。
-- 下一步候選（一版一項）：橫向結算畫面文字對比偏低、敵人從字後透出（面板上方透明的既有取捨）。
+- v0.9.100：主畫面＋底部導覽換成 B「果凍群島」（負責人 12/16 選定，設計稿 design/home-2026-12-15/）。只換外觀，點擊路徑／存檔／數值不變。
+  測試 tests/py_home_jelly.py（11 語言 × 7 螢幕）。py_ab_base 改用數字比版本、py_candy_buttons 改量整顆導覽鈕。
+- **等負責人**：Pixel 上看新主畫面（喜不喜歡、字夠不夠大、果凍跳動會不會干擾）。
+- 下一步候選（一版一項）：其他分頁換成 B 風格（冒險 → 強化 → 庭院 → 設定 → 結算）；
+  **停在主畫面時背後戰鬥畫布仍每幀重畫**（剖析看到 draw/drawHUD，推測與 Pixel 卡頓有關，先真機量）；
+  橫向結算畫面文字對比偏低、敵人從字後透出（面板上方透明的既有取捨）。
 
 ## 測試套件（2026-12-15 修綠＋補回舊分支測試）
-- 預設套件 **105 支**（96 py＋8 js＋1 效能；含 py_results_hud、py_garden_stale_rows、py_garden_focus）。v0.9.99：105/105；滿載 104（py_test9 逾時，固定種子重播證明與 v0.9.98 逐欄相同）。
+- 預設套件 **106 支**（97 py＋8 js＋1 效能；含 py_results_hud、py_garden_stale_rows、py_garden_focus、py_home_jelly）。v0.9.100：第一輪 104→修測試後全綠；滿載 106/106。
 - `run_tests.sh` 有同時上限 `GOO_JOBS`（預設核心數×3）：101 支同時開，4 核容器不加負載也 59 紅（量到的是機器）。
 - ⚠ 滿載時 py_test9 第 1 關偶爾陣亡（v0.9.97 第三輪 8 次中 1 次；同批 A/B 兩版各 4/4，非迴歸）。再紅先跑同批 A/B。
 - ⚠ py_v0927_perf「≥30 FPS」在 2026-12-15 容器單獨跑也紅（28.8）；同批 A/B 修綠前版本一樣 24～33 浮動。AGENTS 第 5 節老問題。
@@ -74,7 +72,7 @@
   未做：Devlog、遊戲頁介紹與截圖（要已登入瀏覽器）。詳見 docs-14 最後兩節。
 - OpenAI API（2026-12-15）：GPT-6.3 Astra（`gpt-6.3-astra`）金鑰存在雲端環境 goo-blaster，由 proxy 注入，不在 repo。已實測連通。
   用途：介面／排版設計稿（獨立檔，**不碰 index.html**，AGENTS 第 4 節）。**每次付費呼叫前先問負責人**。
-  第一份：主畫面設計稿 A/B/C 在 `design/home-2026-12-15/`（11 語言驗收通過，約 US$1.35）。**等負責人挑一份**，再一版一項做進遊戲。
+  第一份：主畫面設計稿 A/B/C 在 `design/home-2026-12-15/`（約 US$1.35）。負責人選 B，v0.9.100 已做進遊戲。
   ⚠ 長請求要用 `"background": true` 再輪詢：代理 5 分鐘會切斷連線（502）。
   金鑰只存在雲端環境 goo-blaster 的設定，不在 repo；流程文件只在舊分支 native/ITCH-PUBLISHING.md。
 - Pixel 10 Pro 卡頓回報：仍未在真機定位原因（見 docs-15）。隱私政策 https://davidform.github.io/goo-blaster/privacy.html。
@@ -84,3 +82,6 @@
 - `docs: record itch.io v0.9.99 going live (extraction triggered by Run game)`
 - `docs: note the OpenAI API key for design proposals`
 - `docs: add three home-screen design proposals from GPT-6.3 Astra`
+- `v0.9.100: home screen redesigned as Jellypop Islands (design B)`
+- `test: compare build numbers numerically; candy check follows the active nav button`
+- `docs: record v0.9.100 test rounds`
