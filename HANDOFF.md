@@ -1,5 +1,5 @@
 # GOO BLASTER — 目前交接
-更新：2026-12-15；本檔只保留現況，不複製完整對話。詳細歷史在 docs-14-history.md。
+更新：2026-12-16；本檔只保留現況，不複製完整對話。詳細歷史在 docs-14-history.md。
 
 ## 接手方式
 - 先完整讀 AGENTS.md 與本檔，再核對 git status、git log、BUILD 與本次任務。
@@ -23,7 +23,7 @@
   docs-14「測試套件修綠」的反推已對照原始紀錄加註（補註一節）。
 - 負責人目前的電腦 DEMJA 沒有本機副本；要本機開發就 clone 本 repo 到 C:\Workspace\goo-blaster。`tools/merge_cloud_branch.py` 已用不到，保留備用。
 
-## 目前狀態：v0.9.101（冒險頁也換成 B 果凍群島，三輪測試全綠）；main c14768e＋Pages 成功；itch.io 也是 v0.9.101
+## 目前狀態：v0.9.102（強化頁也換成 B 果凍群島，三輪測試全綠）；待推 main／Pages／itch.io
 - v0.9.84～92（視覺／打擊感系列，純繪圖或極小數值，細節見 docs-14）：84 戰鬥立體感、85 關卡卡片小場景、86 糖果按鈕、
   87 小手機矮版場景、88～90 中彈抖動／星芒／擊殺噴濺、91 擊殺頓幀 0.03 秒（凍結 +1.5%）、92 結算糖果幣數上去。
   測試：py_depth_fx、py_stage_view、py_candy_buttons、py_hit_jiggle、py_hit_spark、py_kill_splat、py_kill_stop（A/B 工具 py_ab_killstop）、py_coin_count。
@@ -37,17 +37,17 @@
 - 負責人 Pixel 試玩 v0.9.93 回饋（2026-12-15）：有點卡（玩到第10關）；關卡太長（第10關 215 秒會累）；
   美術、音效（程式合成）、排版不滿意。排序：v0.9.95 縮短關卡時間（已完成）→ v0.9.96 FPS 顯示（已完成，等截圖）→ 依截圖只修一項瓶頸 → 介面/美術設計稿給負責人挑 → CC0 音效。
 - 團隊會議（2026-12-15，報告含營收預估，負責人要求不放在公開 repo；只在對話中交付）CEO 順序：測試修綠（已完成）→ 以 GitHub 為主要版本（已定）→ Pixel 真機 A/B → Play 付費上架。
-- v0.9.100：主畫面＋底部導覽換成 B「果凍群島」（負責人 12/16 選定，設計稿 design/home-2026-12-15/）。只換外觀，點擊路徑／存檔／數值不變。
-  測試 tests/py_home_jelly.py（11 語言 × 7 螢幕）。py_ab_base 改用數字比版本、py_candy_buttons 改量整顆導覽鈕。
-- v0.9.101：冒險頁換成 B（只換顏色／外框／陰影，版面尺寸不動；測試會拿掉新樣式比對版面）。圓點：薄荷已通關、檸檬下一關、草莓 Boss、葡萄紫選中。
-  遮罩改切 `.ui.jellyHub`，不再用 `:has()`（v0.9.100 的 :has 讓每一頁樣式重算多約一倍；v0.9.100 當時歸因給果凍動畫是錯的）。測試 tests/py_adventure_jelly.py。
-- **等負責人**：Pixel 上看新主畫面＋冒險頁（喜不喜歡、字夠不夠大、果凍跳動會不會干擾）。
-- 下一步候選（一版一項）：其他分頁換成 B 風格（強化 → 庭院 → 設定 → 結算；彈窗也還是米色）；
+- B「果凍群島」逐頁換裝（負責人 12/16 選定，設計稿 design/home-2026-12-15/；只換顏色／外框／陰影，版面尺寸、點擊路徑、存檔、數值不變；
+  測試都會拿掉新樣式比對版面）：v0.9.100 主畫面＋底部導覽（py_home_jelly）、v0.9.101 冒險頁（py_adventure_jelly）、
+  v0.9.102 強化頁（py_upgrades_jelly；購買鈕 買得起＝黃、錢不夠＝淡紫扁平、滿級＝薄荷）。
+  紫色安全區遮罩＝`setHubPage()` 切 `.ui.jellyHub`，**不要用 `:has()`**（v0.9.100 用過，每一頁樣式重算多約一倍）。
+- **等負責人**：Pixel 上看新主畫面＋冒險頁＋強化頁（喜不喜歡、字夠不夠大、果凍跳動會不會干擾）。
+- 下一步候選（一版一項）：其他分頁換成 B 風格（庭院 → 設定 → 結算；彈窗也還是米色）；
   **停在主畫面時背後戰鬥畫布仍每幀重畫**（剖析看到 draw/drawHUD，推測與 Pixel 卡頓有關，先真機量）；
   橫向結算畫面文字對比偏低、敵人從字後透出（面板上方透明的既有取捨）。
 
 ## 測試套件（2026-12-15 修綠＋補回舊分支測試）
-- 預設套件 **107 支**（98 py＋8 js＋1 效能；含 py_home_jelly、py_adventure_jelly）。v0.9.101：最終檔案 107/107；滿載 107/107。
+- 預設套件 **108 支**（99 py＋8 js＋1 效能；含 py_home_jelly、py_adventure_jelly、py_upgrades_jelly）。v0.9.102：108/108；滿載 108/108。
 - ⚠ 自己開測試用的 HTTP 伺服器時不要用 8731 等固定埠（py_touch_real 會撞埠），用完要關。
 - `run_tests.sh` 有同時上限 `GOO_JOBS`（預設核心數×3）：101 支同時開，4 核容器不加負載也 59 紅（量到的是機器）。
 - ⚠ 滿載時 py_test9 第 1 關偶爾陣亡（v0.9.97 第三輪 8 次中 1 次；同批 A/B 兩版各 4/4，非迴歸）。再紅先跑同批 A/B。
@@ -72,14 +72,9 @@
 - Pixel 10 Pro 卡頓回報：仍未在真機定位原因（見 docs-15）。隱私政策 https://davidform.github.io/goo-blaster/privacy.html。
 
 ## 本輪 Commit Summary
-- v0.9.84～v0.9.99、補回歷史與補回測試的 Commit Summary 都記在 docs-14 各節末尾。
-- `docs: record itch.io v0.9.99 going live (extraction triggered by Run game)`
-- `docs: note the OpenAI API key for design proposals`
-- `docs: add three home-screen design proposals from GPT-6.3 Astra`
-- `v0.9.100: home screen redesigned as Jellypop Islands (design B)`
-- `test: compare build numbers numerically; candy check follows the active nav button`
-- `docs: record v0.9.100 test rounds`
-- `docs: record v0.9.100 going live on Pages and itch.io`
+- v0.9.84～v0.9.100 與補回歷史／測試的 Commit Summary 記在 docs-14 各節末尾；OpenAI 金鑰說明與設計稿兩筆（31148a8、53da0ea）見 git log。
 - `v0.9.101: Adventure page restyled as Jellypop Islands (design B)`
 - `docs: record v0.9.101 test rounds`
 - `docs: record v0.9.101 going live on Pages and itch.io`
+- `v0.9.102: Upgrades page restyled as Jellypop Islands (design B)`
+- `docs: record v0.9.102 test rounds`
