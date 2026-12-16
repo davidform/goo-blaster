@@ -105,7 +105,9 @@ srv.shutdown()
 
 print(f"舊版 {old['build']}  vs  新版 {new['build']}")
 assert old['build']==BASE_BUILD, old['build']
-assert new['build']>=BASE_BUILD, new['build']
+# v0.9.100：版本號要按數字比，不能比字串（'v0.9.100' < 'v0.9.83'，因為逐字比時 '1' < '8'）
+_ver=lambda b: tuple(int(x) for x in b.lstrip('v').split('.'))
+assert _ver(new['build'])>=_ver(BASE_BUILD), new['build']
 
 fails=[]
 # ── 刻意差異紀錄 ──

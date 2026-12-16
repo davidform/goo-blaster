@@ -97,7 +97,8 @@ def main():
         pg.evaluate("PROGRESS = 4; SEL_IDX = 3; setHubPage('adventure'); renderStage();")
         pg.wait_for_function("document.getElementById('btnPlay').getBoundingClientRect().height > 0", timeout=20000)
         play0 = has_candy("#btnPlay", "開始遊戲", 5)
-        has_candy("#hubNav button[aria-current=page] .navIcon", "導覽列目前頁")
+        # v0.9.100（B 果凍群島）：糖果感從「目前頁的圖示」移到「目前頁整顆按鈕」，量按鈕本身
+        has_candy("#hubNav button[aria-current=page]", "導覽列目前頁")
 
         pg.evaluate("setHubPage('settings')")
         pg.wait_for_function("document.getElementById('btnLang').getBoundingClientRect().height > 0", timeout=20000)
