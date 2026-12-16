@@ -23,7 +23,7 @@
   docs-14「測試套件修綠」的反推已對照原始紀錄加註（補註一節）。
 - 負責人目前的電腦 DEMJA 沒有本機副本；要本機開發就 clone 本 repo 到 C:\Workspace\goo-blaster。`tools/merge_cloud_branch.py` 已用不到，保留備用。
 
-## 目前狀態：v0.9.100（主畫面＝B 果凍群島，三輪測試全綠）；itch.io 網頁版見 Android／發布
+## 目前狀態：v0.9.100（主畫面＝B 果凍群島，三輪測試全綠）；main 3676d4a＋Pages 部署成功；itch.io 也是 v0.9.100
 - v0.9.84～92（視覺／打擊感系列，純繪圖或極小數值，細節見 docs-14）：84 戰鬥立體感、85 關卡卡片小場景、86 糖果按鈕、
   87 小手機矮版場景、88～90 中彈抖動／星芒／擊殺噴濺、91 擊殺頓幀 0.03 秒（凍結 +1.5%）、92 結算糖果幣數上去。
   測試：py_depth_fx、py_stage_view、py_candy_buttons、py_hit_jiggle、py_hit_spark、py_kill_splat、py_kill_stop（A/B 工具 py_ab_killstop）、py_coin_count。
@@ -67,7 +67,7 @@
 - appId com.demjastudio.gooblaster；Windows 上 JDK21/Gradle8.14.3/SDK36 建置與 Pixel 離線存檔驗證過的是 v0.9.40。
 - native/ 有重做與稽核腳本；android/ 被 Git 忽略，原生獨立遠端 repo 尚未建立。
 - 尚未執行：release 簽章、Play Console 申報、iOS。
-- itch.io（2026-12-15）：網頁版 **v0.9.99 已上線**（build 2724365，SHA＝main，真實遊戲頁實玩第 1 關＋暫停）。
+- itch.io（2026-12-16）：網頁版 **v0.9.100 已上線**（build 2733084，SHA＝main，真實遊戲頁實玩第 1 關＋暫停）。⚠ 推之前檔案取自 `origin/main` 並比 SHA（本機 `main` 是舊的 v0.9.83，這次誤推過一次，10 秒內蓋掉，未被解壓）。
   ⚠ butler push 之後要**開遊戲頁按 Run game** 才會解壓（推測 itch 改成按需解壓）；embed-upload 頁不觸發、也不代表玩家看到的版本。
   未做：Devlog、遊戲頁介紹與截圖（要已登入瀏覽器）。詳見 docs-14 最後兩節。
 - OpenAI API（2026-12-15）：GPT-6.3 Astra（`gpt-6.3-astra`）金鑰存在雲端環境 goo-blaster，由 proxy 注入，不在 repo。已實測連通。
@@ -85,3 +85,4 @@
 - `v0.9.100: home screen redesigned as Jellypop Islands (design B)`
 - `test: compare build numbers numerically; candy check follows the active nav button`
 - `docs: record v0.9.100 test rounds`
+- `docs: record v0.9.100 going live on Pages and itch.io`

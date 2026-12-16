@@ -2690,3 +2690,28 @@ v0.9.98 記下的小問題：選單（popover）開著、焦點在空地的作�
 
 - Commit Summary：`v0.9.100: home screen redesigned as Jellypop Islands (design B)`
 - 測試調整：`test: compare build numbers numerically; candy check follows the active nav button`
+
+## v0.9.100 上線（GitHub Pages＋itch.io，2026-12-16，不升版號）
+
+### GitHub Pages
+- main 快轉到 3676d4a 後，部署 run 49723168664 失敗在 `deploy-pages`：artifact 有上傳，但 GitHub 當下查不到（「Fetching artifact metadata failed…請稍後重跑」）。
+- 重跑失敗的工作 → 又失敗：同一個 run 現在有**兩份** `github-pages` artifact（第一次的其實有傳上去）。**同一個 run 再怎麼重跑都會撞這個。**
+- 改用 `workflow_dispatch` 開新的 run 49723421952 → 成功（「Reported success!」）。這個容器連不到 github.io，線上檔沒有直接打開核對。
+
+### itch.io
+- ⚠ **先推錯了一次**：第一次 butler push 的檔案是用 `git show main:index.html` 取的，但本機 `main` 是很舊的指標（v0.9.83），
+  推上去的是 build 2733081＝**v0.9.83**。發現後 10 秒內改用 `origin/main`、先比 SHA＝`48500e53…` 再推，build 2733084＝v0.9.100 取代它。
+  2733081 在 html-classic 上是 404（從沒被解壓），因為 itch 要有人按 Run game 才解壓（見 v0.9.99 上線一節）→ **推測**沒有玩家拿到 v0.9.83。
+- 驗證（實測）：真實遊戲頁按 Run game → 載入 `html/19167726-2733084/index.html`；下載該檔，前 753937 bytes 的 SHA＝`48500e53…9a86`（＝main 的 v0.9.100），
+  後面只多 itch 的 htmlgame.js 一行。iframe 內：BUILD v0.9.100、EDITION full、語言 en、背景紫、六座島；第 1 關遊戲時間在走（2.08 秒）、
+  暫停後凍住（4.68 → 4.68）、頁面錯誤 0。
+
+### 以後推 itch 的流程（再補一步）
+0. **推之前**：檔案取自 `origin/main`（不要用本機 `main`），比對 `const BUILD=` 與 SHA 等於剛測完的那一份。
+1. butler push → 2. 遊戲頁按 Run game → 3. 下載 html-classic 比 SHA、開一關、暫停（同前）。
+
+### 教訓
+- 「本機分支名」不是「遠端現況」：這個 repo 的本機 `main` 很久沒動，`origin/main` 才是。推任何對外的東西前，比 SHA，不比名字。
+- Pages 部署失敗時，先看是哪一步：上傳成功、部署讀不到 artifact 的話，不要重跑同一個 run，直接開新的。
+
+- Commit Summary：`docs: record v0.9.100 going live on Pages and itch.io`
