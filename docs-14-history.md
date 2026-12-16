@@ -2875,3 +2875,12 @@ v0.9.98 記下的小問題：選單（popover）開著、焦點在空地的作�
 - 停用的鈕要「看起來按不下去」：錢不夠的鈕拿掉立體底邊、改扁平淡紫，測試釘住「買得起有底邊、錢不夠沒有」。
 
 - Commit Summary：`v0.9.102: Upgrades page restyled as Jellypop Islands (design B)`
+
+## v0.9.102 上線（GitHub Pages＋itch.io，2026-12-16，不升版號）
+- Pages：main 0ade40a，部署 run 49792218684 一次成功。
+- itch.io：檔案取自 `origin/main`，推之前比對 SHA＝`06fc3106…a9c32`、BUILD v0.9.102、EDITION full → build 2736277。
+  - 第一次 `butler push` 失敗：`creating build on remote server … context deadline exceeded`（itch API 逾時）。`butler status` 確認沒有建出半個 build，重推一次成功。
+  - 推完約 3 分鐘遊戲頁才出現 Run game（同 v0.9.101，先顯示「Loading game for the first time」）。
+  - 驗證（實測）：真實遊戲頁按 Run game → `html/19167726-2736277/index.html`；下載檔前 761,797 bytes 的 SHA＝main（後面 87 bytes 是 itch 自己加的 `htmlgame.js` 標籤）；
+    iframe 內 BUILD v0.9.102、強化頁紫色＋jellyHub、冒險頁開始鈕黃色、主畫面紫色六座島；第 1 關遊戲時間在走（2.08 秒）、暫停後凍住（4.78 → 4.78）、頁面錯誤 0。
+- Commit Summary：`docs: record v0.9.102 going live on Pages and itch.io`
