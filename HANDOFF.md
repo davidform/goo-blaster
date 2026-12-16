@@ -23,7 +23,7 @@
   docs-14「測試套件修綠」的反推已對照原始紀錄加註（補註一節）。
 - 負責人目前的電腦 DEMJA 沒有本機副本；要本機開發就 clone 本 repo 到 C:\Workspace\goo-blaster。`tools/merge_cloud_branch.py` 已用不到，保留備用。
 
-## 目前狀態：v0.9.103（庭院也換成 B 果凍群島，三輪測試全綠）；main 待推＋Pages 待確認；itch.io 待更新
+## 目前狀態：v0.9.103（庭院也換成 B 果凍群島，三輪測試全綠）；main 1ccd0b1＋Pages 成功；itch.io 也是 v0.9.103
 - v0.9.84～92（視覺／打擊感系列，純繪圖或極小數值，細節見 docs-14）：84 戰鬥立體感、85 關卡卡片小場景、86 糖果按鈕、
   87 小手機矮版場景、88～90 中彈抖動／星芒／擊殺噴濺、91 擊殺頓幀 0.03 秒（凍結 +1.5%）、92 結算糖果幣數上去。
   測試：py_depth_fx、py_stage_view、py_candy_buttons、py_hit_jiggle、py_hit_spark、py_kill_splat、py_kill_stop（A/B 工具 py_ab_killstop）、py_coin_count。
@@ -62,7 +62,7 @@
 - appId com.demjastudio.gooblaster；Windows 上 JDK21/Gradle8.14.3/SDK36 建置與 Pixel 離線存檔驗證過的是 v0.9.40。
 - native/ 有重做與稽核腳本；android/ 被 Git 忽略，原生獨立遠端 repo 尚未建立。
 - 尚未執行：release 簽章、Play Console 申報、iOS。
-- itch.io（2026-12-16）：網頁版 **v0.9.102 已上線**（build 2736277；第一次 butler push 逾時，重推成功；SHA＝main，真實遊戲頁實玩第 1 關＋暫停）。推之前檔案取自 `origin/main` 並比 SHA（本機 `main` 曾是舊的 v0.9.83，誤推過一次）。推完頁面可能先顯示「Loading game for the first time」幾分鐘。
+- itch.io（2026-12-16）：網頁版 **v0.9.103 已上線**（build 2738140；SHA＝main，真實遊戲頁實玩第 1 關＋暫停；butler status 可能一直顯示處理中，以實際下載檔為準）。推之前檔案取自 `origin/main` 並比 SHA（本機 `main` 曾是舊的 v0.9.83，誤推過一次）。推完頁面可能先顯示「Loading game for the first time」幾分鐘。
   ⚠ butler push 之後要**開遊戲頁按 Run game** 才會解壓（推測 itch 改成按需解壓）；embed-upload 頁不觸發、也不代表玩家看到的版本。
   未做：Devlog、遊戲頁介紹與截圖（要已登入瀏覽器）。詳見 docs-14 最後兩節。
 - OpenAI API（2026-12-15）：GPT-6.3 Astra（`gpt-6.3-astra`）金鑰存在雲端環境 goo-blaster，由 proxy 注入，不在 repo。已實測連通。
@@ -73,9 +73,7 @@
 - Pixel 10 Pro 卡頓回報：仍未在真機定位原因（見 docs-15）。隱私政策 https://davidform.github.io/goo-blaster/privacy.html。
 
 ## 本輪 Commit Summary
-- v0.9.84～v0.9.101 與補回歷史／測試的 Commit Summary 記在 docs-14 各節末尾；OpenAI 金鑰說明與設計稿兩筆（31148a8、53da0ea）見 git log。
-- `v0.9.102: Upgrades page restyled as Jellypop Islands (design B)`
-- `docs: record v0.9.102 test rounds`
-- `docs: record v0.9.102 going live on Pages and itch.io`
+- v0.9.84～v0.9.102 與補回歷史／測試的 Commit Summary 記在 docs-14 各節末尾；OpenAI 金鑰說明與設計稿兩筆（31148a8、53da0ea）見 git log。
 - `v0.9.103: Garden restyled as Jellypop Islands (design B)`
 - `docs: record v0.9.103 test rounds`
+- `docs: record v0.9.103 going live on Pages and itch.io`

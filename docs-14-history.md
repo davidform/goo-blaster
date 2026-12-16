@@ -2985,3 +2985,13 @@ v0.9.98 記下的小問題：選單（popover）開著、焦點在空地的作�
 - 等價突變要量過才算：翻頁鈕內距 18px 測試沒紅，量了才知道最小寬度把鈕撐住、版面真的沒變；改 30px 才是有效突變。
 
 - Commit Summary：`v0.9.103: Garden restyled as Jellypop Islands (design B)`
+
+## v0.9.103 上線（GitHub Pages＋itch.io，2026-12-16，不升版號）
+- Pages：main 1ccd0b1，部署 run 49834871817 一次成功。
+- itch.io：檔案取自 `origin/main`，推之前比對 SHA＝`d2e522b6…`、BUILD v0.9.103、EDITION full → build 2738140（butler 一次成功）。
+  - 推完約 7 分鐘 `butler status` 仍顯示處理中；打開遊戲頁按 Run game 後就載入 2738140（同 v0.9.101／102 的經驗：要有人開遊戲頁才解壓）。
+    驗證完 `butler status` 仍顯示 `<`（處理中），但玩家拿到的已經是新版——以實際下載的檔案為準。
+  - 驗證（實測）：真實遊戲頁按 Run game → `html/19167726-2738140/index.html`；下載檔前 769,205 bytes 的 SHA＝main（後面 87 bytes 是 itch 的 `htmlgame.js` 標籤）；
+    iframe 內 BUILD v0.9.103、庭院紫色（中段 #8a52d3＝新版）＋jellyHub、目前工作區紫、點「料理」切換正確且遮罩維持紫；
+    強化頁紫、冒險頁開始鈕黃、主畫面六座島；第 1 關遊戲時間在走（2.1 秒）、暫停後凍住（4.9 → 4.9）、頁面錯誤 0。
+- Commit Summary：`docs: record v0.9.103 going live on Pages and itch.io`
