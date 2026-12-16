@@ -850,6 +850,75 @@
 @media(prefers-reduced-motion:reduce){.btn,.btn.alt,#playControls #btnPause,#playMute,.folioNav button,.mbuy{transition:none;}}
 /* v0.9.93：導覽標籤只在軟連字號處換行（不在任意字母中間切斷）；fitNavLabels() 會先試著縮字放進一行 */
 #hubNav .navLabel{overflow-wrap:normal;word-break:normal;hyphens:manual;text-align:center;}
+/* v0.9.100：主畫面＝B「果凍群島」（design/home-2026-12-15/b-jellypop-islands.html，負責人 12/16 選定）。
+   只換主畫面與底部導覽的外觀：點哪裡去哪裡、存檔、數值都沒動。其他分頁的背景留到下一版（一次一項）。
+   ⚠ 地點改用格線（直式 2×3、橫式 3×2）；舊規則的 left/top 都帶 !important，這裡用更高的權重蓋掉。 */
+#menu.homePage{background:linear-gradient(165deg,#6844bd,#9259da 45%,#6541b2);color:#392052;}
+.ui:has(#menu.homePage:not(.hide))::before{background:#6844bd;}
+.ui:has(#menu.homePage:not(.hide)) #hubNav{background:#6541b2;border-top-color:#6541b2;}
+#menu.homePage>h1{font-family:ui-rounded,'Arial Rounded MT Bold',system-ui,sans-serif;font-weight:900;font-style:italic;letter-spacing:-1px;color:#fff8fc;-webkit-text-stroke:4px #47215f;paint-order:stroke fill;text-shadow:0 3px #47215f,0 5px #47215f;transform:rotate(-3deg);transform-origin:left center;padding:0 4px;}
+#menu.homePage>h1 .logoGoo{color:#ffdf5a;}
+#menu.homePage #menuWallet{border:2px solid #4e286e;background:linear-gradient(#fff,#ffecfa);border-radius:25px;box-shadow:inset 0 -3px #edcdea,0 3px #47215f;color:#392052;font-weight:900;font-size:15px;padding:6px 12px;}
+#menu.homePage #townHome{border:2px solid #d4b6ff;border-radius:28px;background:radial-gradient(ellipse at 65% 8%,#daa7fc 0%,#b48df4 45%,#9461de 100%);box-shadow:0 5px #4b297d,inset 0 4px #fff4;}
+#menu.homePage #diag{color:#f6edff;}
+#menu.homePage #townResources{left:12px;top:10px;gap:7px;z-index:2;}
+#menu.homePage #townResources span{padding:4px 10px;border:1.5px solid #4e286e;border-radius:25px;background:linear-gradient(#fff,#ffecfa);box-shadow:inset 0 -2px #e8d9f9,0 2px #7347aa;color:#392052;font:900 13px system-ui,sans-serif;}
+#townScene .townPlaces{position:absolute;inset:7% 2% 4%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:2.5% 2%;z-index:1;}
+#menu.homePage #townScene .townPlace{position:relative;left:auto!important;top:auto!important;width:auto;height:auto;min-width:0;min-height:44px;padding:2px 0 8px;justify-content:center;color:#392052;}
+#menu.homePage #townScene .townPlace:nth-child(1){top:-4%!important;}
+#menu.homePage #townScene .townPlace:nth-child(2){top:6%!important;}
+#menu.homePage #townScene .townPlace:nth-child(3){top:-3%!important;}
+#menu.homePage #townScene .townPlace:nth-child(4){top:5%!important;}
+#menu.homePage #townScene .townPlace:nth-child(5){top:-4%!important;}
+#menu.homePage #townScene .townPlace:nth-child(6){top:4%!important;}
+#menu.homePage #townScene .townPlace>svg{flex:0 1 auto;width:100%;height:clamp(56px,16vh,164px);min-height:0;max-height:none;filter:drop-shadow(0 5px 1px #54288f42);}
+#menu.homePage #townScene .townPlace>span{display:block;flex:none;position:relative;min-width:72%;max-width:100%;box-sizing:border-box;margin-top:-4px;padding:7px 10px;border:2px solid #512966;border-radius:19px;font:900 clamp(13px,3.65vw,17px)/1.16 ui-rounded,'Arial Rounded MT Bold',system-ui,sans-serif;letter-spacing:-.25px;color:#392052;text-align:center;hyphens:manual;word-break:keep-all;overflow-wrap:normal;background:linear-gradient(#fff,#fff4ff 47%,#f8e1ff 48%,#faeaff);box-shadow:inset 0 2px #fff,inset 0 -3px #e6bce9,0 4px #582673,0 7px 6px #4d19733b;}
+#menu.homePage #townScene .townPlace[data-place=gate]>span{background:linear-gradient(#fff392,#ffde51 48%,#ffce39 49%,#ffe165);box-shadow:inset 0 3px #fff7bf,inset 0 -3px #f5a433,0 4px #8d3e55,0 7px 6px #4d19733b;color:#49213d;}
+#menu.homePage #townScene .townPlace[data-place=gate]>span::after{content:' \25B6';font-size:.78em;}
+#menu.homePage #townScene .townPlace:active>span{transform:translateY(4px);box-shadow:inset 0 -2px #c99bd4;}
+#menu.homePage #townScene .townPlace:active>svg{transform:scale(1.03,.92);transform-origin:bottom;}
+#menu.homePage #townScene .townPlace:focus-visible{outline:3px solid #fff49e;outline-offset:-2px;border-radius:20px;}
+/* 果凍居民：用 left/top 指中心點，再用 margin 往回拉半個身體（margin 的 % 以寬為準：高 = 寬 × 44/54）。不擋點擊。 */
+#townScene .tjSlime{position:absolute;left:50%;top:36.3%;width:12%;height:auto;aspect-ratio:54/44;margin:-4.9% 0 0 -6%;pointer-events:none;z-index:0;overflow:visible;filter:drop-shadow(0 3px 0 #4b297d55);}
+#townScene .tjSlime2{left:51%;top:66.8%;width:9%;margin:-3.7% 0 0 -4.5%;}
+#townScene .tjSlime.townResident{animation:tjBob 2.8s ease-in-out infinite;transform-origin:50% 100%;}
+#townScene .tjSlime2.townResident{animation-duration:3.4s;animation-delay:-1.2s;}
+@keyframes tjBob{50%{transform:translateY(-4px) scale(1.04,.96);}}
+@media(max-width:350px){#menu.homePage #menuWallet{font-size:13px;padding:5px 9px;}}
+@media(max-height:650px) and (max-aspect-ratio:6/5){
+ #townScene .townPlaces{inset:9% 1.5% 4%;gap:1.5%;}
+ #menu.homePage #townScene .townPlace>span{padding:5px 8px;margin-top:-2px;}
+ #menu.homePage #townScene .townPlace>svg{height:14vh;}
+ #menu.homePage #townResources{top:7px;left:9px;}#menu.homePage #townResources span{padding:3px 8px;}
+}
+@media(min-aspect-ratio:6/5){
+ #townScene .townPlaces{inset:9% 4% 5%;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:3% 2%;}
+ #menu.homePage #townScene .townPlace:nth-child(n){top:0!important;}
+ #menu.homePage #townScene .townPlace>svg{height:22vh;}
+ #menu.homePage #townScene .townPlace>span{min-width:60%;font-size:clamp(12px,1.6vw,17px);}
+ #townScene .tjSlime{left:34.3%;top:52%;width:6%;margin:-2.45% 0 0 -3%;}
+ #townScene .tjSlime2{left:65.7%;top:52%;width:5%;margin:-2.05% 0 0 -2.5%;}
+}
+@media(max-height:500px) and (min-width:501px){
+ #menu.homePage>h1{-webkit-text-stroke:3px #47215f;text-shadow:0 2px #47215f,0 4px #47215f;}
+ #menu.homePage #townScene .townPlace{padding-bottom:5px;}
+ #menu.homePage #townScene .townPlace>span{padding:4px 8px;margin-top:-2px;font-size:12px;border-radius:14px;}
+ /* 矮橫螢幕：種子／花瓣小標籤會蓋到城堡 → 地點整排往下、小標籤縮小 */
+ #townScene .townPlaces{top:16%;}
+ #menu.homePage #townResources{top:6px;left:9px;gap:5px;}#menu.homePage #townResources span{font-size:11px;padding:2px 8px;}
+}
+@media(prefers-reduced-motion:reduce){#menu.homePage #townScene .townPlace:active>span,#menu.homePage #townScene .townPlace:active>svg{transform:none;}}
+/* 底部導覽：每一頁都看得到，跟主畫面同一套「果凍藥丸」。外框尺寸不動（避免動到各頁內容區），藥丸畫在 ::before。 */
+#hubNav::before{content:'';position:absolute;z-index:-1;top:4px;bottom:calc(4px + env(safe-area-inset-bottom,0px));left:max(5px,env(safe-area-inset-left,0px));right:max(5px,env(safe-area-inset-right,0px));border-radius:26px;background:linear-gradient(#fffaff,#f8eaff);border:2px solid #512966;box-shadow:inset 0 -4px #dfc3ef,0 3px #48206455;pointer-events:none;}
+#hubNav button{color:#58366d;font-weight:800;}
+#hubNav .navIcon{background:none;}
+#hubNav button[aria-current=page]{background:#6c3eb9 linear-gradient(#8053d2,#6034a5);color:#fff;box-shadow:inset 0 3px #ac8bec,0 3px #422471;}
+#hubNav button[aria-current=page] .navIcon{background:none;color:#fff3b8;box-shadow:none;}
+#hubNav #btnHome .navIcon{border-color:transparent;}
+#hubNav button:active{background:#efe0fb;}
+#hubNav button[aria-current=page]:active{background:#5f36a6 linear-gradient(#7448c4,#56309a);}
+#hubNav button:active .navIcon{box-shadow:none;}
+#hubNav button:focus-visible{outline-color:#7a3fd0;}
 </style>
 </head>
 <body>
@@ -859,7 +928,7 @@
     <div id="cards" class="hide"><div class="lvtitle">升級！選一張</div></div>
 
     <div id="menu" class="panel homePage">
-      <h1>GOO BLASTER</h1>
+      <h1><span class="logoGoo">GOO</span> BLASTER</h1>
       <div id="menuHeader"><span id="chapterLabel"></span><span id="menuWallet">🍬 <span id="coinTag">0</span></span></div>
       <section id="townHome"><div id="townScene"></div><div id="townResources"></div><div id="townGoal"></div></section>
       <div id="stageInfo"></div>
@@ -982,7 +1051,7 @@
 <div id="perfHud" class="hide" aria-hidden="true"></div>
 <script>
 'use strict';
-const BUILD='v0.9.99';
+const BUILD='v0.9.100';
 //====================== 多語系（v0.9.19）======================
 // 預設英文。原本 289 條中文字串全部抽成 key，翻譯放在 L10N 表裡。
 // 設計重點：
@@ -1058,6 +1127,19 @@ function fitNavLabels(){
     if(textW(l)>w+1)l.style.overflowWrap='anywhere';
   }
 }
+// v0.9.100：小鎮地名同一套規則——先縮字（≥ 9.5px）放進最多兩行，長字不在字母中間切斷；
+// 連 9.5px 都放不下才退回 anywhere。主畫面沒顯示時量不到（寬度 0），等 renderTown() 再量。
+function fitTownLabels(){
+  for(const s of document.querySelectorAll('#townScene .townPlace>span')){
+    s.style.fontSize='';s.style.overflowWrap='';
+    if(!(s.clientWidth>0))continue;
+    const cs=getComputedStyle(s),pad=parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom),b=s.parentElement;
+    let f=parseFloat(cs.fontSize);
+    const bad=()=>s.scrollWidth>s.clientWidth+1||s.clientHeight>parseFloat(getComputedStyle(s).lineHeight)*2+pad+2||b.scrollHeight>b.clientHeight+1;
+    while(f>9.5&&bad()){f=Math.max(9.5,Math.round((f-.5)*10)/10);s.style.fontSize=f+'px';}
+    if(s.scrollWidth>s.clientWidth+1)s.style.overflowWrap='anywhere';
+  }
+}
 function resize(){
   DPR=Math.min(devicePixelRatio||1,2);
   W=innerWidth; H=innerHeight;
@@ -1093,7 +1175,7 @@ function resize(){
     nukeEl.style.left=(BTN.x-nukeR)+'px';
     nukeEl.style.bottom=(H-(BTN.y-BTN.r-nukeGap))+'px';
   }
-  fitNavLabels();
+  fitNavLabels();fitTownLabels();
 }
 addEventListener('resize',resize); addEventListener('orientationchange',()=>setTimeout(resize,120)); resize();
 
@@ -6115,52 +6197,36 @@ function showCodeBox(){
 
 
 // Town artwork is deterministic: never consume the gameplay random sequence.
+// v0.9.100：主畫面改成 B「果凍群島」（設計稿 design/home-2026-12-15/b-jellypop-islands.html，GPT-6.3 Astra 產生、負責人選定）。
+// 圖仍是固定的 SVG，不吃遊戲亂數。島座／漸層／星星／果凍共用 townTerrain() 裡的 <defs>，id 一律 tj 開頭避免撞名。
+// 設計稿把 #pop、#candyTree 直接畫在建築 SVG 的原點（左上角多出半棵樹／半支棒棒糖），搬進 defs 只當範本用。
+const TOWN_ART={gate:"<g stroke='#52265d' stroke-width='3' stroke-linejoin='round'><path d='M53 92V37H117V92Z' fill='#fff2d2'/><path d='M46 41L85 9L124 41Z' fill='url(#tjPink)'/><path class='townFlag' d='M85 10V1L107 5L85 12' fill='#ffde58'/><path d='M28 52H55V95H28ZM115 52H142V95H115Z' fill='url(#tjLemon)'/><path d='M22 54Q24 31 41 24Q58 31 61 54ZM109 54Q112 31 129 24Q146 31 149 54Z' fill='url(#tjGrape)'/><path d='M48 65V56H61V64H73V56H86V64H98V56H111V64H122V98H48Z' fill='#fff3d7'/><path d='M67 100V83A18 18 0 0 1 103 83V100Z' fill='url(#tjPink)'/><path d='M77 100V83Q85 72 93 83V100Z' fill='#673478'/></g><path d='M36 35Q31 40 31 45M123 35Q119 40 119 45M68 29L81 17' stroke='#ffe6fd' stroke-width='5' stroke-linecap='round'/><path d='M38 67V75M131 67V75' stroke='#552860' stroke-width='5' stroke-linecap='round'/><use href='#tjStar' transform='translate(85 42) scale(.78)'/><circle cx='41' cy='23' r='5' fill='#ffde58' stroke='#54265f' stroke-width='2'/><circle cx='129' cy='23' r='5' fill='#ffde58' stroke='#54265f' stroke-width='2'/><path d='M27 98L17 86M138 99L151 86' stroke='#fff' stroke-width='4' stroke-linecap='round'/>",house:"<g stroke='#552764' stroke-width='3' stroke-linejoin='round'><path d='M36 50L76 22L115 50V91H36Z' fill='#fff3cb'/><path d='M97 36V13H110V46' fill='url(#tjLemon)'/><path d='M25 54Q25 47 36 39L66 16Q76 7 86 16L118 40Q133 55 119 61Q110 64 103 55L76 34L46 58Q32 67 25 54Z' fill='url(#tjPink)'/><path d='M52 93V74A12 12 0 0 1 76 74V93Z' fill='url(#tjMint)'/><rect x='84' y='61' width='20' height='18' rx='5' fill='#9be9ee'/><path d='M88 89L134 81L149 98L100 108Z' fill='#aa635e'/></g><path d='M40 44L66 23Q74 17 79 19' stroke='#ffe6f2' stroke-width='5' fill='none' stroke-linecap='round'/><circle cx='69' cy='78' r='2.8' fill='#5b296d'/><use href='#tjPop' x='103' y='94'/><use href='#tjPop' x='121' y='91'/><use href='#tjPop' x='137' y='97'/><use href='#tjPop' x='114' y='104'/><path d='M23 85V55' stroke='#fff' stroke-width='5'/><circle cx='23' cy='48' r='14' fill='url(#tjMint)' stroke='#592764' stroke-width='2.5'/><path d='M16 48Q19 37 26 42T23 53' stroke='white' stroke-width='3' fill='none'/>",shop:"<rect x='36' y='41' width='99' height='57' rx='9' fill='#fff2cd' stroke='#5b275d' stroke-width='3'/><rect x='44' y='62' width='41' height='28' rx='6' fill='url(#tjMint)' stroke='#562567' stroke-width='3'/><rect x='94' y='62' width='29' height='36' rx='7' fill='url(#tjGrape)' stroke='#562567' stroke-width='3'/><circle cx='102' cy='80' r='3' fill='#ffe260'/><path d='M28 49L40 30H130L142 49V55Q132 70 120 55Q108 70 97 55Q85 70 73 55Q62 70 50 55Q39 70 28 55Z' fill='#fff6e6' stroke='#5b275d' stroke-width='3' stroke-linejoin='round'/><path d='M30 49L41 32H58L50 49V55Q39 67 30 55ZM73 49L77 32H94L97 49V55Q85 67 73 55ZM120 49L112 32H129L140 49V55Q132 67 120 55Z' fill='url(#tjPink)'/><g transform='translate(85 23) rotate(-12)' stroke='#5c2a65' stroke-width='3' stroke-linejoin='round'><path d='M-15-5L-34-13L-31 0L-34 13L-15 5M15-5L34-13L31 0L34 13L15 5' fill='url(#tjMint)'/><rect x='-20' y='-15' width='40' height='30' rx='15' fill='url(#tjPink)'/><path d='M-12-9Q-4-16 8-10' stroke='#fff1fc' stroke-width='4' stroke-linecap='round' fill='none'/></g><path d='M52 70H77M52 79H65' stroke='#fff' stroke-width='4' stroke-linecap='round'/><circle cx='32' cy='92' r='9' fill='url(#tjLemon)' stroke='#592764' stroke-width='2'/><circle cx='138' cy='91' r='10' fill='url(#tjPink)' stroke='#592764' stroke-width='2'/>",picnic:"<path d='M25 90V25M145 90V25M25 26Q85 51 145 26' stroke='#5c2c67' stroke-width='4' fill='none' stroke-linecap='round'/><path d='M36 30L40 50L55 36M75 38L85 57L96 38M115 35L129 50L135 29' fill='#ff679d' stroke='#77346c' stroke-width='1.5'/><path d='M55 36L62 53L75 38M96 38L108 53L115 35' fill='#ffdc53' stroke='#77346c' stroke-width='1.5'/><path d='M29 91L86 67L143 90L86 109Z' fill='#ff7eae' stroke='#fff4d8' stroke-width='3'/><path d='M46 85L104 103M65 77L121 96M50 99L103 75M70 105L123 82' stroke='#ffe5ef' stroke-width='4'/><path d='M47 77Q47 52 67 52T87 77' stroke='#69305d' stroke-width='5' fill='none'/><path d='M37 74H99L92 97H44Z' fill='url(#tjLemon)' stroke='#633260' stroke-width='3' stroke-linejoin='round'/><path d='M49 80L53 93M65 80L68 93M81 80L82 93' stroke='#e59943' stroke-width='4'/><circle cx='55' cy='70' r='8' fill='url(#tjPink)' stroke='#69305d' stroke-width='2'/><circle cx='70' cy='67' r='9' fill='url(#tjMint)' stroke='#69305d' stroke-width='2'/><g transform='translate(116 77) scale(.66)'><use href='#tjJelly' fill='url(#tjMint)'/></g><circle cx='25' cy='23' r='6' fill='#ffe875' stroke='#67345d' stroke-width='2'/><circle cx='145' cy='23' r='6' fill='#ffe875' stroke='#67345d' stroke-width='2'/>",pond:"<ellipse cx='85' cy='81' rx='62' ry='26' fill='#fff5d7' stroke='#54286d' stroke-width='3'/><ellipse cx='85' cy='81' rx='55' ry='20' fill='#42c6e9'/><ellipse class='townWater' cx='85' cy='80' rx='44' ry='14' fill='none' stroke='#adf6ff' stroke-width='3'/><path d='M38 72V43M30 74V51M46 71V47' stroke='#397a62' stroke-width='4'/><path d='M38 46V32M30 55V42M46 50V37' stroke='#ffb557' stroke-width='7' stroke-linecap='round'/><g transform='translate(88 53) rotate(-12)'><path d='M-17 0L-35-14V14Z' fill='url(#tjPink)' stroke='#54286d' stroke-width='3'/><ellipse rx='24' ry='17' fill='url(#tjLemon)' stroke='#54286d' stroke-width='3'/><path d='M-6-16Q-12-27 3-25L13-15' fill='#ff87a8' stroke='#54286d' stroke-width='2.5'/><circle cx='11' cy='-3' r='3.5' fill='#432355'/><path d='M14 6Q18 10 22 5M-13-6L-8-9' stroke='#572858' stroke-width='2.5' fill='none' stroke-linecap='round'/></g><path d='M76 70Q62 60 64 47M104 69Q118 61 119 48' stroke='#fff' stroke-width='4' fill='none' stroke-linecap='round'/><circle cx='61' cy='36' r='5' fill='#b5f9ff' stroke='#fff' stroke-width='2'/><circle cx='123' cy='30' r='8' fill='#b5f9ff' stroke='#fff' stroke-width='2'/><ellipse cx='123' cy='81' rx='15' ry='7' fill='#49bc91'/><path d='M122 83Q104 71 117 70L122 74Q125 58 130 73Q142 72 122 83' fill='#ff87bb' stroke='#fff2ee' stroke-width='2'/>",stars:"<use href='#tjTree' x='39' y='57'/><use href='#tjTree' x='131' y='57'/><path d='M57 93V56H112V93Z' fill='#ffefcb' stroke='#592867' stroke-width='3'/><path d='M49 59Q51 20 85 20Q119 20 121 59Z' fill='url(#tjGrape)' stroke='#592867' stroke-width='3'/><path d='M65 47Q68 31 79 29' stroke='#f9e0ff' stroke-width='5' fill='none' stroke-linecap='round'/><path d='M74 94V76Q85 62 96 76V94Z' fill='#67357d' stroke='#542460' stroke-width='3'/><use href='#tjStar' transform='translate(85 20) scale(1.15)'/><use href='#tjStar' transform='translate(22 31) scale(.54)'/><use href='#tjStar' transform='translate(144 20) scale(.6)'/><use href='#tjStar' transform='translate(118 85) scale(.65)'/><path d='M35 78L39 82L43 78M127 72L132 76L137 72' stroke='#fff0bd' stroke-width='3' fill='none'/>"};
 function townBuilding(kind){
- const colors={gate:['#7696bd','#c7d5d6'],house:['#d38b86','#f1dcb1'],shop:['#a289b5','#f2ddaa'],picnic:['#d59676','#f4dab0'],pond:['#6fabb5','#d9e6be'],stars:['#827fa9','#e2d9b4']};
- const [roof,wall]=colors[kind];
- let art='<ellipse cx="100" cy="145" rx="72" ry="13" fill="#637b4b" opacity=".23"/>';
- if(kind==='pond') art+='<ellipse cx="100" cy="115" rx="83" ry="34" fill="#c9dcaa"/><ellipse cx="100" cy="112" rx="70" ry="28" fill="#77b8c1" stroke="#e4dfa4" stroke-width="7"/><path class="townWater" d="M54 107q15-8 30 0m26 18q20-8 35 0" fill="none" stroke="#d3eece" stroke-width="4"/><path d="M44 83v-35m0 10q-16-5-16 7m16-7q16-5 16 7" fill="none" stroke="#527d55" stroke-width="5"/><path d="M121 72l44 16v20l-44-16z" fill="#ba946c" stroke="#8f7955" stroke-width="3"/><path d="M120 82l43 15m-32-20v20m12-16v20m12-16v20" stroke="#e6c293" stroke-width="3"/><g transform="translate(71 76) scale(.65)">'+gardenMotionIcon('fish').replace(/<svg[^>]*>|<\/svg>/g,'')+'</g>';
- else if(kind==='picnic') art+='<path d="M27 118l68-36 75 31-69 36z" fill="#e8b4a4" stroke="#f7e2b0" stroke-width="4"/><path d="M60 101l73 32m-89-23l73 32m-42-48l-49 26m79-13l-49 26m79-14l-49 26" stroke="#fff1cd" stroke-width="5"/><path d="M26 88V28m148 60V28M26 34q75 35 148 0" fill="none" stroke="#856e50" stroke-width="4"/><path class="townFlag" d="M45 40l8 20 14-15m18 5l12 19 11-18m19-3l13 17 9-22" fill="#c77e8b"/><ellipse cx="101" cy="107" rx="21" ry="10" fill="#fff4d7"/><path d="M87 104l14-15 15 15z" fill="#a97481"/><circle cx="103" cy="88" r="5" fill="#db9283"/>';
- else {
- art+='<path d="M40 71l64-31 61 32v60l-63 24-62-27z" fill="'+wall+'" stroke="#8c805e" stroke-width="3"/><path d="M103 83l62-11v60l-63 24z" fill="#b6b897" opacity=".7"/><path d="M30 73l65-53 80 50-69 22z" fill="'+roof+'" stroke="#756b60" stroke-width="3"/><path d="M95 20l11 72M47 59l65 21m-50-33l69 21m-53-32l72 21" fill="none" stroke="#f4e4ba" stroke-width="2" opacity=".5"/><path d="M63 140v-29q14-20 26 0v39" fill="#7b8c79" stroke="#f1dfb0" stroke-width="4"/><path d="M120 101l21-7v24l-21 7z" fill="#88b2b5" stroke="#f5e5b7" stroke-width="4"/><path d="M131 97v23M121 112l20-6" stroke="#f5e5b7" stroke-width="3"/>';
- if(kind==='gate') art+='<path d="M26 133V46h30v90M149 137V49h27v82" fill="#c6d4cf" stroke="#788e88" stroke-width="4"/><path d="M20 46l21-35 21 35m81 3l20-35 19 35" fill="#7399b8" stroke="#657c94" stroke-width="3"/><path d="M41 12V0l25 7-25 8m122 0V0l24 7-24 8" fill="#e7bb75"/><path d="M99 134v-27" stroke="#5f796c" stroke-width="10"/>';
- if(kind==='shop') art+='<path d="M32 89l65 15v18l-65-15z" fill="#f3d6ad" stroke="#937a63" stroke-width="2"/><path d="M32 89l65 15-9 16-64-15z" fill="#f3e5c3"/><path d="M40 91l10 3-9 16-10-3m29-11l10 3-9 16-10-3m29-11l10 3-9 16-10-3" fill="#cc8b96"/><path class="townFlag" d="M119 21V2l29 10-29 10" stroke="#8c765e" stroke-width="3" fill="#e4b96d"/>';
- if(kind==='house') art+='<path d="M143 43V16h16v38" fill="#b8ac8f" stroke="#807863" stroke-width="3"/><path class="townWater" d="M148 10q-13-13 0-24" fill="none" stroke="#fff7de" stroke-width="8"/><path d="M33 126q-9-23 4-27m3 32q14-18 8-27" fill="none" stroke="#718c4e" stroke-width="5"/><circle cx="37" cy="104" r="5" fill="#e8afa1"/>';
- if(kind==='stars') art+='<path d="M80 19Q101-18 127 26" fill="#8688ad" stroke="#697494" stroke-width="3"/><path d="M104 7l3 8 9 1-7 5 2 9-7-5-8 5 3-9-7-5 9-1z" fill="#f9e2a2"/><path d="M143 107l26-32 15 8-30 29z" fill="#8996ad" stroke="#62748b" stroke-width="3"/><path d="M156 110l-8 32m8-32l17 26" stroke="#8a8066" stroke-width="4"/>';
- }
- return '<svg viewBox="0 0 200 165" aria-hidden="true">'+art+'</svg>';
+ return '<svg viewBox="0 0 170 137" aria-hidden="true"><use href="#tjBase"/>'+TOWN_ART[kind]+'</svg>';
 }
 function townTerrain(){
- let s='<svg class="townTerrain" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><rect width="1000" height="1000" fill="#b1cb88"/><path d="M0 0h1000v130Q760 20 620 170T270 100Q110 160 0 95z" fill="#91b57b"/><path d="M0 760Q150 770 190 1000H0z" fill="#e7d399"/><path d="M1000 45Q655 105 800 400T810 700Q713 854 875 1000h125z" fill="#e9d9a0"/><path d="M1000 75Q713 155 850 415T858 700Q768 860 920 1000h80z" fill="#7eb8bb"/><path class="townWater" d="M923 209l46-8m-86 81l45-6m-10 213l47 7m-81 218l39-9m-37 192l45 8m-29 48l50 7" stroke="#cce9d1" stroke-width="8" stroke-linecap="round"/>';
- const road='M-40 600Q160 420 358 491T733 526Q847 515 1040 549M477 107Q566 252 475 456T480 793Q461 942 331 1030M116 834Q340 820 476 793T809 809M287 236Q321 325 475 332T799 285';
- s+='<path d="'+road+'" fill="none" stroke="#a8af7b" stroke-width="53"/><path d="'+road+'" fill="none" stroke="#ead5a2" stroke-width="42"/><path d="M803 530q87-47 166-15l4 46q-82-29-164 16z" fill="#b89671" stroke="#89795b" stroke-width="6"/><path d="M820 530l3 38m20-48l4 39m20-44l4 39m20-40l3 39m20-36l3 40m19-33l4 39" stroke="#e8c99b" stroke-width="5"/>';
- for(let i=0;i<45;i++){
- const x=(i*193+23)%990,y=(i*137+53)%1000;
- if((x>750&&y>140)||(x>180&&x<760&&y>140&&y<900))continue;
- const c=['#6d9b6b','#83ac72','#659780'][i%3];
- s+='<g transform="translate('+x+' '+y+')"><ellipse cy="36" rx="29" ry="12" fill="#718c55" opacity=".25"/><path d="M0 5v38" stroke="#8d8f59" stroke-width="9"/><ellipse cy="-4" rx="28" ry="36" fill="'+c+'"/><ellipse cx="-7" cy="-13" rx="17" ry="22" fill="#b3cc82" opacity=".5"/></g>';
- }
- for(let i=0;i<28;i++){const x=(i*173+63)%760,y=(i*219+125)%990;s+='<g transform="translate('+x+' '+y+')"><path d="M-4 0l-3-9m7 10l3-12" stroke="#839f60" stroke-width="3"/><circle cx="-6" cy="-9" r="3" fill="#f6dfa0"/><circle cx="3" cy="-12" r="3" fill="#e5a795"/></g>';}
- s+='<g transform="translate(290 378)"><path d="M-75-16l138-8 31 61-144 10z" fill="#9f9570" stroke="#d6bf8b" stroke-width="5"/>';
- for(let i=0;i<12;i++){let x=(i%4)*30-50,y=Math.floor(i/4)*16;s+='<path d="M'+x+' '+y+'q-10-17-16-7q0 12 16 7q15-22 17-10q0 12-17 10" fill="'+(i%3?'#8ead64':'#ba8a9d')+'"/>';}
- s+='</g><g transform="translate(565 601)"><ellipse rx="54" ry="28" fill="#dfd9b4" stroke="#a3ac81" stroke-width="5"/><ellipse cy="-5" rx="42" ry="18" fill="#84b8b0"/><path d="M0-8v-32" stroke="#e1dfb9" stroke-width="15"/><ellipse cy="-37" rx="28" ry="12" fill="#93b6af" stroke="#e8dfb9" stroke-width="5"/><path class="townWater" d="M0-43q-25-35-26 4m26-4q28-36 27 6" fill="none" stroke="#d9eee0" stroke-width="5"/></g>';
- for(const [x,y,c] of [[400,535,'#ba879a'],[615,515,'#779ea4'],[490,716,'#b7a568'],[318,807,'#9988ac'],[650,810,'#6d9e87'],[341,299,'#b7866f']])s+='<g transform="translate('+x+' '+y+')"><g class="townResident"><ellipse cy="18" rx="13" ry="5" fill="#597746" opacity=".3"/><path d="M-8 13v8m16-8v8" stroke="#70785d" stroke-width="5"/><path d="M-14 10Q-21-16 0-18Q22-15 14 10z" fill="'+c+'" stroke="#64755b" stroke-width="2"/><ellipse cy="-13" rx="13" ry="11" fill="#f2d9ad"/><path d="M-12-18q12-20 24 0" fill="'+c+'"/><path d="M-5-12v2m10-2v2" stroke="#506555" stroke-width="3"/></g></g>';
- return s+'</svg>';
+ // 海面＋泡泡＋虛線小路會跟著容器拉伸（preserveAspectRatio none）；果凍居民另外畫，才不會被拉扁。
+ return '<svg class="townTerrain" viewBox="0 0 390 660" preserveAspectRatio="none" aria-hidden="true"><defs>'+"<pattern id='tjBubbles' width='106' height='120' patternUnits='userSpaceOnUse'><g fill='none' stroke='#fff' opacity='.26'><circle cx='18' cy='28' r='10' stroke-width='2'/><circle cx='80' cy='78' r='5' stroke-width='2'/><circle cx='49' cy='99' r='2'/></g><path d='M11 26Q12 20 17 20M77 76L79 75' stroke='white' opacity='.55' stroke-width='2.5' stroke-linecap='round'/><path d='M61 23V35M55 29H67' stroke='#fff6cf' stroke-width='2.5' stroke-linecap='round' opacity='.8'/></pattern><linearGradient id='tjMint' x2='0' y2='1'><stop stop-color='#c6fff1'/><stop offset='.5' stop-color='#65e4d3'/><stop offset='1' stop-color='#25b7b0'/></linearGradient><linearGradient id='tjPink' x2='0' y2='1'><stop stop-color='#ffc5e5'/><stop offset='.53' stop-color='#ff83bd'/><stop offset='1' stop-color='#e24d98'/></linearGradient><linearGradient id='tjLemon' x2='0' y2='1'><stop stop-color='#fff9b2'/><stop offset='.5' stop-color='#ffdb5a'/><stop offset='1' stop-color='#f5a53c'/></linearGradient><linearGradient id='tjGrape' x2='0' y2='1'><stop stop-color='#e7b9ff'/><stop offset='.5' stop-color='#b680f0'/><stop offset='1' stop-color='#8245c6'/></linearGradient><g id='tjBase'><ellipse cx='85' cy='120' rx='70' ry='17' fill='#4e217d' opacity='.35'/><path d='M12 94Q12 78 85 78T158 94V109Q158 127 85 127T12 109Z' fill='url(#tjPink)' stroke='#52286e' stroke-width='3'/><path d='M23 103L34 116M49 108L61 122M82 110L94 123M115 108L128 120M140 102L148 111' stroke='#ffbfdb' stroke-width='6'/><ellipse cx='85' cy='93' rx='73' ry='21' fill='#fff0d5' stroke='#5b2d72' stroke-width='3'/><ellipse cx='85' cy='92' rx='64' ry='15' fill='url(#tjMint)'/><path d='M29 93Q40 82 70 83' fill='none' stroke='#fff' stroke-width='4' stroke-linecap='round'/><path d='M16 95Q19 108 29 104T42 109Q50 118 57 108M126 105Q133 115 139 105T154 98' fill='#fff0d5' stroke='#fff0d5' stroke-width='4'/></g><g id='tjStar'><path d='M0-13L4-4L14-3L6 4L8 14L0 8L-9 14L-6 4L-14-3L-4-4Z' fill='url(#tjLemon)' stroke='#693453' stroke-width='2.5' stroke-linejoin='round'/><path d='M-5-2L0-5' stroke='#fffab9' stroke-width='3' stroke-linecap='round'/></g><g id='tjJelly'><path d='M-23 8Q-22-17 0-18Q22-16 23 8Q25 20 0 20T-23 8Z' stroke='#4a2963' stroke-width='3'/><path d='M-15-4Q-12-12-5-12' stroke='#e7fff7' stroke-width='5' stroke-linecap='round' fill='none'/><path d='M-9 2V6M9 2V6M-4 8Q0 13 4 8' stroke='#3b2750' stroke-width='3' stroke-linecap='round' fill='none'/><g fill='#f792b5'><ellipse cx='-15' cy='9' rx='4' ry='2'/><ellipse cx='15' cy='9' rx='4' ry='2'/></g></g><g id='tjPop'><path d='M0 0V-15' stroke='#388e63' stroke-width='3'/><path d='M0-4Q-10-4-9-11Q-1-11 0-4M0-4Q10-4 9-11Q1-11 0-4' fill='#4fd685'/><circle cy='-16' r='6' fill='url(#tjPink)' stroke='#67335b' stroke-width='1.5'/><circle cx='-2' cy='-18' r='2' fill='white'/></g><g id='tjTree'><path d='M0 0V35' stroke='#703d64' stroke-width='9'/><path d='M0 0V35' stroke='#ffd7bc' stroke-width='4'/><path d='M-20 5Q-27-10-15-19Q-17-35 0-36Q17-35 15-19Q28-6 20 5Q13 17 0 12Q-14 17-20 5Z' fill='url(#tjGrape)' stroke='#512869' stroke-width='3'/><path d='M-11-16Q-11-27-2-28' stroke='#f6deff' stroke-width='5' fill='none' stroke-linecap='round'/></g>"+'</defs>'+"<rect width='390' height='660' fill='url(#tjBubbles)'/><path d='M-20 117Q64 14 134 91Q210 166 281 137T408 64M-20 392Q52 302 101 362T284 366T410 306M-40 627Q40 532 136 580T300 596T400 521' stroke='#fff' stroke-width='27' fill='none' opacity='.08'/><path d='M93 124Q189 86 271 158Q320 229 196 244T97 329Q108 360 284 364Q327 440 196 452T96 535Q168 605 287 569' fill='none' stroke='#6933aa' stroke-width='15' opacity='.35' stroke-linecap='round'/><path d='M93 124Q189 86 271 158Q320 229 196 244T97 329Q108 360 284 364Q327 440 196 452T96 535Q168 605 287 569' fill='none' stroke='#ffedba' stroke-width='8' stroke-dasharray='1 17' stroke-linecap='round'/><path d='M-12 30Q17 6 39 25Q54-8 87 17Q122-7 141 9H-12ZM390 58Q364 76 351 53Q323 62 318 37Q287 39 282 16H390Z' fill='#fff' opacity='.24'/><g fill='#fff8e7'><path d='M337 97L341 108L352 112L341 116L337 127L333 116L322 112L333 108Z'/><path d='M40 249L44 259L54 263L44 267L40 277L36 267L26 263L36 259Z'/><path d='M355 423L359 433L369 437L359 441L355 451L351 441L341 437L351 433Z'/></g><g fill='#ffbfe6' stroke='#fff' stroke-width='3' opacity='.65'><circle cx='371' cy='264' r='15'/><circle cx='20' cy='493' r='13'/><circle cx='173' cy='627' r='8'/></g>"+'</svg>'
+  +'<svg class="tjSlime townResident" viewBox="-27 -21 54 44" aria-hidden="true"><use href="#tjJelly" fill="url(#tjMint)"/></svg>'
+  +'<svg class="tjSlime tjSlime2 townResident" viewBox="-27 -21 54 44" aria-hidden="true"><use href="#tjJelly" fill="url(#tjPink)"/></svg>';
 }
 function renderTown(){
  const scene=document.getElementById('townScene');if(!scene)return;
  if(!scene.firstChild){scene.innerHTML=townTerrain();
- const places=[['gate','navAdventure',43,7],['house','gardenTitle',17,16],['shop','shopTitle',12,48],['picnic','festivalTheme0',48,36],['pond','festivalTheme1',68,63],['stars','festivalTheme2',34,69]];
- for(const [kind,key,x,y] of places){const b=document.createElement('button');b.className='townPlace';b.dataset.place=kind;b.dataset.label=key;b.style.left=x+'%';b.style.top=y+'%';b.innerHTML=townBuilding(kind)+'<span></span>';b.onclick=()=>{
+ // v0.9.100：六個地點改用格線排（直式 2×3、橫式 3×2，見 CSS 的 .townPlaces），不再寫死座標。
+ const places=[['gate','navAdventure'],['house','gardenTitle'],['shop','shopTitle'],['picnic','festivalTheme0'],['pond','festivalTheme1'],['stars','festivalTheme2']];
+ const grid=document.createElement('div');grid.className='townPlaces';scene.appendChild(grid);
+ for(const [kind,key] of places){const b=document.createElement('button');b.className='townPlace';b.dataset.place=kind;b.dataset.label=key;b.innerHTML=townBuilding(kind)+'<span></span>';b.onclick=()=>{
  SFX.unlock();SFX.level();
  if(kind==='gate'){setHubPage('adventure');return;}
  if(kind==='shop'){showShop();return;}
  setHubPage('garden');
  if(kind==='house'){gardenOpen('farm');return;}
  GF=null;GF_PICK=['picnic','pond','stars'].indexOf(kind);GF_LEVEL=Math.min(3,GARDEN.medals[GF_PICK]+1);gardenOpen('play');syncHubMusic();
- };scene.appendChild(b);}
+ };grid.appendChild(b);}
  }
  for(const b of scene.querySelectorAll('.townPlace')){const label=T(b.dataset.label);b.querySelector('span').textContent=label;b.setAttribute('aria-label',label);}
+ fitTownLabels();
  const stock=document.getElementById('townResources');stock.replaceChildren();
  for(const [symbol,value,label] of [['🌱',GARDEN.seeds,T('gardenTitle')],['🌸',GARDEN.petals,T('gardenTitle')]]){const e=document.createElement('span');e.textContent=symbol+' '+value;e.title=label;stock.appendChild(e);}
  const goal=document.getElementById('townGoal');goal.replaceChildren();const title=document.createElement('strong');title.textContent=T('storyGoalTitle');const text=document.createElement('span');text.textContent=T('storyStep'+(Math.max(0,Math.min(PROGRESS-1,49))%5));const button=document.createElement('button');button.textContent=T('gardenTitle');button.onclick=()=>{SFX.unlock();setHubPage('garden');};goal.append(title,text,button);
