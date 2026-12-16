@@ -963,6 +963,26 @@
 /* 開始遊戲：黃色果凍大按鈕（跟主畫面的「冒險 ▶」同色）。立體只用 box-shadow／transform，尺寸不變 */
 #menu:not(.homePage) #btnPlay{background:linear-gradient(#fff392,#ffde51 48%,#ffce39 49%,#ffe165);border-color:#512966;color:#49213d;font-weight:900;box-shadow:inset 0 0 0 1px #512966,inset 0 3px #fff7bf,inset 0 -4px #f5a433,0 7px 0 #8d3e55,0 12px 16px #3a137059;}
 #menu:not(.homePage) #btnPlay:active{--jelly-adv:end;box-shadow:inset 0 0 0 1px #512966,inset 0 2px #fff7bf,inset 0 -1px #f5a433,0 1px 0 #8d3e55,0 2px 5px #3a137040;}
+/* v0.9.102：強化頁＝B「果凍群島」（接 v0.9.100 主畫面、v0.9.101 冒險頁）。同樣只換顏色／外框／陰影，版面尺寸不動。
+   --jelly-shop:start／end 是給 tests/py_upgrades_jelly.py 找到這一段用的（拿掉這段、比對版面一樣）。
+   購買鈕三種狀態：買得起＝黃色果凍鈕（同「開始遊戲」）；錢不夠＝淡紫、扁平（停用就不立體，沿用 v0.9.86 的規則）；滿級＝薄荷（同已通關的關卡）。 */
+#shop{--jelly-shop:start;background:linear-gradient(165deg,#6844bd,#9259da 45%,#6541b2);}
+#shop>h1{font-family:ui-rounded,'Arial Rounded MT Bold',system-ui,sans-serif;font-weight:900;font-style:italic;letter-spacing:-1px;color:#fff8fc;-webkit-text-stroke:3px #47215f;paint-order:stroke fill;text-shadow:0 2px #47215f,0 4px #47215f;}
+#shop #shopCoins{color:#fff8fc;text-shadow:0 1px #47215f,0 2px #47215f;}
+#shop #shopHint{color:#fff8fc;}
+#shop .mrow{background:linear-gradient(#fff,#fff8ff 60%,#fbefff);border-color:#512966;box-shadow:inset 0 0 0 1px #512966,inset 0 -4px #efd9f7,0 4px #4b297d;}
+#shop .mrow .mn{color:#392052;}
+#shop .mrow .md{color:#5e4078;}
+#shop .mrow .mpip i{background:#e6d6f7;}
+#shop .mrow .mpip i.on{background:linear-gradient(90deg,#8053d2,#e24d98);}
+#shop .mbuy{background:linear-gradient(#fff392,#ffde51 48%,#ffce39 49%,#ffe165);color:#49213d;box-shadow:inset 0 0 0 1px #512966,inset 0 2px #fff7bf,0 4px 0 #8d3e55,0 6px 10px #3a137033;}
+#shop .mbuy:active:not(:disabled){box-shadow:inset 0 0 0 1px #512966,0 1px 0 #8d3e55;}
+#shop .mbuy.cant{background:#ece0fa;color:#5e4078;box-shadow:inset 0 0 0 1px #c8aee9;}
+#shop .mbuy.maxed{background:linear-gradient(#c6fff1,#65e4d3 50%,#25b7b0);color:#073331;box-shadow:inset 0 0 0 1px #1d7d78;}
+#shop .folioNav{border-top-color:#ffffff59;}
+#shop .folioNav button{background:linear-gradient(#fff,#fff4ff 47%,#f8e1ff 48%,#faeaff);border-color:#512966;color:#392052;box-shadow:inset 0 0 0 1px #512966,inset 0 2px #fff,0 3px #582673;}
+#shop .folioNav button:active:not(:disabled){box-shadow:inset 0 0 0 1px #512966,0 0 #582673;}
+#shop .folioNav span{--jelly-shop:end;color:#fff8fc;}
 </style>
 </head>
 <body>
@@ -1095,7 +1115,7 @@
 <div id="perfHud" class="hide" aria-hidden="true"></div>
 <script>
 'use strict';
-const BUILD='v0.9.101';
+const BUILD='v0.9.102';
 //====================== 多語系（v0.9.19）======================
 // 預設英文。原本 289 條中文字串全部抽成 key，翻譯放在 L10N 表裡。
 // 設計重點：
@@ -6617,7 +6637,7 @@ function setHubPage(page){
  gardenContextClose();
   menuEl.classList.toggle('hide',page!=='adventure'&&page!=='home');
   menuEl.classList.toggle('homePage',page==='home');
-  menuEl.parentElement.classList.toggle('jellyHub',page==='home'||page==='adventure');   // v0.9.101：紫色安全區遮罩（取代 CSS :has()，見樣式表）
+  menuEl.parentElement.classList.toggle('jellyHub',page==='home'||page==='adventure'||page==='upgrades');   // v0.9.101：紫色安全區遮罩（取代 CSS :has()，見樣式表）；v0.9.102 加強化頁
   document.querySelector('#btnHome .navLabel').textContent=T('navHome');document.getElementById('btnHome').setAttribute('aria-label',T('toMenu'));
   if(page==='home'){GF=null;GARDEN_TAB='farm';}
   for(const id of ['menu','garden','settings'])document.getElementById(id).scrollTop=0;
