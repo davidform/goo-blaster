@@ -29,12 +29,14 @@ const waitRest=p=>poll(p,()=>JF.state.mode!=='fly',null,12000);
     const r=await p.evaluate(()=>{const L=JF.layout,top=document.getElementById('hud').getBoundingClientRect();
       const btns=[...document.querySelectorAll('#hud button')].map(e=>e.getBoundingClientRect());
       const hr=document.getElementById('hRoom'),hf=document.getElementById('hFlings');
-      const roomB=L.RY+480*L.SC,roomR=L.RX+360*L.SC,P=L.PAD,padHit=L.RX<P.x+P.w&&roomR>P.x&&L.RY<P.y+P.h&&roomB>P.y;
-      return {padHit,sc:L.SC,roomTop:L.RY,hudBottom:top.bottom,roomB,padY:L.PAD.y,padH:L.PAD.h,roomR,VW:L.VW,
+      const roomB=L.RY+480*L.SC,roomR=L.RX+360*L.SC,D=L.DRAG,mp=L.maxPull;
+      // 沒有拉桿區：從提示起點往下／往左／往右都要拉得滿（往下拉＝往上射，是最常用的方向）
+      return {sc:+L.SC.toFixed(3),roomTop:L.RY,hudBottom:top.bottom,roomB,roomR,VW:L.VW,VH:L.VH,inside:L.RX>=0&&roomR<=L.VW&&roomB<=L.VH,
+        mp,below:Math.round(L.VH-D.y),left:Math.round(D.x),right:Math.round(L.VW-D.x),
         minBtn:Math.min(...btns.map(r=>Math.min(r.width,r.height))),
         overlap:btns.some((a,i)=>btns.some((c,j)=>j>i&&a.right>c.left&&c.right>a.left&&a.bottom>c.top&&c.bottom>a.top)),
         clipRoom:hr.scrollWidth>hr.clientWidth+1,clipFl:hf.scrollWidth>hf.clientWidth+1};});
-    ok(r.roomTop>=r.hudBottom-1&&!r.padHit&&r.roomR<=r.VW&&r.sc>=0.6&&r.minBtn>=44&&!r.overlap&&!r.clipRoom&&!r.clipFl,`layout ${lang} ${nm}`,JSON.stringify(r));
+    ok(r.roomTop>=r.hudBottom-1&&r.inside&&r.below>=r.mp+8&&r.left>=r.mp*0.85&&r.right>=r.mp*0.85&&r.mp>=100&&r.sc>=0.6&&r.minBtn>=44&&!r.overlap&&!r.clipRoom&&!r.clipFl,`layout ${lang} ${nm}`,JSON.stringify(r));
     await p.screenshot({path:`${OUT}/play-${lang}-${nm}.png`});
     ok(p._errs.length===0&&p._reqs.length===0,`no errors/requests ${lang} ${nm}`,JSON.stringify([p._errs,p._reqs]));
     await p.context().close();
@@ -63,22 +65,32 @@ const waitRest=p=>poll(p,()=>JF.state.mode!=='fly',null,12000);
     await p.context().close();
   }
 
-  // 3) 拉桿區用真的滑鼠拖曳：方向與力道要跟預期一致
+  // 3) 在畫面上用真的滑鼠拖曳：方向與力道要跟預期一致（起點不限）
   {
     const p=await open(b,{width:390,height:844});await p.click('#bPlay');await poll(p,()=>JF.flow==='play');
     const cases=[[-60,0.75],[-100,0.4],[-20,0.95],[-150,0.2]];
     for(const [deg,pw] of cases){
       await p.evaluate(()=>JF.go(0));await poll(p,()=>JF.state.mode==='stuck'&&JF.state.launches===0);
       const L=await p.evaluate(()=>JF.layout),d=await p.evaluate(([a,b])=>JF.pullFor(a,b),[deg,pw]);
-      const x0=L.VW/2,y0=L.PAD.y+L.PAD.h/2;
+      const x0=L.DRAG.x,y0=L.DRAG.y;
       await p.mouse.move(x0,y0);await p.mouse.down();for(let i=1;i<=8;i++){await p.mouse.move(x0+d.dx*i/8,y0+d.dy*i/8);await p.waitForTimeout(16);}
       await p.mouse.up();
       const v=await poll(p,()=>JF.state.launches===1?{vx:JF.state.vx,vy:JF.state.vy,mode:JF.state.mode}:null,null,2000);
       // 起飛後第一幀已經受重力影響；改用發射紀錄比對
       const rec=await p.evaluate(()=>JF.lastShot);
       const da=rec?Math.abs(((rec.deg-deg)+540)%360-180):999;
-      ok(v&&rec&&da<1.2&&Math.abs(rec.p-pw)<0.02,`pad drag ${deg}° p${pw}`,JSON.stringify({rec,da}));
+      ok(v&&rec&&da<1.2&&Math.abs(rec.p-pw)<0.02&&rec.src==='screen',`screen drag ${deg}° p${pw}`,JSON.stringify({rec,da}));
     }
+    // 起點不限：房間外的上方空白、房間裡離果凍很遠的角落、房間外的下方空白、頂端列（按鈕以外）
+    {const L=await p.evaluate(()=>JF.layout),d=await p.evaluate(()=>JF.pullFor(-62,0.85)),u=await p.evaluate(()=>JF.pullFor(-118,0.5)),rb=L.RY+480*L.SC;
+      const starts=[['band-top',L.VW*0.3,(L.RY+56)/2,u,-118,0.5],['room-corner',L.RX+360*L.SC-30,L.RY+30,d,-62,0.85],['band-bottom',L.VW*0.7,(rb+L.VH)/2,u,-118,0.5],['hud-text',40,22,d,-62,0.85]];
+      for(const [nm,x,y,v,wd,wp] of starts){
+        await p.evaluate(()=>JF.go(0));await poll(p,()=>JF.state.mode==='stuck'&&JF.state.launches===0);
+        await p.evaluate(()=>{window.__ls=JF.lastShot});
+        await p.mouse.move(x,y);await p.mouse.down();for(let i=1;i<=8;i++){await p.mouse.move(x+v.dx*i/8,y+v.dy*i/8);await p.waitForTimeout(16);}await p.mouse.up();
+        const rec=await poll(p,()=>JF.lastShot!==window.__ls?JF.lastShot:null,null,2000);
+        ok(rec&&Math.abs(rec.deg-wd)<1.2&&Math.abs(rec.p-wp)<0.02&&rec.src==='screen',`drag starting at ${nm}`,JSON.stringify({x:Math.round(x),y:Math.round(y),rec}));
+      }}
     // 直接拉果凍本體也可以
     await p.evaluate(()=>JF.go(0));await poll(p,()=>JF.state.mode==='stuck'&&JF.state.launches===0);
     {const L=await p.evaluate(()=>JF.layout),s=await p.evaluate(()=>({x:JF.state.x,y:JF.state.y}));const jx=L.RX+s.x*L.SC,jy=L.RY+s.y*L.SC;
@@ -86,15 +98,15 @@ const waitRest=p=>poll(p,()=>JF.state.mode!=='fly',null,12000);
       const st=await p.evaluate(()=>JF.stats().input);ok(st.jelly===1,'pull from jelly body',JSON.stringify(st));}
     // 往牆裡面拉＝被擋下來，不發射、有「咚」
     await p.evaluate(()=>JF.go(0));await poll(p,()=>JF.state.mode==='stuck'&&JF.state.launches===0);
-    {const L=await p.evaluate(()=>JF.layout),x0=L.VW/2,y0=L.PAD.y+L.PAD.h/2;await p.mouse.move(x0,y0);await p.mouse.down();
+    {const L=await p.evaluate(()=>JF.layout),x0=L.DRAG.x,y0=L.DRAG.y;await p.mouse.move(x0,y0);await p.mouse.down();
       for(let i=1;i<=8;i++){await p.mouse.move(x0,y0-10*i);await p.waitForTimeout(16);}   // 往上拉＝往下射＝撞地板
       await p.screenshot({path:`${OUT}/blocked.png`});await p.mouse.up();await p.waitForTimeout(150);
       const s=await p.evaluate(()=>({l:JF.state.launches,b:(JFAUDIO.stats()||{counts:{}}).counts.blocked||0}));ok(s.l===0&&s.b>=1,'blocked direction does not launch',JSON.stringify(s));}
     // 拉一點點又放回原點（< 10 px）＝取消
-    {const L=await p.evaluate(()=>JF.layout),x0=L.VW/2,y0=L.PAD.y+L.PAD.h/2;await p.mouse.move(x0,y0);await p.mouse.down();await p.mouse.move(x0-30,y0+30);await p.mouse.move(x0-3,y0+3);await p.mouse.up();
+    {const L=await p.evaluate(()=>JF.layout),x0=L.DRAG.x,y0=L.DRAG.y;await p.mouse.move(x0,y0);await p.mouse.down();await p.mouse.move(x0-30,y0+30);await p.mouse.move(x0-3,y0+3);await p.mouse.up();
       await p.waitForTimeout(150);ok((await p.evaluate(()=>JF.state.launches))===0,'small pull cancels');}
     // 拉的時候截圖（預覽軌跡＋橡皮筋）
-    {const L=await p.evaluate(()=>JF.layout),x0=L.VW/2,y0=L.PAD.y+L.PAD.h/2,d=await p.evaluate(()=>JF.pullFor(-58,0.8));
+    {const L=await p.evaluate(()=>JF.layout),x0=L.DRAG.x,y0=L.DRAG.y,d=await p.evaluate(()=>JF.pullFor(-58,0.8));
       await p.mouse.move(x0,y0);await p.mouse.down();for(let i=1;i<=8;i++){await p.mouse.move(x0+d.dx*i/8,y0+d.dy*i/8);await p.waitForTimeout(16);}
       await p.screenshot({path:`${OUT}/aiming.png`});await p.mouse.up();}
     ok(p._errs.length===0,'no errors (mouse)',JSON.stringify(p._errs));
@@ -106,12 +118,12 @@ const waitRest=p=>poll(p,()=>JF.state.mode!=='fly',null,12000);
     const p=await open(b,{width:412,height:915},'',{touch:true,mobile:true,dsf:2.6});
     await p.tap('#bPlay');await poll(p,()=>JF.flow==='play');
     const cdp=await p.context().newCDPSession(p);
-    const L=await p.evaluate(()=>JF.layout),d=await p.evaluate(()=>JF.pullFor(-75,0.7)),x0=L.VW/2,y0=L.PAD.y+L.PAD.h/2;
+    const L=await p.evaluate(()=>JF.layout),d=await p.evaluate(()=>JF.pullFor(-75,0.7)),x0=L.DRAG.x,y0=L.DRAG.y;
     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:x0,y:y0}]});
     for(let i=1;i<=8;i++){await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x0+d.dx*i/8,y:y0+d.dy*i/8}]});await p.waitForTimeout(16);}
     await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
     const rec=await poll(p,()=>JF.lastShot,null,2000);
-    ok(rec&&Math.abs(rec.deg+75)<1.5&&Math.abs(rec.p-0.7)<0.03&&rec.src==='pad','touch drag on pad',JSON.stringify(rec));
+    ok(rec&&Math.abs(rec.deg+75)<1.5&&Math.abs(rec.p-0.7)<0.03&&rec.src==='screen','touch drag on screen',JSON.stringify(rec));
     ok(p._errs.length===0,'no errors (touch)',JSON.stringify(p._errs));
     await p.context().close();
   }
@@ -191,7 +203,7 @@ const waitRest=p=>poll(p,()=>JF.state.mode!=='fly',null,12000);
   if(process.env.SKIP_PERF)console.log('SKIP perf (parallel run)');else for(const dsf of [1,2]){
     const p=await open(b,{width:412,height:915},'?dev=1',{dsf});await p.click('#bPlay');await p.evaluate(()=>JF.go(2));
     const cdp=await p.context().newCDPSession(p);await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
-    const L=await p.evaluate(()=>JF.layout),x0=L.VW/2,y0=L.PAD.y+L.PAD.h/2;
+    const L=await p.evaluate(()=>JF.layout),x0=L.DRAG.x,y0=L.DRAG.y;
     await p.mouse.move(x0,y0);await p.mouse.down();
     let m=0;const t0=Date.now();while(Date.now()-t0<3000){m++;await p.mouse.move(x0-30-20*Math.sin(m/5),y0+50+10*Math.cos(m/7));await p.waitForTimeout(16);}
     const r=await p.evaluate(()=>({fps:+(document.getElementById('dev').textContent.match(/fps (\d+)/)||[0,0])[1],js:JF.perf.js,jsMax:JF.perf.jsMax}));

@@ -25,6 +25,7 @@ button.primary{background:#ffd84d linear-gradient(#fff3b0,#ffd84d 50%,#ffc61a 51
 #hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 6px) 10px 0;height:50px;display:flex;align-items:center;gap:8px;color:#fff;
   pointer-events:none;z-index:2}
 #hud>*{pointer-events:auto}
+#hInfo,#hStars{pointer-events:none}   /* 只有按鈕吃觸控，頂端其他地方也能開始拖 */
 #hInfo{display:flex;flex-direction:column;min-width:0;flex:1 1 auto;line-height:1.15}
 #hRoom{font-weight:900;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px #1b0e33}
 #hStars{display:flex;gap:2px;flex:none}

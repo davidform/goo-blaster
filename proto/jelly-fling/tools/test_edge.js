@@ -12,7 +12,7 @@ async function open(b,vp,q,o){o=o||{};
   if(o.init)await ctx.addInitScript(o.init);
   const p=await ctx.newPage();p._errs=[];p.on('pageerror',e=>p._errs.push(e.message));p.on('console',m=>{if(m.type()==='error')p._errs.push(m.text())});
   await p.goto(HTML+(q||''));await poll(p,()=>!!window.JF);return p;}
-const padC=async p=>{const L=await p.evaluate(()=>JF.layout);return [L.PAD.x+L.PAD.w/2,L.PAD.y+L.PAD.h/2,L];};
+const padC=async p=>{const L=await p.evaluate(()=>JF.layout);return [L.DRAG.x,L.DRAG.y,L];};   // 提示動畫的起點（拖曳本身哪裡都可以）
 async function drag(p,x0,y0,dx,dy,up){await p.mouse.move(x0,y0);await p.mouse.down();for(let i=1;i<=8;i++){await p.mouse.move(x0+dx*i/8,y0+dy*i/8);await p.waitForTimeout(16);}if(up!==false)await p.mouse.up();}
 (async()=>{
   const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
@@ -20,11 +20,11 @@ async function drag(p,x0,y0,dx,dy,up){await p.mouse.move(x0,y0);await p.mouse.do
   // 1) 極端螢幕
   for(const [nm,w,h] of [['se1',320,568],['fold',280,653],['square',600,600],['fhd',1920,1080],['ultrawide',2560,1080],['short-wide',740,360]]){
     const p=await open(b,{width:w,height:h});await p.click('#bPlay');await poll(p,()=>JF.flow==='play');
-    const r=await p.evaluate(()=>{const L=JF.layout,P=L.PAD,rr=L.RX+360*L.SC,rb=L.RY+480*L.SC;
+    const r=await p.evaluate(()=>{const L=JF.layout,D=L.DRAG,rr=L.RX+360*L.SC,rb=L.RY+480*L.SC;
       const btn=[...document.querySelectorAll('#hud button')].map(e=>e.getBoundingClientRect());
-      return {sc:+L.SC.toFixed(3),hit:L.RX<P.x+P.w&&rr>P.x&&L.RY<P.y+P.h&&rb>P.y,inside:L.RX>=0&&rr<=L.VW&&rb<=L.VH,pad:[P.x,P.y,P.w,P.h].map(Math.round),
+      return {sc:+L.SC.toFixed(3),inside:L.RX>=0&&rr<=L.VW&&rb<=L.VH,mp:L.maxPull,below:Math.round(L.VH-D.y),side:Math.round(Math.min(D.x,L.VW-D.x)),
         minBtn:Math.min(...btn.map(r=>Math.min(r.width,r.height))),hudFits:btn.every(r=>r.right<=innerWidth&&r.left>=0)};});
-    ok(!r.hit&&r.inside&&r.sc>=0.45&&r.minBtn>=44&&r.hudFits&&p._errs.length===0,`viewport ${nm} ${w}x${h}`,JSON.stringify(r));
+    ok(r.inside&&r.below>=r.mp+8&&r.side>=r.mp*0.85&&r.mp>=100&&r.sc>=0.45&&r.minBtn>=44&&r.hudFits&&p._errs.length===0,`viewport ${nm} ${w}x${h}`,JSON.stringify(r));
     await p.screenshot({path:`${OUT}/vp-${nm}.png`});await p.context().close();
   }
 
@@ -34,7 +34,7 @@ async function drag(p,x0,y0,dx,dy,up){await p.mouse.move(x0,y0);await p.mouse.do
     const [x0,y0]=await padC(p);await drag(p,x0,y0,-40,60,false);
     await p.setViewportSize({width:915,height:412});await p.waitForTimeout(200);await p.mouse.move(x0-50,y0+70);await p.mouse.up();
     await p.waitForTimeout(400);const L=await p.evaluate(()=>JF.layout);
-    ok(p._errs.length===0&&L.VW===915&&L.PAD.x>L.VW/2,'rotate mid-pull',JSON.stringify({errs:p._errs,pad:L.PAD}));
+    ok(p._errs.length===0&&L.VW===915&&L.RX>200&&Math.abs(L.DRAG.x-L.VW/2)<20,'rotate mid-pull',JSON.stringify({errs:p._errs,RX:L.RX,DRAG:L.DRAG}));
     await p.screenshot({path:`${OUT}/rotated.png`});
     // 轉回來之後還能正常拉
     await p.setViewportSize({width:412,height:915});await poll(p,()=>JF.layout.VW===412);await p.evaluate(()=>JF.go(0));await poll(p,()=>JF.state.mode==='stuck'&&JF.state.launches===0);
@@ -108,7 +108,17 @@ async function drag(p,x0,y0,dx,dy,up){await p.mouse.move(x0,y0);await p.mouse.do
   {
     const p=await open(b,{width:390,height:844},'',{init:"try{localStorage.setItem('jellyfling.proto1','{bad json');}catch(e){}"});
     await p.click('#bPlay');await poll(p,()=>JF.flow==='play');
-    const st=await p.evaluate(()=>JF.stats());ok(st.v===1&&st.rooms.length===4&&p._errs.length===0,'corrupt stats reset');
+    const st=await p.evaluate(()=>JF.stats());ok(st.v===2&&st.rooms.length===4&&st.input.screen===0&&p._errs.length===0,'corrupt stats reset');
+    await p.context().close();
+  }
+
+  // 10b) 舊版（有拉桿區的 v1）紀錄 → 升到 v2：星星、次數都留著，舊拉桿次數另存 pad
+  {
+    const old=JSON.stringify({v:1,plays:3,sec:400,rooms:[0,1,2,3].map(i=>({tries:2+i,wins:1,best:3-(i%2),fewest:2,replays:0,pops:i})),input:{pad:9,jelly:2,key:1}});
+    const p=await open(b,{width:390,height:844},'',{init:`try{localStorage.setItem('jellyfling.proto1',${JSON.stringify(old)});}catch(e){}`});
+    await p.click('#bPlay');await poll(p,()=>JF.flow==='play');
+    const st=await p.evaluate(()=>JF.stats());
+    ok(st.v===2&&st.rooms.map(r=>r.best).join()==='3,2,3,2'&&st.plays>=3&&st.input.pad===9&&st.input.jelly===2&&st.input.screen===0&&p._errs.length===0,'v1 stats migrate (stars kept)',JSON.stringify({v:st.v,best:st.rooms.map(r=>r.best),input:st.input,plays:st.plays}));
     await p.context().close();
   }
 
