@@ -172,10 +172,11 @@ with sync_playwright() as pw:
     mask = lambda: p.evaluate("getComputedStyle(document.querySelector('.ui'),'::before').backgroundColor")
     cls = lambda: p.evaluate("document.querySelector('.ui').classList.contains('jellyHub')")
     p.evaluate("PROGRESS=1;SEL_IDX=0;ROUTE_CHAPTER=null;setHubPage('adventure')")
-    # v0.9.102 起強化頁、v0.9.103 起庭院也是果凍群島（紫色遮罩），由 py_upgrades_jelly／py_garden_jelly 檢查；這裡只看還沒換的頁
-    for nav in ['navSettings']:
-        p.locator('#' + nav).tap(); check(mask() != PURPLE, '其他分頁的安全區遮罩不可是紫色', nav, mask())
-        check(not cls(), '其他分頁 .ui 不可有 jellyHub', nav)
+    # v0.9.104 起五個分頁都是果凍群島（各頁的 py_*_jelly 自己檢查）；只剩節慶小遊戲頁沒換 → 從主畫面的野餐島進去，遮罩不可紫
+    p.locator('#btnHome').tap(); p.locator('.townPlace[data-place="picnic"]').tap()
+    p.wait_for_function("document.getElementById('garden').classList.contains('themePage')")
+    check(mask() != PURPLE, '還沒換的節慶頁遮罩不可是紫色', mask())
+    check(not cls(), '節慶頁 .ui 不可有 jellyHub')
     p.locator('#btnHome').tap(); check(mask() == PURPLE, '主畫面遮罩仍是紫色', mask())
     # v0.9.101：遮罩改用 .ui.jellyHub（:has() 讓主畫面靜置時樣式重算 80→175ms／6 秒）。不可以再退回 :has()
     hasRules = p.evaluate("""()=>{const out=[];for(const sh of document.styleSheets){let r;try{r=sh.cssRules}catch(e){continue}

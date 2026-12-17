@@ -208,7 +208,7 @@ with sync_playwright() as pw:
         p.evaluate("a=>{GF=null;GF_PICK=a;gardenOpen('play')}", act)
         a = p.evaluate(PAINT); p.evaluate(TOGGLE, False); z = p.evaluate(PAINT); p.evaluate(TOGGLE, True)
         check(a == z, '節慶頁的顏色被新樣式改到了', act, str(next(((x, y) for x, y in zip(a, z) if x != y), ''))[:200])
-    p.locator('#navSettings').tap(); check(mask() != PURPLE, '設定頁遮罩不紫', mask())
+    p.locator('#navSettings').tap(); check(mask() == PURPLE, '設定頁遮罩紫（v0.9.104 起設定頁也是果凍群島）', mask())
     p.locator('#navGarden').tap()
     check(g('GARDEN_TAB') == 'farm' and mask() == PURPLE, '從節慶頁→設定→底部導覽回庭院：一律回到種植、遮罩紫', g('GARDEN_TAB'), mask())
     p.evaluate("GARDEN_TAB='play';setHubPage('garden')")   # 程式直接帶著節慶頁進庭院（setHubPage 裡的保險）

@@ -1034,6 +1034,25 @@
 #garden:not(.themePage) .gardenCropChoice{background:#f6efff;border-color:#c8aee9;color:#392052;}
 @media(max-height:500px) and (min-width:501px){#garden:not(.themePage) #gardenLife .gardenRecipe,#garden:not(.themePage) #gardenLife .gardenOrder,#garden:not(.themePage) #gardenLife .gardenProject{border-radius:12px;}}   /* 橫向小手機：卡片內距只剩 6px（上面排版規則），20px 圓角的深紫外框會切進第一行字；只改圓角、不動任何尺寸 */
 #garden:not(.themePage) .gardenCropChoice[aria-pressed=true]{--jelly-garden:end;background:#efe3ff;border-color:#8053d2;}
+/* v0.9.104：設定頁＝B「果凍群島」。只換顏色、外框、陰影，不動任何尺寸；
+   --jelly-settings:start／end 是給 tests/py_settings_jelly.py 找到這一段、拿掉再量版面用的。
+   一般鈕＝白果凍（同其他頁的次要鈕）；音效「開」＝薄荷（同已通關／滿級：開著、好的狀態），「關」＝一般白鈕（不是停用，還能按）；
+   重來＝粉紅果凍（危險，但不嚇小朋友；按下去還有確認框）。
+   鍵盤焦點框改黃 #fff49e（同主畫面小島）：原本的 #496e80 在紫底上對比只有約 1.2，等於看不到。彈窗（語言／備份碼／重來確認）不在這一版。 */
+#settings{--jelly-settings:start;background:linear-gradient(165deg,#6844bd,#8a52d3 45%,#6541b2);}   /* 中段同庭院（#9259da→#8a52d3）：480×300 這種矮螢幕，說明文字落在漸層中段，原色只量到 4.31 */
+#settings>h1{font-family:ui-rounded,'Arial Rounded MT Bold',system-ui,sans-serif;font-weight:900;font-style:italic;letter-spacing:-1px;color:#fff8fc;-webkit-text-stroke:3px #47215f;paint-order:stroke fill;text-shadow:0 2px #47215f,0 4px #47215f;}
+#settings #settingsHint{color:#fff8fc;}
+#settings .btn.small{background:#fff4ff linear-gradient(#fff,#fff4ff 47%,#f8e1ff 48%,#faeaff);border-color:#512966;color:#392052;box-shadow:inset 0 0 0 1px #512966,inset 0 2px #fff,0 4px #582673,0 6px 10px #3a137033;}
+#settings .btn.small:active{box-shadow:inset 0 0 0 1px #512966,0 1px #582673;}
+#settings #btnSound[aria-pressed=true]{background:#b3f7ea linear-gradient(#e2fff8,#b3f7ea 47%,#8eeedd 48%,#a6f3e6);border-color:#1d7d78;color:#073331;box-shadow:inset 0 0 0 1px #1d7d78,inset 0 2px #f2fffc,0 4px #17605c,0 6px 10px #3a137033;}
+#settings #btnSound[aria-pressed=true]:active{box-shadow:inset 0 0 0 1px #1d7d78,0 1px #17605c;}
+#settings .btn.danger{background:#ffe0e8 linear-gradient(#fff3f6,#ffe0e8 47%,#ffcbd8 48%,#ffd8e2);border-color:#8d3e55;color:#6e1f3c;box-shadow:inset 0 0 0 1px #8d3e55,inset 0 2px #fff,0 4px #6e2a4a,0 6px 10px #3a137033;}
+#settings .btn.danger:active{box-shadow:inset 0 0 0 1px #8d3e55,0 1px #6e2a4a;}
+#settings .btn:focus-visible{outline-color:#fff49e;}
+#settings .folioNav{border-top-color:#ffffff59;}
+#settings .folioNav button{background:linear-gradient(#fff,#fff4ff 47%,#f8e1ff 48%,#faeaff);border-color:#512966;color:#392052;box-shadow:inset 0 0 0 1px #512966,inset 0 2px #fff,0 3px #582673;}
+#settings .folioNav button:active:not(:disabled){box-shadow:inset 0 0 0 1px #512966,0 0 #582673;}
+#settings .folioNav span{--jelly-settings:end;color:#fff8fc;}
 </style>
 </head>
 <body>
@@ -1166,7 +1185,7 @@
 <div id="perfHud" class="hide" aria-hidden="true"></div>
 <script>
 'use strict';
-const BUILD='v0.9.103';
+const BUILD='v0.9.104';
 //====================== 多語系（v0.9.19）======================
 // 預設英文。原本 289 條中文字串全部抽成 key，翻譯放在 L10N 表裡。
 // 設計重點：
@@ -6689,7 +6708,7 @@ function setHubPage(page){
  gardenContextClose();
   menuEl.classList.toggle('hide',page!=='adventure'&&page!=='home');
   menuEl.classList.toggle('homePage',page==='home');
-  menuEl.parentElement.classList.toggle('jellyHub',page==='home'||page==='adventure'||page==='upgrades'||(page==='garden'&&GARDEN_TAB!=='play'));   // v0.9.101：紫色安全區遮罩（取代 CSS :has()，見樣式表）；v0.9.102 加強化頁；v0.9.103 加庭院（節慶小遊戲頁除外）
+  menuEl.parentElement.classList.toggle('jellyHub',page==='home'||page==='adventure'||page==='upgrades'||page==='settings'||(page==='garden'&&GARDEN_TAB!=='play'));   // v0.9.101：紫色安全區遮罩（取代 CSS :has()，見樣式表）；v0.9.102 加強化頁；v0.9.103 加庭院（節慶小遊戲頁除外）；v0.9.104 加設定頁
   document.querySelector('#btnHome .navLabel').textContent=T('navHome');document.getElementById('btnHome').setAttribute('aria-label',T('toMenu'));
   if(page==='home'){GF=null;GARDEN_TAB='farm';}
   for(const id of ['menu','garden','settings'])document.getElementById(id).scrollTop=0;

@@ -4,7 +4,7 @@
   1. 紫底白字（糖果幣、說明）、白卡紫字、黃鈕深字、淡紫「錢不夠」鈕 → 用**實際畫面的像素**量對比
   2. 換色時順手動到尺寸 → 拿掉 v0.9.102 這段樣式（--jelly-shop:start…end）再量一次，每個方框要一模一樣
   3. 購買鈕：買得起＝黃、錢不夠＝淡紫扁平、滿級＝薄荷，三種要分得出來；點了真的買得到
-  4. 安全區遮罩在強化頁變紫（.ui.jellyHub），庭院／設定、開始遊戲後變回來
+  4. 安全區遮罩在強化頁變紫（.ui.jellyHub），節慶小遊戲頁、開始遊戲後不紫
 v0.9.101 上跑這支一定紅（背景不是紫色、找不到新樣式）；v0.9.102 綠。
 """
 import base64, json, os
@@ -146,10 +146,11 @@ with sync_playwright() as pw:
     check(after['c'] == before['c'] - before['price'] and after['lv'] == before['lv'] + 1, '點購買要扣幣、升一級', before, after)
     check(p.locator('#shopCoins').text_content().find(str(after['c'])) >= 0, '糖果幣數字要更新', p.locator('#shopCoins').text_content())
 
-    # ── 6. 遮罩：設定不是紫色（v0.9.103 起庭院也紫，由 py_garden_jelly 檢查）；開始遊戲後不是紫色 ──
+    # ── 6. 遮罩：還沒換的節慶小遊戲頁不是紫色（v0.9.104 起五個分頁都紫，各頁測試自己檢查）；開始遊戲後不是紫色 ──
     mask = lambda: p.evaluate("getComputedStyle(document.querySelector('.ui'),'::before').backgroundColor")
-    for nav in ['navSettings']:
-        p.locator('#' + nav).tap(); check(mask() != PURPLE, '還沒換的分頁遮罩不可是紫色', nav, mask())
+    p.locator('#btnHome').tap(); p.locator('.townPlace[data-place="picnic"]').tap()
+    p.wait_for_function("document.getElementById('garden').classList.contains('themePage')")
+    check(mask() != PURPLE, '還沒換的節慶頁遮罩不可是紫色', mask())
     p.locator('#btnShop').tap(); check(mask() == PURPLE, '回到強化頁遮罩又變紫', mask())
     p.locator('#navAdventure').tap(); p.locator('#btnPlay').tap()
     p.wait_for_function('G && G.running && G.t>0.3', timeout=60000)
