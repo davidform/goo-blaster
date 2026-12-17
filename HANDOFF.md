@@ -1,5 +1,5 @@
 # GOO BLASTER — 目前交接
-更新：2026-12-16；本檔只保留現況，不複製完整對話。詳細歷史在 docs-14-history.md。
+更新：2026-12-17；本檔只保留現況，不複製完整對話。詳細歷史在 docs-14-history.md。
 
 ## 接手方式
 - 先完整讀 AGENTS.md 與本檔，再核對 git status、git log、BUILD 與本次任務。
@@ -26,8 +26,7 @@
 ## 目前狀態：v0.9.104（設定頁也換成 B 果凍群島，三輪測試通過；滿載 py_test9 逾時已證明非迴歸）；main 51d458b＋Pages 成功；itch.io 已上線
 - v0.9.84～92（視覺／打擊感系列，純繪圖或極小數值，細節見 docs-14）：84 戰鬥立體感、85 關卡卡片小場景、86 糖果按鈕、
   87 小手機矮版場景、88～90 中彈抖動／星芒／擊殺噴濺、91 擊殺頓幀 0.03 秒（凍結 +1.5%）、92 結算糖果幣數上去。
-  測試：py_depth_fx、py_stage_view、py_candy_buttons、py_hit_jiggle、py_hit_spark、py_kill_splat、py_kill_stop（A/B 工具 py_ab_killstop）、py_coin_count。
-- Pixel 實機未測：蹦跳是否讓「子彈打在身體偏下」可接受；小場景是否喜歡。
+  測試：py_depth_fx、py_stage_view、py_candy_buttons、py_hit_jiggle、py_hit_spark、py_kill_splat、py_kill_stop（A/B 工具 py_ab_killstop）、py_coin_count。Pixel 實機未測（蹦跳、小場景）。
 - v0.9.93～99（細節見 docs-14）：93 導覽標籤不在單字中間切斷（280 寬 it/ru 仍有 3 個要三行）、94 第一次點擊就有聲音、
   95 關卡縮短（第10關 215→150 秒，Boss／波次比例提早；第5關以後通關率工具分辨不出）、96 FPS 監視器（主畫面連點版本號 5 下，沒做優化）、
   97 結算畫面不再畫戰鬥 HUD、98 庭院換存檔不丟錯、99 庭院重畫不丟鍵盤焦點（裝飾磁磚等仍會掉，記為缺口）。
@@ -45,8 +44,10 @@
   紫色安全區遮罩＝`setHubPage()` 切 `.ui.jellyHub`，**不要用 `:has()`**（v0.9.100 用過，每一頁樣式重算多約一倍）。
 - **2026-12-17 方向改變：負責人要整款遊戲推倒重來**（「可玩度、外觀、音樂音效都不好」）。Claude × GPT Astra 兩輪合作，
   文件在 `design/redesign-2026-12/`（01 體檢、02/03 雙方盲寫概念、04 最後三候選與試玩計畫；Astra 費用約 US$1.0／核准上限 US$4）。
-  下一步：共用底層（觸控、固定步長、**新音效音樂引擎**）→ 試玩版①《果凍彈彈》→ ②《果凍圈圈》（Astra 排第二的是《糖星回彈》，見 04）。
-  每個試玩版是獨立單一 HTML、不碰 index.html；負責人用 Pixel 玩過再選。**現有遊戲照常上線，B 風格逐頁換裝暫停。**
+  **試玩版①《果凍彈彈》已上線**：https://davidform.github.io/goo-blaster/proto/jelly-fling/ （說明＋數字＋截圖：design/redesign-2026-12/05）。
+  原始碼 `proto/jelly-fling/*.part` → `python3 build.py` 合成單一 index.html；測試 `node tools/test_proto.js`（53）＋`test_edge.js`（23），三輪全綠。
+  **等負責人**：Pixel 開聲音玩，回報手感／卡哪間／音樂 3 分鐘後感受＋結尾畫面截圖（我聽不到聲音，好不好聽只能靠耳朵）。
+  之後：深化《果凍彈彈》或做 ②《果凍圈圈》（共用聲音引擎；Astra 排第二的是《糖星回彈》，見 04）。**現有遊戲照常上線，B 風格逐頁換裝暫停。**
   舊的待辦（語言彈窗裁切、靜音不記住、焦點框灰藍、主畫面背後畫布空轉）只在新遊戲沒選出來前才值得修。
 
 ## 測試套件（2026-12-15 修綠＋補回舊分支測試）
@@ -61,9 +62,8 @@
 - 3 支測試的基準 commit 只在 `codex/soft-world-ui`：**不要刪那個分支**。Windows 用 `run_tests.py`，雲端用 `bash run_tests.sh`（需 `pip install playwright==1.63.0 --break-system-packages`）。
 
 ## Android／發布（2026-09 狀態，未重新驗證）
-- appId com.demjastudio.gooblaster；Windows 上 JDK21/Gradle8.14.3/SDK36 建置與 Pixel 離線存檔驗證過的是 v0.9.40。
-- native/ 有重做與稽核腳本；android/ 被 Git 忽略，原生獨立遠端 repo 尚未建立。
-- 尚未執行：release 簽章、Play Console 申報、iOS。
+- appId com.demjastudio.gooblaster；Windows 上 JDK21/Gradle8.14.3/SDK36 建置與 Pixel 離線存檔驗證過的是 v0.9.40。native/ 有重做與稽核腳本；
+  android/ 被 Git 忽略，原生獨立遠端 repo 尚未建立。尚未執行：release 簽章、Play Console 申報、iOS。
 - itch.io（2026-12-17）：網頁版 **v0.9.104 已上線**（build 2746945；SHA＝main，真實遊戲頁實玩第 1 關＋暫停；butler status 可能一直顯示處理中，以實際下載檔為準）。推之前檔案取自 `origin/main` 並比 SHA（本機 `main` 曾是舊的 v0.9.83，誤推過一次）。推完頁面可能先顯示「Loading game for the first time」幾分鐘。
   ⚠ butler push 之後要**開遊戲頁按 Run game** 才會解壓（推測 itch 改成按需解壓）；embed-upload 頁不觸發、也不代表玩家看到的版本。
   未做：Devlog、遊戲頁介紹與截圖（要已登入瀏覽器）。詳見 docs-14 最後兩節。
@@ -76,5 +76,5 @@
 
 ## 本輪 Commit Summary
 - v0.9.84～v0.9.103 與補回歷史／測試的 Commit Summary 記在 docs-14 各節末尾；OpenAI 金鑰說明與設計稿兩筆（31148a8、53da0ea）見 git log。
-- `v0.9.104: Settings page restyled as Jellypop Islands (design B)`
-- `docs: record v0.9.104 test rounds`／`docs: record v0.9.104 going live on Pages and itch.io`／`docs: redesign concepts with GPT Astra (diagnosis, concepts, final candidates)`
+- `v0.9.104: Settings page restyled as Jellypop Islands (design B)`／`docs: record v0.9.104 test rounds`／`docs: record v0.9.104 going live on Pages and itch.io`／`docs: redesign concepts with GPT Astra (diagnosis, concepts, final candidates)`
+- `proto: Jelly Fling playable prototype (4 rooms, synthesized music and sound)`／`build: publish proto/*/index.html on GitHub Pages`／`docs: Jelly Fling prototype notes and handoff`
