@@ -43,11 +43,11 @@
   v0.9.103 庭院四個工作區＋田地小視窗（py_garden_jelly；**節慶小遊戲頁刻意不換**，遮罩在那頁也不紫）、
   v0.9.104 設定頁（py_settings_jelly；音效開＝薄荷、重來＝粉紅、鍵盤焦點框黃）。五個分頁都換完；彈窗還是米色。
   紫色安全區遮罩＝`setHubPage()` 切 `.ui.jellyHub`，**不要用 `:has()`**（v0.9.100 用過，每一頁樣式重算多約一倍）。
-- **等負責人**：Pixel 上看新主畫面＋冒險／強化／庭院／設定（喜不喜歡、字夠不夠大、果凍跳動會不會干擾）。
-- 下一步候選（一版一項）：彈窗換 B 風格（語言／備份碼／重來確認／解鎖；**語言彈窗在寬 ≤ 500 且高 ≤ 360 會裁掉最後 1～3 個語言、點不到**）→ 結算 → 節慶頁；
-  冒險／強化／庭院的鍵盤焦點框仍是灰藍 #496e80（紫底上對比約 1.2，設定頁已改黃）；**靜音不會記住**（只在記憶體，重開又有聲音）；
-  **停在主畫面時背後戰鬥畫布仍每幀重畫**（剖析看到 draw/drawHUD，推測與 Pixel 卡頓有關，先真機量）；
-  橫向結算畫面文字對比偏低、敵人從字後透出（面板上方透明的既有取捨）。
+- **2026-12-17 方向改變：負責人要整款遊戲推倒重來**（「可玩度、外觀、音樂音效都不好」）。Claude × GPT Astra 兩輪合作，
+  文件在 `design/redesign-2026-12/`（01 體檢、02/03 雙方盲寫概念、04 最後三候選與試玩計畫；Astra 費用約 US$1.0／核准上限 US$4）。
+  下一步：共用底層（觸控、固定步長、**新音效音樂引擎**）→ 試玩版①《果凍彈彈》→ ②《果凍圈圈》（Astra 排第二的是《糖星回彈》，見 04）。
+  每個試玩版是獨立單一 HTML、不碰 index.html；負責人用 Pixel 玩過再選。**現有遊戲照常上線，B 風格逐頁換裝暫停。**
+  舊的待辦（語言彈窗裁切、靜音不記住、焦點框灰藍、主畫面背後畫布空轉）只在新遊戲沒選出來前才值得修。
 
 ## 測試套件（2026-12-15 修綠＋補回舊分支測試）
 - 預設套件 **110 支**（101 py＋8 js＋1 效能；含 py_home／adventure／upgrades／garden／settings_jelly）。v0.9.104：110/110；滿載 109/110（py_test9 逾時，單獨重跑綠）。
@@ -77,4 +77,4 @@
 ## 本輪 Commit Summary
 - v0.9.84～v0.9.103 與補回歷史／測試的 Commit Summary 記在 docs-14 各節末尾；OpenAI 金鑰說明與設計稿兩筆（31148a8、53da0ea）見 git log。
 - `v0.9.104: Settings page restyled as Jellypop Islands (design B)`
-- `docs: record v0.9.104 test rounds`／`docs: record v0.9.104 going live on Pages and itch.io`
+- `docs: record v0.9.104 test rounds`／`docs: record v0.9.104 going live on Pages and itch.io`／`docs: redesign concepts with GPT Astra (diagnosis, concepts, final candidates)`
