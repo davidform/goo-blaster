@@ -23,7 +23,7 @@
   docs-14「測試套件修綠」的反推已對照原始紀錄加註（補註一節）。
 - 負責人目前的電腦 DEMJA 沒有本機副本；要本機開發就 clone 本 repo 到 C:\Workspace\goo-blaster。`tools/merge_cloud_branch.py` 已用不到，保留備用。
 
-## 目前狀態：v0.9.103（庭院也換成 B 果凍群島，三輪測試全綠）；main 1ccd0b1＋Pages 成功；itch.io 也是 v0.9.103
+## 目前狀態：v0.9.104（設定頁也換成 B 果凍群島，三輪測試通過；滿載 py_test9 逾時已證明非迴歸）；main 待推＋Pages 待確認；itch.io 待更新
 - v0.9.84～92（視覺／打擊感系列，純繪圖或極小數值，細節見 docs-14）：84 戰鬥立體感、85 關卡卡片小場景、86 糖果按鈕、
   87 小手機矮版場景、88～90 中彈抖動／星芒／擊殺噴濺、91 擊殺頓幀 0.03 秒（凍結 +1.5%）、92 結算糖果幣數上去。
   測試：py_depth_fx、py_stage_view、py_candy_buttons、py_hit_jiggle、py_hit_spark、py_kill_splat、py_kill_stop（A/B 工具 py_ab_killstop）、py_coin_count。
@@ -40,23 +40,25 @@
 - B「果凍群島」逐頁換裝（負責人 12/16 選定，設計稿 design/home-2026-12-15/；只換顏色／外框／陰影，版面尺寸、點擊路徑、存檔、數值不變；
   測試都會拿掉新樣式比對版面）：v0.9.100 主畫面＋底部導覽（py_home_jelly）、v0.9.101 冒險頁（py_adventure_jelly）、
   v0.9.102 強化頁（py_upgrades_jelly；購買鈕 買得起＝黃、錢不夠＝淡紫扁平、滿級＝薄荷）、
-  v0.9.103 庭院四個工作區＋田地小視窗（py_garden_jelly；**節慶小遊戲頁刻意不換**，遮罩在那頁也不紫）。
+  v0.9.103 庭院四個工作區＋田地小視窗（py_garden_jelly；**節慶小遊戲頁刻意不換**，遮罩在那頁也不紫）、
+  v0.9.104 設定頁（py_settings_jelly；音效開＝薄荷、重來＝粉紅、鍵盤焦點框黃）。五個分頁都換完；彈窗還是米色。
   紫色安全區遮罩＝`setHubPage()` 切 `.ui.jellyHub`，**不要用 `:has()`**（v0.9.100 用過，每一頁樣式重算多約一倍）。
-- **等負責人**：Pixel 上看新主畫面＋冒險頁＋強化頁＋庭院（喜不喜歡、字夠不夠大、果凍跳動會不會干擾）。
-- 下一步候選（一版一項）：其他分頁換成 B 風格（設定 → 結算 → 節慶頁；彈窗也還是米色）；
+- **等負責人**：Pixel 上看新主畫面＋冒險／強化／庭院／設定（喜不喜歡、字夠不夠大、果凍跳動會不會干擾）。
+- 下一步候選（一版一項）：彈窗換 B 風格（語言／備份碼／重來確認／解鎖；**語言彈窗在寬 ≤ 500 且高 ≤ 360 會裁掉最後 1～3 個語言、點不到**）→ 結算 → 節慶頁；
+  冒險／強化／庭院的鍵盤焦點框仍是灰藍 #496e80（紫底上對比約 1.2，設定頁已改黃）；**靜音不會記住**（只在記憶體，重開又有聲音）；
   **停在主畫面時背後戰鬥畫布仍每幀重畫**（剖析看到 draw/drawHUD，推測與 Pixel 卡頓有關，先真機量）；
   橫向結算畫面文字對比偏低、敵人從字後透出（面板上方透明的既有取捨）。
 
 ## 測試套件（2026-12-15 修綠＋補回舊分支測試）
-- 預設套件 **109 支**（100 py＋8 js＋1 效能；含 py_home_jelly、py_adventure_jelly、py_upgrades_jelly、py_garden_jelly）。v0.9.103：109/109；滿載 109/109。
+- 預設套件 **110 支**（101 py＋8 js＋1 效能；含 py_home／adventure／upgrades／garden／settings_jelly）。v0.9.104：110/110；滿載 109/110（py_test9 逾時，單獨重跑綠）。
 - ⚠ 自己寫腳本翻 folio 頁：點分頁後要先等兩幀（`ui_pages.reveal` 的做法），不然會用到舊的分頁名單（v0.9.102 一樣會發生，見 docs-14 v0.9.103）。
 - ⚠ 自己開測試用的 HTTP 伺服器時不要用 8731 等固定埠（py_touch_real 會撞埠），用完要關。
 - `run_tests.sh` 有同時上限 `GOO_JOBS`（預設核心數×3）：101 支同時開，4 核容器不加負載也 59 紅（量到的是機器）。
-- ⚠ 滿載時 py_test9 第 1 關偶爾陣亡（v0.9.97 第三輪 8 次中 1 次；同批 A/B 兩版各 4/4，非迴歸）。再紅先跑同批 A/B。
+- ⚠ 滿載時 py_test9 偶爾陣亡或逾時（v0.9.97、v0.9.99、v0.9.104 各一次，都非迴歸）。再紅：單獨重跑＋
+  `tests/diag_replay_lv1.py`（固定種子重播第 1 關，兩版同種子逐欄相同＝碰不到戰鬥；不受機器忙碌影響）。
 - ⚠ py_v0927_perf「≥30 FPS」在 2026-12-15 容器單獨跑也紅（28.8）；同批 A/B 修綠前版本一樣 24～33 浮動。AGENTS 第 5 節老問題。
 - 修綠 16 支（tests/port_check.py 擋埠重複）；補回舊分支 44 支＋診斷 4 支，未補 4 支發布工具測試（工具不在 main）。
-- 3 支測試的基準 commit 只在 `codex/soft-world-ui`：**不要刪那個分支**。Windows 用 `run_tests.py`，雲端用 `bash run_tests.sh`。
-- 雲端環境：需 `pip install playwright==1.63.0 --break-system-packages`。
+- 3 支測試的基準 commit 只在 `codex/soft-world-ui`：**不要刪那個分支**。Windows 用 `run_tests.py`，雲端用 `bash run_tests.sh`（需 `pip install playwright==1.63.0 --break-system-packages`）。
 
 ## Android／發布（2026-09 狀態，未重新驗證）
 - appId com.demjastudio.gooblaster；Windows 上 JDK21/Gradle8.14.3/SDK36 建置與 Pixel 離線存檔驗證過的是 v0.9.40。
@@ -73,7 +75,6 @@
 - Pixel 10 Pro 卡頓回報：仍未在真機定位原因（見 docs-15）。隱私政策 https://davidform.github.io/goo-blaster/privacy.html。
 
 ## 本輪 Commit Summary
-- v0.9.84～v0.9.102 與補回歷史／測試的 Commit Summary 記在 docs-14 各節末尾；OpenAI 金鑰說明與設計稿兩筆（31148a8、53da0ea）見 git log。
-- `v0.9.103: Garden restyled as Jellypop Islands (design B)`
-- `docs: record v0.9.103 test rounds`
-- `docs: record v0.9.103 going live on Pages and itch.io`
+- v0.9.84～v0.9.103 與補回歷史／測試的 Commit Summary 記在 docs-14 各節末尾；OpenAI 金鑰說明與設計稿兩筆（31148a8、53da0ea）見 git log。
+- `v0.9.104: Settings page restyled as Jellypop Islands (design B)`
+- `docs: record v0.9.104 test rounds`
