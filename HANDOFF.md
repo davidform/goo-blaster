@@ -44,11 +44,12 @@
   紫色安全區遮罩＝`setHubPage()` 切 `.ui.jellyHub`，**不要用 `:has()`**（v0.9.100 用過，每一頁樣式重算多約一倍）。
 - **2026-12-17 方向改變：負責人要整款遊戲推倒重來**（「可玩度、外觀、音樂音效都不好」）。Claude × GPT Astra 兩輪合作，
   文件在 `design/redesign-2026-12/`（01 體檢、02/03 雙方盲寫概念、04 最後三候選與試玩計畫；Astra 費用約 US$1.0／核准上限 US$4）。
-  **試玩版①《果凍彈彈》已上線**：https://davidform.github.io/goo-blaster/proto/jelly-fling/ （說明＋數字＋截圖：design/redesign-2026-12/05）。
-  原始碼 `proto/jelly-fling/*.part` → `python3 build.py` 合成單一 index.html；測試 `node tools/test_proto.js`（57）＋`test_edge.js`（24），三輪全綠。
-  第一輪回饋（下方拉桿區手指空間不夠）→ 改成**畫面任何地方都能拖**、拉滿 148 px；負責人重玩確認「順手多了」。
-  **等負責人**：Pixel 重玩看新操作＋開聲音，回報手感／卡哪間／音樂感受＋結尾畫面截圖（我聽不到聲音）。
-  之後：深化《果凍彈彈》或做 ②《果凍圈圈》（共用聲音引擎；第二名《糖星回彈》見 04）。**現有遊戲照常上線，B 風格換裝暫停**；舊待辦（語言彈窗裁切、靜音不記住等）新遊戲選定前才值得修。
+  兩個試玩版（04「試玩怎麼選」），各自 `proto/<名字>/*.part` → `python3 build.py` 合成單一 index.html，Pages 自動發佈：
+  ①《果凍彈彈》https://davidform.github.io/goo-blaster/proto/jelly-fling/ （05；test_proto 57＋test_edge 24）。第一輪回饋後改成畫面任何地方都能拖，負責人確認「順手多了」。
+  ②《果凍圈圈》https://davidform.github.io/goo-blaster/proto/goo-loop/ （06；畫線圈軟糖、3 間、手鼓＋拇指琴；test_proto 54＋test_edge 31，三輪全綠）。
+  跟 04 對調第 2、3 間（bot 量到尖刺間比剪剪蟲間難）；8 字形兩邊都算（修了正負面積抵掉被判「太小」）。
+  **等負責人**：Pixel 輪流玩①②（開聲音）、隔天再玩，回答「沒人要求時會自己打開哪一個」＋兩張結尾畫面截圖（我聽不到聲音）。
+  兩個都不想玩 → 做第三個《糖星回彈》。**現有遊戲照常上線，B 風格換裝暫停**；舊待辦（語言彈窗裁切、靜音不記住等）新遊戲選定前才值得修。
 
 ## 測試套件（2026-12-15 修綠＋補回舊分支測試）
 - 預設套件 **110 支**（101 py＋8 js＋1 效能；含 py_home／adventure／upgrades／garden／settings_jelly）。v0.9.104：110/110；滿載 109/110（py_test9 逾時，單獨重跑綠）。
@@ -75,6 +76,5 @@
 - Pixel 10 Pro 卡頓回報：仍未在真機定位原因（見 docs-15）。隱私政策 https://davidform.github.io/goo-blaster/privacy.html。
 
 ## 本輪 Commit Summary
-- v0.9.84～v0.9.103 與補回歷史／測試的 Commit Summary 記在 docs-14 各節末尾；OpenAI 金鑰說明與設計稿兩筆（31148a8、53da0ea）見 git log。
-- `v0.9.104: Settings page restyled as Jellypop Islands (design B)`／`docs: record v0.9.104 test rounds`／`docs: record v0.9.104 going live on Pages and itch.io`／`docs: redesign concepts with GPT Astra (diagnosis, concepts, final candidates)`
-- `proto: Jelly Fling playable prototype (4 rooms, synthesized music and sound)`／`build: publish proto/*/index.html on GitHub Pages`／`docs: Jelly Fling prototype notes and handoff`／`proto: Jelly Fling drag anywhere on screen (no bottom pad)`／`docs: Jelly Fling first feedback, drag-anywhere controls`
+- v0.9.84～v0.9.104、補回歷史、Astra 概念、《果凍彈彈》各筆 Commit Summary 見 docs-14 各節末尾與 git log。
+- `proto: Goo Loop playable prototype (3 rooms, hand drums and kalimba)`／`docs: Goo Loop prototype notes and handoff`
