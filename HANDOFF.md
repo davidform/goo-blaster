@@ -44,7 +44,7 @@
   紫色安全區遮罩＝`setHubPage()` 切 `.ui.jellyHub`，**不要用 `:has()`**（v0.9.100 用過，每一頁樣式重算多約一倍）。
 - **2026-12-17 方向改變：負責人要整款遊戲推倒重來**（「可玩度、外觀、音樂音效都不好」）。Claude × GPT Astra 兩輪合作，
   文件在 `design/redesign-2026-12/`（01 體檢、02/03 雙方盲寫概念、04 最後三候選與試玩計畫；Astra 費用約 US$1.0／核准上限 US$4）。
-  兩個試玩版（04「試玩怎麼選」），各自 `proto/<名字>/*.part` → `python3 build.py` 合成單一 index.html，Pages 自動發佈：
+  兩個試玩版（04「試玩怎麼選」），各自 `proto/<名字>/*.part` → `python3 build.py` 合成單一 index.html，Pages 自動發佈（部署偶發 GitHub 端失敗時用 workflow_dispatch 開新 run；重跑舊 run 會撞兩份 artifact）：
   ①《果凍彈彈》https://davidform.github.io/goo-blaster/proto/jelly-fling/ （05；test_proto 57＋test_edge 24）。第一輪回饋後改成畫面任何地方都能拖，負責人確認「順手多了」。
   ②《果凍圈圈》https://davidform.github.io/goo-blaster/proto/goo-loop/ （06；畫線圈軟糖、3 間、手鼓＋拇指琴；test_proto 54＋test_edge 31，三輪全綠）。
   跟 04 對調第 2、3 間（bot 量到尖刺間比剪剪蟲間難）；8 字形兩邊都算（修了正負面積抵掉被判「太小」）。
