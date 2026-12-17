@@ -1,0 +1,47 @@
+// 新手 bot：模擬「看哪裡軟糖多就畫一個圈」的玩家，量每間要幾圈、幾秒、斷幾次。
+// 用法：node tools/bot.js [trials] [策略 now|patient|careless]　（下界／比較工具，不是真人預測）
+const fs=require('fs'),path=require('path');
+let src=fs.readFileSync(path.join(__dirname,'..','core.js.part'),'utf8');eval(src);const C=globalThis.GLCORE;
+const TRIALS=+process.argv[2]||40,STRAT=process.argv[3]||'patient',SPEED=+process.env.SPEED||420,K=+process.env.K||3;
+function rng(s){return ()=>((s=(s*1664525+1013904223)>>>0)/4294967296);}
+function bestCircle(def,st,R,careful){
+  const alive=st.g.filter(a=>a.alive);let best=null;
+  const cands=[];for(const a of alive){cands.push([a.x,a.y]);for(const b of alive)if(b.id>a.id&&Math.hypot(a.x-b.x,a.y-b.y)<2*R)cands.push([(a.x+b.x)/2,(a.y+b.y)/2]);}
+  if(alive.length){let sx=0,sy=0;alive.forEach(a=>{sx+=a.x;sy+=a.y});cands.push([sx/alive.length,sy/alive.length]);}
+  for(let [x,y] of cands){
+    x=Math.max(C.M+R*0.6,Math.min(C.W0-C.M-R*0.6,x));y=Math.max(C.M+R*0.6,Math.min(C.H0-C.M-R*0.6,y));
+    if(def.spikes.some(s=>Math.abs(Math.hypot(s.x-x,s.y-y)-R)<s.r+8))continue;
+    if(careful&&st.cut&&Math.hypot(st.cut.x-x,st.cut.y-y)<R+28)continue;
+    const n=alive.filter(a=>Math.hypot(a.x-x,a.y-y)<R*0.9).length;
+    if(!best||n>best.n)best={x,y,n};
+  }
+  return best;
+}
+function run(ri,seed){
+  const def=C.ROOMS[ri],st=C.newState(def),r=rng(seed*7919+ri);
+  const R=Math.min(110,def.ink*0.9/(2*Math.PI));
+  let loops=0,broken=0,empty=0,small=0,big=0;const careful=STRAT!=='careless';
+  let wait=0.8+r()*2.5;for(let i=0;i<wait/C.DT;i++)C.step(st,def);
+  let idle=0;
+  while(st.left>0&&st.t<240){
+    const b=bestCircle(def,st,R,careful),need=STRAT==='now'?1:Math.min(K,st.left);
+    if(!b||b.n<need&&idle<10){C.step(st,def);idle+=C.DT;continue;}
+    if(b.n<1){C.step(st,def);continue;}
+    idle=0;
+    // 畫圈：半徑±10%、圓心偏 ±8、從隨機角度開始，畫 95%～105% 圈
+    const rr=R*(0.9+0.2*r()),ox=b.x+(r()-0.5)*16,oy=b.y+(r()-0.5)*16,a0=r()*Math.PI*2,turn=(0.95+0.1*r())*Math.PI*2,dir=r()<0.5?1:-1;
+    const line=C.newLine(def),total=rr*turn,steps=Math.ceil(total/SPEED/C.DT);
+    for(let i=0;i<=steps;i++){const a=a0+dir*turn*i/steps;C.extend(line,def,ox+Math.cos(a)*rr,oy+Math.sin(a)*rr);C.step(st,def);if(C.cutterHits(line,st)||line.broken)break;}
+    const ev=C.evaluate(line,st);
+    if(ev.why==='small'){small++;}else{loops++;
+      if(!ev.ok)broken++;else if(!ev.caught.length)empty++;else{C.capture(st,ev.caught);if(ev.caught.length>=5)big++;}}
+    for(let i=0;i<0.6/C.DT;i++)C.step(st,def);   // 放手後看一下、再想下一圈
+  }
+  return {loops,broken,empty,small,big,t:st.t,done:st.left===0,stars:C.starsFor(def,loops)};
+}
+const med=a=>{const b=[...a].sort((x,y)=>x-y);return b[Math.floor(b.length/2)];};
+for(let ri=0;ri<C.ROOMS.length;ri++){
+  const R=[];for(let s=1;s<=TRIALS;s++)R.push(run(ri,s));
+  const st=[1,2,3].map(k=>R.filter(x=>x.stars===k).length);
+  console.log(`room ${ri+1} [${STRAT}] loops med ${med(R.map(x=>x.loops))} (min ${Math.min(...R.map(x=>x.loops))} max ${Math.max(...R.map(x=>x.loops))}) · sec med ${med(R.map(x=>x.t)).toFixed(1)} · broken ${R.reduce((a,x)=>a+x.broken,0)} empty ${R.reduce((a,x)=>a+x.empty,0)} · 5+ catches ${R.reduce((a,x)=>a+x.big,0)} · stars 1/2/3 = ${st.join('/')} · unfinished ${R.filter(x=>!x.done).length}`);
+}

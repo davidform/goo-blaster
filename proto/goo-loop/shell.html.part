@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#123a52">
+<title>Goo Loop — prototype</title>
+<!-- 果凍圈圈：試玩版（灰盒，3 個房間）。獨立單一檔案、完全離線、不連任何網路。
+     原始碼是同資料夾的 *.part，用 build.py 合成這個檔案；不要直接改這個 index.html。
+     設計文件：design/redesign-2026-12/04-final-candidates.md -->
+<style>
+:root{--ink:#1d3a4f;--edge:#1f4f6b;--plum:#0f2a3d;--mango:#ffd84d}
+html,body{margin:0;height:100%;background:var(--plum);overflow:hidden;touch-action:none;overscroll-behavior:none;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
+  font-family:ui-rounded,'Arial Rounded MT Bold','Segoe UI Rounded',system-ui,-apple-system,'Noto Sans TC','PingFang TC',sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#sa{position:fixed;inset:0;pointer-events:none;visibility:hidden;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button{font:inherit;font-weight:800;touch-action:manipulation;cursor:pointer;border:2px solid var(--edge);color:var(--ink);
+  background:#effcff linear-gradient(#fff,#effcff 47%,#d9f4fb 48%,#e6f8fd);border-radius:16px;min-height:48px;min-width:48px;
+  box-shadow:inset 0 2px #fff,0 4px #1b4d69;padding:0 18px;font-size:17px}
+button:active{transform:translateY(3px);box-shadow:inset 0 2px #fff,0 1px #1b4d69}
+button:focus-visible{outline:3px solid #fff49e;outline-offset:2px}
+button.primary{background:#ffd84d linear-gradient(#fff3b0,#ffd84d 50%,#ffc61a 51%,#ffd23f);border-color:#7a4a00;color:#4a2a00;box-shadow:inset 0 2px #fff8d6,0 4px #8a5500}
+#hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 6px) 10px 0;height:50px;display:flex;align-items:center;gap:8px;color:#fff;
+  pointer-events:none;z-index:2}
+#hud>*{pointer-events:auto}
+#hInfo,#hStars{pointer-events:none}   /* 只有按鈕吃觸控，頂端其他地方也能開始拖 */
+#hInfo{display:flex;flex-direction:column;min-width:0;flex:1 1 auto;line-height:1.15}
+#hRoom{font-weight:900;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px #07141f}
+#hStars{display:flex;gap:2px;flex:none}
+#hStars i{font-style:normal;font-size:24px;line-height:1;color:#3d6a82;transition:transform .2s,color .2s}
+#hStars i.on{color:#ffd23f;text-shadow:0 2px #8a5500;transform:scale(1.15)}
+#hStatus{font-weight:700;font-size:13px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:380px){#hStars i{font-size:19px}#hud{gap:6px;padding-left:8px;padding-right:8px}}
+@media (max-width:340px){#hStars i{font-size:14px}#hStatus{font-size:12px}#hud{gap:4px}}
+#hud button{min-height:44px;min-width:44px;width:44px;padding:0;border-radius:14px;display:grid;place-items:center;flex:none}
+#hud button svg{width:22px;height:22px;stroke:var(--ink);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#hud button[aria-pressed=false]{background:#a9c7d4;box-shadow:inset 0 2px #d4e6ee,0 2px #1b4d69}
+#hud button[aria-pressed=false] svg{opacity:.55}
+.ov{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;
+  color:#fff;padding:calc(env(safe-area-inset-top) + 20px) 22px calc(env(safe-area-inset-bottom) + 20px);box-sizing:border-box;
+  background:radial-gradient(circle at 50% 35%,rgba(40,140,160,.92),rgba(10,30,46,.97))}
+#ovEnd{background:radial-gradient(circle at 50% 30%,#22808f,#0f2a3d 75%);overflow:auto;justify-content:flex-start}
+#ovEnd>:first-child{margin-top:auto}#ovEnd>:last-child{margin-bottom:auto}
+.hide{display:none!important}
+.ov h1{margin:0;font-size:clamp(38px,11vw,64px);font-weight:900;font-style:italic;letter-spacing:-1px;color:#fff8fc;
+  -webkit-text-stroke:3px #124257;paint-order:stroke fill;text-shadow:0 3px #124257,0 6px #0a1f2e}
+.ov p{margin:0;max-width:30em;font-size:16px;line-height:1.45;color:#e6fbff}
+.ov .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.ov .big{font-size:22px;min-height:60px;padding:0 34px;border-radius:20px}
+.small{font-size:13px;opacity:.85}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:4;display:flex;flex-direction:column;align-items:center;gap:8px;
+  padding:14px 16px calc(env(safe-area-inset-bottom) + 14px);box-sizing:border-box;color:#fff;
+  background:linear-gradient(rgba(22,76,100,.96),rgba(12,36,54,.98));border-top:3px solid #ffffff40;border-radius:22px 22px 0 0}
+#sheet h2{margin:0;font-size:28px;font-weight:900;font-style:italic;color:#fff8fc;-webkit-text-stroke:2px #124257;paint-order:stroke fill}
+#sStars{font-size:38px;letter-spacing:4px;line-height:1}
+#sStars i{font-style:normal;color:#3d6a82}#sStars i.on{color:#ffd23f;text-shadow:0 3px #8a5500}
+#sInfo{font-size:15px;color:#e6fbff}
+#endRooms{display:grid;gap:8px;width:min(420px,100%)}
+#endRooms div{display:flex;align-items:center;gap:10px;background:#ffffff14;border-radius:14px;padding:6px 8px 6px 14px;text-align:left}
+#endRooms span{flex:1;font-weight:800}
+#endRooms b{color:#ffd23f;letter-spacing:2px}
+#notes{font-size:12px;line-height:1.5;color:#d2eef5;max-width:30em;background:#00000026;border-radius:12px;padding:8px 12px}
+#dev{position:fixed;left:6px;top:calc(env(safe-area-inset-top) + 56px);z-index:3;font:11px/1.35 ui-monospace,monospace;color:#fff;
+  background:#000a;padding:4px 6px;border-radius:6px;pointer-events:none;white-space:pre}
+</style>
+</head>
+<body>
+<div id="sa"></div>
+<canvas id="cv"></canvas>
+<div id="hud">
+  <div id="hInfo"><div id="hRoom"></div><div id="hStatus"></div></div>
+  <div id="hStars" aria-hidden="true"><i>★</i><i>★</i><i>★</i></div>
+  <button id="bRestart"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg></button>
+  <button id="bMusic" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></button>
+  <button id="bSfx" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 10h4l5-4v12l-5-4H4z"/><path d="M16.5 9a4 4 0 0 1 0 6"/><path d="M19 6.5a7.5 7.5 0 0 1 0 11"/></svg></button>
+</div>
+<div id="ovStart" class="ov">
+  <h1 id="tTitle"></h1>
+  <p id="tSub"></p>
+  <button id="bPlay" class="primary big"></button>
+  <p id="tSound" class="small"></p>
+  <div class="row"><button id="bLang"></button></div>
+</div>
+<div id="sheet" class="hide">
+  <h2 id="sTitle"></h2>
+  <div id="sStars" aria-hidden="true"><i>★</i><i>★</i><i>★</i></div>
+  <div id="sInfo"></div>
+  <div class="row" style="display:flex;gap:10px"><button id="bAgain"></button><button id="bNext" class="primary big"></button></div>
+</div>
+<div id="ovEnd" class="ov hide">
+  <h1 id="eTitle" style="font-size:clamp(28px,8vw,44px)"></h1>
+  <p id="eSub"></p>
+  <div id="endRooms"></div>
+  <button id="bRestartAll" class="primary big"></button>
+  <div id="notes"></div>
+</div>
+<div id="dev" class="hide"></div>
+<script id="gl-core">
+/*CORE*/
+</script>
+<script id="gl-audio">
+/*AUDIO*/
+</script>
+<script id="gl-game">
+/*GAME*/
+</script>
+</body>
+</html>
