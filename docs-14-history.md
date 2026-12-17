@@ -3104,3 +3104,13 @@ v0.9.98 記下的小問題：選單（popover）開著、焦點在空地的作�
 - 換一頁之前先找「它會不會翻頁」：量了 9 種螢幕 × 11 語言才確定設定頁只有 480×300 這種很矮的螢幕會翻頁，測試才放得進真的會出現翻頁鈕的尺寸。
 
 - Commit Summary：`v0.9.104: Settings page restyled as Jellypop Islands (design B)`
+
+## v0.9.104 上線（GitHub Pages＋itch.io，2026-12-17，不升版號）
+- Pages：main 51d458b，部署 run 49990943998 一次成功。
+- itch.io：檔案取自 `origin/main`，推之前比對 SHA＝`280af4d8…`、BUILD v0.9.104 → build 2746945（butler 一次成功）。
+  - 這次推完約 1 分鐘按 Run game 就載入 2746945，`butler status` 也已經顯示 `<` 2746945＝v0.9.104。
+  - 驗證（實測）：真實遊戲頁按 Run game → `html/19167726-2746945/index.html`；下載檔前 771,869 bytes 的 SHA＝main（後面 87 bytes 是 itch 的 `htmlgame.js` 標籤）；
+    iframe 內 BUILD v0.9.104、EDITION full；設定頁紫（中段 #8a52d3）＋jellyHub、音效開＝薄荷、一般鈕深紫邊；主畫面紫；
+    第 1 關遊戲時間在走（2.1 秒）、暫停後凍住（4.54 → 4.54）、頁面錯誤 0。
+  - 煙霧腳本第一次寫錯主畫面按鈕的 id（`navHome`，實際是 `btnHome`）→ 腳本自己報錯，修正後重跑通過；遊戲沒有問題。
+- Commit Summary：`docs: record v0.9.104 going live on Pages and itch.io`
