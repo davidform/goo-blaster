@@ -1,0 +1,103 @@
+// ===== 果凍圈圈：核心（不碰 DOM；遊戲、bot、測試共用）=====
+// 場地 360×480。軟糖慢慢飄、一陣子聚在一起一陣子散開；玩家畫一條果凍線，放手就收口，圈在裡面的軟糖被抓到。
+// 判定只有一條規則：軟糖的「中心點」在圈裡就算（畫的時候即時預覽，看到亮起來的就是會抓到的）。
+(function(root){
+'use strict';
+const W0=360,H0=480,M=10,GR=13,DT=1/60,SEEK=44,SEP=27,VMAX=46,STEP_PX=4,MIN_LEN=40,MIN_AREA=300,LINE_HALF=3,CUT_R=14;
+// 房間：軟糖數、墨水（一條線最長多長）、聚散的中心怎麼移動、尖刺、剪剪蟲、星星門檻（幾圈內抓完）
+// 順序照 bot 量到的難度往上：1 只有軟糖 → 2 剪剪蟲（在場地外圈巡邏）→ 3 尖刺＋墨水最少
+const ROOMS=[
+ {key:'r1',n:6,ink:700,seed:11,herd:{cx:180,cy:250,ax:60,ay:90,w1:0.29,w2:0.21,period:9},spikes:[],cutter:null,stars:[2,4]},
+ {key:'r2',n:8,ink:480,seed:37,herd:{cx:180,cy:240,ax:70,ay:100,w1:0.27,w2:0.19,period:10},spikes:[],
+   cutter:{speed:40,path:[[60,80],[300,80],[300,400],[60,400]]},stars:[3,5]},
+ {key:'r3',n:8,ink:440,seed:23,herd:{cx:180,cy:240,ax:85,ay:120,w1:0.23,w2:0.31,period:10},
+   spikes:[{x:180,y:236,r:18},{x:82,y:112,r:15},{x:286,y:372,r:15}],cutter:null,stars:[3,5]},
+ // 試玩版⑤：圈圈島補到 6 間（4 大群、5 剪剪蟲走中線＋尖刺、6 全部一起來）
+ {key:'r4',n:12,ink:640,seed:51,herd:{cx:180,cy:245,ax:75,ay:110,w1:0.25,w2:0.2,period:11},spikes:[],cutter:null,stars:[2,4]},
+ {key:'r5',n:10,ink:520,seed:73,herd:{cx:180,cy:240,ax:80,ay:115,w1:0.27,w2:0.23,period:10},spikes:[{x:96,y:120,r:15},{x:264,y:360,r:15}],
+   cutter:{speed:42,path:[[40,240],[320,240]]},stars:[4,6]},
+ {key:'r6',n:10,ink:460,seed:89,herd:{cx:180,cy:240,ax:90,ay:120,w1:0.31,w2:0.26,period:9},spikes:[{x:180,y:120,r:16},{x:180,y:360,r:16},{x:70,y:240,r:14},{x:290,y:240,r:14}],
+   cutter:{speed:44,path:[[60,70],[300,70],[300,410],[60,410]]},stars:[4,6]}
+];
+function rngOf(seed){let s=(seed>>>0)||1;return ()=>((s=(s*1664525+1013904223)>>>0)/4294967296);}
+function newState(def){
+  const rnd=rngOf(def.seed),g=[];
+  for(let i=0;i<def.n;i++){
+    let x,y,tries=0;
+    do{x=M+GR+10+rnd()*(W0-2*(M+GR+10));y=M+GR+40+rnd()*(H0-2*(M+GR+40));tries++;}
+    while(tries<200&&(g.some(o=>Math.hypot(o.x-x,o.y-y)<52)||def.spikes.some(s=>Math.hypot(s.x-x,s.y-y)<s.r+GR+24)));
+    g.push({id:i,x,y,vx:0,vy:0,th:rnd()*Math.PI*2,alive:true});
+  }
+  const c=def.cutter?{x:def.cutter.path[0][0],y:def.cutter.path[0][1],i:1,dir:0}:null;
+  return {t:0,g,cut:c,rnd,left:def.n};
+}
+function herdAt(def,t){const h=def.herd;return {x:h.cx+h.ax*Math.sin(h.w1*t),y:h.cy+h.ay*Math.sin(h.w2*t+1.3),g:-Math.cos(2*Math.PI*t/h.period)};}
+function step(st,def){
+  st.t+=DT;const H=herdAt(def,st.t),gs=st.g,lo=M+GR,hiX=W0-M-GR,hiY=H0-M-GR;
+  for(const a of gs){if(!a.alive)continue;
+    a.th+=(st.rnd()-0.5)*5*DT;
+    let dx=Math.cos(a.th)*14,dy=Math.sin(a.th)*14;
+    const hx=H.x-a.x,hy=H.y-a.y,hd=Math.hypot(hx,hy)||1;
+    // 聚：往中心靠（快到中心就放慢）；散：只有在離中心近時才被推開，所以散開時大約散到半個場地
+    if(H.g>0){const k=Math.min(1,H.g*1.6)*SEEK*Math.min(1,hd/30);dx+=hx/hd*k;dy+=hy/hd*k;}
+    else if(H.g<-0.3&&hd<120){const k=-H.g*16*(1-hd/120);dx-=hx/hd*k;dy-=hy/hd*k;}
+    if(hd>140){const k=12*Math.min(1,(hd-140)/60);dx+=hx/hd*k;dy+=hy/hd*k;}   // 不讓軟糖黏在牆邊：離太遠就慢慢回來
+    for(const b of gs){if(b===a||!b.alive)continue;const ex=a.x-b.x,ey=a.y-b.y,d=Math.hypot(ex,ey);
+      if(d<SEP&&d>0.01){const k=(SEP-d)/SEP*40;dx+=ex/d*k;dy+=ey/d*k;}}
+    for(const s of def.spikes){const ex=a.x-s.x,ey=a.y-s.y,d=Math.hypot(ex,ey),R=s.r+GR+18;if(d<R){const k=70*(1-d/R);dx+=ex/d*k;dy+=ey/d*k;}}
+    if(st.cut){const ex=a.x-st.cut.x,ey=a.y-st.cut.y,d=Math.hypot(ex,ey),R=40;if(d<R&&d>0.01){const k=40*(1-d/R);dx+=ex/d*k;dy+=ey/d*k;}}
+    const f=Math.min(1,2.5*DT);a.vx+=(dx-a.vx)*f;a.vy+=(dy-a.vy)*f;
+    const sp=Math.hypot(a.vx,a.vy);if(sp>VMAX){a.vx*=VMAX/sp;a.vy*=VMAX/sp;}
+    a.x+=a.vx*DT;a.y+=a.vy*DT;
+    if(a.x<lo){a.x=lo;a.vx=Math.abs(a.vx);a.th=0;}if(a.x>hiX){a.x=hiX;a.vx=-Math.abs(a.vx);a.th=Math.PI;}
+    if(a.y<lo){a.y=lo;a.vy=Math.abs(a.vy);a.th=Math.PI/2;}if(a.y>hiY){a.y=hiY;a.vy=-Math.abs(a.vy);a.th=-Math.PI/2;}
+  }
+  const c=st.cut;
+  if(c){const p=def.cutter.path[c.i],ex=p[0]-c.x,ey=p[1]-c.y,d=Math.hypot(ex,ey),v=def.cutter.speed*DT;
+    if(d<=v){c.x=p[0];c.y=p[1];c.i=(c.i+1)%def.cutter.path.length;}else{c.x+=ex/d*v;c.y+=ey/d*v;}c.dir=Math.atan2(ey,ex);}
+}
+// ---- 線 ----
+function segDist(px,py,ax,ay,bx,by){const vx=bx-ax,vy=by-ay,l=vx*vx+vy*vy;let t=l?((px-ax)*vx+(py-ay)*vy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-ax-vx*t,py-ay-vy*t);}
+const clampX=x=>Math.max(M,Math.min(W0-M,x)),clampY=y=>Math.max(M,Math.min(H0-M,y));
+function newLine(def){return {pts:[],len:0,ink:def.ink,full:false,broken:null};}
+// 加一個點：太近不加、超過墨水就停在剛好用完的地方；碰到尖刺＝斷掉（回傳 'spike'）
+function extend(line,def,x,y){
+  if(line.broken)return null;x=clampX(x);y=clampY(y);
+  const P=line.pts;if(!P.length){P.push([x,y]);return 'start';}
+  if(line.full)return null;
+  const q=P[P.length-1];let dx=x-q[0],dy=y-q[1],d=Math.hypot(dx,dy);if(d<STEP_PX)return null;
+  let res='add';
+  if(line.len+d>line.ink){const k=(line.ink-line.len)/d;x=q[0]+dx*k;y=q[1]+dy*k;d=line.ink-line.len;line.full=true;res='full';}
+  for(const s of def.spikes)if(segDist(s.x,s.y,q[0],q[1],x,y)<s.r+LINE_HALF){line.broken={why:'spike',x:s.x,y:s.y};return 'spike';}
+  P.push([x,y]);line.len+=d;return res;
+}
+function cutterHits(line,st){
+  const c=st.cut,P=line.pts;if(!c||line.broken||P.length<2)return false;
+  for(let i=1;i<P.length;i++)if(segDist(c.x,c.y,P[i-1][0],P[i-1][1],P[i][0],P[i][1])<CUT_R+LINE_HALF){line.broken={why:'cut',x:c.x,y:c.y,i};return true;}
+  return false;
+}
+// 圈內判定：繞數（自己交叉的圈也照手感算，8 字形兩邊都算在裡面）
+function inside(P,x,y){let w=0;for(let i=0,n=P.length;i<n;i++){const a=P[i],b=P[(i+1)%n];
+  if(a[1]<=y){if(b[1]>y&&(b[0]-a[0])*(y-a[1])-(x-a[0])*(b[1]-a[1])>0)w++;}
+  else if(b[1]<=y&&(b[0]-a[0])*(y-a[1])-(x-a[0])*(b[1]-a[1])<0)w--;}return w!==0;}
+function area(P){let s=0;for(let i=0,n=P.length;i<n;i++){const a=P[i],b=P[(i+1)%n];s+=a[0]*b[1]-b[0]*a[1];}return Math.abs(s)/2;}
+// 8 字形這種自己交叉的線，兩邊的正負面積會互相抵掉 → 改用取樣量「真的被圍住」的面積（只在抵掉之後才算，平常不花時間）
+function enclosed(P){const a=area(P);if(a>=MIN_AREA)return a;
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of P){if(p[0]<x0)x0=p[0];if(p[0]>x1)x1=p[0];if(p[1]<y0)y0=p[1];if(p[1]>y1)y1=p[1];}
+  const bw=x1-x0,bh=y1-y0;if(bw*bh<MIN_AREA)return a;
+  const s=Math.max(3,Math.sqrt(bw*bh/900));let n=0;
+  for(let y=y0+s/2;y<y1;y+=s)for(let x=x0+s/2;x<x1;x+=s)if(inside(P,x,y))n++;
+  return Math.max(a,n*s*s);}
+// 放手時（也是畫的時候每一幀的預覽）：會抓到誰
+function evaluate(line,st){
+  const P=line.pts;
+  if(line.broken)return {ok:false,why:line.broken.why,caught:[]};
+  if(P.length<3||line.len<MIN_LEN||enclosed(P)<MIN_AREA)return {ok:false,why:'small',caught:[]};
+  if(st.cut&&inside(P,st.cut.x,st.cut.y))return {ok:false,why:'cutIn',caught:[]};
+  const caught=st.g.filter(a=>a.alive&&inside(P,a.x,a.y)).map(a=>a.id);
+  return {ok:true,why:caught.length?null:'empty',caught};
+}
+function capture(st,ids){for(const id of ids){const a=st.g[id];if(a.alive){a.alive=false;st.left--;}}}
+function starsFor(def,loops){return loops<=def.stars[0]?3:loops<=def.stars[1]?2:1;}
+root.GLCORE={W0,H0,M,GR,DT,STEP_PX,MIN_LEN,MIN_AREA,CUT_R,ROOMS,newState,step,herdAt,newLine,extend,cutterHits,inside,area,enclosed,evaluate,capture,starsFor,segDist};
+})(typeof window!=='undefined'?window:globalThis);

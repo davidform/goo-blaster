@@ -39,6 +39,8 @@ jobs:
             n=$(basename "$d")
             if [ -f "${d}index.html" ]; then mkdir -p "_site/proto/$n" && cp "${d}index.html" "_site/proto/$n/"; fi
           done
+          # 《果凍彈彈》正式版：一樣只發佈合成好的 jelly/index.html
+          mkdir -p _site/jelly && cp jelly/index.html _site/jelly/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: '_site'
