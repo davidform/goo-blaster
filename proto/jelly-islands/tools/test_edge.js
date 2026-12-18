@@ -168,6 +168,20 @@ const MAPCHK=()=>{const J=e=>{const r=e.getBoundingClientRect();return {l:r.left
     ok(on.span>=0.4&&off.span>=0.4&&on.mid<=3&&off.mid>=on.mid+5&&on.after>5,'audio prewarm waits during a hop, resumes after landing',JSON.stringify({paused:on,unpaused:off}));
   }
 
+  // 13) 全破的旗子不可以插在英雄站的位置（第一版圈圈島的旗桿從英雄頭後面冒出來；只有全破之後才看得到，所以測試沒抓到）
+  {
+    const p=await open(b,{width:412,height:915});
+    // 旗桿＋旗面各一個框（整面旗當一個大框會誤判彈彈島）；英雄落地彈跳最高抬 0.18×IR。拿舊位置算：圈圈島每種大小都重疊 11～26 px
+    const r=await p.evaluate(()=>{const {SPOT,FLAG}=JI.geo,bad=[];
+      for(const IR of [40,46,53,60,71,84,100,120])for(const id of ['fling','loop']){const hr=Math.max(12,Math.min(30,IR*0.26)),[sx,sy]=SPOT[id],[ox,oy,dir]=FLAG[id],fx=ox*IR,fy=oy*IR;
+        const boxes=[[fx-0.03*IR,fx+0.03*IR,fy-0.1*IR,fy+0.4*IR],[Math.min(fx,fx+dir*0.32*IR),Math.max(fx,fx+dir*0.32*IR),fy-0.1*IR,fy+0.1*IR]];
+        for(const lift of [0,0.18]){const cx=sx*IR,cy=sy*IR-lift*IR;
+          for(const [x0,x1,y0,y1] of boxes){const nx=Math.max(x0,Math.min(x1,cx)),ny=Math.max(y0,Math.min(y1,cy));if(Math.hypot(nx-cx,ny-cy)<hr){bad.push({IR,id,lift});break;}}}}
+      return bad;});
+    ok(r.length===0,'cleared flag never overlaps the hero',JSON.stringify(r));
+    await p.context().close();
+  }
+
   await b.close();
   console.log(`\n${pass} passed, ${fail} failed${fail?' → '+fails.join(' | '):''}`);
   process.exit(fail?1:0);

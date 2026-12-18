@@ -170,6 +170,7 @@ function blob(c,x,y,r,wob,seed){   // 圓圓的島形：半徑隨角度起伏一
 function gummyDot(c,x,y,r,col,dark){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill();c.strokeStyle=dark;c.lineWidth=Math.max(1,r*0.18);c.stroke();
   c.fillStyle='#fff';c.beginPath();c.arc(x-r*0.32,y-r*0.1,r*0.22,0,7);c.arc(x+r*0.32,y-r*0.1,r*0.22,0,7);c.fill();
   c.fillStyle=dark;c.beginPath();c.arc(x-r*0.3,y-r*0.06,r*0.1,0,7);c.arc(x+r*0.34,y-r*0.06,r*0.1,0,7);c.fill();}
+const FLAG={fling:[-0.62,-0.5,1],loop:[0.62,-0.55,-1]};   // 旗桿位置（×島半徑）、旗面方向
 function island(c,id,x,y,r){
   c.fillStyle='rgba(8,40,70,.28)';blob(c,x+r*0.05,y+r*0.2,r*1.04,0.04,id==='fling'?1:4);c.fill();   // 水裡的影子
   c.fillStyle='rgba(255,255,255,.35)';blob(c,x,y+r*0.04,r*1.1,0.04,id==='fling'?1:4);c.fill();      // 浪花邊
@@ -189,9 +190,9 @@ function island(c,id,x,y,r){
     [[-0.12,-0.16],[0.16,-0.2],[0.22,0.02],[-0.06,0.06],[0.04,-0.02]].forEach((p,k)=>gummyDot(c,x+r*p[0],y-r*0.08+r*p[1],r*0.1,HU[k],D[k]));
     gummyDot(c,x-r*0.55,y+r*0.22,r*0.09,'#ff9f43','#a34f00');
   }
-  if(H.cleared[id]){   // 全破的島插一面小旗
-    const fx=x-r*0.62,fy=y-r*0.5;c.strokeStyle='#6b4a2a';c.lineWidth=Math.max(2,r*0.035);c.beginPath();c.moveTo(fx,fy+r*0.4);c.lineTo(fx,fy-r*0.1);c.stroke();
-    c.fillStyle='#ffd23f';c.beginPath();c.moveTo(fx,fy-r*0.1);c.lineTo(fx+r*0.32,fy);c.lineTo(fx,fy+r*0.1);c.closePath();c.fill();c.strokeStyle='#8a5500';c.lineWidth=1.5;c.stroke();}
+  if(H.cleared[id]){   // 全破的島插一面小旗（避開英雄站的位置 SPOT：圈圈島的英雄站左上，旗子插右邊、旗面朝左）
+    const [ox,oy,dir]=FLAG[id],fx=x+r*ox,fy=y+r*oy;c.strokeStyle='#6b4a2a';c.lineWidth=Math.max(2,r*0.035);c.beginPath();c.moveTo(fx,fy+r*0.4);c.lineTo(fx,fy-r*0.1);c.stroke();
+    c.fillStyle='#ffd23f';c.beginPath();c.moveTo(fx,fy-r*0.1);c.lineTo(fx+dir*r*0.32,fy);c.lineTo(fx,fy+r*0.1);c.closePath();c.fill();c.strokeStyle='#8a5500';c.lineWidth=1.5;c.stroke();}
 }
 function buildStatic(){
   stc.width=cv.width;stc.height=cv.height;const c=stc.getContext('2d');c.setTransform(DPR,0,0,DPR,0,0);
@@ -256,7 +257,7 @@ function loop(now){
 
 // ---- 測試用的掛鉤（不影響遊戲）----
 window.JI={
-  get flow(){return flow},get at(){return at},get cur(){return cur},get hop(){return hop},get cele(){return cele},
+  get flow(){return flow},get at(){return at},get cur(){return cur},get hop(){return hop},get cele(){return cele},get geo(){return {SPOT,FLAG}},
   get layout(){return {VW,VH,IR,wide,pos:JSON.parse(JSON.stringify(POS))}},get perf(){return {js:jsAvg,jsMax}},
   perfReset:()=>{PF.js.length=PF.dt.length=0;},
   perfWindow:()=>{const q=(a,f)=>{const b=[...a].sort((x,y)=>x-y);return b[Math.min(b.length-1,Math.floor(b.length*f))]||0;},m=a=>a.reduce((x,y)=>x+y,0)/(a.length||1);
