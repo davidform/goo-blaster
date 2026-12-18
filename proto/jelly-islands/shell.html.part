@@ -9,13 +9,17 @@
      獨立單一檔案、完全離線、不連任何網路。原始碼是同資料夾的 *.part，用 build.py 合成；不要直接改這個 index.html。
      設計文件：design/redesign-2026-12/07-prototype-jelly-islands.md -->
 <style>
-/* 三套配色：海（標題、地圖）、彈彈島（紫粉）、圈圈島（青綠）。整個介面都讀這些變數，換島就換色 */
+/* 五套配色：海（標題、地圖）、彈彈島（紫粉）、圈圈島（青綠）、風車島（天藍）、糖果門島（焦糖橘）。整個介面都讀這些變數，換島就換色 */
 :root,[data-isl=sea]{--ink:#173a5c;--edge:#1d4f7a;--plum:#123a5e;--b1:#f2f9ff;--b2:#dceefe;--b3:#e8f4ff;--sh:#1b4a73;--off:#a8c4dc;--offi:#d3e3f0;
   --soff:#4a6f92;--txt:#e8f6ff;--stk:#163f66;--stk2:#0c2640;--hs:#0b2238;--sh1:rgba(24,64,104,.96);--sh2:rgba(14,40,68,.98);--note:#d6eaf8}
 [data-isl=fling]{--ink:#3a1f52;--edge:#512966;--plum:#2a1846;--b1:#fff4ff;--b2:#f8e1ff;--b3:#faeaff;--sh:#582673;--off:#cbb7e0;--offi:#e6dcf2;
   --soff:#6c4f96;--txt:#f3e9ff;--stk:#47215f;--stk2:#2a1846;--hs:#1b0e33;--sh1:rgba(58,31,102,.96);--sh2:rgba(36,18,70,.98);--note:#e0d2f5}
 [data-isl=loop]{--ink:#1d3a4f;--edge:#1f4f6b;--plum:#0f2a3d;--b1:#effcff;--b2:#d9f4fb;--b3:#e6f8fd;--sh:#1b4d69;--off:#a9c7d4;--offi:#d4e6ee;
   --soff:#3d6a82;--txt:#e6fbff;--stk:#124257;--stk2:#0a1f2e;--hs:#07141f;--sh1:rgba(22,76,100,.96);--sh2:rgba(12,36,54,.98);--note:#d2eef5}
+[data-isl=wind]{--ink:#173a5c;--edge:#245a8c;--plum:#1b3a6e;--b1:#f2f9ff;--b2:#dceeff;--b3:#e8f4ff;--sh:#24578a;--off:#a9c6e2;--offi:#d5e5f3;
+  --soff:#4f74a0;--txt:#e9f5ff;--stk:#1c4677;--stk2:#10284a;--hs:#0b1d36;--sh1:rgba(30,74,130,.96);--sh2:rgba(18,46,88,.98);--note:#d4e8fa}
+[data-isl=door]{--ink:#4a2410;--edge:#8a4a1a;--plum:#4a2210;--b1:#fff8ef;--b2:#ffe8cf;--b3:#fff0e0;--sh:#8a4a1a;--off:#e0c3a6;--offi:#f2e1cf;
+  --soff:#a0704a;--txt:#fff1e3;--stk:#7a3a10;--stk2:#4a2210;--hs:#2e1306;--sh1:rgba(130,62,20,.96);--sh2:rgba(88,40,12,.98);--note:#f5dfc8}
 html,body{margin:0;height:100%;background:var(--plum);overflow:hidden;touch-action:none;overscroll-behavior:none;
   -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
   font-family:ui-rounded,'Arial Rounded MT Bold','Segoe UI Rounded',system-ui,-apple-system,'Noto Sans TC','PingFang TC',sans-serif}
@@ -50,7 +54,13 @@ button.primary{background:#ffd84d linear-gradient(#fff3b0,#ffd84d 50%,#ffc61a 51
 @media (max-width:340px){#hStars i{font-size:14px}#hStatus{font-size:12px}#hud{gap:4px}}
 body.title #hud{display:none}
 body.map #bMap,body.map #bRestart,body.map #hStars{display:none}
-body.isle #bLang,body.isle #bMusic,body.isle #bSfx{display:none}
+body.isle #bLang,body.isle #bMusic,body.isle #bSfx,body.isle #hud #bRoad{display:none}
+/* 地圖左上：星星路按鈕（總星數＋皇冠）；有還沒看過的新造型時右上角一個小紅點。地圖上不顯示標題文字（讓位給按鈕）*/
+#hud button#bRoad{width:auto;padding:0 12px 0 8px;gap:4px;display:flex;align-items:center;font-size:16px;position:relative;white-space:nowrap}
+#bRoad .dot{position:absolute;right:-5px;top:-5px;width:16px;height:16px;border-radius:50%;background:#ff4f7a;border:2px solid #fff;display:none;box-sizing:border-box}
+#bRoad.new .dot{display:block}
+body.map #hInfo{visibility:hidden}
+@media (max-width:340px){#hud button#bRoad{padding:0 9px;font-size:15px}#bRoad svg{display:none}#rLooks{grid-template-columns:repeat(3,minmax(0,1fr))!important}}   /* 窄螢幕：星星路按鈕只留星數；造型磚排三欄（英文長名字不會被切）*/
 
 /* ---- 標題 ---- */
 .ov{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;
@@ -70,6 +80,8 @@ body.isle #bLang,body.isle #bMusic,body.isle #bSfx{display:none}
   background:#fffdf6;border:2px solid var(--edge);border-radius:14px;padding:3px 12px 4px;box-shadow:0 3px var(--sh);color:var(--ink);line-height:1.15}
 .isl-btn .pill b{font-size:15px}.isl-btn .pill i{font-style:normal;font-size:13px;color:#8a5500;font-weight:800}
 .isl-btn.here .pill{background:#fff3b0;border-color:#7a4a00;box-shadow:0 3px #8a5500}
+.isl-btn.locked .pill{background:#dfe8f0;border-color:#4a6f92;box-shadow:0 3px #2c4a68}.isl-btn.locked .pill i{color:#2c4a68}
+#card.locked #cRooms{display:none}
 #card{position:fixed;z-index:4;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:8px;box-sizing:border-box;
   padding:12px 16px calc(env(safe-area-inset-bottom) + 12px);color:#fff;max-height:46%;overflow:auto;
   background:linear-gradient(var(--sh1),var(--sh2));border-top:3px solid #ffffff40;border-radius:22px 22px 0 0}
@@ -92,6 +104,28 @@ body.wide #card{left:auto;top:calc(env(safe-area-inset-top) + 56px);width:min(46
 #sStars{font-size:38px;letter-spacing:4px;line-height:1}
 #sStars i{font-style:normal;color:var(--soff)}#sStars i.on{color:#ffd23f;text-shadow:0 3px #8a5500}
 #sInfo{font-size:15px;color:var(--txt)}
+#sRoad{font-size:14px;font-weight:800;color:#ffe066;text-align:center}#sRoad:empty{display:none}
+/* ---- 星星路：總星數的進度條（每個造型一個里程碑點）＋造型磚；還沒走到的灰灰的、看得到要幾顆星 ---- */
+#road{position:fixed;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:rgba(8,28,48,.62);
+  padding:calc(env(safe-area-inset-top) + 10px) 10px calc(env(safe-area-inset-bottom) + 10px);box-sizing:border-box}
+#road .box{width:min(460px,100%);max-height:100%;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 14px 16px;box-sizing:border-box;
+  border-radius:22px;color:#fff;background:linear-gradient(var(--sh1),var(--sh2));border:3px solid #ffffff40}
+#road h2{margin:0;font-size:26px;font-weight:900;font-style:italic;color:#fff8fc;-webkit-text-stroke:2px var(--stk);paint-order:stroke fill}
+#rSub{margin:-4px 0 0;font-size:14px;line-height:1.4;color:var(--txt);text-align:center}
+#rBar{position:relative;flex:none;width:calc(100% - 20px);height:12px;border-radius:8px;background:#00000045;margin:10px 0 6px}
+#rBar>i{position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:linear-gradient(90deg,#ffe066,#ffb020)}
+#rBar>b{position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#2c4a68;border:2px solid #fff;box-sizing:border-box}
+#rBar>b.on{background:#ffd23f;border-color:#8a5500}
+#rNext{margin:0;font-size:15px;font-weight:800;color:#ffe066;text-align:center}
+#rLooks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%}
+#rLooks button{min-height:96px;min-width:0;padding:4px 2px 6px;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:12px;line-height:1.15}
+#rLooks canvas{position:static;inset:auto;width:56px;height:56px;flex:none}   /* 全域的 canvas 規則是鋪滿畫面的遊戲畫布，這裡要蓋掉 */
+#rLooks small{font-size:11px;color:#8a5500;font-weight:900}
+#rLooks button.lk{background:var(--off);box-shadow:inset 0 2px var(--offi),0 2px var(--sh);color:var(--soff)}
+#rLooks button.lk canvas{filter:grayscale(1);opacity:.4}#rLooks button.lk small{color:var(--soff)}
+#rLooks button.on{border-color:#7a4a00;background:#fff3b0;box-shadow:inset 0 2px #fff,0 3px #8a5500}
+#rClose{flex:none}
+body.wide #road .box{width:min(780px,100%)}body.wide #rLooks{grid-template-columns:repeat(8,minmax(0,1fr))}
 #dev{position:fixed;left:6px;top:calc(env(safe-area-inset-top) + 56px);z-index:3;font:11px/1.35 ui-monospace,monospace;color:#fff;
   background:#000a;padding:4px 6px;border-radius:6px;pointer-events:none;white-space:pre}
 </style>
@@ -100,6 +134,7 @@ body.wide #card{left:auto;top:calc(env(safe-area-inset-top) + 56px);width:min(46
 <div id="sa"></div>
 <canvas id="cv"></canvas>
 <div id="hud">
+  <button id="bRoad"><svg viewBox="0 0 24 24"><path d="M4 18h16l1-10-5 4-4-7-4 7-5-4z"/></svg><span id="rN"></span><i class="dot"></i></button>
   <button id="bMap"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14"/><path d="M15 6v14"/></svg></button>
   <div id="hInfo"><div id="hRoom"></div><div id="hStatus"></div></div>
   <div id="hStars" aria-hidden="true"><i>★</i><i>★</i><i>★</i></div>
@@ -116,8 +151,6 @@ body.wide #card{left:auto;top:calc(env(safe-area-inset-top) + 56px);width:min(46
   <div class="row"><button id="bLangT"></button></div>
 </div>
 <div id="isles" class="hide">
-  <button class="isl-btn" id="iFling" data-isl="fling"><span class="pill"><b></b><i></i></span></button>
-  <button class="isl-btn" id="iLoop" data-isl="loop"><span class="pill"><b></b><i></i></span></button>
 </div>
 <div id="card" class="hide">
   <h2 id="cName"></h2>
@@ -130,7 +163,18 @@ body.wide #card{left:auto;top:calc(env(safe-area-inset-top) + 56px);width:min(46
   <h2 id="sTitle"></h2>
   <div id="sStars" aria-hidden="true"><i>★</i><i>★</i><i>★</i></div>
   <div id="sInfo"></div>
+  <div id="sRoad"></div>
   <div class="row" style="display:flex;gap:10px"><button id="bAgain"></button><button id="bNext" class="primary big"></button></div>
+</div>
+<div id="road" class="hide" role="dialog" aria-modal="true" aria-labelledby="rTitle">
+  <div class="box">
+    <h2 id="rTitle"></h2>
+    <p id="rSub"></p>
+    <div id="rBar"><i></i></div>
+    <p id="rNext"></p>
+    <div id="rLooks"></div>
+    <button id="rClose" class="primary big"></button>
+  </div>
 </div>
 <div id="dev" class="hide"></div>
 <script id="fling-core">

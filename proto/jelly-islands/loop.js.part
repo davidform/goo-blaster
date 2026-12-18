@@ -11,20 +11,20 @@ const PEN_UP=36;   // 觸控時筆尖在手指上方幾 px：手指不會擋住�
 
 // ---- 文字（試玩版只做英文＋繁中；預設英文，不自動偵測）----
 const L={
- en:{title:'Goo Loop',sub:'Prototype · 3 rooms · a few minutes',play:'Play',sound:'Best with sound on 🔊',lang:'中文',
-   hintDraw:'Draw a loop around the gummies, then let go',room:'Room {0}/3',r1:'Loop them!',r2:'Mind the snipper',r3:'Spikes & short goo',
+ en:{title:'Goo Loop',sub:'Prototype · 6 rooms',play:'Play',sound:'Best with sound on 🔊',lang:'中文',
+   hintDraw:'Draw a loop around the gummies, then let go',room:'Room {0}/6',r1:'Loop them!',r2:'Mind the snipper',r3:'Spikes & short goo',r4:'Big crowd',r5:'Snipper in the middle',r6:'Everything at once',
    status:'{0} loops · 🍬 {1}/{2}',status1:'1 loop · 🍬 {1}/{2}',
    win:'All caught!',next:'Next',again:'Try again',last:'Finish',loops:'{0} loops',loop1:'1 loop',
    big:'Big catch!',snip:'Snip!',spike:'Pop!',empty:'Missed',
-   endT:'All 3 rooms done!',endS:'Can you catch them all with fewer loops?',roomN:'Room {0}',
+   endT:'All 6 rooms done!',endS:'Can you catch them all with fewer loops?',roomN:'Room {0}',
    restartAll:'Play from room 1',restart:'Restart room',music:'Music',sfx:'Sound effects',
    notes:'visits {0} · {1} min · replays of cleared rooms {2} · loops {3} (missed {4}, snipped {5}, popped {6}) · catches of 5+: {7} · touch/mouse/pen {8}'},
- 'zh-Hant':{title:'果凍圈圈',sub:'試玩版 · 3 個房間 · 幾分鐘就能玩完',play:'開始',sound:'建議打開聲音 🔊',lang:'English',
-   hintDraw:'在畫面上畫一個圈把軟糖圈起來，放手就收口',room:'第 {0}/3 間',r1:'圈起來！',r2:'小心剪剪蟲',r3:'尖刺＋短短的線',
+ 'zh-Hant':{title:'果凍圈圈',sub:'試玩版 · 6 個房間',play:'開始',sound:'建議打開聲音 🔊',lang:'English',
+   hintDraw:'在畫面上畫一個圈把軟糖圈起來，放手就收口',room:'第 {0}/6 間',r1:'圈起來！',r2:'小心剪剪蟲',r3:'尖刺＋短短的線',r4:'一大群',r5:'剪剪蟲走中間',r6:'全部一起來',
    status:'圈了 {0} 次 · 🍬 {1}/{2}',status1:'圈了 1 次 · 🍬 {1}/{2}',
    win:'全部抓到！',next:'下一間',again:'再玩一次',last:'完成',loops:'圈了 {0} 次',loop1:'圈了 1 次',
    big:'大豐收！',snip:'喀擦！',spike:'啵！',empty:'沒圈到',
-   endT:'3 個房間都過了！',endS:'可以用更少圈把軟糖全部抓完嗎？',roomN:'第 {0} 間',
+   endT:'6 個房間都過了！',endS:'可以用更少圈把軟糖全部抓完嗎？',roomN:'第 {0} 間',
    restartAll:'從第 1 間重玩',restart:'重來這一間',music:'音樂',sfx:'音效',
    notes:'進島 {0} 次 · {1} 分鐘 · 過關後重玩 {2} 次 · 畫了 {3} 圈（沒圈到 {4}、被剪斷 {5}、碰到尖刺 {6}）· 一次圈 5 隻以上 {7} 次 · 觸控／滑鼠／觸控筆 {8}'}
 };
@@ -35,8 +35,14 @@ const T=(k,...a)=>(L[LANG][k]||L.en[k]||k).replace(/\{(\d)\}/g,(m,i)=>a[i]);
 // ---- 試玩紀錄（只存在本機）----
 const SKEY='jellyislands.loop';   // 跟單獨的試玩版②分開存
 let ST;try{ST=JSON.parse(lsGet(SKEY))}catch(e){}
+const newRoomRec=()=>({tries:0,wins:0,best:0,fewest:0,replays:0,loops:0,empty:0,snip:0,spike:0,big:0});
+// 島變大了（③④的 3 間 → ⑤的 6 間）：舊紀錄保留，後面補空的房間
+if(ST&&ST.v===1&&Array.isArray(ST.rooms)&&ST.input&&ST.rooms.length<C.ROOMS.length&&ST.rooms.length>0&&ST.rooms.every(R=>R&&typeof R==='object'&&typeof R.best==='number'))while(ST.rooms.length<C.ROOMS.length)ST.rooms.push(newRoomRec());
 if(!ST||ST.v!==1||!Array.isArray(ST.rooms)||ST.rooms.length!==C.ROOMS.length||!ST.input)
-  ST={v:1,plays:0,sec:0,rooms:C.ROOMS.map(()=>({tries:0,wins:0,best:0,fewest:0,replays:0,loops:0,empty:0,snip:0,spike:0,big:0})),input:{touch:0,mouse:0,pen:0}};
+  ST={v:1,plays:0,sec:0,rooms:C.ROOMS.map(newRoomRec),input:{touch:0,mouse:0,pen:0}};
+{const num=(o,fs)=>{for(const f of fs)if(typeof o[f]!=='number'||!isFinite(o[f]))o[f]=0;};   // 欄位不齊的紀錄：缺的數字補 0（不然會變 NaN）
+  ST.rooms=ST.rooms.map(R=>R&&typeof R==='object'&&!Array.isArray(R)?R:newRoomRec());if(typeof ST.input!=='object'||Array.isArray(ST.input))ST.input={};
+  ST.rooms.forEach(R=>num(R,Object.keys(newRoomRec())));num(ST.input,['touch','mouse','pen']);num(ST,['plays','sec']);}
 const saveST=()=>{try{localStorage.setItem(SKEY,JSON.stringify(ST))}catch(e){}};
 
 // ---- 版面：房間放到最大，整個畫面都可以開始畫（跟《果凍彈彈》第二版一樣）----
@@ -167,6 +173,7 @@ function showWin(){
   $('sTitle').textContent=T('win');$('bAgain').textContent=T('again');
   [...$('sStars').children].forEach((e,i)=>e.classList.toggle('on',i<stars));
   $('sInfo').textContent=loops===1?T('loop1'):T('loops',loops);
+  if(window.JI&&JI.sheetNote)JI.sheetNote();
   $('bNext').textContent=ri<C.ROOMS.length-1?T('next'):T('last');
   $('sheet').classList.remove('hide');$('bNext').focus({preventScroll:true});
 }
