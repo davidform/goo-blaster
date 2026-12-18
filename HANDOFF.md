@@ -47,10 +47,11 @@
   ①《果凍彈彈》https://davidform.github.io/goo-blaster/proto/jelly-fling/ （05；test_proto 57＋test_edge 24）。第一輪回饋後改成畫面任何地方都能拖，負責人確認「順手多了」。
   ②《果凍圈圈》https://davidform.github.io/goo-blaster/proto/goo-loop/ （06；畫線圈軟糖、3 間、手鼓＋拇指琴；test_proto 54＋test_edge 31，三輪全綠）。
   跟 04 對調第 2、3 間（bot 量到尖刺間比剪剪蟲間難）；8 字形兩邊都算（修了正負面積抵掉被判「太小」）。負責人：「圈圈也不錯」，問能否合成一款。
-  ③《果凍群島》https://davidform.github.io/goo-blaster/proto/jelly-islands/ （07；①＋②放同一張地圖、星星共用、一次只一個音樂引擎；修了跳島卡頓）。
-  負責人（12/18）：「會想去另一座島，感覺像一款遊戲」→ **群島＝正式方向**。
-  ④深度測試（08，同網址）：彈彈島 4→12 間＋風扇、開關／糖果門；設計工具 tools/design.js（求解器＋新手 bot）；test_islands 95＋test_edge 34，三輪全綠。
-  **等負責人**：Pixel 開聲音玩完 12 間 → 越玩越新鮮還是第 8 間後重複？最好／最無聊的一間？開關開哪扇門看得懂嗎？→ 決定「少數深島 vs 很多淺島」。現有遊戲照常上線、B 換裝暫停。
+  ③《果凍群島》https://davidform.github.io/goo-blaster/proto/jelly-islands/ （07；①＋②同一張地圖）。負責人 12/18：「感覺像一款遊戲」→ **群島＝正式方向**。
+  ④深度測試（08）：彈彈島 4→12 間＋風扇、開關／糖果門；設計工具 tools/design.js（求解器＋新手 bot）。負責人：「還不錯，多做幾座不深也不淺的島」。
+  ⑤（09，同網址）：4 座島×6 間（彈彈／圈圈／風車★10／糖果門★20，彈系三座共用一套引擎 `SETS`）＋星星路造型（★5～72 固定里程碑，可換戴）；
+  彈系存檔改用房間 key（v3，舊存檔照 key 搬）；test_islands 138＋test_edge 43。**等負責人**：從新紀錄玩，回饋長度／鎖島／造型／共用音樂。
+  **下一步⑥步數限制**：N≥求解器三星步數、用完重來不扣命、每島前 1～2 間不限、每間用測試釘住。現有遊戲照常上線、B 換裝暫停。
 
 ## 測試套件（2026-12-15 修綠＋補回舊分支測試）
 - 預設套件 **110 支**（101 py＋8 js＋1 效能；含 py_home／adventure／upgrades／garden／settings_jelly）。v0.9.104：110/110；滿載 109/110（py_test9 逾時，單獨重跑綠）。
@@ -76,5 +77,4 @@
 - Pixel 10 Pro 卡頓回報：仍未在真機定位原因（見 docs-15）。隱私政策 https://davidform.github.io/goo-blaster/privacy.html。
 
 ## 本輪 Commit Summary
-- v0.9.84～v0.9.104、補回歷史、Astra 概念、試玩版①②各筆 Commit Summary 見 docs-14 各節末尾與 git log。
-- `proto: Fling Island grows to 12 rooms with fans and candy doors (depth test)`／`docs: Fling Island depth test notes and handoff`
+- 歷史各筆見 docs-14 與 git log。本輪：`proto: Jelly Islands grows to 4 medium islands with star gates and a star road`／`docs: medium islands prototype notes and handoff`
