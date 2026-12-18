@@ -2,6 +2,7 @@
 // 用法：node tools/test_islands.js [輸出資料夾]　（逐項印 PASS/FAIL，最後一行是總結；有 FAIL 就回傳非 0；SKIP_PERF=1 跳過效能）
 const {chromium}=require('playwright');
 const fs=require('fs'),path=require('path');
+const BUILD=fs.readFileSync(path.join(__dirname,'..','hub.js.part'),'utf8').match(/const BUILD='([^']+)'/)[1];   // 標題畫面要顯示的版本號
 const HTML='file://'+path.resolve(__dirname,'..','index.html');
 const OUT=process.argv[2]||'/tmp/ji-test';fs.mkdirSync(OUT,{recursive:true});
 // 彈系三座島的三星路線（角度°、力道），用房間的 key 存——r1～r4 跟 proto/jelly-fling/tools/test_proto.js 同一組；
@@ -71,7 +72,7 @@ const overlap=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top
     const init=`try{if(!sessionStorage.getItem('pr')){sessionStorage.setItem('pr','1');localStorage.setItem('jellyislands.fling',${JSON.stringify(proto)});localStorage.setItem('jellyislands.hub',${JSON.stringify(protoHub)});localStorage.setItem('jellyislands.lang','zh-Hant');}}catch(e){}`;
     const p=await open(b,{width:412,height:915},'',{init});
     const t=await p.evaluate(()=>({title:document.getElementById('tTitle').textContent,sub:document.getElementById('tSub').textContent,doc:document.title,ver:document.getElementById('tVer').textContent,all:document.getElementById('ovStart').textContent,lang:document.documentElement.lang}));
-    ok(t.title==='Jelly Fling'&&t.doc==='Jelly Fling'&&t.sub==='4 islands · 24 rooms'&&t.ver==='v0.1.0'&&!/prototype|試玩/i.test(t.all)&&t.lang==='en','title screen: Jelly Fling, version shown, no prototype wording, prototype language not used',JSON.stringify(t));
+    ok(t.title==='Jelly Fling'&&t.doc==='Jelly Fling'&&t.sub==='4 islands · 24 rooms'&&t.ver==='v'+BUILD&&!/prototype|試玩/i.test(t.all)&&t.lang==='en','title screen: Jelly Fling, version shown, no prototype wording, prototype language not used',JSON.stringify(t));
     await p.click('#bPlay');await toMapReady(p);
     const m=await p.evaluate(()=>({total:JI.total(),lw:JI.locked('wind'),ld:JI.locked('door'),at:JI.at,hat:JI.hat}));
     ok(m.total===0&&m.lw&&m.ld&&m.at==='fling'&&m.hat==='','prototype save is not read: fresh start',JSON.stringify(m));
@@ -90,7 +91,7 @@ const overlap=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top
   const VPS=[['phone-s',360,640],['pixel',412,915],['iphone',390,844],['tablet',768,1024],['desktop',1280,720],['landscape',844,390]];
   for(const lang of ['en','zh-Hant'])for(const [nm,w,h] of VPS){
     const p=await open(b,{width:w,height:h},'?lang='+lang,{unlock:lang!=='en'});
-    // 標題畫面：按鈕夠大、在畫面內；版本號（v0.1.0）看得到、在畫面內、不壓到任何按鈕或文字
+    // 標題畫面：按鈕夠大、在畫面內；版本號（v'+BUILD）看得到、在畫面內、不壓到任何按鈕或文字
     const t=await p.evaluate(()=>{const bs=[...document.querySelectorAll('#ovStart button')].map(e=>e.getBoundingClientRect()),v=document.getElementById('tVer'),vr=v.getBoundingClientRect();
       const others=[...document.querySelectorAll('#ovStart button,#ovStart h1,#ovStart p:not(#tVer)')].map(e=>e.getBoundingClientRect());
       const hit=others.some(r=>vr.left<r.right-1&&r.left<vr.right-1&&vr.top<r.bottom-1&&r.top<vr.bottom-1);
@@ -437,6 +438,65 @@ const overlap=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top
     ok(JSON.stringify(r2)===JSON.stringify(want),'moved save is the same after reload',JSON.stringify(r2));
     ok(p._errs.length===0,'no errors moving old saves',JSON.stringify(p._errs));
     await p.context().close();
+  }
+
+  // 14) 步數上限（0.2.0）：
+  //     a. 設計釘住：每座彈系島前 2 間不限；其他 12 間的 N 照表；每間的三星路線（ROUTES，第 2 節真的照著彈過、拿到三星）不超過 N
+  //     b. 頂端顯示「還能彈 N 次」→「最後一下！」（黃字）→ 用完而且沒過關：「沒有次數了」、彈不出去、有聲音 → 整間重來（不扣星、算一次嘗試）
+  //     c. 剛好用第 N 下過關＝過關（不是用完）；d. 不限的房間照舊「彈了 N 次」、彈幾次都不會重來
+  //     e. 用完的那一刻回地圖、再進來：一樣會重來，不會卡在「不能彈」；f. 中文字、320 寬頂端不被切
+  {
+    const LIM={r3:5,r4:4,b1:6,b2:4,r7:5,w2:5,w1:5,w3:5,d1:6,r10:7,r11:8,r12:5};
+    const p=await open(b,{width:390,height:844},'',{unlock:true});await p.click('#bPlay');await toMapReady(p);
+    const d=await p.evaluate(()=>{const o={};for(const r of JFCORE.ROOMS)o[r.key]=r.limit||0;return {lim:o,sets:JF.sets};});
+    const bad=[];for(const id of ['fling','wind','door'])d.sets[id].forEach((k,i)=>{const n=d.lim[k];
+      if(i<2&&n)bad.push(k+': first two rooms must be unlimited');
+      if(i>=2&&n!==LIM[k])bad.push(k+': limit '+n+' expected '+LIM[k]);
+      if(i>=2&&!(ROUTES[k].length<=n))bad.push(k+': 3-star route needs '+ROUTES[k].length+' > '+n);});
+    ok(bad.length===0&&Object.keys(d.lim).filter(k=>d.lim[k]).length===12,'step limits: first two rooms free, N as designed, every 3-star route fits in N',JSON.stringify(bad.length?bad:d.lim));
+    const hs=()=>p.evaluate(()=>({t:document.getElementById('hStatus').textContent,last:document.getElementById('hStatus').classList.contains('last')}));
+    const cnt=()=>p.evaluate(()=>{const s=ISLANDS.fling.AU.stats();return s?(s.counts.out||0):-1;});
+    const tiny=async()=>{await poll(p,()=>JF.state.mode==='stuck'&&!JF.out);const ok1=await p.evaluate(()=>JF.shoot(270,0.12));await waitRest(p);return ok1;};
+    // b. r4（彈彈島第 4 間，N＝4）
+    await p.evaluate(()=>JF.go(3,'fling'));await poll(p,()=>JI.cur==='fling'&&JF.key==='r4'&&JF.state.mode==='stuck');
+    const tries0=await p.evaluate(()=>JF.stats().rooms.r4.tries),o0=await cnt();
+    const seen=[await hs()];for(let i=0;i<3;i++){await tiny();seen.push(await hs());}
+    await p.evaluate(()=>JF.shoot(270,0.12));const out=await poll(p,()=>JF.out,null,6000);
+    const during=await p.evaluate(()=>({again:JF.shoot(270,0.5),launches:JF.state.launches,flow:JF.flow,banner:JF.banner}));await p.keyboard.press('ArrowUp');await p.keyboard.press('Space');
+    const during2=await p.evaluate(()=>JF.state.launches),hsOut=await hs(),o1=await cnt();
+    await p.screenshot({path:`${OUT}/limit-out.png`});
+    const back=await poll(p,()=>!JF.out&&JF.state.launches===0&&JF.state.mode==='stuck',null,6000);
+    const after=await p.evaluate(()=>({tries:JF.stats().rooms.r4.tries,best:JF.stats().rooms.r4.best,flow:JF.flow,x:Math.round(JF.state.x),y:Math.round(JF.state.y)})),hsBack=await hs();
+    ok(seen.map(x=>x.t).join('|')==='4 flings left|3 flings left|2 flings left|Last fling!'&&!seen[2].last&&seen[3].last&&!!out&&!during.again&&during.banner===0&&during.launches===4&&during2===4&&hsOut.t==='0 flings left'
+      &&o1===o0+1&&!!back&&after.tries===tries0+1&&after.best===0&&after.flow==='play'&&after.x===318&&after.y===454&&hsBack.t==='4 flings left'&&!hsBack.last&&p._errs.length===0,
+      'out of flings: counter, last fling in yellow, no more flings, sound, then the room starts over',JSON.stringify({seen,during,during2,hsOut,out:[o0,o1],after,hsBack}));
+    // c. 先原地小跳 2 下、再照三星路線彈 2 下＝第 4 下進罐子 → 過關、三星
+    await tiny();await tiny();
+    let won=null;for(const [a,pw] of ROUTES.r4){await poll(p,()=>JF.state.mode==='stuck');await p.evaluate(([a,pw])=>JF.shoot(a,pw),[a,pw]);await waitRest(p);}
+    won=await poll(p,()=>JF.flow==='won'&&!document.getElementById('sheet').classList.contains('hide'),null,4000);
+    const w=await p.evaluate(()=>({launches:JF.state.launches,got:JF.state.got,out:JF.out,best:JF.stats().rooms.r4.best}));
+    ok(!!won&&w.launches===4&&w.got===7&&!w.out&&w.best===3,'winning on the last allowed fling is a win, not out of flings',JSON.stringify(w));
+    await p.click('#bMap');await toMapReady(p);
+    // d. r1 不限：彈 6 下都不會重來
+    await p.evaluate(()=>JF.go(0,'fling'));await poll(p,()=>JI.cur==='fling'&&JF.key==='r1'&&JF.state.mode==='stuck');
+    for(let i=0;i<6;i++)await tiny();await p.waitForTimeout(400);
+    const u=await p.evaluate(()=>({limit:JF.limit,launches:JF.state.launches,out:JF.out,t:document.getElementById('hStatus').textContent}));
+    ok(u.limit===0&&u.launches===6&&!u.out&&u.t==='6 flings','unlimited room: counts up, never starts over',JSON.stringify(u));
+    // e. 用完的那一刻回地圖、再進來
+    await p.click('#bMap');await toMapReady(p);await p.evaluate(()=>JF.go(3,'fling'));await poll(p,()=>JF.key==='r4'&&JF.state.mode==='stuck');
+    for(let i=0;i<3;i++)await tiny();await p.evaluate(()=>JF.shoot(270,0.12));await poll(p,()=>JF.out,null,6000);
+    await p.click('#bMap');await toMapReady(p);await p.click('#cGo');await poll(p,()=>JI.cur==='fling'&&JF.flow==='play');
+    const e1=await poll(p,()=>!JF.out&&JF.state.launches===0&&JF.state.mode==='stuck',null,6000);const e2=await p.evaluate(()=>({key:JF.key,shot:JF.shoot(270,0.12)}));
+    ok(!!e1&&e2.key==='r4'&&e2.shot,'leaving during out of flings: comes back to a fresh room that can be played',JSON.stringify(e2));
+    await p.context().close();
+    // f. 中文、320 寬：頂端的字不被切
+    const q=await open(b,{width:320,height:568},'?lang=zh-Hant',{unlock:true});await q.click('#bPlay');await toMapReady(q);
+    await q.evaluate(()=>JF.go(3,'fling'));await poll(q,()=>JF.key==='r4'&&JF.state.mode==='stuck');
+    const zt=[];const zclip=()=>q.evaluate(()=>{const h=document.getElementById('hStatus');return {t:h.textContent,clip:h.scrollWidth>h.clientWidth+1};});
+    zt.push(await zclip());for(let i=0;i<3;i++){await poll(q,()=>JF.state.mode==='stuck');await q.evaluate(()=>JF.shoot(270,0.12));await poll(q,()=>JF.state.mode!=='fly',null,12000);}zt.push(await zclip());
+    await q.screenshot({path:`${OUT}/limit-last-zh-320.png`});
+    ok(zt[0].t==='還能彈 4 次'&&zt[1].t==='最後一下！'&&zt.every(x=>!x.clip)&&q._errs.length===0,'zh counter text, not clipped at 320',JSON.stringify(zt));
+    await q.context().close();
   }
 
   // 10) 效能（CPU 節流 4 倍、dsf 1）：地圖上（浪花＋英雄在四座島之間跳，戴著會轉的螺旋槳帽）；兩種島各畫一次最重的情況

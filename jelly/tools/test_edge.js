@@ -2,6 +2,7 @@
 // 用法：node tools/test_edge.js [輸出資料夾]
 const {chromium}=require('playwright');
 const fs=require('fs'),path=require('path');
+const BUILD=fs.readFileSync(path.join(__dirname,'..','hub.js.part'),'utf8').match(/const BUILD='([^']+)'/)[1];
 const HTML='file://'+path.resolve(__dirname,'..','index.html');
 const OUT=process.argv[2]||'/tmp/ji-edge';fs.mkdirSync(OUT,{recursive:true});
 const ROUTES={r1:[[272,0.9],[280,0.72]],r2:[[296,0.78],[248,0.66]],r3:[[284,0.72],[252,0.54],[312,0.54]],r4:[[272,0.78],[240,0.66]],
@@ -44,7 +45,7 @@ const MAPCHK=()=>{const J=e=>{const r=e.getBoundingClientRect();return {l:r.left
       // 標題畫面的版本號（0.1.0 起）：在畫面內、不壓到任何按鈕或文字（橫向矮螢幕最擠）
       const v=await p.evaluate(()=>{const vr=document.getElementById('tVer').getBoundingClientRect(),o=[...document.querySelectorAll('#ovStart button,#ovStart h1,#ovStart p:not(#tVer)')].map(e=>e.getBoundingClientRect());
         return {txt:document.getElementById('tVer').textContent,ok:vr.height>0&&vr.top>=0&&vr.bottom<=innerHeight&&vr.left>=0&&vr.right<=innerWidth&&!o.some(r=>vr.left<r.right-1&&r.left<vr.right-1&&vr.top<r.bottom-1&&r.top<vr.bottom-1),gap:Math.round(vr.top-Math.max(...o.map(r=>r.bottom)))};});
-      ok(v.ok&&v.txt==='v0.1.0',`version label ${nm} ${w}x${h} ${lang}`,JSON.stringify(v));
+      ok(v.ok&&v.txt==='v'+BUILD,`version label ${nm} ${w}x${h} ${lang}`,JSON.stringify(v));
       if(lang==='en'&&(nm==='fold'||nm==='short-wide'))await p.screenshot({path:`${OUT}/title-${nm}.png`});
       await p.click('#bPlay');await toMapReady(p);await p.waitForTimeout(100);
       const m=await p.evaluate(MAPCHK);
@@ -301,6 +302,31 @@ const MAPCHK=()=>{const J=e=>{const r=e.getBoundingClientRect();return {l:r.left
     await p.waitForTimeout(250);await p.screenshot({path:`${OUT}/cele-hat-${nm}.png`});
     const hb=await p.evaluate(()=>document.getElementById('bRoad').getBoundingClientRect().bottom);
     ok(c&&c.txt==='New look: Propeller cap!'&&c.left>=0&&c.right<=w&&c.top>=hb&&(await p.evaluate(()=>JI.hat))==='prop',`long celebration text stays on screen, below the top buttons ${nm}`,JSON.stringify({...c,hb}));
+    await p.context().close();
+  }
+
+  // 18) 步數上限的邊角（0.2.0）：極端螢幕、兩種語言，「還能彈 N 次」「最後一下！」不被切（280 寬允許省略號）；
+  //     次數一定跟著「這一回」歸位：按重來、掉到刺上、過關後再玩一次
+  for(const [nm,w,h] of [['fold',280,653],['se1',320,568],['short-wide',740,360],['fhd',1920,1080]])for(const lang of ['en','zh-Hant']){
+    const p=await open(b,{width:w,height:h},'?lang='+lang,{unlock:true});await p.click('#bPlay');await toMapReady(p);
+    await p.evaluate(()=>JF.go(3,'fling'));await poll(p,()=>JF.key==='r4'&&JF.state.mode==='stuck');
+    const H=()=>p.evaluate(()=>{const e=document.getElementById('hStatus'),btn=[...document.querySelectorAll('#hud button')].filter(x=>x.offsetParent).map(x=>x.getBoundingClientRect());
+      return {t:e.textContent,clip:e.scrollWidth>e.clientWidth+1,fits:btn.every(r=>r.right<=innerWidth&&r.left>=0)};});
+    const a=await H();for(let i=0;i<3;i++){await poll(p,()=>JF.state.mode==='stuck');await p.evaluate(()=>JF.shoot(270,0.12));await waitRest(p);}const c=await H();
+    if(lang==='en'&&nm==='short-wide')await p.screenshot({path:`${OUT}/limit-${nm}.png`});
+    ok(a.fits&&c.fits&&(w<320||(!a.clip&&!c.clip))&&/4/.test(a.t)&&(c.t==='Last fling!'||c.t==='最後一下！')&&p._errs.length===0,`step counter ${nm} ${w}x${h} ${lang}`,JSON.stringify({a,c}));
+    await p.context().close();
+  }
+  {
+    const p=await open(b,{width:390,height:844},'',{unlock:true});await p.click('#bPlay');await toMapReady(p);
+    await p.evaluate(()=>JF.go(3,'fling'));await poll(p,()=>JF.key==='r4'&&JF.state.mode==='stuck');
+    const L=()=>p.evaluate(()=>({n:JF.state.launches,t:document.getElementById('hStatus').textContent,out:JF.out}));
+    const tiny=async k=>{for(let i=0;i<k;i++){await poll(p,()=>JF.state.mode==='stuck');await p.evaluate(()=>JF.shoot(270,0.12));await waitRest(p);}};
+    await tiny(3);await p.click('#bRestart');await poll(p,()=>JF.state.launches===0);const r1=await L();
+    await tiny(2);await p.evaluate(()=>JF.shoot(180,0.7));await poll(p,()=>JF.state.launches===0&&JF.state.mode==='stuck',null,6000);const r2=await L();const pops=await p.evaluate(()=>JF.stats().rooms.r4.pops);
+    await tiny(1);for(const [a,pw] of [[272,0.78],[240,0.66]]){await poll(p,()=>JF.state.mode==='stuck');await p.evaluate(([a,pw])=>JF.shoot(a,pw),[a,pw]);await waitRest(p);}
+    await poll(p,()=>JF.flow==='won'&&!document.getElementById('sheet').classList.contains('hide'),null,4000);await p.click('#bAgain');await poll(p,()=>JF.flow==='play'&&JF.state.launches===0);const r3=await L();
+    ok([r1,r2,r3].every(r=>r.n===0&&r.t==='4 flings left'&&!r.out)&&pops===1&&p._errs.length===0,'counter resets on restart, on spikes, and on try again',JSON.stringify({r1,r2,r3,pops}));
     await p.context().close();
   }
 

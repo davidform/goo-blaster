@@ -2,6 +2,7 @@
 //   node tools/design.js solve [房間…]        解題器：最少幾次過關、三星最少幾次、第一下就過關的比例、不同路線數
 //   node tools/design.js bot [房間…]          新手 bot（看預覽線、看到開關會去按）：要彈幾次才過關
 //   node tools/design.js paths 房間 '[[[角度,力道],…],…]'   輸出軌跡 JSON（給 plot.py 畫圖）
+//   node tools/design.js limit [房間…]        步數上限用：新手 bot 每「一回」（從頭開始到過關或掉刺）N 下內過關／三星過關的比例
 // 環境變數：ANG（角度步長，預設 3）、PSTEP（力道步長 0.04）、DEPTH（最多幾下，預設 4）、K、TR（bot 候選數／次數）
 const fs=require('fs'),path=require('path');
 const g={};new Function('globalThis','window',fs.readFileSync(path.join(__dirname,'..','fling-core.js.part'),'utf8').replace("typeof window!=='undefined'?window:globalThis",'globalThis'))(g,undefined);
@@ -63,6 +64,32 @@ else if(cmd==='bot'){
       res.push(fl);}
     res.sort((a,b)=>a-b);const q=f=>res[Math.floor(res.length*f)];
     console.log(JSON.stringify({room:rn,median:q(0.5),p75:q(0.75),p90:q(0.9),within10:+(100*res.filter(x=>x<=10).length/res.length).toFixed(0),popsPerTry:+(pops/TR).toFixed(2)}));}
+}
+else if(cmd==='limit'){
+  // 步數上限用：新手 bot（同上）每一次「從頭開始」算一回，回報一回之內 N 下就過關的比例（掉到刺上＝這回失敗）
+  // 有上限時 bot 的打法不變，只是超過 N 下就整間重來，所以「一回 N 下內過關的比例」就是有上限時每回的成功率
+  const K=+process.env.K||12,TR=+process.env.TR||2000;
+  for(const rn of rooms(rest)){const room=C.buildRoom(C.ROOMS[rn-1]);let seed=777+rn;const rnd=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
+    const att=[],att3=[];
+    for(let tr=0;tr<TR;tr++){let st=C.newState(room),fl=0,res=Infinity,res3=Infinity,guard=0;
+      while(fl<40&&guard++<400){const MODE=rnd()<0.5?'goal':'up';
+        const base=Math.atan2(st.ny,st.nx),J=room.def.jar,jx=J.x+J.w/2,jy=J.y;let pick=null,fallback=null,stickBest=null,bounce=null,any=null,btn=null;
+        const dist=e=>Math.hypot(e.x-jx,e.y-jy),here=Math.hypot(st.x-jx,st.y-jy);
+        for(let k=0;k<K;k++){const a=base+(rnd()-0.5)*Math.PI*0.95,p=0.15+0.85*rnd(),ax=Math.cos(a),ay=Math.sin(a);
+          const pv=C.preview(st,room,ax,ay,p,1);if(pv.blocked)continue;
+          if(pv.end&&pv.end.kind==='win'){pick=[ax,ay,p];break;}
+          if(pv.end&&pv.end.btn&&!btn)btn=[ax,ay,p];
+          const sc=e=>MODE==='goal'?dist(e):e.y;
+          if(pv.end&&pv.end.kind==='stick'&&(MODE==='up'?pv.end.y<st.y-15:dist(pv.end)<here-15)&&(!stickBest||sc(pv.end)<stickBest.d))stickBest={d:sc(pv.end),s:[ax,ay,p]};
+          if(pv.end&&pv.end.kind==='bounce'&&!bounce)bounce=[ax,ay,p];
+          if(!fallback&&pv.end&&pv.end.kind!=='pop')fallback=[ax,ay,p];if(!any)any=[ax,ay,p];}
+        const r=rnd(),sh=pick||(btn&&r<0.6?btn:null)||(bounce&&r<0.3?bounce:null)||(stickBest&&r<0.85?stickBest.s:null)||fallback||bounce||any;if(!sh)continue;
+        fl++;const s=sim(room,st,sh[0],sh[1],sh[2]);
+        if(!s||s.mode==='pop')break;if(s.mode==='won'){res=fl;if(s.got===7)res3=fl;break;}st=s;}
+      att.push(res);att3.push(res3);}
+    const S=n=>+(100*att.filter(x=>x<=n).length/TR).toFixed(1),S3=n=>+(100*att3.filter(x=>x<=n).length/TR).toFixed(1);
+    const out={room:rn,key:C.ROOMS[rn-1].key,win:{},three:{}};for(const n of [1,2,3,4,5,6,7,8,10,40]){out.win[n]=S(n);out.three[n]=S3(n);}
+    console.log(JSON.stringify(out));}
 }
 else if(cmd==='paths'){
   const rn=+rest[0],seqs=JSON.parse(rest[1]||'[]'),room=C.buildRoom(C.ROOMS[rn-1]);

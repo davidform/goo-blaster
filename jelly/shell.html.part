@@ -42,6 +42,7 @@ button.primary{background:#ffd84d linear-gradient(#fff3b0,#ffd84d 50%,#ffc61a 51
 #hInfo{display:flex;flex-direction:column;min-width:0;flex:1 1 auto;line-height:1.15}
 #hRoom{font-weight:900;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px var(--hs)}
 #hStatus{font-weight:700;font-size:13px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hStatus.last{color:#ffe066;opacity:1}   /* 步數上限：最後一下 */
 #hStars{display:flex;gap:2px;flex:none}
 #hStars i{font-style:normal;font-size:24px;line-height:1;color:var(--soff);transition:transform .2s,color .2s}
 #hStars i.on{color:#ffd23f;text-shadow:0 2px #8a5500;transform:scale(1.15)}
