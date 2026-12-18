@@ -23,17 +23,15 @@
   docs-14「測試套件修綠」的反推已對照原始紀錄加註（補註一節）。
 - 負責人目前的電腦 DEMJA 沒有本機副本；要本機開發就 clone 本 repo 到 C:\Workspace\goo-blaster。`tools/merge_cloud_branch.py` 已用不到，保留備用。
 
-## 目前狀態：v0.9.104（設定頁也換成 B 果凍群島，三輪測試通過；滿載 py_test9 逾時已證明非迴歸）；main 51d458b＋Pages 成功；itch.io 已上線
+## 目前狀態：GOO BLASTER v0.9.104（設定頁也換成 B 果凍群島，三輪測試通過；滿載 py_test9 逾時已證明非迴歸）；main 51d458b＋Pages 成功；itch.io 已上線
 - v0.9.84～92（視覺／打擊感系列，純繪圖或極小數值，細節見 docs-14）：84 戰鬥立體感、85 關卡卡片小場景、86 糖果按鈕、
   87 小手機矮版場景、88～90 中彈抖動／星芒／擊殺噴濺、91 擊殺頓幀 0.03 秒（凍結 +1.5%）、92 結算糖果幣數上去。
   測試：py_depth_fx、py_stage_view、py_candy_buttons、py_hit_jiggle、py_hit_spark、py_kill_splat、py_kill_stop（A/B 工具 py_ab_killstop）、py_coin_count。Pixel 實機未測（蹦跳、小場景）。
 - v0.9.93～99（細節見 docs-14）：93 導覽標籤不在單字中間切斷（280 寬 it/ru 仍有 3 個要三行）、94 第一次點擊就有聲音、
   95 關卡縮短（第10關 215→150 秒，Boss／波次比例提早；第5關以後通關率工具分辨不出）、96 FPS 監視器（主畫面連點版本號 5 下，沒做優化）、
   97 結算畫面不再畫戰鬥 HUD、98 庭院換存檔不丟錯、99 庭院重畫不丟鍵盤焦點（裝飾磁磚等仍會掉，記為缺口）。
-- **等負責人**：Pixel Chrome 開網頁版（確認版本號 v0.9.97 以上，不是就重新整理）→ 連點版本號 5 下 → 玩第 10 關，卡的時候截圖＋結算畫面截圖。
-  判讀：JS（upd+draw）接近幀間隔→程式太重；JS 小但 FPS 低→繪圖/解析度；worst 集中某秒→事件或記憶體回收。App 版（v0.9.96 以前建）沒有這個面板。
-- 負責人 Pixel 試玩 v0.9.93 回饋（2026-12-15）：有點卡（玩到第10關）；關卡太長（第10關 215 秒會累）；
-  美術、音效（程式合成）、排版不滿意。排序：v0.9.95 縮短關卡時間（已完成）→ v0.9.96 FPS 顯示（已完成，等截圖）→ 依截圖只修一項瓶頸 → 介面/美術設計稿給負責人挑 → CC0 音效。
+- 舊遊戲待辦（重做後優先度降低）：負責人 v0.9.93 回饋有點卡／關卡太長／美術音效排版不滿意 → v0.9.95 縮短、v0.9.96 FPS 面板
+  （主畫面連點版本號 5 下；判讀方式見 docs-14 v0.9.96）；第 10 關卡頓的 Pixel 截圖仍未收到。
 - 團隊會議（2026-12-15，報告含營收預估，負責人要求不放在公開 repo；只在對話中交付）CEO 順序：測試修綠（已完成）→ 以 GitHub 為主要版本（已定）→ Pixel 真機 A/B → Play 付費上架。
 - B「果凍群島」逐頁換裝（負責人 12/16 選定，設計稿 design/home-2026-12-15/；只換顏色／外框／陰影，版面尺寸、點擊路徑、存檔、數值不變；
   測試都會拿掉新樣式比對版面）：v0.9.100 主畫面＋底部導覽（py_home_jelly）、v0.9.101 冒險頁（py_adventure_jelly）、
@@ -51,7 +49,10 @@
   ④深度測試（08）：彈彈島 4→12 間＋風扇、開關／糖果門；設計工具 tools/design.js（求解器＋新手 bot）。負責人：「還不錯，多做幾座不深也不淺的島」。
   ⑤（09，同網址）：4 座島×6 間（彈彈／圈圈／風車★10／糖果門★20，彈系三座共用一套引擎 `SETS`）＋星星路造型（★5～72 固定里程碑，可換戴）；
   彈系存檔改用房間 key（v3，舊存檔照 key 搬）；test_islands 138＋test_edge 43。**等負責人**：從新紀錄玩，回饋長度／鎖島／造型／共用音樂。
-  **下一步⑥步數限制**：N≥求解器三星步數、用完重來不扣命、每島前 1～2 間不限、每間用測試釘住。現有遊戲照常上線、B 換裝暫停。
+- **正式版《果凍彈彈》（12/18 負責人決定：群島整款＝正式遊戲）**：`jelly/`（.part → `python3 jelly/build.py`；試玩版 proto/ 凍結當參考）。
+  計畫 design/jelly-fling/00-production-plan.md、逐版紀錄 history.md；`const BUILD`（標題畫面顯示）＝**0.1.0**；Summary 用 `jelly 0.x.y: …`；
+  存檔 `jfgame.*`（不讀試玩版）；https://davidform.github.io/goo-blaster/jelly/ 。**下一步＝計畫第 2 步「步數上限」**：
+  N≥求解器三星步數、用完重來不扣命、每島前 2 間不限、每間用測試釘住。現有遊戲照常上線、B 換裝暫停。
 
 ## 測試套件（2026-12-15 修綠＋補回舊分支測試）
 - 預設套件 **110 支**（101 py＋8 js＋1 效能；含 py_home／adventure／upgrades／garden／settings_jelly）。v0.9.104：110/110；滿載 109/110（py_test9 逾時，單獨重跑綠）。
@@ -73,8 +74,7 @@
   用途：介面／排版設計稿（獨立檔，**不碰 index.html**，AGENTS 第 4 節）。**每次付費呼叫前先問負責人**。
   第一份：主畫面設計稿 A/B/C 在 `design/home-2026-12-15/`（約 US$1.35）。負責人選 B，v0.9.100 已做進遊戲。
   ⚠ 長請求要用 `"background": true` 再輪詢：代理 5 分鐘會切斷連線（502）。
-  金鑰只存在雲端環境 goo-blaster 的設定，不在 repo；流程文件只在舊分支 native/ITCH-PUBLISHING.md。
-- Pixel 10 Pro 卡頓回報：仍未在真機定位原因（見 docs-15）。隱私政策 https://davidform.github.io/goo-blaster/privacy.html。
+  金鑰只存在雲端環境 goo-blaster 的設定，不在 repo；流程文件只在舊分支 native/ITCH-PUBLISHING.md。Pixel 10 Pro 卡頓仍未定位（docs-15）；隱私政策 /privacy.html。
 
 ## 本輪 Commit Summary
-- 歷史各筆見 docs-14 與 git log。本輪：`proto: Jelly Islands grows to 4 medium islands with star gates and a star road`／`docs: medium islands prototype notes and handoff`
+- 歷史各筆見 docs-14 與 git log。本輪：`jelly 0.1.0: production home for Jelly Fling (identity only)`／`docs: Jelly Fling production plan and handoff`
