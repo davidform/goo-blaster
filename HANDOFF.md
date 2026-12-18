@@ -1,5 +1,5 @@
 # GOO BLASTER — 目前交接
-更新：2026-12-17；本檔只保留現況，不複製完整對話。詳細歷史在 docs-14-history.md。
+更新：2026-12-18；本檔只保留現況，不複製完整對話。詳細歷史在 docs-14-history.md。
 
 ## 接手方式
 - 先完整讀 AGENTS.md 與本檔，再核對 git status、git log、BUILD 與本次任務。
@@ -31,8 +31,7 @@
   95 關卡縮短（第10關 215→150 秒，Boss／波次比例提早；第5關以後通關率工具分辨不出）、96 FPS 監視器（主畫面連點版本號 5 下，沒做優化）、
   97 結算畫面不再畫戰鬥 HUD、98 庭院換存檔不丟錯、99 庭院重畫不丟鍵盤焦點（裝飾磁磚等仍會掉，記為缺口）。
 - **等負責人**：Pixel Chrome 開網頁版（確認版本號 v0.9.97 以上，不是就重新整理）→ 連點版本號 5 下 → 玩第 10 關，卡的時候截圖＋結算畫面截圖。
-  判讀：JS（upd+draw）接近幀間隔→遊戲程式太重；JS 小但 FPS 低→繪圖/解析度；平常順但 worst 集中某秒→事件或記憶體回收。
-  App 版都是 v0.9.96 以前建的，沒有這個面板。
+  判讀：JS（upd+draw）接近幀間隔→程式太重；JS 小但 FPS 低→繪圖/解析度；worst 集中某秒→事件或記憶體回收。App 版（v0.9.96 以前建）沒有這個面板。
 - 負責人 Pixel 試玩 v0.9.93 回饋（2026-12-15）：有點卡（玩到第10關）；關卡太長（第10關 215 秒會累）；
   美術、音效（程式合成）、排版不滿意。排序：v0.9.95 縮短關卡時間（已完成）→ v0.9.96 FPS 顯示（已完成，等截圖）→ 依截圖只修一項瓶頸 → 介面/美術設計稿給負責人挑 → CC0 音效。
 - 團隊會議（2026-12-15，報告含營收預估，負責人要求不放在公開 repo；只在對話中交付）CEO 順序：測試修綠（已完成）→ 以 GitHub 為主要版本（已定）→ Pixel 真機 A/B → Play 付費上架。
@@ -47,9 +46,11 @@
   兩個試玩版（04「試玩怎麼選」），各自 `proto/<名字>/*.part` → `python3 build.py` 合成單一 index.html，Pages 自動發佈（部署偶發 GitHub 端失敗時用 workflow_dispatch 開新 run；重跑舊 run 會撞兩份 artifact）：
   ①《果凍彈彈》https://davidform.github.io/goo-blaster/proto/jelly-fling/ （05；test_proto 57＋test_edge 24）。第一輪回饋後改成畫面任何地方都能拖，負責人確認「順手多了」。
   ②《果凍圈圈》https://davidform.github.io/goo-blaster/proto/goo-loop/ （06；畫線圈軟糖、3 間、手鼓＋拇指琴；test_proto 54＋test_edge 31，三輪全綠）。
-  跟 04 對調第 2、3 間（bot 量到尖刺間比剪剪蟲間難）；8 字形兩邊都算（修了正負面積抵掉被判「太小」）。
-  **等負責人**：Pixel 輪流玩①②（開聲音）、隔天再玩，回答「沒人要求時會自己打開哪一個」＋兩張結尾畫面截圖（我聽不到聲音）。
-  兩個都不想玩 → 做第三個《糖星回彈》。**現有遊戲照常上線，B 風格換裝暫停**；舊待辦（語言彈窗裁切、靜音不記住等）新遊戲選定前才值得修。
+  跟 04 對調第 2、3 間（bot 量到尖刺間比剪剪蟲間難）；8 字形兩邊都算（修了正負面積抵掉被判「太小」）。負責人：「圈圈也不錯」，問能否合成一款。
+  ③《果凍群島》https://davidform.github.io/goo-blaster/proto/jelly-islands/ （07；①4 間＋②3 間放同一張地圖、星星共用、一次只一個音樂引擎、
+  沒有新關卡；test_islands 85＋test_edge 27，三輪全綠）。修了跳島卡頓（音樂預算疊在跳島動畫上，同批 A/B 38～40→47 FPS）。
+  **等負責人**：Pixel 玩③（開聲音）、隔天再開：像一款還是兩款釘在一起？地圖會不會想去另一座島？＋卡片最下方「試玩紀錄」截圖（我聽不到聲音）。
+  **現有遊戲照常上線，B 風格換裝暫停**；舊待辦（語言彈窗裁切、靜音不記住等）新遊戲選定前才值得修。
 
 ## 測試套件（2026-12-15 修綠＋補回舊分支測試）
 - 預設套件 **110 支**（101 py＋8 js＋1 效能；含 py_home／adventure／upgrades／garden／settings_jelly）。v0.9.104：110/110；滿載 109/110（py_test9 逾時，單獨重跑綠）。
@@ -59,7 +60,6 @@
 - ⚠ 滿載時 py_test9 偶爾陣亡或逾時（v0.9.97、v0.9.99、v0.9.104 各一次，都非迴歸）。再紅：單獨重跑＋
   `tests/diag_replay_lv1.py`（固定種子重播第 1 關，兩版同種子逐欄相同＝碰不到戰鬥；不受機器忙碌影響）。
 - ⚠ py_v0927_perf「≥30 FPS」在 2026-12-15 容器單獨跑也紅（28.8）；同批 A/B 修綠前版本一樣 24～33 浮動。AGENTS 第 5 節老問題。
-- 修綠 16 支（tests/port_check.py 擋埠重複）；補回舊分支 44 支＋診斷 4 支，未補 4 支發布工具測試（工具不在 main）。
 - 3 支測試的基準 commit 只在 `codex/soft-world-ui`：**不要刪那個分支**。Windows 用 `run_tests.py`，雲端用 `bash run_tests.sh`（需 `pip install playwright==1.63.0 --break-system-packages`）。
 
 ## Android／發布（2026-09 狀態，未重新驗證）
@@ -76,5 +76,5 @@
 - Pixel 10 Pro 卡頓回報：仍未在真機定位原因（見 docs-15）。隱私政策 https://davidform.github.io/goo-blaster/privacy.html。
 
 ## 本輪 Commit Summary
-- v0.9.84～v0.9.104、補回歷史、Astra 概念、《果凍彈彈》各筆 Commit Summary 見 docs-14 各節末尾與 git log。
-- `proto: Goo Loop playable prototype (3 rooms, hand drums and kalimba)`／`docs: Goo Loop prototype notes and handoff`
+- v0.9.84～v0.9.104、補回歷史、Astra 概念、試玩版①②各筆 Commit Summary 見 docs-14 各節末尾與 git log。
+- `proto: Jelly Islands prototype (Fling + Loop islands on one map, shared stars)`／`docs: Jelly Islands prototype notes and handoff`
