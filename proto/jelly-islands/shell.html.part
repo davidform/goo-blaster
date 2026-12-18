@@ -76,11 +76,11 @@ body.isle #bLang,body.isle #bMusic,body.isle #bSfx{display:none}
 body.wide #card{left:auto;top:calc(env(safe-area-inset-top) + 56px);width:min(46vw,440px);max-height:none;border-radius:22px 0 0 0;border-left:3px solid #ffffff40}
 #card h2{margin:0;font-size:24px;font-weight:900;font-style:italic;color:#fff8fc;-webkit-text-stroke:2px var(--stk);paint-order:stroke fill}
 #cHow{margin:-4px 0 0;font-size:14px;color:var(--txt);text-align:center}
-#cRooms{display:grid;gap:6px;width:min(440px,100%)}
-#cRooms div{display:flex;align-items:center;gap:10px;background:#ffffff14;border-radius:14px;padding:4px 6px 4px 12px;text-align:left}
-#cRooms span{flex:1;font-weight:800;font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#cRooms b{color:#ffd23f;letter-spacing:2px;flex:none}#cRooms b.none{color:var(--soff)}
-#cRooms button{min-height:44px;min-width:44px;width:44px;padding:0;flex:none}
+#cRooms{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;width:min(440px,100%)}
+#cRooms button{min-height:52px;min-width:44px;padding:3px 0 2px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1}
+#cRooms span{font-size:19px;font-weight:900}
+#cRooms b{font-size:11px;color:#c98a00;letter-spacing:0}#cRooms b.none{color:#c9b8d8}
+#cRooms button.nx{border-color:#7a4a00;background:#fff3b0;box-shadow:inset 0 2px #fff,0 3px #8a5500}
 #cGo{flex:none;order:2}#cRooms{order:3}#notes{order:4}   /* 主要按鈕放在房間清單上面：不用捲就按得到（橫向卡片也一樣）*/
 #notes{font-size:12px;line-height:1.5;color:var(--note);max-width:32em;background:#00000026;border-radius:12px;padding:8px 12px}
 

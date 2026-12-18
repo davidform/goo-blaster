@@ -3,7 +3,11 @@
 'use strict';
 const W0=360,H0=480,WALL=12,R=14,G=1100,VMAX=1000,DT=1/240,MAXFLY=8;
 // 方塊種類：s 黏牆（奶油糖）、b 棉花糖（會彈）、k 糖晶刺、g 玻璃（果醬罐，不黏、微彈）
-function box(x,y,w,h,t){return {x,y,w,h,t:t||'s'};}
+//   群島第二批（第 5 間起）：n 開關（會黏；黏上去＝打開同一組 id 的門）、d 糖果門（關著時跟奶油糖一樣會黏，打開就消失）
+function box(x,y,w,h,t,id){const b={x,y,w,h,t:t||'s'};if(id!==undefined)b.id=id;return b;}
+// 風扇：吹的範圍（矩形）＋方向 u 上／l 左／r 右＋風速。在範圍裡，順風方向的速度被帶向風速（gravity 照算）
+function fan(x,y,w,h,dir,s){return {x,y,w,h,dir,s:s||520};}
+const FAN_K=6,FAN_X=3;
 function jar(x,y,w,h){return {x,y,w,h};}
 const ROOMS=[
  { key:'r1', start:[70,454],
@@ -21,18 +25,56 @@ const ROOMS=[
  { key:'r4', start:[318,454],
    blocks:[box(12,456,280,12,'k'), box(220,360,70,14), box(124,280,70,14), box(12,196,100,14)],
    jar:jar(28,122,66,74),
-   stars:[[244,70],[160,58],[100,80]] }
+   stars:[[244,70],[160,58],[100,80]] },
+ { key:'r5', start:[44,454],
+   blocks:[box(172,150,18,318,'b')],
+   fans:[fan(64,12,96,446,'u',560)],
+   jar:jar(262,392,76,76),
+   stars:[[112,300],[112,110],[300,300]] },
+ { key:'r6', start:[40,300],
+   blocks:[box(12,314,58,14), box(70,236,214,16,'b'), box(70,456,200,12,'k')],
+   fans:[fan(12,252,190,96,'r',470)],
+   jar:jar(280,392,60,76),
+   stars:[[150,300],[236,318],[200,140]] },
+ { key:'r7', start:[34,454],
+   blocks:[box(172,150,16,318), box(188,456,160,12,'k'), box(286,404,42,52)],
+   fans:[fan(52,112,96,346,'u',540), fan(12,24,300,88,'r',430)],
+   jar:jar(270,328,74,76),
+   stars:[[100,250],[240,60],[230,400]] },
+ { key:'r8', start:[60,454],
+   blocks:[box(12,140,14,48,'n',0), box(256,376,92,12,'d',0)],
+   jar:jar(262,392,80,76),
+   stars:[[60,300],[180,110],[300,250]] },
+ { key:'r9', start:[40,454],
+   blocks:[box(230,200,14,70), box(230,270,14,198,'d',0), box(230,200,118,14), box(230,190,118,10,'k'), box(70,96,56,14,'n',0)],
+   jar:jar(262,392,76,76),
+   stars:[[98,170],[160,330],[326,160]] },
+ { key:'r10', start:[300,454],
+   blocks:[box(130,200,218,14), box(130,214,14,86), box(12,300,118,14,'d',0), box(240,214,70,12,'n',0)],
+   fans:[fan(22,30,96,428,'u',560)],
+   jar:jar(214,124,76,76),
+   stars:[[70,400],[70,250],[316,60]] },
+ { key:'r11', start:[40,454],
+   blocks:[box(120,250,14,40), box(120,290,14,178,'d',0), box(226,250,14,40), box(226,290,14,178,'d',1), box(120,250,120,14), box(120,240,120,10,'k'),
+     box(12,260,14,48,'n',1), box(334,260,14,48,'n',0)],
+   jar:jar(142,392,76,76),
+   stars:[[70,300],[290,300],[180,80]] },
+ { key:'r12', start:[40,454],
+   blocks:[box(100,456,248,12,'k'), box(334,350,14,56,'n',0), box(12,196,100,14), box(18,104,84,12,'d',0), box(176,150,70,16,'b')],
+   fans:[fan(12,330,250,96,'r',450)],
+   jar:jar(24,120,72,76),
+   stars:[[150,380],[330,200],[210,96]] }
 ];
 function walls(){return [box(0,0,W0,WALL),box(0,H0-WALL,W0,WALL),box(0,0,WALL,H0),box(W0-WALL,0,WALL,H0)];}
 function jarParts(j){return [box(j.x,j.y,6,j.h,'g'),box(j.x+j.w-6,j.y,6,j.h,'g'),box(j.x,j.y+j.h-6,j.w,6,'g')];}
 function buildRoom(def){
   const solid=[...walls(),...def.blocks.map(b=>({...b})),...jarParts(def.jar)];
   const j=def.jar;
-  return {def,solid,sensor:{x:j.x+6,y:j.y+10,w:j.w-12,h:j.h-16},stars:def.stars.map(s=>({x:s[0],y:s[1]}))};
+  return {def,solid,fans:(def.fans||[]).map(f=>({...f})),sensor:{x:j.x+6,y:j.y+10,w:j.w-12,h:j.h-16},stars:def.stars.map(s=>({x:s[0],y:s[1]}))};
 }
 function newState(room){
   const s=room.def.start;
-  return {x:s[0],y:s[1],vx:0,vy:0,mode:'stuck',nx:0,ny:-1,fly:0,launches:0,got:0,bounces:0};
+  return {x:s[0],y:s[1],vx:0,vy:0,mode:'stuck',nx:0,ny:-1,fly:0,launches:0,got:0,bounces:0,open:0,fan:-1};   // open：打開了哪些門（位元）；fan：現在在哪個風扇的風裡
 }
 // 圓對矩形：回傳法向量與穿透量（沒碰到回傳 null）
 function hit(x,y,b,r){
@@ -57,14 +99,22 @@ function launch(st,ax,ay,power){
 function step(st,room,ev){
   if(st.mode!=='fly')return;
   st.fly+=DT;
-  st.vy+=G*DT;st.x+=st.vx*DT;st.y+=st.vy*DT;
+  st.vy+=G*DT;
+  let inF=-1;if(room.fans)for(let i=0;i<room.fans.length;i++){const f=room.fans[i];if(st.x>f.x&&st.x<f.x+f.w&&st.y>f.y&&st.y<f.y+f.h){inF=i;
+    if(f.dir==='u'){st.vy+=(-f.s-st.vy)*FAN_K*DT;st.vx*=1-FAN_X*DT;}   // 上升氣流：把你往上送，左右慢慢穩住（像被風接住）
+    else{st.vx+=((f.dir==='r'?f.s:-f.s)-st.vx)*FAN_K*DT;st.vy*=1-FAN_X*DT;}break;}}   // 側風：往旁邊帶，下墜變慢（滑翔）
+  if(inF!==st.fan){if(inF>=0)ev&&ev.push({e:'wind',i:inF,x:st.x,y:st.y});st.fan=inF;}
+  st.x+=st.vx*DT;st.y+=st.vy*DT;
   for(const b of room.solid){
+    if(b.t==='d'&&(st.open>>b.id&1))continue;   // 打開的門不擋
     const h=hit(st.x,st.y,b,b.t==='k'?R-3:R);if(!h)continue;
     if(b.t==='k'){st.mode='pop';ev&&ev.push({e:'pop',x:st.x,y:st.y});return;}
     st.x+=h.nx*h.pen;st.y+=h.ny*h.pen;
     const vn=st.vx*h.nx+st.vy*h.ny;if(vn>=0)continue;
     const spd=Math.hypot(st.vx,st.vy);
-    if(b.t==='s'){st.vx=st.vy=0;st.mode='stuck';st.nx=h.nx;st.ny=h.ny;ev&&ev.push({e:'stick',x:st.x,y:st.y,nx:h.nx,ny:h.ny,spd});return;}
+    if(b.t==='s'||b.t==='d'||b.t==='n'){st.vx=st.vy=0;st.mode='stuck';st.nx=h.nx;st.ny=h.ny;st.fan=-1;
+      const press=b.t==='n'&&!(st.open>>b.id&1);if(press)st.open|=1<<b.id;
+      ev&&ev.push({e:'stick',x:st.x,y:st.y,nx:h.nx,ny:h.ny,spd,btn:press?b.id+1:0});if(press&&ev)ev.push({e:'button',id:b.id,x:st.x,y:st.y});return;}
     if(b.t==='b'){
       const out=Math.max(-vn*0.92,Math.min(420,-vn*1.4));
       st.vx+=(-vn+out)*h.nx;st.vy+=(-vn+out)*h.ny;st.bounces++;
@@ -89,12 +139,12 @@ function preview(st,room,ax,ay,power,bounces){
   while(n<240*2.2){
     step(s,room,ev);n++;
     if(n%7===0)pts.push([s.x,s.y]);
-    let e=null;for(const v of ev)if(v.e!=='star'){e=v;break;}
+    let e=null;for(const v of ev)if(v.e!=='star'&&v.e!=='wind'&&v.e!=='button'){e=v;break;}
     if(e&&e.e==='bounce'&&left>0&&s.mode==='fly'){left--;bouncePts.push([e.x,e.y]);if(split<0)split=pts.length;ev.length=0;continue;}
-    if(e||s.mode!=='fly'){end={kind:e?e.e:s.mode,x:s.x,y:s.y};break;}
+    if(e||s.mode!=='fly'){end={kind:e?e.e:s.mode,x:s.x,y:s.y,btn:e&&e.btn||0};break;}
     ev.length=0;
   }
   return {pts,end,blocked:false,bouncePts,split};
 }
-root.JFCORE={W0,H0,WALL,R,G,VMAX,DT,ROOMS,buildRoom,newState,launch,launchBlocked,step,preview};
+root.JFCORE={W0,H0,WALL,R,G,VMAX,DT,ROOMS,buildRoom,newState,launch,launchBlocked,step,preview,box,fan,jar};
 })(typeof window!=='undefined'?window:globalThis);

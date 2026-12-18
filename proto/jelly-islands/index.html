@@ -76,11 +76,11 @@ body.isle #bLang,body.isle #bMusic,body.isle #bSfx{display:none}
 body.wide #card{left:auto;top:calc(env(safe-area-inset-top) + 56px);width:min(46vw,440px);max-height:none;border-radius:22px 0 0 0;border-left:3px solid #ffffff40}
 #card h2{margin:0;font-size:24px;font-weight:900;font-style:italic;color:#fff8fc;-webkit-text-stroke:2px var(--stk);paint-order:stroke fill}
 #cHow{margin:-4px 0 0;font-size:14px;color:var(--txt);text-align:center}
-#cRooms{display:grid;gap:6px;width:min(440px,100%)}
-#cRooms div{display:flex;align-items:center;gap:10px;background:#ffffff14;border-radius:14px;padding:4px 6px 4px 12px;text-align:left}
-#cRooms span{flex:1;font-weight:800;font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#cRooms b{color:#ffd23f;letter-spacing:2px;flex:none}#cRooms b.none{color:var(--soff)}
-#cRooms button{min-height:44px;min-width:44px;width:44px;padding:0;flex:none}
+#cRooms{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;width:min(440px,100%)}
+#cRooms button{min-height:52px;min-width:44px;padding:3px 0 2px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1}
+#cRooms span{font-size:19px;font-weight:900}
+#cRooms b{font-size:11px;color:#c98a00;letter-spacing:0}#cRooms b.none{color:#c9b8d8}
+#cRooms button.nx{border-color:#7a4a00;background:#fff3b0;box-shadow:inset 0 2px #fff,0 3px #8a5500}
 #cGo{flex:none;order:2}#cRooms{order:3}#notes{order:4}   /* 主要按鈕放在房間清單上面：不用捲就按得到（橫向卡片也一樣）*/
 #notes{font-size:12px;line-height:1.5;color:var(--note);max-width:32em;background:#00000026;border-radius:12px;padding:8px 12px}
 
@@ -139,7 +139,11 @@ body.wide #card{left:auto;top:calc(env(safe-area-inset-top) + 56px);width:min(46
 'use strict';
 const W0=360,H0=480,WALL=12,R=14,G=1100,VMAX=1000,DT=1/240,MAXFLY=8;
 // 方塊種類：s 黏牆（奶油糖）、b 棉花糖（會彈）、k 糖晶刺、g 玻璃（果醬罐，不黏、微彈）
-function box(x,y,w,h,t){return {x,y,w,h,t:t||'s'};}
+//   群島第二批（第 5 間起）：n 開關（會黏；黏上去＝打開同一組 id 的門）、d 糖果門（關著時跟奶油糖一樣會黏，打開就消失）
+function box(x,y,w,h,t,id){const b={x,y,w,h,t:t||'s'};if(id!==undefined)b.id=id;return b;}
+// 風扇：吹的範圍（矩形）＋方向 u 上／l 左／r 右＋風速。在範圍裡，順風方向的速度被帶向風速（gravity 照算）
+function fan(x,y,w,h,dir,s){return {x,y,w,h,dir,s:s||520};}
+const FAN_K=6,FAN_X=3;
 function jar(x,y,w,h){return {x,y,w,h};}
 const ROOMS=[
  { key:'r1', start:[70,454],
@@ -157,18 +161,56 @@ const ROOMS=[
  { key:'r4', start:[318,454],
    blocks:[box(12,456,280,12,'k'), box(220,360,70,14), box(124,280,70,14), box(12,196,100,14)],
    jar:jar(28,122,66,74),
-   stars:[[244,70],[160,58],[100,80]] }
+   stars:[[244,70],[160,58],[100,80]] },
+ { key:'r5', start:[44,454],
+   blocks:[box(172,150,18,318,'b')],
+   fans:[fan(64,12,96,446,'u',560)],
+   jar:jar(262,392,76,76),
+   stars:[[112,300],[112,110],[300,300]] },
+ { key:'r6', start:[40,300],
+   blocks:[box(12,314,58,14), box(70,236,214,16,'b'), box(70,456,200,12,'k')],
+   fans:[fan(12,252,190,96,'r',470)],
+   jar:jar(280,392,60,76),
+   stars:[[150,300],[236,318],[200,140]] },
+ { key:'r7', start:[34,454],
+   blocks:[box(172,150,16,318), box(188,456,160,12,'k'), box(286,404,42,52)],
+   fans:[fan(52,112,96,346,'u',540), fan(12,24,300,88,'r',430)],
+   jar:jar(270,328,74,76),
+   stars:[[100,250],[240,60],[230,400]] },
+ { key:'r8', start:[60,454],
+   blocks:[box(12,140,14,48,'n',0), box(256,376,92,12,'d',0)],
+   jar:jar(262,392,80,76),
+   stars:[[60,300],[180,110],[300,250]] },
+ { key:'r9', start:[40,454],
+   blocks:[box(230,200,14,70), box(230,270,14,198,'d',0), box(230,200,118,14), box(230,190,118,10,'k'), box(70,96,56,14,'n',0)],
+   jar:jar(262,392,76,76),
+   stars:[[98,170],[160,330],[326,160]] },
+ { key:'r10', start:[300,454],
+   blocks:[box(130,200,218,14), box(130,214,14,86), box(12,300,118,14,'d',0), box(240,214,70,12,'n',0)],
+   fans:[fan(22,30,96,428,'u',560)],
+   jar:jar(214,124,76,76),
+   stars:[[70,400],[70,250],[316,60]] },
+ { key:'r11', start:[40,454],
+   blocks:[box(120,250,14,40), box(120,290,14,178,'d',0), box(226,250,14,40), box(226,290,14,178,'d',1), box(120,250,120,14), box(120,240,120,10,'k'),
+     box(12,260,14,48,'n',1), box(334,260,14,48,'n',0)],
+   jar:jar(142,392,76,76),
+   stars:[[70,300],[290,300],[180,80]] },
+ { key:'r12', start:[40,454],
+   blocks:[box(100,456,248,12,'k'), box(334,350,14,56,'n',0), box(12,196,100,14), box(18,104,84,12,'d',0), box(176,150,70,16,'b')],
+   fans:[fan(12,330,250,96,'r',450)],
+   jar:jar(24,120,72,76),
+   stars:[[150,380],[330,200],[210,96]] }
 ];
 function walls(){return [box(0,0,W0,WALL),box(0,H0-WALL,W0,WALL),box(0,0,WALL,H0),box(W0-WALL,0,WALL,H0)];}
 function jarParts(j){return [box(j.x,j.y,6,j.h,'g'),box(j.x+j.w-6,j.y,6,j.h,'g'),box(j.x,j.y+j.h-6,j.w,6,'g')];}
 function buildRoom(def){
   const solid=[...walls(),...def.blocks.map(b=>({...b})),...jarParts(def.jar)];
   const j=def.jar;
-  return {def,solid,sensor:{x:j.x+6,y:j.y+10,w:j.w-12,h:j.h-16},stars:def.stars.map(s=>({x:s[0],y:s[1]}))};
+  return {def,solid,fans:(def.fans||[]).map(f=>({...f})),sensor:{x:j.x+6,y:j.y+10,w:j.w-12,h:j.h-16},stars:def.stars.map(s=>({x:s[0],y:s[1]}))};
 }
 function newState(room){
   const s=room.def.start;
-  return {x:s[0],y:s[1],vx:0,vy:0,mode:'stuck',nx:0,ny:-1,fly:0,launches:0,got:0,bounces:0};
+  return {x:s[0],y:s[1],vx:0,vy:0,mode:'stuck',nx:0,ny:-1,fly:0,launches:0,got:0,bounces:0,open:0,fan:-1};   // open：打開了哪些門（位元）；fan：現在在哪個風扇的風裡
 }
 // 圓對矩形：回傳法向量與穿透量（沒碰到回傳 null）
 function hit(x,y,b,r){
@@ -193,14 +235,22 @@ function launch(st,ax,ay,power){
 function step(st,room,ev){
   if(st.mode!=='fly')return;
   st.fly+=DT;
-  st.vy+=G*DT;st.x+=st.vx*DT;st.y+=st.vy*DT;
+  st.vy+=G*DT;
+  let inF=-1;if(room.fans)for(let i=0;i<room.fans.length;i++){const f=room.fans[i];if(st.x>f.x&&st.x<f.x+f.w&&st.y>f.y&&st.y<f.y+f.h){inF=i;
+    if(f.dir==='u'){st.vy+=(-f.s-st.vy)*FAN_K*DT;st.vx*=1-FAN_X*DT;}   // 上升氣流：把你往上送，左右慢慢穩住（像被風接住）
+    else{st.vx+=((f.dir==='r'?f.s:-f.s)-st.vx)*FAN_K*DT;st.vy*=1-FAN_X*DT;}break;}}   // 側風：往旁邊帶，下墜變慢（滑翔）
+  if(inF!==st.fan){if(inF>=0)ev&&ev.push({e:'wind',i:inF,x:st.x,y:st.y});st.fan=inF;}
+  st.x+=st.vx*DT;st.y+=st.vy*DT;
   for(const b of room.solid){
+    if(b.t==='d'&&(st.open>>b.id&1))continue;   // 打開的門不擋
     const h=hit(st.x,st.y,b,b.t==='k'?R-3:R);if(!h)continue;
     if(b.t==='k'){st.mode='pop';ev&&ev.push({e:'pop',x:st.x,y:st.y});return;}
     st.x+=h.nx*h.pen;st.y+=h.ny*h.pen;
     const vn=st.vx*h.nx+st.vy*h.ny;if(vn>=0)continue;
     const spd=Math.hypot(st.vx,st.vy);
-    if(b.t==='s'){st.vx=st.vy=0;st.mode='stuck';st.nx=h.nx;st.ny=h.ny;ev&&ev.push({e:'stick',x:st.x,y:st.y,nx:h.nx,ny:h.ny,spd});return;}
+    if(b.t==='s'||b.t==='d'||b.t==='n'){st.vx=st.vy=0;st.mode='stuck';st.nx=h.nx;st.ny=h.ny;st.fan=-1;
+      const press=b.t==='n'&&!(st.open>>b.id&1);if(press)st.open|=1<<b.id;
+      ev&&ev.push({e:'stick',x:st.x,y:st.y,nx:h.nx,ny:h.ny,spd,btn:press?b.id+1:0});if(press&&ev)ev.push({e:'button',id:b.id,x:st.x,y:st.y});return;}
     if(b.t==='b'){
       const out=Math.max(-vn*0.92,Math.min(420,-vn*1.4));
       st.vx+=(-vn+out)*h.nx;st.vy+=(-vn+out)*h.ny;st.bounces++;
@@ -225,14 +275,14 @@ function preview(st,room,ax,ay,power,bounces){
   while(n<240*2.2){
     step(s,room,ev);n++;
     if(n%7===0)pts.push([s.x,s.y]);
-    let e=null;for(const v of ev)if(v.e!=='star'){e=v;break;}
+    let e=null;for(const v of ev)if(v.e!=='star'&&v.e!=='wind'&&v.e!=='button'){e=v;break;}
     if(e&&e.e==='bounce'&&left>0&&s.mode==='fly'){left--;bouncePts.push([e.x,e.y]);if(split<0)split=pts.length;ev.length=0;continue;}
-    if(e||s.mode!=='fly'){end={kind:e?e.e:s.mode,x:s.x,y:s.y};break;}
+    if(e||s.mode!=='fly'){end={kind:e?e.e:s.mode,x:s.x,y:s.y,btn:e&&e.btn||0};break;}
     ev.length=0;
   }
   return {pts,end,blocked:false,bouncePts,split};
 }
-root.JFCORE={W0,H0,WALL,R,G,VMAX,DT,ROOMS,buildRoom,newState,launch,launchBlocked,step,preview};
+root.JFCORE={W0,H0,WALL,R,G,VMAX,DT,ROOMS,buildRoom,newState,launch,launchBlocked,step,preview,box,fan,jar};
 })(typeof window!=='undefined'?window:globalThis);
 </script>
 <script id="loop-core">
@@ -560,7 +610,7 @@ function Engine(ctx){
   };
   E.tick=()=>{if(!running||ctx.state!=='running')return;E.realign();scheduleUntil(ctx.currentTime+LOOK);};
   // ---- 音效 ----
-  let climb=0,lastHit=-9,lastColl=-9,collEnds=[],lastBonk=-9,stretchN=null,lastNotch=0;
+  let climb=0,lastHit=-9,lastColl=-9,collEnds=[],lastBonk=-9,lastWind=-9,stretchN=null,lastNotch=0;
   const nextBeat=t=>origin+Math.ceil((t-origin)/BEAT)*BEAT;
   function lad(t){const L=ladder(chordAt(t));const s=L.findIndex(m=>m>=72);return {L,s:s<0?0:s};}
   function duckBy(db,atk,rel,t){const g=Math.pow(10,-db/20),p=duck.gain;p.cancelScheduledValues(t);p.setTargetAtTime(g,t,atk/3);p.setTargetAtTime(1,t+atk*2,rel/3);}
@@ -588,6 +638,10 @@ function Engine(ctx){
       if((o.stars||0)>=3){play(bell(L[s+4]||88),r+BEAT*1.5,0.3,fx);play(rd(nearestIn(L,64)),r,0.4,fx,1,BEAT*2);}}
     else if(name==='pop'){play(one('po',S_pop),t,0.5,fx);const {L,s}=lad(t);play(pz(L[s+1]-12),t+0.09,0.3,fx);play(pz(L[Math.max(0,s-1)]-12),t+0.2,0.28,fx);climb=0;}
     else if(name==='blocked'){if(t-lastBonk<0.15)return;lastBonk=t;play(one('bk',S_bonk),t,0.5,fx);}
+    else if(name==='wind'){if(t-lastWind<0.25)return;lastWind=t;   // 進到風裡：低一點、長一點的呼～＋一聲輕鈴
+      play(one('wh',S_whoosh),t,0.34,fx,0.55);play(one('wh',S_whoosh),t+0.06,0.18,fx,0.72);const {L,s}=lad(t);play(bell(L[s+2]||84),t+0.03,0.14,fx);}
+    else if(name==='button'){const ck=one('ck',s=>S_tink(s,true));play(ck,t,0.45,fx,0.8);play(one('th',S_thud),t,0.3,fx,1.3);   // 按下開關：喀＋門打開的三個音往上
+      const {L,s}=lad(t);[0,2,4].forEach((k,i)=>play(bell(L[s+k]||88),t+0.07+i*0.075,0.3-0.04*i,fx));duckBy(3,0.01,0.3,t);}
     else if(name==='ui'){const {L}=lad(t);play(mar(nearestIn(L,84)),t,0.3,fx);}
   };
   // ---- 拉橡皮筋的聲音（跟著手指走，手停下來就淡掉）----
@@ -959,16 +1013,18 @@ const $=id=>document.getElementById(id);
 
 // ---- 文字（試玩版只做英文＋繁中；預設英文，不自動偵測）----
 const L={
- en:{title:'Jelly Fling',sub:'Prototype · 4 rooms · a few minutes',play:'Play',sound:'Best with sound on 🔊',lang:'中文',
-   pull:'Drag anywhere: pull back, let go to fling',room:'Room {0}/4',r1:'Fling!',r2:'Stick & go',r3:'Boing!',r4:'Two ways',
+ en:{title:'Jelly Fling',sub:'Prototype · 12 rooms',play:'Play',sound:'Best with sound on 🔊',lang:'中文',
+   pull:'Drag anywhere: pull back, let go to fling',room:'Room {0}/12',r1:'Fling!',r2:'Stick & go',r3:'Boing!',r4:'Two ways',
+   r5:'Whoosh!',r6:'Crosswind',r7:'Wind relay',r8:'Push the button',r9:'Long way round',r10:'Wind gate',r11:'Pick a door',r12:'Everything!',
    flings:'{0} flings',fling1:'1 fling',win:'Plop!',next:'Next',again:'Try again',last:'Finish',
-   endT:'All 4 rooms done!',endS:'Can you clear a room with fewer flings, or grab every star?',roomN:'Room {0}',
+   endT:'All 12 rooms done!',endS:'Can you clear a room with fewer flings, or grab every star?',roomN:'Room {0}',
    restartAll:'Play from room 1',hints:'hint ring shown in room {0}',restart:'Restart room',music:'Music',sfx:'Sound effects',
    notes:'visits {0} · {1} min · replays of cleared rooms {2} · drags on the screen {3}, on the jelly {4}, keyboard {5}'},
- 'zh-Hant':{title:'果凍彈彈',sub:'試玩版 · 4 個房間 · 幾分鐘就能玩完',play:'開始',sound:'建議打開聲音 🔊',lang:'English',
-   pull:'在畫面任何地方拖曳：往後拉、放手就彈出去',room:'第 {0}/4 間',r1:'拉、放！',r2:'黏住再彈',r3:'棉花糖彈彈',r4:'兩條路',
+ 'zh-Hant':{title:'果凍彈彈',sub:'試玩版 · 12 個房間',play:'開始',sound:'建議打開聲音 🔊',lang:'English',
+   pull:'在畫面任何地方拖曳：往後拉、放手就彈出去',room:'第 {0}/12 間',r1:'拉、放！',r2:'黏住再彈',r3:'棉花糖彈彈',r4:'兩條路',
+   r5:'呼～往上吹',r6:'側風',r7:'風的接力',r8:'按下開關',r9:'繞遠路',r10:'風之門',r11:'選一扇門',r12:'全部一起來',
    flings:'彈了 {0} 次',fling1:'彈了 1 次',win:'噗通！',next:'下一間',again:'再玩一次',last:'完成',
-   endT:'4 個房間都過了！',endS:'可以用更少次過關，或把星星全部拿到嗎？',roomN:'第 {0} 間',
+   endT:'12 個房間都過了！',endS:'可以用更少次過關，或把星星全部拿到嗎？',roomN:'第 {0} 間',
    restartAll:'從第 1 間重玩',hints:'第 {0} 間出現過提示光圈',restart:'重來這一間',music:'音樂',sfx:'音效',
    notes:'進島 {0} 次 · {1} 分鐘 · 過關後重玩 {2} 次 · 在畫面上拖 {3} 次、拉果凍 {4} 次、鍵盤 {5} 次'}
 };
@@ -979,7 +1035,10 @@ const T=(k,...a)=>(L[LANG][k]||L.en[k]||k).replace(/\{(\d)\}/g,(m,i)=>a[i]);
 // ---- 試玩紀錄（只存在本機）----
 const SKEY='jellyislands.fling';   // 跟單獨的試玩版①分開存
 let ST;try{ST=JSON.parse(lsGet(SKEY))}catch(e){}
-if(!ST||ST.v!==2||!Array.isArray(ST.rooms)||ST.rooms.length!==C.ROOMS.length||!ST.input)ST={v:2,plays:0,sec:0,rooms:C.ROOMS.map(()=>({tries:0,wins:0,best:0,fewest:0,replays:0,pops:0})),input:{screen:0,jelly:0,key:0}};
+const newRoomRec=()=>({tries:0,wins:0,best:0,fewest:0,replays:0,pops:0});
+// 島變大了（試玩版③的 4 間 → ④的 12 間）：舊紀錄保留，後面補空的房間
+if(ST&&ST.v===2&&Array.isArray(ST.rooms)&&ST.input&&ST.rooms.length<C.ROOMS.length&&ST.rooms.every(R=>R&&typeof R==='object'))while(ST.rooms.length<C.ROOMS.length)ST.rooms.push(newRoomRec());
+if(!ST||ST.v!==2||!Array.isArray(ST.rooms)||ST.rooms.length!==C.ROOMS.length||!ST.input)ST={v:2,plays:0,sec:0,rooms:C.ROOMS.map(newRoomRec),input:{screen:0,jelly:0,key:0}};
 const saveST=()=>{try{localStorage.setItem(SKEY,JSON.stringify(ST))}catch(e){}};
 
 // ---- 版面 ----
@@ -1006,14 +1065,17 @@ const wx=x=>RX+x*SC, wy=y=>RY+y*SC;
 
 // ---- 狀態 ----
 let active=false,flow='idle',ri=0,room=null,st=null,acc=0,roomClock=0,popT=-1,winT=-1,banner=0,firstPullHint=true;
+let openT={};   // 哪一組門打開了多久（開門動畫用）
 let squash={w:0,v:0,nx:0,ny:-1},blink=0,look={x:1,y:-1},parts=[],marsh=new Map(),jarWob=0,starPop=[0,0,0];
 let pull=null,keyAim={on:false,a:-60,p:0.6},lastInput=0,lastShot=null;
 // 卡關提示：同一間彈了 5 次還沒過，就在「第一個該去的地方」亮一圈光（只說去哪，不說怎麼射）
-const HINT=[{x:268,y:428,r:50},{x:334,y:247,r:30},{x:335,y:340,r:42},{x:334,y:186,r:30}],HINT_AFTER=5;
+// 第 5 間起：有風的房間圈風（「進到藍色的風裡」），有開關的房間圈開關（第 11 間圈求解器路線用的那個）
+const HINT=[{x:268,y:428,r:50},{x:334,y:247,r:30},{x:335,y:340,r:42},{x:334,y:186,r:30},
+  {x:112,y:330,r:44},{x:150,y:300,r:42},{x:100,y:380,r:40},{x:19,y:164,r:30},{x:98,y:103,r:34},{x:275,y:220,r:34},{x:341,y:284,r:32},{x:341,y:378,r:32}],HINT_AFTER=5;
 let roomFlings=0;
 function loadRoom(i,isReplay){
   if(i!==ri||isReplay)roomFlings=0;
-  ri=i;room=C.buildRoom(C.ROOMS[i]);st=C.newState(room);roomClock=0;popT=-1;winT=-1;banner=1.6;parts=[];marsh.clear();
+  ri=i;room=C.buildRoom(C.ROOMS[i]);st=C.newState(room);roomClock=0;popT=-1;winT=-1;banner=1.6;parts=[];marsh.clear();openT={};
   squash={w:0,v:0,nx:0,ny:-1};pull=null;
   AU.layer('reed',false);
   const R=ST.rooms[i];R.tries++;if(isReplay)R.replays++;saveST();
@@ -1126,6 +1188,11 @@ function onEvent(ev){
     if(st.got===7)AU.layer('reed',true);}
   else if(ev.e==='win'){winT=0;jarWob=1;burst(ev.x,ev.y-6,18,'#e5405e',200,0.7,600);burst(ev.x,ev.y-6,10,'#3fd6c2',180,0.6,600);
     AU.sfx('jar',{stars:[0,1,2].filter(i=>st.got>>i&1).length});}
+  else if(ev.e==='wind'){const f=room.fans[ev.i];burst(ev.x,ev.y,6,'#8cc8ff',120,0.4,0);AU.sfx('wind',{dir:f.dir});}
+  else if(ev.e==='button'){openT[ev.id]=0;const K=KEYC[ev.id%KEYC.length];burst(ev.x,ev.y,12,K.c,200,0.5,0);
+    for(const b of room.solid)if(b.t==='d'&&b.id===ev.id){const n=Math.max(3,Math.round(Math.max(b.w,b.h)/22));
+      for(let k=0;k<n;k++){const u=(k+0.5)/n;burst(b.w>b.h?b.x+b.w*u:b.x+b.w/2,b.w>b.h?b.y+b.h/2:b.y+b.h*u,4,k%2?K.c:'#fff',150,0.55,300);}}
+    AU.sfx('button');}
   else if(ev.e==='pop'){popT=0;ST.rooms[ri].pops++;burst(ev.x,ev.y,22,'#3fd6c2',260,0.7,700);AU.sfx('pop');}
 }
 
@@ -1159,6 +1226,62 @@ function spikes(b){
   for(let i=0;i<n;i++){cx.moveTo(x+i*sw,y+h);cx.lineTo(x+i*sw+sw/2,y-2*SC);cx.lineTo(x+(i+1)*sw,y+h);}
   cx.fill();cx.stroke();
   cx.fillStyle='rgba(255,255,255,.8)';for(let i=0;i<n;i++){cx.beginPath();cx.arc(x+i*sw+sw*0.42,y+h*0.45,1.2*SC,0,7);cx.fill();}
+}
+// 開關跟門用同一個顏色配對（第 0 組橘、第 1 組紫）
+const KEYC=[{c:'#ff9a3d',d:'#8a3f00',l:'#ffd9b0'},{c:'#a67bff',d:'#43238f',l:'#e4d6ff'}];
+function door(b){
+  const K=KEYC[b.id%KEYC.length],x=wx(b.x),y=wy(b.y),w=b.w*SC,h=b.h*SC,r=Math.min(5*SC,w/2,h/2);
+  let a=1;
+  if(st.open>>b.id&1){
+    cx.save();cx.globalAlpha=0.5;cx.strokeStyle=K.d;cx.lineWidth=Math.max(1.2,1.5*SC);cx.setLineDash([4*SC,4*SC]);rr(x,y,w,h,r);cx.stroke();cx.restore();
+    const t=openT[b.id]!==undefined?openT[b.id]:9;a=Math.max(0,1-t/0.3);if(a<=0)return;
+  }
+  cx.save();cx.globalAlpha=a;
+  cx.fillStyle=K.c;rr(x,y,w,h,r);cx.fill();
+  cx.save();rr(x,y,w,h,r);cx.clip();cx.strokeStyle='rgba(255,255,255,.55)';cx.lineWidth=4.5*SC;cx.beginPath();   // 糖果條紋
+  const st0=12*SC;for(let d=-h;d<w+h;d+=st0){cx.moveTo(x+d,y+h);cx.lineTo(x+d+h,y);}cx.stroke();cx.restore();
+  cx.strokeStyle=K.d;cx.lineWidth=Math.max(1.5,2*SC);rr(x,y,w,h,r);cx.stroke();
+  const m=Math.min(w,h),lx=x+w/2,ly=y+h/2;   // 中間一個鎖頭（同色的開關才打得開）
+  cx.fillStyle='#fff';cx.beginPath();cx.arc(lx,ly,m*0.42,0,7);cx.fill();cx.strokeStyle=K.d;cx.lineWidth=Math.max(1,1.2*SC);cx.stroke();
+  cx.fillStyle=K.d;cx.beginPath();cx.arc(lx,ly-m*0.08,m*0.12,0,7);cx.fill();cx.fillRect(lx-m*0.05,ly-m*0.06,m*0.1,m*0.22);
+  cx.restore();
+}
+function button(b,now){
+  const K=KEYC[b.id%KEYC.length],on=st.open>>b.id&1,x=wx(b.x),y=wy(b.y),w=b.w*SC,h=b.h*SC;
+  if(!on){const k=0.5+0.5*Math.sin(now*4+b.id);cx.save();cx.globalAlpha=0.18+0.22*k;cx.fillStyle=K.c;const g=(3+3*k)*SC;rr(x-g,y-g,w+2*g,h+2*g,8*SC);cx.fill();cx.restore();}
+  cx.fillStyle=K.d;rr(x,y,w,h,5*SC);cx.fill();
+  const i=on?3.5*SC:2*SC;cx.fillStyle=on?K.l:K.c;rr(x+i,y+i,w-2*i,h-2*i,4*SC);cx.fill();
+  if(!on){cx.fillStyle='rgba(255,255,255,.55)';rr(x+i+2*SC,y+i+1.5*SC,Math.max(0,(w-2*i)*(w>h?0.6:0.4)),Math.max(0,(h-2*i)*(w>h?0.3:0.5)),2*SC);cx.fill();}
+  else{cx.strokeStyle=K.d;cx.lineWidth=Math.max(1.5,2*SC);cx.lineCap='round';const m=Math.min(w,h)*0.3,cx0=x+w/2,cy0=y+h/2;
+    cx.beginPath();cx.moveTo(cx0-m,cy0);cx.lineTo(cx0-m*0.2,cy0+m*0.7);cx.lineTo(cx0+m,cy0-m*0.7);cx.stroke();cx.lineCap='butt';}
+}
+// 風扇：風吹的範圍淡淡的藍色（靜態層），出風口是牆上的格柵；氣流線每幀畫
+function fanZone(f){
+  const T0=C.WALL,x0=f.dir==='r'?T0:f.x,y0=f.y,x1=f.dir==='l'?C.W0-T0:f.x+f.w,y1=f.dir==='u'?C.H0-T0:f.y+f.h;
+  const X0=wx(x0),Y0=wy(y0),X1=wx(x1),Y1=wy(y1);
+  const g=f.dir==='u'?cx.createLinearGradient(0,Y1,0,Y0):f.dir==='r'?cx.createLinearGradient(X0,0,X1,0):cx.createLinearGradient(X1,0,X0,0);
+  g.addColorStop(0,'rgba(120,190,255,.34)');g.addColorStop(1,'rgba(120,190,255,.04)');cx.fillStyle=g;cx.fillRect(X0,Y0,X1-X0,Y1-Y0);
+}
+function fanGrille(f){   // 出風口的格柵嵌在牆裡（要畫在牆之後）
+  const T0=C.WALL,X0=wx(f.dir==='r'?T0:f.x),Y0=wy(f.y),X1=wx(f.dir==='l'?C.W0-T0:f.x+f.w),Y1=wy(f.dir==='u'?C.H0-T0:f.y+f.h);
+  let gx,gy,gw,gh;if(f.dir==='u'){gx=X0+2*SC;gw=X1-X0-4*SC;gy=wy(C.H0-T0+1);gh=8*SC;}else{gy=Y0+2*SC;gh=Y1-Y0-4*SC;gw=8*SC;gx=f.dir==='r'?wx(T0-9):wx(C.W0-T0+1);}
+  cx.fillStyle='#3d6f9e';rr(gx,gy,gw,gh,3*SC);cx.fill();cx.strokeStyle='#cfe8ff';cx.lineWidth=Math.max(1,1.4*SC);cx.beginPath();
+  const n=Math.max(2,Math.round((f.dir==='u'?gw:gh)/(7*SC)));
+  for(let k=1;k<n;k++){if(f.dir==='u'){const xx=gx+gw*k/n;cx.moveTo(xx,gy+1.5*SC);cx.lineTo(xx,gy+gh-1.5*SC);}else{const yy=gy+gh*k/n;cx.moveTo(gx+1.5*SC,yy);cx.lineTo(gx+gw-1.5*SC,yy);}}
+  cx.stroke();
+}
+function fanAir(f,i,now){
+  const along=f.dir==='u'?f.h:f.w,across=f.dir==='u'?f.w:f.h,n=Math.max(4,Math.min(12,Math.round(f.w*f.h/3200))),v=f.s*0.45;
+  cx.lineCap='round';cx.lineWidth=Math.max(1.5,2.2*SC);
+  for(let k=0;k<n;k++){
+    const u=((now*v*(0.8+0.4*((k*0.618)%1))+k*along*0.381+i*97)%along),c=(k+0.5)/n*across+Math.sin(now*2.3+k*1.7)*4,L=14+(k%3)*7;
+    const a=Math.sin(Math.PI*Math.min(1,u/along))*0.6;if(a<0.03)continue;
+    cx.strokeStyle=`rgba(70,140,220,${a.toFixed(2)})`;cx.beginPath();
+    if(f.dir==='u'){const x=wx(f.x+c),y=wy(f.y+f.h-u);cx.moveTo(x,y);cx.lineTo(x,y+L*SC);}
+    else{const d=f.dir==='r'?1:-1,x=wx(f.dir==='r'?f.x+u:f.x+f.w-u),y=wy(f.y+c);cx.moveTo(x,y);cx.lineTo(x-d*L*SC,y);}
+    cx.stroke();
+  }
+  cx.lineCap='butt';
 }
 function jarBack(j){
   const x=wx(j.x),y=wy(j.y),w=j.w*SC,h=j.h*SC,wob=Math.sin(winT*30)*jarWob*2*SC;
@@ -1222,15 +1345,16 @@ function previewDraw(aim){
   const q0=performance.now(),pv=C.preview(st,room,aim.ax,aim.ay,aim.p,PREVIEW_BOUNCES);prevMs+=performance.now()-q0;let pts=pv.pts;if(SHORT_PREVIEW)pts=pts.slice(0,12);
   // 反彈之後那一段畫淡一點、點小一點：看得到方向，但不像第一段那麼確定
   pts.forEach((p,i)=>{if(i===0)return;const after=pv.split>=0&&i>=pv.split,k=1-i/(pts.length+4);
-    cx.fillStyle=after?'rgba(255,214,232,.75)':`rgba(255,255,255,${0.35+0.6*k})`;cx.strokeStyle=after?'rgba(164,58,108,.45)':'rgba(58,31,82,.55)';cx.lineWidth=1;
+    const inWind=room.fans.length&&room.fans.some(f=>p[0]>f.x&&p[0]<f.x+f.w&&p[1]>f.y&&p[1]<f.y+f.h);
+    cx.fillStyle=after?'rgba(255,214,232,.75)':inWind?`rgba(185,225,255,${0.45+0.5*k})`:`rgba(255,255,255,${0.35+0.6*k})`;cx.strokeStyle=after?'rgba(164,58,108,.45)':'rgba(58,31,82,.55)';cx.lineWidth=1;
     cx.beginPath();cx.arc(wx(p[0]),wy(p[1]),Math.max(1.4,(after?1.6:2+2*k)*SC),0,7);cx.fill();cx.stroke();});
   if(!SHORT_PREVIEW)for(const b of pv.bouncePts){cx.fillStyle='#e0559a';cx.font=`900 ${Math.round(15*SC)}px system-ui`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText('↺',wx(b[0]),wy(b[1])-C.R*SC-6*SC);}
   const e=pv.end;if(!e||SHORT_PREVIEW)return;
   const x=wx(e.x),y=wy(e.y),r=C.R*SC;cx.lineWidth=Math.max(2,2.4*SC);
-  const col={stick:'#b9844f',bounce:'#e0559a',pop:'#d0304d',win:'#25a35a',glass:'#5d8aa3'}[e.kind]||'#888';
+  const col=e.btn?KEYC[(e.btn-1)%KEYC.length].d:{stick:'#b9844f',bounce:'#e0559a',pop:'#d0304d',win:'#25a35a',glass:'#5d8aa3'}[e.kind]||'#888';
   cx.strokeStyle=col;cx.setLineDash([4*SC,3*SC]);cx.beginPath();cx.arc(x,y,r,0,7);cx.stroke();cx.setLineDash([]);
   cx.fillStyle=col;cx.font=`900 ${Math.round(14*SC)}px system-ui`;cx.textAlign='center';cx.textBaseline='middle';
-  cx.fillText({stick:'',bounce:'↺',pop:'✕',win:'✓',glass:''}[e.kind]||'',x,y-r-9*SC);
+  cx.fillText(e.btn?'●':{stick:'',bounce:'↺',pop:'✕',win:'✓',glass:''}[e.kind]||'',x,y-r-9*SC);
 }
 // 拉弓指示：畫在手指按下去的地方（淺色房間和深色背景上都要看得到，所以白底＋深色描邊）
 function slingAt(ax,ay,x,y,t,cancel,blocked,alpha){
@@ -1282,6 +1406,7 @@ function frame(now){   // hub 的主迴圈只呼叫目前這座島的 frame
     if(winT>=0){winT+=dt;jarWob=Math.max(0,jarWob-dt*1.5);if(winT>0.7&&flow==='play')showWin();}
     squash.v+=(-260*squash.w-12*squash.v)*dt;squash.w+=squash.v*dt;squash.w=Math.max(-0.35,Math.min(0.45,squash.w));
   }
+  for(const k in openT)openT[k]+=dt;
   for(const p of parts){p.life-=dt;p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;}parts=parts.filter(p=>p.life>0);
   AU.frame(now-lastInput>6000);
   draw(t);
@@ -1296,8 +1421,10 @@ function buildStatic(){
   cx.save();cx.fillStyle='rgba(20,8,40,.35)';rr(wx(0)+2,wy(0)+6,C.W0*SC,C.H0*SC,14*SC);cx.fill();cx.restore();
   roomBg();
   cx.save();rr(wx(0),wy(0),C.W0*SC,C.H0*SC,14*SC);cx.clip();
+  room.fans.forEach(fanZone);
   const n=room.solid.length;
-  room.solid.forEach((b,i)=>{if(i>=n-3)return;if(b.t==='k')spikes(b);else if(b.t!=='b')toffee(b,i<4);});
+  room.solid.forEach((b,i)=>{if(i>=n-3)return;if(b.t==='k')spikes(b);else if(b.t==='s')toffee(b,i<4);});
+  room.fans.forEach(fanGrille);
   cx.restore();cx=MAIN;
 }
 function draw(t){
@@ -1305,7 +1432,8 @@ function draw(t){
   const key=cv.width+'x'+cv.height+':'+room.def.key;if(key!==staticKey){buildStatic();staticKey=key;}
   cx.setTransform(1,0,0,1,0,0);cx.drawImage(stc,0,0);cx.setTransform(DPR,0,0,DPR,0,0);
   cx.save();rr(wx(0),wy(0),C.W0*SC,C.H0*SC,14*SC);cx.clip();
-  room.solid.forEach(b=>{if(b.t==='b')marshmallow(b,t);});
+  room.fans.forEach((f,i)=>fanAir(f,i,t));
+  room.solid.forEach(b=>{if(b.t==='b')marshmallow(b,t);else if(b.t==='d')door(b);else if(b.t==='n')button(b,t);});
   jarBack(room.def.jar);
   room.stars.forEach((s,i)=>star(s,i,t));
   const aim=flow==='play'?currentAim():null;previewDraw(aim);
@@ -1748,13 +1876,13 @@ const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 
 // ---- 文字（試玩版只做英文＋繁中；預設英文，不自動偵測）----
 const L={
- en:{title:'Jelly Islands',sub:'Prototype · 2 islands · 7 rooms',play:'Play',sound:'Best with sound on 🔊',lang:'中文',
+ en:{title:'Jelly Islands',sub:'Prototype · 2 islands · 15 rooms',play:'Play',sound:'Best with sound on 🔊',lang:'中文',
    map:'Map',restart:'Restart room',music:'Music',sfx:'Sound effects',stars:'★ {0}/{1}',
    fling:'Fling Island',loop:'Loop Island',sFling:'Fling',sLoop:'Loop',
    howFling:'Pull back anywhere, let go — fling the jelly into the jar',howLoop:'Draw a loop around the gummies to catch them',
    go:'Play room {0}',cont:'Continue room {0}',again:'Play again from room 1',roomN:'Room {0}',cleared:'Island cleared!',
    notes:'Playtest notes (kept only on this device) · opened {0} times · first island each time: {1} · hops between islands: {2}'},
- 'zh-Hant':{title:'果凍群島',sub:'試玩版 · 2 座島 · 7 個房間',play:'開始',sound:'建議打開聲音 🔊',lang:'English',
+ 'zh-Hant':{title:'果凍群島',sub:'試玩版 · 2 座島 · 15 個房間',play:'開始',sound:'建議打開聲音 🔊',lang:'English',
    map:'地圖',restart:'重來這一間',music:'音樂',sfx:'音效',stars:'★ {0}/{1}',
    fling:'彈彈島',loop:'圈圈島',sFling:'彈彈',sLoop:'圈圈',
    howFling:'在畫面任何地方往後拉、放手，把果凍彈進果醬罐',howLoop:'畫一個圈把軟糖圈起來抓走',
@@ -1777,6 +1905,8 @@ const started={fling:false,loop:false};
 const starsOf=id=>{const I=IS[id];let s=0;for(let i=0;i<I.rooms;i++)s+=I.best(i);return s;};
 const maxOf=id=>IS[id].rooms*3;
 const allWon=id=>{const I=IS[id];for(let i=0;i<I.rooms;i++)if(!I.won(i))return false;return true;};
+// 島變大了（③彈彈島 4 間 → ④12 間）：以前插的「全破」旗子，新房間還沒過就收起來，全過了再慶祝一次
+for(const id of ORDER)if(H.cleared[id]&&!allWon(id)){delete H.cleared[id];saveH();}
 
 // ---- 聲音：一次只有一座島的引擎在跑；另一座整個停住（不耗 CPU）----
 function sound(id){
@@ -1829,13 +1959,15 @@ function card(){
   const I=IS[at],c=$('card');c.dataset.isl=at;
   $('cName').textContent=T(at);$('cHow').textContent=T(at==='fling'?'howFling':'howLoop');
   const box=$('cRooms');box.textContent='';
-  for(let i=0;i<I.rooms;i++){const d=document.createElement('div'),best=I.best(i);
-    const s=document.createElement('span');s.textContent=T('roomN',i+1)+' · '+I.name(i);
+  // 房間是一格一格的磚（彈彈島 12 間排成兩排）：大數字＋星星；名字給讀屏，進房間時也會大大地秀出來
+  let nx=-1;for(let i=0;i<I.rooms;i++)if(!I.won(i)){nx=i;break;}
+  for(let i=0;i<I.rooms;i++){const best=I.best(i),btn=document.createElement('button');
+    const n=document.createElement('span');n.textContent=i+1;
     const b=document.createElement('b');b.textContent='★'.repeat(best)+'☆'.repeat(3-best);if(!best)b.className='none';
-    const btn=document.createElement('button');btn.textContent='▶';btn.setAttribute('aria-label',T('roomN',i+1));
-    btn.onclick=()=>enter(at,i,I.won(i));
-    d.append(s,b,btn);box.append(d);}
-  const go=$('cGo');let nx=-1;for(let i=0;i<I.rooms;i++)if(!I.won(i)){nx=i;break;}
+    btn.append(n,b);if(i===nx)btn.className='nx';if(I.won(i))btn.classList.add('won');
+    btn.setAttribute('aria-label',T('roomN',i+1)+' · '+I.name(i)+' · '+T('stars',best,3));
+    btn.onclick=()=>enter(at,i,I.won(i));box.append(btn);}
+  const go=$('cGo');
   if(I.flow==='paused'){go.textContent=T('cont',I.room+1);go.onclick=()=>enter(at,'resume');}
   else if(nx<0){go.textContent=T('again');go.onclick=()=>enter(at,0,true);}
   else{go.textContent=T('go',nx+1);go.onclick=()=>enter(at,nx,false);}

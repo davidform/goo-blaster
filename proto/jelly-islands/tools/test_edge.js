@@ -4,7 +4,8 @@ const {chromium}=require('playwright');
 const fs=require('fs'),path=require('path');
 const HTML='file://'+path.resolve(__dirname,'..','index.html');
 const OUT=process.argv[2]||'/tmp/ji-edge';fs.mkdirSync(OUT,{recursive:true});
-const ROUTES=[[[272,0.9],[280,0.72]],[[296,0.78],[248,0.66]],[[284,0.72],[252,0.54],[312,0.54]],[[272,0.78],[240,0.66]]];
+const ROUTES=[[[272,0.9],[280,0.72]],[[296,0.78],[248,0.66]],[[284,0.72],[252,0.54],[312,0.54]],[[272,0.78],[240,0.66]],
+  [[285,0.64],[48,0.48]],[[243,0.6],[201,0.96]],[[288,0.96],[114,0.88],[276,0.64]],[[267,0.84],[294,0.56]],[[273,0.8],[285,0.88],[198,0.96],[54,0.64]],[[255,0.96],[141,0.4],[306,0.88],[258,0.52]],[[0,0.12],[282,0.92],[231,0.72],[39,0.32]],[[300,0.68],[237,0.96],[258,0.72]]];
 let pass=0,fail=0;const fails=[];
 function ok(c,name,info){if(c){pass++;console.log('PASS',name,info||'');}else{fail++;fails.push(name);console.log('FAIL',name,info||'');}}
 async function poll(p,fn,arg,ms){const t0=Date.now();for(;;){const v=await p.evaluate(fn,arg).catch(()=>null);if(v)return v;if(Date.now()-t0>(ms||8000))return null;await p.waitForTimeout(40);}}
@@ -60,7 +61,7 @@ const MAPCHK=()=>{const J=e=>{const r=e.getBoundingClientRect();return {l:r.left
     const p=await open(b,{width:390,height:844},'',{init:"Storage.prototype.getItem=function(){throw new Error('blocked')};Storage.prototype.setItem=function(){throw new Error('blocked')};"});
     await p.click('#bPlay');await toMapReady(p);await p.click('#cGo');await poll(p,()=>JI.cur==='fling'&&JF.state.mode==='stuck');
     const w=await flingRoom(p,0);await p.click('#bNext');await poll(p,()=>JF.room===1);await p.click('#bMap');await toMapReady(p);await hop(p,'loop');
-    ok(w&&p._errs.length===0&&(await p.textContent('#iFling .pill i'))==='★ 3/12','storage blocked: still playable',JSON.stringify(p._errs));
+    ok(w&&p._errs.length===0&&(await p.textContent('#iFling .pill i'))==='★ 3/36','storage blocked: still playable',JSON.stringify(p._errs));
     await p.context().close();
   }
 
@@ -79,7 +80,7 @@ const MAPCHK=()=>{const J=e=>{const r=e.getBoundingClientRect();return {l:r.left
     const p=await open(b,{width:390,height:844},'',{init:"try{localStorage.setItem('jellyislands.hub','{bad json');localStorage.setItem('jellyislands.fling','{\"v\":2}');localStorage.setItem('jellyislands.loop','{\"v\":1,\"rooms\":[1]}');}catch(e){}"});
     await p.click('#bPlay');await toMapReady(p);
     const r=await p.evaluate(()=>({h:JI.stats(),f:JF.stats().rooms.length,l:GL.stats().rooms.length,pill:document.querySelector('#iLoop .pill i').textContent}));
-    ok(r.h.v===1&&r.h.opened===1&&r.f===4&&r.l===3&&r.pill==='★ 0/9'&&p._errs.length===0,'corrupt saves reset',JSON.stringify(r));
+    ok(r.h.v===1&&r.h.opened===1&&r.f===12&&r.l===3&&r.pill==='★ 0/9'&&p._errs.length===0,'corrupt saves reset',JSON.stringify(r));
     await p.context().close();
   }
 
@@ -91,7 +92,7 @@ const MAPCHK=()=>{const J=e=>{const r=e.getBoundingClientRect();return {l:r.left
     const r=await p.evaluate(()=>({card:document.getElementById('cName').textContent,pill:document.querySelector('#iLoop .pill b').textContent,hud:document.getElementById('hRoom').textContent,go:document.getElementById('cGo').textContent,lang:document.documentElement.lang}));
     await p.click('#cGo');await poll(p,()=>JI.cur==='fling');const room=await p.textContent('#hRoom');
     await p.goto(HTML);await poll(p,()=>!!window.JI);const play=await p.textContent('#bPlay');
-    ok(r.card==='彈彈島'&&r.pill==='圈圈島'&&r.hud==='果凍群島'&&r.go==='開始第 1 間'&&r.lang==='zh-Hant'&&room==='第 1/4 間'&&play==='開始','language switch on the map, remembered',JSON.stringify({...r,room,play}));
+    ok(r.card==='彈彈島'&&r.pill==='圈圈島'&&r.hud==='果凍群島'&&r.go==='開始第 1 間'&&r.lang==='zh-Hant'&&room==='第 1/12 間'&&play==='開始','language switch on the map, remembered',JSON.stringify({...r,room,play}));
     await p.context().close();
   }
 
@@ -141,13 +142,13 @@ const MAPCHK=()=>{const J=e=>{const r=e.getBoundingClientRect();return {l:r.left
   // 11) 沒全破的島按「完成」：不慶祝、不插旗，卡片指向第一間沒過的；Next 連點只回地圖一次
   {
     const p=await open(b,{width:390,height:844});await p.click('#bPlay');await toMapReady(p);
-    await p.evaluate(()=>JF.go(3));await poll(p,()=>JI.cur==='fling'&&JF.room===3&&JF.state.mode==='stuck');
-    const w=await flingRoom(p,3);await p.dblclick('#bNext');await toMapReady(p);await p.waitForTimeout(200);
+    await p.evaluate(()=>JF.go(11));await poll(p,()=>JI.cur==='fling'&&JF.room===11&&JF.state.mode==='stuck');
+    const w=await flingRoom(p,11);await p.dblclick('#bNext');await toMapReady(p);await p.waitForTimeout(200);
     const r=await p.evaluate(()=>({cele:JI.cele,cleared:JI.stats().cleared,go:document.getElementById('cGo').textContent,flow:JI.flow,f:JF.flow}));
     ok(w&&!r.cele&&!r.cleared.fling&&r.go==='Play room 1'&&r.flow==='map'&&r.f==='idle'&&p._errs.length===0,'finish on a partly cleared island',JSON.stringify(r));
     // 結算面板開著直接按地圖：過關照樣記下、卡片指向下一間
     await p.click('#cGo');await poll(p,()=>JF.room===0&&JF.state.mode==='stuck');await flingRoom(p,0);await p.click('#bMap');await toMapReady(p);
-    ok((await p.textContent('#cGo'))==='Play room 2'&&(await p.textContent('#iFling .pill i'))==='★ 6/12','map from the win sheet keeps the win');
+    ok((await p.textContent('#cGo'))==='Play room 2'&&(await p.textContent('#iFling .pill i'))==='★ 6/36','map from the win sheet keeps the win');
     await p.context().close();
   }
 
@@ -179,6 +180,45 @@ const MAPCHK=()=>{const J=e=>{const r=e.getBoundingClientRect();return {l:r.left
           for(const [x0,x1,y0,y1] of boxes){const nx=Math.max(x0,Math.min(x1,cx)),ny=Math.max(y0,Math.min(y1,cy));if(Math.hypot(nx-cx,ny-cy)<hr){bad.push({IR,id,lift});break;}}}}
       return bad;});
     ok(r.length===0,'cleared flag never overlaps the hero',JSON.stringify(r));
+    await p.context().close();
+  }
+
+  // 14) 試玩版④的新機關（真的開頁面跑）：開關打開同色的門、門關著擋路、重來門又關上；風有事件有聲音；預覽線終點標出「會按到開關」
+  {
+    const p=await open(b,{width:412,height:915});await p.click('#bPlay');await toMapReady(p);
+    const cnt=()=>p.evaluate(()=>{const s=ISLANDS.fling.AU.stats();return s?{...s.counts}:{};});
+    // 開關（第 8 間）：預覽線的終點就說會按到開關
+    await p.evaluate(()=>JF.go(7));await poll(p,()=>JF.room===7&&JF.state.mode==='stuck');
+    const pv=await p.evaluate(()=>{const C=JFCORE,room=C.buildRoom(C.ROOMS[7]),st=C.newState(room),r=267*Math.PI/180,e=C.preview(st,room,Math.cos(r),Math.sin(r),0.84,1).end;return e&&{kind:e.kind,btn:e.btn};});
+    const c0=await cnt();
+    await p.evaluate(()=>JF.shoot(267,0.84));await waitRest(p);await p.waitForTimeout(150);
+    const s1=await p.evaluate(()=>({open:JF.state.open,mode:JF.state.mode}));const c1=await cnt();
+    await p.click('#bRestart');await poll(p,()=>JF.state.launches===0);const s2=await p.evaluate(()=>JF.state.open);
+    ok(pv&&pv.kind==='stick'&&pv.btn===1&&s1.open===1&&s1.mode==='stuck'&&(c1.button||0)===(c0.button||0)+1&&s2===0,'button opens its door, preview marks it, restart closes it',JSON.stringify({pv,s1,button:[c0.button||0,c1.button||0],s2}));
+    // 門關著＝擋路：同一個位置、同一發，門開著進罐子、門關著黏在門上（純核心，跟畫面無關）
+    const d=await p.evaluate(()=>{const C=JFCORE,room=C.buildRoom(C.ROOMS[7]),go=(st,a,pw)=>{const r=a*Math.PI/180;C.launch(st,Math.cos(r),Math.sin(r),pw);let n=0;while(st.mode==='fly'&&n++<2400)C.step(st,room,[]);return st;};
+      const a=go(C.newState(room),267,0.84),b={...a,open:0},A=go({...a},294,0.56),B=go(b,294,0.56);return {pressed:a.open,openMode:A.mode,closedMode:B.mode,closedY:Math.round(B.y)};});
+    ok(d.pressed===1&&d.openMode==='won'&&d.closedMode==='stuck'&&d.closedY<380,'closed candy door blocks the jar, open one does not',JSON.stringify(d));
+    // 風（第 5 間）：進到上升氣流有事件、有聲音，一路被送到天花板
+    await p.evaluate(()=>JF.go(4));await poll(p,()=>JF.room===4&&JF.state.mode==='stuck');const w0=await cnt();
+    await p.evaluate(()=>JF.shoot(285,0.64));await waitRest(p);const w1=await cnt();const y=await p.evaluate(()=>Math.round(JF.state.y));
+    const nf=await p.evaluate(()=>{const C=JFCORE,def={...C.ROOMS[4],fans:[]},room=C.buildRoom(def),st=C.newState(room),r=285*Math.PI/180;C.launch(st,Math.cos(r),Math.sin(r),0.64);let n=0;while(st.mode==='fly'&&n++<2400)C.step(st,room,[]);return Math.round(st.y);});
+    ok((w1.wind||0)>(w0.wind||0)&&y<60&&nf>200,'updraft carries the jelly to the ceiling (without it the same shot stays low)',JSON.stringify({wind:[w0.wind||0,w1.wind||0],y,noFan:nf}));
+    ok(p._errs.length===0,'no errors with fans, buttons and doors',JSON.stringify(p._errs));
+    await p.context().close();
+  }
+
+  // 15) 舊的 4 間存檔（試玩版③玩過的人）：紀錄留著、補成 12 間；以前插的全破旗子先收起來，卡片指向第 5 間
+  {
+    const old=JSON.stringify({v:2,plays:3,sec:120,rooms:[3,3,3,2].map(b=>({tries:2,wins:1,best:b,fewest:2,replays:0,pops:1})),input:{screen:9,jelly:1,key:0}});
+    const hub=JSON.stringify({v:1,at:'fling',opened:4,pick:['fling'],hops:2,cleared:{fling:1}});
+    const p=await open(b,{width:412,height:915},'',{init:`try{if(!sessionStorage.getItem('seeded')){localStorage.setItem('jellyislands.fling',${JSON.stringify(old)});localStorage.setItem('jellyislands.hub',${JSON.stringify(hub)});sessionStorage.setItem('seeded','1');}}catch(e){}`});
+    await p.click('#bPlay');await toMapReady(p);
+    const r=await p.evaluate(()=>({n:JF.stats().rooms.length,best:JF.stats().rooms.map(R=>R.best).join(''),plays:JF.stats().plays,cleared:JI.stats().cleared,pill:document.querySelector('#iFling .pill i').textContent,go:document.getElementById('cGo').textContent,tiles:document.querySelectorAll('#cRooms button').length,nx:[...document.querySelectorAll('#cRooms button')].findIndex(e=>e.classList.contains('nx'))}));
+    ok(r.n===12&&r.best==='333200000000'&&r.plays===3&&!r.cleared.fling&&r.pill==='★ 11/36'&&r.go==='Play room 5'&&r.tiles===12&&r.nx===4&&p._errs.length===0,'old 4-room save grows to 12 rooms, flag waits for the new rooms',JSON.stringify(r));
+    await p.reload();await poll(p,()=>!!window.JI);
+    const r2=await p.evaluate(()=>({n:JF.stats().rooms.length,best:JF.stats().rooms.map(R=>R.best).join(''),cleared:JI.stats().cleared}));
+    ok(r2.n===12&&r2.best==='333200000000'&&!r2.cleared.fling,'grown save is kept after reload',JSON.stringify(r2));
     await p.context().close();
   }
 

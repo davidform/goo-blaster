@@ -223,7 +223,7 @@ function Engine(ctx){
   };
   E.tick=()=>{if(!running||ctx.state!=='running')return;E.realign();scheduleUntil(ctx.currentTime+LOOK);};
   // ---- 音效 ----
-  let climb=0,lastHit=-9,lastColl=-9,collEnds=[],lastBonk=-9,stretchN=null,lastNotch=0;
+  let climb=0,lastHit=-9,lastColl=-9,collEnds=[],lastBonk=-9,lastWind=-9,stretchN=null,lastNotch=0;
   const nextBeat=t=>origin+Math.ceil((t-origin)/BEAT)*BEAT;
   function lad(t){const L=ladder(chordAt(t));const s=L.findIndex(m=>m>=72);return {L,s:s<0?0:s};}
   function duckBy(db,atk,rel,t){const g=Math.pow(10,-db/20),p=duck.gain;p.cancelScheduledValues(t);p.setTargetAtTime(g,t,atk/3);p.setTargetAtTime(1,t+atk*2,rel/3);}
@@ -251,6 +251,10 @@ function Engine(ctx){
       if((o.stars||0)>=3){play(bell(L[s+4]||88),r+BEAT*1.5,0.3,fx);play(rd(nearestIn(L,64)),r,0.4,fx,1,BEAT*2);}}
     else if(name==='pop'){play(one('po',S_pop),t,0.5,fx);const {L,s}=lad(t);play(pz(L[s+1]-12),t+0.09,0.3,fx);play(pz(L[Math.max(0,s-1)]-12),t+0.2,0.28,fx);climb=0;}
     else if(name==='blocked'){if(t-lastBonk<0.15)return;lastBonk=t;play(one('bk',S_bonk),t,0.5,fx);}
+    else if(name==='wind'){if(t-lastWind<0.25)return;lastWind=t;   // 進到風裡：低一點、長一點的呼～＋一聲輕鈴
+      play(one('wh',S_whoosh),t,0.34,fx,0.55);play(one('wh',S_whoosh),t+0.06,0.18,fx,0.72);const {L,s}=lad(t);play(bell(L[s+2]||84),t+0.03,0.14,fx);}
+    else if(name==='button'){const ck=one('ck',s=>S_tink(s,true));play(ck,t,0.45,fx,0.8);play(one('th',S_thud),t,0.3,fx,1.3);   // 按下開關：喀＋門打開的三個音往上
+      const {L,s}=lad(t);[0,2,4].forEach((k,i)=>play(bell(L[s+k]||88),t+0.07+i*0.075,0.3-0.04*i,fx));duckBy(3,0.01,0.3,t);}
     else if(name==='ui'){const {L}=lad(t);play(mar(nearestIn(L,84)),t,0.3,fx);}
   };
   // ---- 拉橡皮筋的聲音（跟著手指走，手停下來就淡掉）----

@@ -4,8 +4,9 @@ const {chromium}=require('playwright');
 const fs=require('fs'),path=require('path');
 const HTML='file://'+path.resolve(__dirname,'..','index.html');
 const OUT=process.argv[2]||'/tmp/ji-test';fs.mkdirSync(OUT,{recursive:true});
-// 彈彈島：求解器找到的三星路線（角度°、力道）——跟 proto/jelly-fling/tools/test_proto.js 同一組
-const ROUTES=[[[272,0.9],[280,0.72]],[[296,0.78],[248,0.66]],[[284,0.72],[252,0.54],[312,0.54]],[[272,0.78],[240,0.66]]];
+// 彈彈島：求解器找到的三星路線（角度°、力道）——前 4 間跟 proto/jelly-fling/tools/test_proto.js 同一組；5～12 間（試玩版④）來自 tools/design.js solve 的 exampleAll
+const ROUTES=[[[272,0.9],[280,0.72]],[[296,0.78],[248,0.66]],[[284,0.72],[252,0.54],[312,0.54]],[[272,0.78],[240,0.66]],
+  [[285,0.64],[48,0.48]],[[243,0.6],[201,0.96]],[[288,0.96],[114,0.88],[276,0.64]],[[267,0.84],[294,0.56]],[[273,0.8],[285,0.88],[198,0.96],[54,0.64]],[[255,0.96],[141,0.4],[306,0.88],[258,0.52]],[[0,0.12],[282,0.92],[231,0.72],[39,0.32]],[[300,0.68],[237,0.96],[258,0.72]]];
 let pass=0,fail=0;const fails=[];
 function ok(c,name,info){if(c){pass++;console.log('PASS',name,info||'');}else{fail++;fails.push(name);console.log('FAIL',name,info||'');}}
 async function poll(p,fn,arg,ms){const t0=Date.now();for(;;){const v=await p.evaluate(fn,arg).catch(()=>null);if(v)return v;if(Date.now()-t0>(ms||8000))return null;await p.waitForTimeout(40);}}
@@ -50,10 +51,10 @@ const overlap=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top
     const m=await p.evaluate(()=>{const R=s=>document.querySelector(s).getBoundingClientRect(),J=x=>({left:x.left,top:x.top,right:x.right,bottom:x.bottom,width:x.width,height:x.height});
       const card=J(R('#card')),go=J(R('#cGo')),pills=[...document.querySelectorAll('.isl-btn .pill')].map(e=>J(e.getBoundingClientRect())),isl=[...document.querySelectorAll('.isl-btn')].map(e=>J(e.getBoundingClientRect()));
       const hud=[...document.querySelectorAll('#hud button')].filter(e=>e.offsetParent).map(e=>J(e.getBoundingClientRect())),hs=document.getElementById('hStatus');
-      return {card,go,pills,isl,hud,clip:hs.scrollWidth>hs.clientWidth+1,W:innerWidth,H:innerHeight,IR:JI.layout.IR,rooms:document.querySelectorAll('#cRooms button').length};});
+      return {card,go,pills,isl,hud,clip:hs.scrollWidth>hs.clientWidth+1,W:innerWidth,H:innerHeight,IR:JI.layout.IR,rooms:document.querySelectorAll('#cRooms button').length,tile:Math.min(...[...document.querySelectorAll('#cRooms button')].map(e=>{const r=e.getBoundingClientRect();return Math.min(r.width,r.height);}))};});
     const mapOK=m.pills.every(r=>inside(r,m.W,m.H)&&!overlap(r,m.card))&&!overlap(m.pills[0],m.pills[1])&&m.isl.every(r=>!overlap({left:r.left+r.width*0.2,right:r.right-r.width*0.2,top:r.top+r.height*0.2,bottom:r.bottom-r.height*0.2},m.card))
-      &&inside(m.go,m.W,m.H)&&m.go.bottom<=m.card.bottom+0.5&&m.go.height>=44&&m.hud.every(r=>r.width>=44&&r.height>=44&&inside(r,m.W,m.H))&&!m.clip&&m.rooms===4;
-    ok(t.min>=44&&t.inside&&mapOK,`map ${nm} ${lang}`,JSON.stringify({IR:m.IR,go:Math.round(m.go.bottom),card:[Math.round(m.card.top),Math.round(m.card.bottom)],clip:m.clip}));
+      &&inside(m.go,m.W,m.H)&&m.go.bottom<=m.card.bottom+0.5&&m.go.height>=44&&m.hud.every(r=>r.width>=44&&r.height>=44&&inside(r,m.W,m.H))&&!m.clip&&m.rooms===12&&m.tile>=44;
+    ok(t.min>=44&&t.inside&&mapOK,`map ${nm} ${lang}`,JSON.stringify({IR:m.IR,go:Math.round(m.go.bottom),card:[Math.round(m.card.top),Math.round(m.card.bottom)],clip:m.clip,rooms:m.rooms,tile:Math.round(m.tile)}));
     if(lang==='en'||nm==='pixel')await p.screenshot({path:`${OUT}/map-${lang}-${nm}.png`});
     for(const id of ['fling','loop']){
       if(id==='loop')await hop(p,'loop');
@@ -68,30 +69,30 @@ const overlap=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top
     await p.context().close();
   }
 
-  // 2) 彈彈島四間用求解器路線三星通關 → 最後一間「完成」回地圖：慶祝、插旗、名牌 12/12、卡片變「再玩一次」
+  // 2) 彈彈島 12 間用求解器路線三星通關 → 最後一間「完成」回地圖：慶祝、插旗、名牌 36/36、卡片變「再玩一次」
   {
     const p=await open(b,{width:412,height:915},'?lang=zh-Hant');await p.click('#bPlay');await toMapReady(p);
     await p.click('#cGo');await poll(p,()=>JI.flow==='isle'&&JF.flow==='play');
-    for(let i=0;i<4;i++){
+    for(let i=0;i<12;i++){
       await poll(p,i=>JF.room===i&&JF.state.mode==='stuck',i);
       for(const [a,pw] of ROUTES[i]){await poll(p,()=>JF.state.mode==='stuck');if(!await p.evaluate(([a,pw])=>JF.shoot(a,pw),[a,pw]))break;await waitRest(p);}
       const won=await poll(p,()=>JF.flow==='won'&&!document.getElementById('sheet').classList.contains('hide'),null,4000);
       const s=await p.evaluate(()=>({got:JF.state.got,on:document.querySelectorAll('#sStars i.on').length}));
       ok(won&&s.got===7&&s.on===3,`fling room ${i+1}: 3-star route`,JSON.stringify(s));
-      if(i===3)await p.screenshot({path:`${OUT}/fling-won4.png`});
+      if(i===11)await p.screenshot({path:`${OUT}/fling-won12.png`});
       await p.click('#bNext');
     }
     const back=await poll(p,()=>JI.flow==='map'&&JI.cele&&JI.cele.id==='fling');
     const r=await p.evaluate(()=>({pill:document.querySelector('#iFling .pill i').textContent,go:document.getElementById('cGo').textContent,cleared:JI.stats().cleared,stars:JI.stars('fling'),hs:document.getElementById('hStatus').textContent}));
-    ok(back&&r.pill==='★ 12/12'&&r.go==='從第 1 間再玩一次'&&r.cleared.fling===1&&r.hs==='★ 12/21','fling island cleared → map celebrates, flag, card says play again',JSON.stringify(r));
+    ok(back&&r.pill==='★ 36/36'&&r.go==='從第 1 間再玩一次'&&r.cleared.fling===1&&r.hs==='★ 36/45','fling island cleared → map celebrates, flag, card says play again',JSON.stringify(r));
     await p.waitForTimeout(500);await p.screenshot({path:`${OUT}/map-cleared-fling.png`});
     // 再玩一次＝第 1 間、算重玩；這次不再慶祝（只有第一次全破）
     await p.click('#cGo');await poll(p,()=>JI.flow==='isle'&&JF.room===0);
     for(const [a,pw] of ROUTES[0]){await poll(p,()=>JF.state.mode==='stuck');await p.evaluate(([a,pw])=>JF.shoot(a,pw),[a,pw]);await waitRest(p);}
     await poll(p,()=>JF.flow==='won');await p.click('#bMap');await toMapReady(p);
     ok((await p.evaluate(()=>JF.stats().rooms[0].replays))===1,'replay from the island card counted');
-    await poll(p,()=>!JI.cele,null,6000);await p.evaluate(()=>JF.go(3));await poll(p,()=>JF.room===3&&JF.state.mode==='stuck');
-    for(const [a,pw] of ROUTES[3]){await poll(p,()=>JF.state.mode==='stuck');await p.evaluate(([a,pw])=>JF.shoot(a,pw),[a,pw]);await waitRest(p);}
+    await poll(p,()=>!JI.cele,null,6000);await p.evaluate(()=>JF.go(11));await poll(p,()=>JF.room===11&&JF.state.mode==='stuck');
+    for(const [a,pw] of ROUTES[11]){await poll(p,()=>JF.state.mode==='stuck');await p.evaluate(([a,pw])=>JF.shoot(a,pw),[a,pw]);await waitRest(p);}
     await poll(p,()=>JF.flow==='won'&&!document.getElementById('sheet').classList.contains('hide'));await p.click('#bNext');await toMapReady(p);
     ok(!(await p.evaluate(()=>JI.cele)),'finishing a cleared island again: no second celebration');
     ok(p._errs.length===0,'no errors during fling run',JSON.stringify(p._errs));
@@ -142,8 +143,8 @@ const overlap=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top
     await p.click('#bMap');await toMapReady(p);await hop(p,'fling');await p.click('#cGo');await poll(p,()=>JI.cur==='fling'&&JF.flow==='play');
     const s1=await p.evaluate(()=>({l:JF.state.launches,x:Math.round(JF.state.x),y:Math.round(JF.state.y)}));
     ok(go==='繼續第 1 間'&&go2==='繼續第 1 間'&&JSON.stringify(s0)===JSON.stringify(s1)&&JSON.stringify(g0)===JSON.stringify(g1)&&g0.loops===1,'map = pause: both islands resume where they were',JSON.stringify({go,s0,s1,g0,g1}));
-    await p.click('#bMap');await toMapReady(p);await p.click('#cRooms div:nth-child(1) button');await poll(p,()=>JI.cur==='fling'&&JF.flow==='play');
-    ok((await p.evaluate(()=>JF.state.launches))===0,'room list ▶ starts that room fresh');
+    await p.click('#bMap');await toMapReady(p);await p.click('#cRooms button:nth-child(1)');await poll(p,()=>JI.cur==='fling'&&JF.flow==='play');
+    ok((await p.evaluate(()=>JF.state.launches))===0,'room tile starts that room fresh');
     // 剛過關、結算面板還沒跳出來就回地圖：一樣記成過關
     await p.evaluate(()=>JF.shoot(272,0.9));await waitRest(p);await p.evaluate(()=>JF.shoot(280,0.72));
     await poll(p,()=>JF.state.mode==='won',null,8000);await p.click('#bMap');await toMapReady(p);
@@ -267,6 +268,15 @@ const overlap=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top
     let n=0;const t2=Date.now();while(Date.now()-t2<3000){n++;const a=n/10;await p.mouse.move(L.DRAG.x-60*Math.cos(a),L.DRAG.y+90+40*Math.sin(a));await p.waitForTimeout(16);}
     const fw=await p.evaluate(()=>JF.perfWindow());await cdp.send('Emulation.setCPUThrottlingRate',{rate:1});await p.mouse.up();
     ok(fw.fps>=30&&fw.jsMean<8,'CPU x4 fling island, pulling with preview, dsf 1',JSON.stringify({fps:+fw.fps.toFixed(0),jsMean:+fw.jsMean.toFixed(2),jsP95:+fw.jsP95.toFixed(2)}));
+    // 試玩版④：風（每幀畫氣流線、預覽線也要算風）最多的第 7 間；風＋開關＋門＋棉花糖全部都有的第 12 間
+    for(const ri of [6,11]){
+      await p.evaluate(ri=>JF.go(ri),ri);await poll(p,ri=>JF.room===ri&&JF.state.mode==='stuck',ri);
+      await p.mouse.move(L.DRAG.x,L.DRAG.y);await p.mouse.down();
+      await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});await p.evaluate(()=>JF.perfReset());
+      let n2=0;const t3=Date.now();while(Date.now()-t3<3000){n2++;const a=n2/10;await p.mouse.move(L.DRAG.x+50*Math.cos(a),L.DRAG.y+90+40*Math.sin(a));await p.waitForTimeout(16);}
+      const w2=await p.evaluate(()=>JF.perfWindow());await cdp.send('Emulation.setCPUThrottlingRate',{rate:1});await p.mouse.up();
+      ok(w2.fps>=30&&w2.jsMean<8,`CPU x4 fling room ${ri+1} (wind${ri===11?', doors':''}), pulling with preview, dsf 1`,JSON.stringify({fps:+w2.fps.toFixed(0),jsMean:+w2.jsMean.toFixed(2),jsP95:+w2.jsP95.toFixed(2),prev:+w2.prevMean.toFixed(2)}));
+    }
     await p.context().close();
   }
 

@@ -10,13 +10,13 @@ const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 
 // ---- 文字（試玩版只做英文＋繁中；預設英文，不自動偵測）----
 const L={
- en:{title:'Jelly Islands',sub:'Prototype · 2 islands · 7 rooms',play:'Play',sound:'Best with sound on 🔊',lang:'中文',
+ en:{title:'Jelly Islands',sub:'Prototype · 2 islands · 15 rooms',play:'Play',sound:'Best with sound on 🔊',lang:'中文',
    map:'Map',restart:'Restart room',music:'Music',sfx:'Sound effects',stars:'★ {0}/{1}',
    fling:'Fling Island',loop:'Loop Island',sFling:'Fling',sLoop:'Loop',
    howFling:'Pull back anywhere, let go — fling the jelly into the jar',howLoop:'Draw a loop around the gummies to catch them',
    go:'Play room {0}',cont:'Continue room {0}',again:'Play again from room 1',roomN:'Room {0}',cleared:'Island cleared!',
    notes:'Playtest notes (kept only on this device) · opened {0} times · first island each time: {1} · hops between islands: {2}'},
- 'zh-Hant':{title:'果凍群島',sub:'試玩版 · 2 座島 · 7 個房間',play:'開始',sound:'建議打開聲音 🔊',lang:'English',
+ 'zh-Hant':{title:'果凍群島',sub:'試玩版 · 2 座島 · 15 個房間',play:'開始',sound:'建議打開聲音 🔊',lang:'English',
    map:'地圖',restart:'重來這一間',music:'音樂',sfx:'音效',stars:'★ {0}/{1}',
    fling:'彈彈島',loop:'圈圈島',sFling:'彈彈',sLoop:'圈圈',
    howFling:'在畫面任何地方往後拉、放手，把果凍彈進果醬罐',howLoop:'畫一個圈把軟糖圈起來抓走',
@@ -39,6 +39,8 @@ const started={fling:false,loop:false};
 const starsOf=id=>{const I=IS[id];let s=0;for(let i=0;i<I.rooms;i++)s+=I.best(i);return s;};
 const maxOf=id=>IS[id].rooms*3;
 const allWon=id=>{const I=IS[id];for(let i=0;i<I.rooms;i++)if(!I.won(i))return false;return true;};
+// 島變大了（③彈彈島 4 間 → ④12 間）：以前插的「全破」旗子，新房間還沒過就收起來，全過了再慶祝一次
+for(const id of ORDER)if(H.cleared[id]&&!allWon(id)){delete H.cleared[id];saveH();}
 
 // ---- 聲音：一次只有一座島的引擎在跑；另一座整個停住（不耗 CPU）----
 function sound(id){
@@ -91,13 +93,15 @@ function card(){
   const I=IS[at],c=$('card');c.dataset.isl=at;
   $('cName').textContent=T(at);$('cHow').textContent=T(at==='fling'?'howFling':'howLoop');
   const box=$('cRooms');box.textContent='';
-  for(let i=0;i<I.rooms;i++){const d=document.createElement('div'),best=I.best(i);
-    const s=document.createElement('span');s.textContent=T('roomN',i+1)+' · '+I.name(i);
+  // 房間是一格一格的磚（彈彈島 12 間排成兩排）：大數字＋星星；名字給讀屏，進房間時也會大大地秀出來
+  let nx=-1;for(let i=0;i<I.rooms;i++)if(!I.won(i)){nx=i;break;}
+  for(let i=0;i<I.rooms;i++){const best=I.best(i),btn=document.createElement('button');
+    const n=document.createElement('span');n.textContent=i+1;
     const b=document.createElement('b');b.textContent='★'.repeat(best)+'☆'.repeat(3-best);if(!best)b.className='none';
-    const btn=document.createElement('button');btn.textContent='▶';btn.setAttribute('aria-label',T('roomN',i+1));
-    btn.onclick=()=>enter(at,i,I.won(i));
-    d.append(s,b,btn);box.append(d);}
-  const go=$('cGo');let nx=-1;for(let i=0;i<I.rooms;i++)if(!I.won(i)){nx=i;break;}
+    btn.append(n,b);if(i===nx)btn.className='nx';if(I.won(i))btn.classList.add('won');
+    btn.setAttribute('aria-label',T('roomN',i+1)+' · '+I.name(i)+' · '+T('stars',best,3));
+    btn.onclick=()=>enter(at,i,I.won(i));box.append(btn);}
+  const go=$('cGo');
   if(I.flow==='paused'){go.textContent=T('cont',I.room+1);go.onclick=()=>enter(at,'resume');}
   else if(nx<0){go.textContent=T('again');go.onclick=()=>enter(at,0,true);}
   else{go.textContent=T('go',nx+1);go.onclick=()=>enter(at,nx,false);}
