@@ -13,7 +13,8 @@ const PEN_UP=36;   // 觸控時筆尖在手指上方幾 px：手指不會擋住�
 const L={
  en:{title:'Goo Loop',sub:'Prototype · 6 rooms',play:'Play',sound:'Best with sound on 🔊',lang:'中文',
    hintDraw:'Draw a loop around the gummies, then let go',room:'Room {0}/6',r1:'Loop them!',r2:'Mind the snipper',r3:'Spikes & short goo',r4:'Big crowd',r5:'Snipper in the middle',r6:'Everything at once',
-   status:'{0} loops · 🍬 {1}/{2}',status1:'1 loop · 🍬 {1}/{2}',
+   status:'{0} loops · 🍬 {1}/{2}',status1:'1 loop · 🍬 {1}/{2}',left:'{0} loops left · 🍬 {1}/{2}',left1:'Last loop! · 🍬 {1}/{2}',
+   max:'Up to {0} loops',out:'Out of loops!',outSub:'Back to the start',
    win:'All caught!',next:'Next',again:'Try again',last:'Finish',loops:'{0} loops',loop1:'1 loop',
    big:'Big catch!',snip:'Snip!',spike:'Pop!',empty:'Missed',
    endT:'All 6 rooms done!',endS:'Can you catch them all with fewer loops?',roomN:'Room {0}',
@@ -21,7 +22,8 @@ const L={
    notes:'visits {0} · {1} min · replays of cleared rooms {2} · loops {3} (missed {4}, snipped {5}, popped {6}) · catches of 5+: {7} · touch/mouse/pen {8}'},
  'zh-Hant':{title:'果凍圈圈',sub:'試玩版 · 6 個房間',play:'開始',sound:'建議打開聲音 🔊',lang:'English',
    hintDraw:'在畫面上畫一個圈把軟糖圈起來，放手就收口',room:'第 {0}/6 間',r1:'圈起來！',r2:'小心剪剪蟲',r3:'尖刺＋短短的線',r4:'一大群',r5:'剪剪蟲走中間',r6:'全部一起來',
-   status:'圈了 {0} 次 · 🍬 {1}/{2}',status1:'圈了 1 次 · 🍬 {1}/{2}',
+   status:'圈了 {0} 次 · 🍬 {1}/{2}',status1:'圈了 1 次 · 🍬 {1}/{2}',left:'還能圈 {0} 次 · 🍬 {1}/{2}',left1:'最後一圈！ · 🍬 {1}/{2}',
+   max:'最多圈 {0} 次',out:'沒有次數了！',outSub:'從頭再來一次',
    win:'全部抓到！',next:'下一間',again:'再玩一次',last:'完成',loops:'圈了 {0} 次',loop1:'圈了 1 次',
    big:'大豐收！',snip:'喀擦！',spike:'啵！',empty:'沒圈到',
    endT:'6 個房間都過了！',endS:'可以用更少圈把軟糖全部抓完嗎？',roomN:'第 {0} 間',
@@ -63,11 +65,14 @@ const wx=x=>RX+x*SC, wy=y=>RY+y*SC;
 
 // ---- 狀態 ----
 let active=false,flow='idle',ri=0,def=null,st=null,acc=0,loops=0,banner=0,firstHint=true,frozen=false;
-let line=null,drawing=null,preview=null,anims=[],parts=[],winT=-1,lastInput=0,lastLoop=null,penPos=null;
+let line=null,drawing=null,preview=null,anims=[],parts=[],winT=-1,lastInput=0,lastLoop=null,penPos=null,outT=-1;
+// 步數上限（0.3.0）：這間最多圈幾次，0＝不限。第 N 圈放手後還沒抓完 → 「沒有次數了」→ 1.3 秒後整間重來（沒有命、不扣星）
+const LIM=()=>def&&def.limit||0,OUT_T=1.3;
+function checkOut(){if(LIM()&&loops>=LIM()&&st.left>0&&outT<0&&winT<0){outT=0;banner=0;AU.sfx('out');hud();}}
 const HUES=['#ff6b8b','#ffcf3f','#a67bff','#72d65a','#ff9f43','#4fc3f7','#ff7ad9','#5ee0b4'];
 const HUED=['#9c2142','#9a6a00','#5b34b0','#2f7a1f','#a34f00','#1a6d99','#9c2a83','#1d7d5c'];
 function loadRoom(i,isReplay){
-  ri=i;def=C.ROOMS[i];st=C.newState(def);acc=0;loops=0;banner=1.6;line=null;drawing=null;preview=null;anims=[];parts=[];winT=-1;
+  ri=i;def=C.ROOMS[i];st=C.newState(def);acc=0;loops=0;banner=1.6;line=null;drawing=null;preview=null;anims=[];parts=[];winT=-1;outT=-1;
   AU.shakerEnd();
   const R=ST.rooms[i];R.tries++;if(isReplay)R.replays++;saveST();
   $('sheet').classList.add('hide');hud();
@@ -76,7 +81,9 @@ function resetRoom(){loadRoom(ri,false);}
 function hud(){
   if(!def||!active)return;
   $('hRoom').textContent=T('room',ri+1);
-  const caught=def.n-st.left;$('hStatus').textContent=loops===1?T('status1',1,caught,def.n):T('status',loops,caught,def.n);
+  const caught=def.n-st.left,n=LIM(),left=n-loops,hs=$('hStatus');
+  hs.textContent=n?(left===1?T('left1',1,caught,def.n):T('left',Math.max(0,left),caught,def.n)):loops===1?T('status1',1,caught,def.n):T('status',loops,caught,def.n);
+  hs.classList.toggle('last',!!n&&left<=1);
   const pot=C.starsFor(def,Math.max(loops,1));   // 「還拿得到」的星星：圈越多次，星星一顆顆變暗
   [...$('hStars').children].forEach((e,i)=>e.classList.toggle('on',i<pot));
 }
@@ -91,7 +98,7 @@ function feed(x,y){
   else if(r==='full')AU.sfx('inkOut');
 }
 cv.addEventListener('pointerdown',e=>{
-  if(!active||flow!=='play'||!st||drawing||winT>=0)return;
+  if(!active||flow!=='play'||!st||drawing||winT>=0||outT>=0)return;
   e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}
   const now=performance.now();
   drawing={id:e.pointerId,type:e.pointerType==='touch'||e.pointerType==='pen'?e.pointerType:'mouse',lt:now,lx:e.clientX,ly:e.clientY,spd:0};
@@ -123,7 +130,7 @@ function breakLine(why){
   anims.push({k:'text',t:0,x:b.x,y:b.y-22,s:T(why==='spike'?'spike':'snip'),col:'#e5405e'});
   AU.sfx(why==='spike'?'spike':'snip');AU.shakerEnd();
   lastLoop={why:why==='spike'?'spike':'cut',caught:0,counted,len:Math.round(ln.len)};
-  line=null;preview=null;
+  line=null;preview=null;checkOut();
 }
 function finish(cancel){
   const d=drawing;AU.shakerEnd();
@@ -151,7 +158,7 @@ function finish(cancel){
     if(st.left===0)winT=0;
     hud();
   }
-  drawing=null;
+  drawing=null;checkOut();
 }
 function nearestIdx(P,x,y){let b=0,bd=1e9;P.forEach((p,i)=>{const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;b=i;}});return b;}
 
@@ -334,6 +341,7 @@ function frame(now){   // hub 的主迴圈只呼叫目前這座島的 frame
     preview=line&&drawing&&!line.broken?C.evaluate(line,st):null;
     simMs=performance.now()-s0;
     if(winT>=0){winT+=dt;if(winT>0.95&&flow==='play')showWin();}
+    if(outT>=0){outT+=dt;if(outT>OUT_T&&flow==='play')resetRoom();}
   }
   for(const p of parts){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=0.96;p.vy*=0.96;}parts=parts.filter(p=>p.life>0);
   AU.frame(now-lastInput>6000);
@@ -357,7 +365,12 @@ function draw(t,dt){
   for(const p of parts){cx.globalAlpha=Math.max(0,p.life/p.max);cx.fillStyle=p.col;cx.beginPath();cx.arc(wx(p.x),wy(p.y),p.r*SC,0,7);cx.fill();}cx.globalAlpha=1;
   if(banner>0&&flow==='play'){const a=Math.min(1,banner/0.4),y=wy(40);cx.globalAlpha=a;cx.font=`900 ${Math.round(26*SC)}px ui-rounded,system-ui,sans-serif`;
     cx.textAlign='center';cx.textBaseline='middle';cx.lineWidth=6*SC;cx.strokeStyle='#124257';cx.lineJoin='round';
-    const s=T('r'+(ri+1));cx.strokeText(s,wx(C.W0/2),y);cx.fillStyle='#fff8fc';cx.fillText(s,wx(C.W0/2),y);cx.globalAlpha=1;}
+    const s=T('r'+(ri+1));cx.strokeText(s,wx(C.W0/2),y);cx.fillStyle='#fff8fc';cx.fillText(s,wx(C.W0/2),y);
+    if(LIM()){const m=T('max',LIM()),y2=wy(72);cx.font=`800 ${Math.round(16*SC)}px ui-rounded,system-ui,sans-serif`;cx.lineWidth=5*SC;cx.strokeText(m,wx(C.W0/2),y2);cx.fillStyle='#ffe066';cx.fillText(m,wx(C.W0/2),y2);}
+    cx.globalAlpha=1;}
+  if(outT>=0&&flow==='play'){const a=Math.min(1,outT/0.15),y=wy(C.H0*0.45);cx.globalAlpha=a;cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';cx.strokeStyle='#124257';
+    cx.font=`900 ${Math.round(30*SC)}px ui-rounded,system-ui,sans-serif`;cx.lineWidth=7*SC;const s=T('out');cx.strokeText(s,wx(C.W0/2),y);cx.fillStyle='#fff8fc';cx.fillText(s,wx(C.W0/2),y);
+    cx.font=`800 ${Math.round(17*SC)}px ui-rounded,system-ui,sans-serif`;cx.lineWidth=5*SC;const s2=T('outSub');cx.strokeText(s2,wx(C.W0/2),y+34*SC);cx.fillStyle='#ffe066';cx.fillText(s2,wx(C.W0/2),y+34*SC);cx.globalAlpha=1;}
   cx.restore();
   penDraw(t);
   hintText();
@@ -366,6 +379,7 @@ function draw(t,dt){
 // ---- 測試用的掛鉤（不影響遊戲）----
 window.GL={
   get flow(){return flow},get room(){return ri},get state(){return st},get def(){return def},get loops(){return loops},
+  get limit(){return LIM()},get out(){return outT>=0},get banner(){return banner},
   get preview(){return preview},get lastLoop(){return lastLoop},get hint(){return hintOn()},get drawing(){return !!drawing},get line(){return line},
   get layout(){return {VW,VH,SC,RX,RY,PEN_UP}},get perf(){return {js:jsAvg,jsMax}},
   perfReset:()=>{PF.js.length=PF.dt.length=0;},
@@ -373,6 +387,7 @@ window.GL={
     return {frames:PF.js.length,fps:1/m(PF.dt),jsMean:m(PF.js),jsP95:q(PF.js,0.95),dtP95:q(PF.dt,0.95)*1000};},
   stats:()=>JSON.parse(JSON.stringify(ST)),
   freeze:on=>{frozen=!!on;},   // 測試：讓軟糖停住，畫圈的結果才能逐顆比對
+  advance:sec=>{for(let i=0;i<Math.round(sec/C.DT);i++)C.step(st,def);},   // 測試：同一套固定步長的模擬往前推（等軟糖聚起來不用真的等；CPU 忙時真的等會等很久）
   toScreen:(x,y)=>({x:wx(x),y:wy(y)}),
   go:i=>{lastLoop=null;window.JI.enter('loop',i);}
 };

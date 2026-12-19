@@ -166,6 +166,7 @@ const overlap=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top
   }
 
   // 3) 圈圈島六間用真的滑鼠畫圈過關（軟糖凍住，逐顆比對：預覽亮起來的＝放手抓到的＝幾何上在圈裡的）
+  //    0.3.0 起有步數上限：每一圈之前先等軟糖聚起來（同一套模擬往前推，至少 5 隻或剩下的全部才圈），有上限的房間要在 N 圈內抓完
   {
     const p=await open(b,{width:412,height:915},'',{dsf:2});await p.click('#bPlay');await toMapReady(p);await hop(p,'loop');
     await p.click('#cGo');await poll(p,()=>JI.flow==='isle'&&GL.flow==='play');
@@ -173,15 +174,15 @@ const overlap=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top
       await poll(p,i=>GL.room===i&&GL.flow==='play',i);await p.waitForTimeout(2600);await p.evaluate(()=>GL.freeze(true));
       let guard=0,exact=0,loops=0;const log=[];
       while(guard++<16&&await p.evaluate(()=>GL.state.left>0)){
-        const best=await p.evaluate(BEST);if(!best)break;
+        const best=await p.evaluate(([B,K])=>{for(let i=0;i<300;i++){const b=eval(B);if(b&&b.ids.length>=Math.min(K,GL.state.left))return b;GL.advance(0.1);}return eval(B);},[BEST,5]);if(!best)break;
         const pv=await mouseCircle(p,best.x,best.y,best.R);await poll(p,()=>!GL.drawing);
         const last=await p.evaluate(()=>GL.lastLoop);loops++;
         if(pv&&pv.ok&&last.caught===best.ids.length&&[...pv.caught].sort().join()===[...best.ids].sort().join())exact++;log.push([best.ids.length,pv&&pv.caught.length,last.caught]);
       }
       await p.evaluate(()=>GL.freeze(false));
       const won=await poll(p,()=>GL.flow==='won'&&!document.getElementById('sheet').classList.contains('hide'),null,4000);
-      const s=await p.evaluate(()=>({loops:GL.loops,stars:document.querySelectorAll('#sStars i.on').length,want:GLCORE.starsFor(GL.def,GL.loops),road:document.getElementById('sRoad').textContent,hud:document.getElementById('hRoom').textContent}));
-      ok(won&&exact===loops&&s.stars===s.want&&s.road.length>0&&s.hud.startsWith(`Room ${i+1}/6`),`loop room ${i+1}: real mouse, preview = catch`,JSON.stringify({log,...s}));
+      const s=await p.evaluate(()=>({limit:GL.limit,loops:GL.loops,stars:document.querySelectorAll('#sStars i.on').length,want:GLCORE.starsFor(GL.def,GL.loops),road:document.getElementById('sRoad').textContent,hud:document.getElementById('hRoom').textContent}));
+      ok(won&&exact===loops&&(!s.limit||s.loops<=s.limit)&&s.stars===s.want&&s.road.length>0&&s.hud.startsWith(`Room ${i+1}/6`),`loop room ${i+1}: real mouse, preview = catch`,JSON.stringify({log,...s}));
       if(i===0)await p.screenshot({path:`${OUT}/loop-won1.png`});
       await p.click('#bNext');
     }
@@ -496,6 +497,67 @@ const overlap=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top
     zt.push(await zclip());for(let i=0;i<3;i++){await poll(q,()=>JF.state.mode==='stuck');await q.evaluate(()=>JF.shoot(270,0.12));await poll(q,()=>JF.state.mode!=='fly',null,12000);}zt.push(await zclip());
     await q.screenshot({path:`${OUT}/limit-last-zh-320.png`});
     ok(zt[0].t==='還能彈 4 次'&&zt[1].t==='最後一下！'&&zt.every(x=>!x.clip)&&q._errs.length===0,'zh counter text, not clipped at 320',JSON.stringify(zt));
+    await q.context().close();
+  }
+
+  // 15) 圈圈島的步數上限（0.3.0）：
+  //     a. 設計釘住：前 2 間不限；r3～r6 的 N＝三星門檻＋2（＝兩星門檻）
+  //     b. 頂端「還能圈 N 次」→「最後一圈！」（黃字）→ 第 N 圈沒抓完：「沒有次數了」、畫不出新的線、有聲音 → 整間重來
+  //     c. 第 N 圈剛好抓完全部＝過關；d. 不限的房間圈 6 次都不會重來；e. 用完的那一刻回地圖、再進來 → 重來的房間可以畫；f. 中文 320 寬不被切
+  {
+    const EMPTY=`(()=>{const C=GLCORE,st=GL.state,d=GL.def,R=26;let best=null;
+      for(let x=C.M+R+12;x<=C.W0-C.M-R-12;x+=10)for(let y=C.M+R+12;y<=C.H0-C.M-R-12;y+=10){
+        let m=1e9;for(const a of st.g)if(a.alive)m=Math.min(m,Math.hypot(a.x-x,a.y-y)-R-C.GR);
+        for(const s of d.spikes)m=Math.min(m,Math.abs(Math.hypot(s.x-x,s.y-y)-R)-s.r);
+        if(st.cut)m=Math.min(m,Math.hypot(st.cut.x-x,st.cut.y-y)-R-C.CUT_R);
+        if(!best||m>best.m)best={x,y,R,m};}
+      return best;})()`;
+    const p=await open(b,{width:390,height:844},'',{unlock:true});await p.click('#bPlay');await toMapReady(p);
+    const d=await p.evaluate(()=>GLCORE.ROOMS.map(r=>({k:r.key,n:r.limit||0,s:r.stars})));
+    ok(d.map(r=>r.n).join()==='0,0,5,4,6,6'&&d.every(r=>!r.n||r.n===r.s[0]+2&&r.n===r.s[1]),'loop limits: first two rooms free, N = 3-star loops + 2',JSON.stringify(d));
+    const H=()=>p.evaluate(()=>({t:document.getElementById('hStatus').textContent,last:document.getElementById('hStatus').classList.contains('last')}));
+    const outs=()=>p.evaluate(()=>{const s=ISLANDS.loop.AU.stats();return s?(s.counts.out||0):-1;});
+    const empty=async()=>{const e=await p.evaluate(EMPTY);const n0=await p.evaluate(()=>GL.loops);await mouseCircle(p,e.x,e.y,e.R);await poll(p,()=>!GL.drawing);return {m:Math.round(e.m),n0,n1:await p.evaluate(()=>GL.loops),why:await p.evaluate(()=>GL.lastLoop&&GL.lastLoop.why)};};
+    const enter=async i=>{await p.evaluate(i=>GL.go(i),i);await poll(p,i=>JI.cur==='loop'&&GL.room===i&&GL.flow==='play',i);await p.evaluate(()=>GL.freeze(true));};
+    // b. r4（第 4 間，N＝4、12 隻）
+    await enter(3);
+    const tries0=await p.evaluate(()=>GL.stats().rooms[3].tries),o0=await outs();
+    const seen=[await H()],E=[];for(let i=0;i<3;i++){E.push(await empty());seen.push(await H());}
+    E.push(await empty());const out=await poll(p,()=>GL.out,null,3000);
+    const during=await p.evaluate(()=>({banner:GL.banner,loops:GL.loops}));const hsOut=await H(),o1=await outs();
+    const e2=await p.evaluate(EMPTY);await mouseCircle(p,e2.x,e2.y,e2.R);const blocked=await p.evaluate(()=>({loops:GL.loops,drawing:GL.drawing,line:!!GL.line}));
+    await p.screenshot({path:`${OUT}/loop-limit-out.png`});
+    const back=await poll(p,()=>!GL.out&&GL.loops===0&&GL.state.left===12,null,6000);
+    const after=await p.evaluate(()=>({tries:GL.stats().rooms[3].tries,best:GL.stats().rooms[3].best,flow:GL.flow})),hsBack=await H();
+    ok(E.every(e=>e.why==='empty'&&e.n1===e.n0+1&&e.m>4)&&seen.map(x=>x.t).join('|')==='4 loops left · 🍬 0/12|3 loops left · 🍬 0/12|2 loops left · 🍬 0/12|Last loop! · 🍬 0/12'
+      &&!seen[2].last&&seen[3].last&&!!out&&during.banner===0&&during.loops===4&&hsOut.t==='0 loops left · 🍬 0/12'&&o1===o0+1&&blocked.loops===4&&!blocked.drawing&&!blocked.line
+      &&!!back&&after.tries===tries0+1&&after.best===0&&after.flow==='play'&&hsBack.t==='4 loops left · 🍬 0/12'&&!hsBack.last&&p._errs.length===0,
+      'out of loops: counter, last loop in yellow, no new line, sound, then the room starts over',JSON.stringify({E,seen,during,hsOut,outs:[o0,o1],blocked,after,hsBack}));
+    // c. 空圈 3 次，再等 12 隻全部聚在一起、第 4 圈（最後一圈）一次抓完 → 過關（兩星），不是用完
+    for(let i=0;i<3;i++)await empty();
+    const all=await p.evaluate(B=>{for(let i=0;i<300;i++){const b=eval(B);if(b&&b.ids.length===GL.state.left)return b;GL.advance(0.1);}return null;},BEST);
+    if(all){await mouseCircle(p,all.x,all.y,all.R);await poll(p,()=>!GL.drawing);}
+    await p.evaluate(()=>GL.freeze(false));
+    const won=await poll(p,()=>GL.flow==='won'&&!document.getElementById('sheet').classList.contains('hide'),null,5000);
+    const w=await p.evaluate(()=>({loops:GL.loops,left:GL.state.left,out:GL.out,stars:document.querySelectorAll('#sStars i.on').length}));
+    ok(!!all&&!!won&&w.loops===4&&w.left===0&&!w.out&&w.stars===2,'catching the last gummies on the last allowed loop is a win',JSON.stringify(w));
+    await p.click('#bMap');await toMapReady(p);
+    // d. r1 不限：空圈 6 次不會重來
+    await enter(0);for(let i=0;i<6;i++)await empty();await p.waitForTimeout(300);
+    const u=await p.evaluate(()=>({limit:GL.limit,loops:GL.loops,out:GL.out,t:document.getElementById('hStatus').textContent}));
+    ok(u.limit===0&&u.loops===6&&!u.out&&u.t==='6 loops · 🍬 0/6','unlimited loop room: counts up, never starts over',JSON.stringify(u));
+    // e. 用完的那一刻回地圖、再進來（圈圈島是整個暫停，不是快照）
+    await p.click('#bMap');await toMapReady(p);await enter(3);for(let i=0;i<4;i++)await empty();await poll(p,()=>GL.out,null,3000);
+    await p.click('#bMap');await toMapReady(p);await p.click('#cGo');await poll(p,()=>JI.cur==='loop'&&GL.flow==='play');
+    const e1=await poll(p,()=>!GL.out&&GL.loops===0&&GL.state.left===12,null,6000);await p.evaluate(()=>GL.freeze(true));const e3=await empty();
+    ok(!!e1&&e3.n1===1&&e3.why==='empty','leaving during out of loops: comes back to a fresh room that can be played',JSON.stringify(e3));
+    await p.context().close();
+    // f. 中文、320 寬：頂端的字不被切（「還能圈 4 次 · 🍬 0/12」是最長的）
+    const q=await open(b,{width:320,height:568},'?lang=zh-Hant',{unlock:true});await q.click('#bPlay');await toMapReady(q);
+    await q.evaluate(()=>GL.go(3));await poll(q,()=>GL.room===3&&GL.flow==='play');
+    const zc=()=>q.evaluate(()=>{const h=document.getElementById('hStatus');return {t:h.textContent,clip:h.scrollWidth>h.clientWidth+1};});
+    const z=[await zc()];await q.screenshot({path:`${OUT}/loop-limit-zh-320.png`});
+    ok(z[0].t==='還能圈 4 次 · 🍬 0/12'&&!z[0].clip&&q._errs.length===0,'zh loop counter, not clipped at 320',JSON.stringify(z));
     await q.context().close();
   }
 

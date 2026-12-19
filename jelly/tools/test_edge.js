@@ -330,6 +330,77 @@ const MAPCHK=()=>{const J=e=>{const r=e.getBoundingClientRect();return {l:r.left
     await p.context().close();
   }
 
+  // 19) 圈圈島步數上限的邊角（0.3.0）：極端螢幕、兩種語言，「還能圈 N 次 · 🍬」「最後一圈！」不被切（280 寬允許省略號）；
+  //     次數跟著「這一回」歸位：按重來、過關後再玩一次；
+  //     第 N 圈不是空圈而是「碰到刺斷掉」（另一條路徑 breakLine）也要用完；太短的斷線（< MIN_LEN）不算一圈、不會用完；
+  //     第 N 圈圈到剪剪蟲（cutIn）也算用完
+  {
+    const EMPTY=`(()=>{const C=GLCORE,st=GL.state,d=GL.def,R=26;let best=null;
+      for(let x=C.M+R+12;x<=C.W0-C.M-R-12;x+=10)for(let y=C.M+R+12;y<=C.H0-C.M-R-12;y+=10){
+        let m=1e9;for(const a of st.g)if(a.alive)m=Math.min(m,Math.hypot(a.x-x,a.y-y)-R-C.GR);
+        for(const s of d.spikes)m=Math.min(m,Math.abs(Math.hypot(s.x-x,s.y-y)-R)-s.r);
+        if(st.cut)m=Math.min(m,Math.hypot(st.cut.x-x,st.cut.y-y)-R-C.CUT_R);
+        if(!best||m>best.m)best={x,y,R,m};}
+      return best;})()`;
+    const BEST=`(()=>{const C=GLCORE,st=GL.state,d=GL.def,al=st.g.filter(a=>a.alive);let best=null;
+      for(const R0 of [Math.min(100,d.ink*0.9/(2*Math.PI))*0.95,60,40,24]){
+        const cands=[];al.forEach(a=>{cands.push([a.x,a.y]);for(let k=0;k<8;k++)cands.push([a.x+Math.cos(k*Math.PI/4)*R0*0.5,a.y+Math.sin(k*Math.PI/4)*R0*0.5]);al.forEach(b=>{if(b.id>a.id)cands.push([(a.x+b.x)/2,(a.y+b.y)/2]);});});
+        for(let [x,y] of cands){x=Math.max(C.M+R0+2,Math.min(C.W0-C.M-R0-2,x));y=Math.max(C.M+R0+2,Math.min(C.H0-C.M-R0-2,y));
+          if(d.spikes.some(s=>Math.abs(Math.hypot(s.x-x,s.y-y)-R0)<s.r+9))continue;
+          if(st.cut&&Math.hypot(st.cut.x-x,st.cut.y-y)<R0+C.CUT_R+10)continue;
+          const ids=al.filter(a=>Math.hypot(a.x-x,a.y-y)<R0-6).map(a=>a.id),amb=al.some(a=>Math.abs(Math.hypot(a.x-x,a.y-y)-R0)<6);
+          if(ids.length&&!amb&&(!best||ids.length>best.ids.length))best={x,y,R:R0,ids};}
+        if(best)return best;}
+      return null;})()`;
+    const scr=(p,x,y)=>p.evaluate(([x,y])=>GL.toScreen(x,y),[x,y]);
+    const circle=async(p,x,y,R)=>{const L=await p.evaluate(()=>GL.layout),s=await scr(p,x,y),r=R*L.SC;
+      await p.mouse.move(s.x+r,s.y);await p.mouse.down();
+      for(let i=1;i<=36;i++){const a=i/36*Math.PI*2*0.97;await p.mouse.move(s.x+Math.cos(a)*r,s.y+Math.sin(a)*r);await p.waitForTimeout(8);}
+      await p.mouse.up();await poll(p,()=>!GL.drawing);};
+    const stroke=async(p,a,z,n)=>{const s=await scr(p,a[0],a[1]),e=await scr(p,z[0],z[1]);await p.mouse.move(s.x,s.y);await p.mouse.down();
+      for(let i=1;i<=n;i++){await p.mouse.move(s.x+(e.x-s.x)*i/n,s.y+(e.y-s.y)*i/n);await p.waitForTimeout(8);}await p.mouse.up();await poll(p,()=>!GL.drawing);};
+    const empty=async p=>{const e=await p.evaluate(EMPTY);await circle(p,e.x,e.y,e.R);return p.evaluate(()=>GL.lastLoop&&GL.lastLoop.why);};
+    const enter=async(p,i)=>{await p.evaluate(i=>GL.go(i),i);await poll(p,i=>JI.cur==='loop'&&GL.room===i&&GL.flow==='play',i);await p.evaluate(()=>GL.freeze(true));};
+    const H=p=>p.evaluate(()=>{const e=document.getElementById('hStatus'),btn=[...document.querySelectorAll('#hud button')].filter(x=>x.offsetParent).map(x=>x.getBoundingClientRect());
+      return {t:e.textContent,last:e.classList.contains('last'),clip:e.scrollWidth>e.clientWidth+1,fits:btn.every(r=>r.right<=innerWidth&&r.left>=0)};});
+    for(const [nm,w,h] of [['fold',280,653],['se1',320,568],['short-wide',740,360],['fhd',1920,1080]])for(const lang of ['en','zh-Hant']){
+      const p=await open(b,{width:w,height:h},'?lang='+lang,{unlock:true});await p.click('#bPlay');await toMapReady(p);
+      await enter(p,3);const a=await H(p);const why=[];for(let i=0;i<3;i++)why.push(await empty(p));const c=await H(p);
+      if(lang==='en'&&nm==='short-wide')await p.screenshot({path:`${OUT}/loop-limit-${nm}.png`});
+      const want=lang==='en'?['4 loops left · 🍬 0/12','Last loop! · 🍬 0/12']:['還能圈 4 次 · 🍬 0/12','最後一圈！ · 🍬 0/12'];
+      ok(a.fits&&c.fits&&(w<320||(!a.clip&&!c.clip))&&a.t===want[0]&&!a.last&&c.t===want[1]&&c.last&&why.join()==='empty,empty,empty'&&p._errs.length===0,`loop counter ${nm} ${w}x${h} ${lang}`,JSON.stringify({a,c,why}));
+      await p.context().close();
+    }
+    const p=await open(b,{width:390,height:844},'',{unlock:true});await p.click('#bPlay');await toMapReady(p);
+    const L=()=>p.evaluate(()=>({n:GL.loops,t:document.getElementById('hStatus').textContent,out:GL.out,left:GL.state.left}));
+    // 重來：空圈 2 次 → 重來 → 歸零
+    await enter(p,3);await empty(p);await empty(p);const pre=await L();await p.click('#bRestart');await poll(p,()=>GL.loops===0&&GL.flow==='play');await p.evaluate(()=>GL.freeze(true));const r1=await L();
+    // 過關後再玩一次：每圈等到至少 5 隻（或剩下的全部）聚在一起再圈
+    for(let k=0;k<4&&await p.evaluate(()=>GL.state.left>0);k++){
+      const bb=await p.evaluate(([B,K])=>{for(let i=0;i<300;i++){const b=eval(B);if(b&&b.ids.length>=Math.min(K,GL.state.left))return b;GL.advance(0.1);}return eval(B);},[BEST,5]);
+      if(!bb)break;await circle(p,bb.x,bb.y,bb.R);}
+    await p.evaluate(()=>GL.freeze(false));
+    const won=await poll(p,()=>GL.flow==='won'&&!document.getElementById('sheet').classList.contains('hide'),null,6000);const wl=await L();
+    await p.click('#bAgain');await poll(p,()=>GL.flow==='play'&&GL.loops===0&&GL.state.left===12);const r2=await L();
+    ok(pre.n===2&&[r1,r2].every(r=>r.n===0&&r.t==='4 loops left · 🍬 0/12'&&!r.out)&&!!won&&wl.n<=4&&p._errs.length===0,'loop counter resets on restart and on try again',JSON.stringify({pre,r1,wl,r2}));
+    // r3（N＝5、有刺）：空圈 4 次 → 太短的斷線（不算）→ 長的斷線＝第 5 圈 → 用完
+    await p.click('#bMap');await toMapReady(p);await enter(p,2);
+    const w4=[];for(let i=0;i<4;i++)w4.push(await empty(p));const s4=await L();
+    await stroke(p,[146,236],[180,236],6);const sh=await p.evaluate(()=>({...GL.lastLoop,loops:GL.loops,out:GL.out}));await p.waitForTimeout(200);const shOut=await p.evaluate(()=>GL.out);
+    await stroke(p,[60,236],[180,236],16);const lg=await p.evaluate(()=>({...GL.lastLoop,loops:GL.loops,out:GL.out,banner:GL.banner}));
+    const back=await poll(p,()=>!GL.out&&GL.loops===0&&GL.state.left===GL.def.n,null,6000);
+    ok(w4.join()==='empty,empty,empty,empty'&&s4.t==='Last loop! · 🍬 0/8'&&sh.why==='spike'&&!sh.counted&&sh.loops===4&&!sh.out&&!shOut
+      &&lg.why==='spike'&&lg.counted&&lg.loops===5&&lg.out&&lg.banner===0&&!!back&&p._errs.length===0,'spike-broken line: too short does not count, a long one as the last loop runs out',JSON.stringify({s4,sh,lg}));
+    // r5（N＝6、有剪剪蟲）：空圈 5 次 → 第 6 圈把剪剪蟲圈進去 → 用完
+    await p.click('#bMap');await toMapReady(p);await enter(p,4);
+    const w5=[];for(let i=0;i<5;i++)w5.push(await empty(p));
+    const cut=await p.evaluate(()=>GL.state.cut&&{x:GL.state.cut.x,y:GL.state.cut.y});
+    if(cut)await circle(p,Math.max(52,Math.min(308,cut.x)),Math.max(52,Math.min(428,cut.y)),40);
+    const ci=await p.evaluate(()=>({...GL.lastLoop,loops:GL.loops,out:GL.out}));
+    ok(w5.every(x=>x==='empty')&&!!cut&&ci.why==='cutIn'&&ci.counted&&ci.loops===6&&ci.out&&p._errs.length===0,'circling the snipper as the last loop runs out',JSON.stringify({w5,cut,ci}));
+    await p.context().close();
+  }
+
   await b.close();
   console.log(`\n${pass} passed, ${fail} failed${fail?' → '+fails.join(' | '):''}`);
   process.exit(fail?1:0);

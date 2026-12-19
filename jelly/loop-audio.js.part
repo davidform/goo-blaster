@@ -201,6 +201,8 @@ function Engine(ctx){
     else if(name==='snip'){play(one('sn',S_snip),t,0.55,fx);const {L,s}=lad(t);play(kal(L[Math.max(0,s-1)]),t+0.09,0.25,fx);play(kal(L[Math.max(0,s-2)]),t+0.17,0.22,fx);duckBy(3,0.006,0.2,t);}
     else if(name==='spike'){play(one('po',S_pop),t,0.5,fx);play(one('tk',S_tink),t+0.01,0.25,fx);duckBy(3,0.006,0.2,t);}
     else if(name==='inkOut'){play(one('bk',S_bonk),t,0.4,fx);}
+    else if(name==='out'){const {L,s}=lad(t);   // 步數用完：三個往下走的拇指琴音，輕輕的「沒關係，再來」，不是懲罰
+      play(kal(L[s+2]||79),t,0.3,fx);play(kal(L[s]||74),t+0.15,0.28,fx);play(kal(L[Math.max(0,s-2)]||71),t+0.3,0.26,fx);}
     else if(name==='ui'){const {L}=lad(t);play(kal(nearestIn(L,86)),t,0.3,fx);}
   };
   // ---- 畫線時的沙鈴：畫越快搖越快（每畫一段距離搖一下，不對齊拍子）----

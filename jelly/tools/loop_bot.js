@@ -1,5 +1,6 @@
 // 圈圈島的新手 bot（從 proto/goo-loop/tools/bot.js 複製，改讀 loop-core.js.part）：模擬「看哪裡軟糖多就畫一個圈」的玩家，量每間要幾圈、幾秒、斷幾次。
 // 用法：node tools/bot.js [trials] [策略 now|patient|careless]　（下界／比較工具，不是真人預測）
+//   WITHIN=1 node tools/loop_bot.js 400 patient：步數上限用，印每間「N 圈內抓完」的比例
 const fs=require('fs'),path=require('path');
 let src=fs.readFileSync(path.join(__dirname,'..','loop-core.js.part'),'utf8');eval(src);const C=globalThis.GLCORE;
 const TRIALS=+process.argv[2]||40,STRAT=process.argv[3]||'patient',SPEED=+process.env.SPEED||420,K=+process.env.K||3;
@@ -43,5 +44,8 @@ const med=a=>{const b=[...a].sort((x,y)=>x-y);return b[Math.floor(b.length/2)];}
 for(let ri=0;ri<C.ROOMS.length;ri++){
   const R=[];for(let s=1;s<=TRIALS;s++)R.push(run(ri,s));
   const st=[1,2,3].map(k=>R.filter(x=>x.stars===k).length);
+  if(process.env.WITHIN){   // 步數上限用：每一回（從頭到全部抓完）在 N 圈內抓完的比例（沒抓完的算失敗）
+    const w={};for(let n=2;n<=12;n++)w[n]=+(100*R.filter(x=>x.done&&x.loops<=n).length/R.length).toFixed(1);
+    console.log(JSON.stringify({room:ri+1,key:C.ROOMS[ri].key,strat:STRAT,stars:C.ROOMS[ri].stars,within:w}));continue;}
   console.log(`room ${ri+1} [${STRAT}] loops med ${med(R.map(x=>x.loops))} (min ${Math.min(...R.map(x=>x.loops))} max ${Math.max(...R.map(x=>x.loops))}) · sec med ${med(R.map(x=>x.t)).toFixed(1)} · broken ${R.reduce((a,x)=>a+x.broken,0)} empty ${R.reduce((a,x)=>a+x.empty,0)} · 5+ catches ${R.reduce((a,x)=>a+x.big,0)} · stars 1/2/3 = ${st.join('/')} · unfinished ${R.filter(x=>!x.done).length}`);
 }
