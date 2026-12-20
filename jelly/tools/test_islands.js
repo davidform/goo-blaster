@@ -16,9 +16,11 @@ const ROUTES={r1:[[272,0.9],[280,0.72]],r2:[[296,0.78],[248,0.66]],r3:[[284,0.72
   c1:[[273,0.84],[315,1],[273,0.64]],c2:[[276,0.88],[135,0.84],[282,0.72]],c3:[[0,0.68],[291,0.8],[249,0.56]],c4:[[243,0.88],[285,0.64],[207,1],[27,0.12]],
   c5:[[0,1],[228,0.92],[0,0.12],[27,0.76]],c6:[[216,0.28],[9,0.92],[114,0.24],[18,0.48],[240,0.12]]};
 const SETS={fling:['r1','r2','r3','r4','b1','b2'],wind:['r5','r6','r7','w2','w1','w3'],door:['r8','r9','d1','r10','r11','r12'],cookie:['c1','c2','c3','c4','c5','c6']};
-const ISLES=['fling','loop','wind','door','cookie'],BTN={fling:'#iFling',loop:'#iLoop',wind:'#iWind',door:'#iDoor',cookie:'#iCookie'};
-// 已經打開全部島的群島紀錄（只在這個分頁第一次載入時放進去，重新整理不會蓋掉）
-const UNLOCK=`try{if(!sessionStorage.getItem('ul')){sessionStorage.setItem('ul','1');localStorage.setItem('jfgame.hub',JSON.stringify({v:1,at:'fling',opened:0,pick:[],hops:0,cleared:{},unlocked:{wind:1,door:1,cookie:1}}));}}catch(e){}`;
+const ISLES=['fling','loop','wind','door','cookie','drift'],BTN={fling:'#iFling',loop:'#iLoop',wind:'#iWind',door:'#iDoor',cookie:'#iCookie',drift:'#iDrift'};   // 0.9.0 第 6 座漂漂島
+// 已經打開全部島的群島紀錄（只在這個分頁第一次載入時放進去，重新整理不會蓋掉）。0.9.0 加 drift
+const UNLOCK=`try{if(!sessionStorage.getItem('ul')){sessionStorage.setItem('ul','1');localStorage.setItem('jfgame.hub',JSON.stringify({v:1,at:'fling',opened:0,pick:[],hops:0,cleared:{},unlocked:{wind:1,door:1,cookie:1,drift:1}}));}}catch(e){}`;
+// 同一份「全部打開」的群島紀錄，給 o.seed 用（0.9.0：漂漂島有門檻 ★40 了，GL.go(i,'drift') 跟 JF.go 一樣會被鎖擋住——要進漂漂島的節先放這份）
+const HUB_OPEN=JSON.stringify({v:1,at:'fling',opened:0,pick:[],hops:0,cleared:{},unlocked:{wind:1,door:1,cookie:1,drift:1}});
 let pass=0,fail=0;const fails=[];
 function ok(c,name,info){if(c){pass++;console.log('PASS',name,info||'');}else{fail++;fails.push(name);console.log('FAIL',name,info||'');}}
 async function poll(p,fn,arg,ms){const t0=Date.now();for(;;){const v=await p.evaluate(fn,arg).catch(()=>null);if(v)return v;if(Date.now()-t0>(ms||8000))return null;await p.waitForTimeout(40);}}
@@ -41,7 +43,10 @@ const frames=(p,n)=>p.evaluate(n=>new Promise(r=>{let k=0;const f=()=>{if(++k>=n
 async function durable(p,key,fn){const q=await p.context().newPage();await q.goto('file://'+path.join(OUT,'blank.html'));
   const t0=Date.now();let v=null;for(;;){v=await q.evaluate(([k,f])=>{try{return new Function('v','return ('+f+')(v)')(JSON.parse(localStorage.getItem(k)));}catch(e){return false;}},[key,fn.toString()]);if(v||Date.now()-t0>8000)break;await q.waitForTimeout(40);}
   await q.close();return !!v;}
-async function hop(p,id){if(await p.evaluate(()=>JI.at)===id)return true;await p.click(BTN[id]);return poll(p,id=>JI.flow==='map'&&JI.at===id,id,4000);}
+// 0.9.0 起 6 座島在每一種測試螢幕都會捲：要跳的島不整顆在畫面裡就先捲過去（像玩家先滑再點），再真的點它
+async function hop(p,id){if(await p.evaluate(()=>JI.at)===id)return true;
+  await p.evaluate(([id,IV])=>{if(!new Function('id','return ('+IV+')(id)')(id))JI.camTo(id);},[id,INVIEW.toString()]);
+  await p.click(BTN[id]);return poll(p,id=>JI.flow==='map'&&JI.at===id,id,4000);}
 const waitRest=p=>poll(p,()=>JF.state.mode!=='fly',null,12000);
 async function route(p,key){for(const [a,pw] of ROUTES[key]){await poll(p,()=>JF.state.mode==='stuck');if(!await p.evaluate(([a,pw])=>JF.shoot(a,pw),[a,pw]))return false;await waitRest(p);}
   return poll(p,()=>JF.flow==='won'&&!document.getElementById('sheet').classList.contains('hide'),null,4000);}
@@ -123,6 +128,24 @@ const MAPSCAN=()=>{const L0=JI.layout,ids=L0.ids,IR=L0.IR,cam0=JI.cam.y,cv=docum
 // 一座島現在整顆在可視區裡嗎（幾何：島頂＋英雄 1.05 個半徑、名牌底下 24 px；畫面座標）
 const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&&p.y-IR*1.05>=c.top-1&&p.y+IR+24<=c.bottom+1;};
 
+// 漂漂島（第 23 節、第 25 節共用；0.9.0 整合時從第 23 節搬出來，內容沒改）
+const BESTD=`(()=>{const C=GLCORE,st=GL.state,d=GL.def,al=st.g.filter(a=>a.alive),W=d.flow.whirls;let best=null;
+  const R0=Math.min(100,d.ink*0.9/(2*Math.PI))*0.95;
+  for(const R of [R0,R0*0.85,R0*0.7,40]){
+    const cands=[];al.forEach(a=>{cands.push([a.x,a.y]);al.forEach(b=>{if(b.id>a.id)cands.push([(a.x+b.x)/2,(a.y+b.y)/2]);});});
+    W.forEach(w=>{cands.push([w.x,w.y]);al.forEach(a=>{if(C.flowAt(d,a.x,a.y).k==='')cands.push([(a.x+w.x)/2,(a.y+w.y)/2]);});});
+    for(let [x,y] of cands){x=Math.max(C.M+R+2,Math.min(C.W0-C.M-R-2,x));y=Math.max(C.M+R+2,Math.min(C.H0-C.M-R-2,y));
+      if(d.spikes.some(s=>Math.abs(Math.hypot(s.x-x,s.y-y)-R)<s.r+9))continue;
+      if(st.cut&&Math.hypot(st.cut.x-x,st.cut.y-y)<R+C.CUT_R+10)continue;
+      const ids=al.filter(a=>Math.hypot(a.x-x,a.y-y)<R-6).map(a=>a.id),amb=al.some(a=>Math.abs(Math.hypot(a.x-x,a.y-y)-R)<6);
+      if(ids.length&&!amb&&(!best||ids.length>best.ids.length))best={x,y,R,ids};}
+    if(best)return best;}
+  return null;})()`;
+// 等水流把軟糖送到地方（每隻都在漩渦中心、或停在靜水裡，連續 1 秒）；同一套固定步長的模擬往前推
+const SETTLE=()=>{const C=GLCORE,d=GL.def;let calm=0;for(let i=0;i<200&&calm<1;i++){GL.advance(0.1);
+  const ok=GL.state.g.every(a=>{if(!a.alive)return true;const f=C.flowAt(d,a.x,a.y);return f.k==='whirl'?Math.hypot(a.x-f.w.x,a.y-f.w.y)<f.w.r*0.5:f.k===''&&Math.hypot(a.vx,a.vy)<1.5;});calm=ok?calm+0.1:0;}
+  return +GL.state.t.toFixed(1);};
+
 (async()=>{
   const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
 
@@ -134,7 +157,7 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
     const init=`try{if(!sessionStorage.getItem('pr')){sessionStorage.setItem('pr','1');localStorage.setItem('jellyislands.fling',${JSON.stringify(proto)});localStorage.setItem('jellyislands.hub',${JSON.stringify(protoHub)});localStorage.setItem('jellyislands.lang','zh-Hant');}}catch(e){}`;
     const p=await open(b,{width:412,height:915},'',{init});
     const t=await p.evaluate(()=>({title:document.getElementById('tTitle').textContent,sub:document.getElementById('tSub').textContent,doc:document.title,ver:document.getElementById('tVer').textContent,all:document.getElementById('ovStart').textContent,lang:document.documentElement.lang}));
-    ok(t.title==='Jelly Fling'&&t.doc==='Jelly Fling'&&t.sub==='5 islands · 30 rooms'&&t.ver==='v'+BUILD&&!/prototype|試玩/i.test(t.all)&&t.lang==='en','title screen: Jelly Fling, version shown, no prototype wording, prototype language not used',JSON.stringify(t));
+    ok(t.title==='Jelly Fling'&&t.doc==='Jelly Fling'&&t.sub==='6 islands · 36 rooms'&&t.ver==='v'+BUILD&&!/prototype|試玩/i.test(t.all)&&t.lang==='en','title screen: Jelly Fling, version shown, no prototype wording, prototype language not used',JSON.stringify(t));
     await p.click('#bPlay');await toMapReady(p);
     const m=await p.evaluate(()=>({total:JI.total(),lw:JI.locked('wind'),ld:JI.locked('door'),at:JI.at,hat:JI.hat}));
     ok(m.total===0&&m.lw&&m.ld&&m.at==='fling'&&m.hat==='','prototype save is not read: fresh start',JSON.stringify(m));
@@ -149,7 +172,8 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
   }
 
   // 1) 各種螢幕 × 2 語言：標題、地圖（五座島在畫面內、不被卡片蓋住、名牌兩兩不重疊、主要按鈕不用捲就看得到、頂端按鈕不互相擠）、每座島的頂端列
-  //    英文用全新紀錄（風車島、糖果門島、餅乾島鎖著：名牌是 🔒 ★ 10／20／30），中文用全部都開的紀錄；0.7.0 起再檢查島之間不重疊（ISLE_GAP）
+  //    英文用全新紀錄（風車島、糖果門島、餅乾島、漂漂島鎖著：名牌是 🔒 ★ 10／20／30／40），中文用全部都開的紀錄；0.7.0 起再檢查島之間不重疊（ISLE_GAP）
+  //    0.9.0：六座島（名牌、ISLE_GAP 都是 6 個），中文那一輪也進漂漂島看頂端列
   //    0.7.2 起 ISLE_GAP 也檢查每段跳石路至少 2 顆整顆露出來（不被名牌、卡片、HUD 蓋住）
   const VPS=[['phone-s',360,640],['pixel',412,915],['iphone',390,844],['tablet',768,1024],['desktop',1280,720],['landscape',844,390]];
   for(const lang of ['en','zh-Hant'])for(const [nm,w,h] of VPS){
@@ -171,12 +195,12 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
         lk:[...document.querySelectorAll('.isl-btn.locked')].map(e=>e.dataset.isl).join()};});
     const pairs=[];for(let i=0;i<m.now.length;i++)for(let j=i+1;j<m.now.length;j++)pairs.push(!overlap(m.now[i],m.now[j]));
     const hudPairs=[];for(let i=0;i<m.hud.length;i++)for(let j=i+1;j<m.hud.length;j++)hudPairs.push(!overlap(m.hud[i],m.hud[j]));
-    const mapOK=m.pills.length===5&&m.pills.every(r=>inside(r,m.W,m.H)&&!overlap(r,m.card))&&pairs.every(Boolean)&&m.isl.every(r=>!overlap({left:r.left+r.width*0.2,right:r.right-r.width*0.2,top:r.top+r.height*0.2,bottom:r.bottom-r.height*0.2},m.card))
+    const mapOK=m.pills.length===6&&m.pills.every(r=>inside(r,m.W,m.H)&&!overlap(r,m.card))&&pairs.every(Boolean)&&m.isl.every(r=>!overlap({left:r.left+r.width*0.2,right:r.right-r.width*0.2,top:r.top+r.height*0.2,bottom:r.bottom-r.height*0.2},m.card))
       &&inside(m.go,m.W,m.H)&&m.go.bottom<=m.card.bottom+0.5&&m.go.height>=44&&m.hud.length===4&&m.hud.every(r=>r.width>=44&&r.height>=44&&inside(r,m.W,m.H))&&hudPairs.every(Boolean)&&!m.clip&&m.rooms===6&&m.tile>=44
-      &&m.lk===(lang==='en'?'wind,door,cookie':'');
+      &&m.lk===(lang==='en'?'wind,door,cookie,drift':'');
     ok(t.min>=44&&t.inside&&t.verOK&&mapOK,`map ${nm} ${lang}`,JSON.stringify({ver:t.ver,verOK:t.verOK,IR:m.IR,cam:m.cam,go:Math.round(m.go.bottom),card:[Math.round(m.card.top),Math.round(m.card.bottom)],clip:m.clip,rooms:m.rooms,tile:Math.round(m.tile),hud:m.hud.length,locked:m.lk}));
     const gap=await p.evaluate(ISLE_GAP);
-    ok(gap.n===5&&gap.bad.length===0,`map ${nm} ${lang}: five islands, no island / name / stepping stone on top of another island, every stone path shows 2+ stones`,JSON.stringify(gap));
+    ok(gap.n===6&&gap.bad.length===0,`map ${nm} ${lang}: six islands, no island / name / stepping stone on top of another island, every stone path shows 2+ stones`,JSON.stringify(gap));
     if(lang==='en'||nm==='pixel')await p.screenshot({path:`${OUT}/map-${lang}-${nm}.png`});
     for(const id of lang==='en'?['fling','loop']:ISLES){
       await hop(p,id);
@@ -199,7 +223,7 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
     const p=await open(b,{width:412,height:915},'?lang=zh-Hant');await p.click('#bPlay');await toMapReady(p);
     const plan=[['fling',[['fling','clear'],['wind','open'],['fling','hat','bow'],['fling','hat','leaf']],'leaf'],
                 ['wind',[['wind','clear'],['door','open'],['cookie','open'],['wind','hat','party'],['wind','hat','flower']],'flower'],
-                ['door',[['door','clear'],['door','hat','prop']],'prop'],
+                ['door',[['door','clear'],['drift','open'],['door','hat','prop']],'prop'],   // 0.9.0：糖果門島全破時 ★54 ≥ 40 → 漂漂島也打開（排在全破後面、造型前面）
                 ['cookie',[['cookie','clear'],['cookie','hat','crown'],['cookie','hat','gold']],'gold']];
     let total=0;
     for(const [id,want,hat] of plan){
@@ -218,7 +242,7 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
       const back=await poll(p,id=>JI.flow==='map'&&JI.cele&&JI.cele.id===id,id);
       const r=await p.evaluate(id=>({q:JI.celeQ,pill:document.querySelector('#i'+id[0].toUpperCase()+id.slice(1)+' .pill i').textContent,go:document.getElementById('cGo').textContent,cleared:JI.stats().cleared[id],rn:document.getElementById('rN').textContent,hat:JI.hat}),id);
       const q=r.q.map(c=>c.id+':'+c.kind+(c.arg?':'+c.arg:'')).join(),wq=want.map(w=>w.join(':')).join();
-      ok(back&&q===wq&&r.pill==='★ 18/18'&&r.go==='從第 1 間再玩一次'&&r.cleared===1&&r.rn===`★ ${total}/90`&&r.hat===hat,`${id} island cleared → celebrations queue, flag, new looks worn`,JSON.stringify({...r,q}));
+      ok(back&&q===wq&&r.pill==='★ 18/18'&&r.go==='從第 1 間再玩一次'&&r.cleared===1&&r.rn===`★ ${total}/108`&&r.hat===hat,`${id} island cleared → celebrations queue, flag, new looks worn`,JSON.stringify({...r,q}));
       if(id==='fling'){await p.waitForTimeout(500);await p.screenshot({path:`${OUT}/map-cleared-fling.png`});}
       await poll(p,()=>!JI.cele,null,16000);
     }
@@ -448,7 +472,7 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
     await p.click('#rLooks button[data-look=crown]');const h1=await p.evaluate(()=>JI.hat);
     await p.evaluate(()=>JI.hopTo('loop'));const at=await p.evaluate(()=>JI.at);   // 面板開著：地圖不動
     await p.keyboard.press('Escape');const closed=await poll(p,()=>!JI.road);
-    ok(r0.rn==='★ 0/90'&&!r0.nw&&r0.hat===''&&pan.n===8&&pan.lk===7&&pan.on==='plain'&&pan.next==='下一個造型在 ★ 5，還差 5 顆'&&pan.marks===7&&pan.min>=44&&pan.inV
+    ok(r0.rn==='★ 0/108'&&!r0.nw&&r0.hat===''&&pan.n===8&&pan.lk===7&&pan.on==='plain'&&pan.next==='下一個造型在 ★ 5，還差 5 顆'&&pan.marks===7&&pan.min>=44&&pan.inV
       &&pan.need==='戴著|★ 5|★ 12|★ 20|★ 30|★ 42|★ 56|★ 72'&&h1===''&&at==='fling'&&closed,'star road: every look and its ★ visible from the start; locked looks cannot be worn',JSON.stringify({r0,pan,h1,at}));
     await p.context().close();
   }
@@ -505,12 +529,12 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
     const hub=JSON.stringify({v:1,at:'loop',opened:6,pick:['fling','loop'],hops:4,cleared:{fling:1,loop:1}});
     const p=await open(b,{width:412,height:915},'',{init:`try{if(!sessionStorage.getItem('sd')){sessionStorage.setItem('sd','1');localStorage.setItem('jfgame.fling',${JSON.stringify(old)});localStorage.setItem('jfgame.loop',${JSON.stringify(loop)});localStorage.setItem('jfgame.hub',${JSON.stringify(hub)});}}catch(e){}`});
     await p.click('#bPlay');await toMapReady(p);await p.waitForTimeout(200);
-    const read=()=>p.evaluate(()=>({pills:['iFling','iLoop','iWind','iDoor','iCookie'].map(i=>document.querySelector('#'+i+' .pill i').textContent).join('|'),
-      locked:['wind','door','cookie'].filter(k=>JI.locked(k)).join(),cleared:JSON.stringify(JI.stats().cleared),cele:JI.cele,looks:JI.looks().filter(l=>l.got).map(l=>l.k).join(),nw:document.getElementById('bRoad').classList.contains('new'),
+    const read=()=>p.evaluate(()=>({pills:['iFling','iLoop','iWind','iDoor','iCookie','iDrift'].map(i=>document.querySelector('#'+i+' .pill i').textContent).join('|'),
+      locked:['wind','door','cookie','drift'].filter(k=>JI.locked(k)).join(),cleared:JSON.stringify(JI.stats().cleared),cele:JI.cele,looks:JI.looks().filter(l=>l.got).map(l=>l.k).join(),nw:document.getElementById('bRoad').classList.contains('new'),
       go:document.getElementById('cGo').textContent,loopRooms:GL.stats().rooms.length,keys:Object.keys(JF.stats().rooms).length,r5:JF.stats().rooms.r5.best,plays:JF.stats().plays,v:JF.stats().v}));
     const r=await read();
-    // 0.7.0：只有四座島的舊紀錄 → 第 5 座（餅乾島）照門檻鎖著（23 顆 < 30）、彈系紀錄補成 24 間
-    const want={pills:'★ 11/18|★ 6/18|★ 4/18|★ 2/18|🔒 ★ 30',locked:'cookie',cleared:'{}',cele:null,looks:'bow,leaf,party',nw:true,go:'Play room 4',loopRooms:6,keys:24,r5:3,plays:5,v:3};
+    // 0.7.0：只有四座島的舊紀錄 → 第 5 座（餅乾島）照門檻鎖著（23 顆 < 30）、彈系紀錄補成 24 間；0.9.0 第 6 座（漂漂島）也照門檻鎖著（< 40）
+    const want={pills:'★ 11/18|★ 6/18|★ 4/18|★ 2/18|🔒 ★ 30|🔒 ★ 40',locked:'cookie,drift',cleared:'{}',cele:null,looks:'bow,leaf,party',nw:true,go:'Play room 4',loopRooms:6,keys:24,r5:3,plays:5,v:3};
     ok(JSON.stringify(r)===JSON.stringify(want),'old 12-room save moves to three islands by room key, loop grows to 6, nothing celebrated twice',JSON.stringify(r));
     await p.screenshot({path:`${OUT}/map-old-save.png`});
     await p.reload();await poll(p,()=>!!window.JI);await p.click('#bPlay');await toMapReady(p);await p.waitForTimeout(200);
@@ -896,7 +920,7 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
       return {btn:!!e,pill:e&&e.querySelector('.pill i').textContent,name:e&&e.querySelector('.pill b').textContent,inV:!!r&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight,total:JI.total(),locked:JI.locked('cookie'),gate:JI.gate.cookie,cele:JI.cele,rn:document.getElementById('rN').textContent};});
     await hop(p,'cookie');const a1=await p.evaluate(()=>({how:document.getElementById('cHow').textContent,go:document.getElementById('cGo').textContent,locked:document.getElementById('card').classList.contains('locked'),isl:document.getElementById('card').dataset.isl}));
     await p.evaluate(()=>JI.enter('cookie',0));const a2=await p.evaluate(()=>({flow:JI.flow,cur:JI.cur}));if(a2.flow==='isle')await p.evaluate(()=>JI.toMap());
-    ok(a0.btn&&a0.inV&&a0.pill==='🔒 ★ 30'&&a0.total===29&&a0.locked&&a0.gate===30&&!a0.cele&&a0.rn==='★ 29/90'&&a1.how==='Collect 1 more ★ to open this island'&&a1.locked&&a1.isl==='cookie'&&a2.flow==='map'&&!a2.cur,
+    ok(a0.btn&&a0.inV&&a0.pill==='🔒 ★ 30'&&a0.total===29&&a0.locked&&a0.gate===30&&!a0.cele&&a0.rn==='★ 29/108'&&a1.how==='Collect 1 more ★ to open this island'&&a1.locked&&a1.isl==='cookie'&&a2.flow==='map'&&!a2.cur,
       'cookie island on the map: 29 stars = still locked (gate 30), one more to go, cannot enter',JSON.stringify({a0,a1,a2}));
     // b. 風車島第 4 間（w2）補成三星 → ★30
     await p.evaluate(()=>JF.go(3,'wind'));await poll(p,()=>JI.cur==='wind'&&JF.key==='w2'&&JF.state.mode==='stuck');const wonW2=await route(p,'w2');
@@ -973,25 +997,27 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
   }
 
   // 21) 地圖可以捲動（0.8.0）：島的位置是 10 格的資料（左右交錯往下走的小路），只畫 ORDER 裡真的有的島；放不下就上下捲
-  //     a. 5 種螢幕（Pixel 7 dsf 2.625、iPhone、280 寬、平板、橫向）× 英／中 × 全新紀錄（三座鎖著）／全開 × 5 座真島／10 格（?dev=1&slots=10，後 5 格是假的佔位島）：
-  //        每座島捲到它時整顆看得到、每段跳石路置中時 ≥2 顆整顆露出而且沒有被名牌蓋到、名牌不壓別的島（MAPSCAN）；平板 5 座島不捲；打開地圖時英雄的島在可視區
-  //     b. 正式畫面（沒有 dev）：?slots=10 沒有用、只有 5 個島按鈕、沒有 JI.mapSlots
+  //     a. 5 種螢幕（Pixel 7 dsf 2.625、iPhone、280 寬、平板、橫向）× 英／中 × 全新紀錄（0.9.0 起四座鎖著）／全開 × 6 座真島（0.9.0 起；原本 5 座）／10 格（?dev=1&slots=10，後 4 格是假的佔位島）：
+  //        每座島捲到它時整顆看得到、每段跳石路置中時 ≥2 顆整顆露出而且沒有被名牌蓋到、名牌不壓別的島（MAPSCAN）；打開地圖時英雄的島在可視區
+  //        （0.8.x 還有「平板 5 座島不捲」：6 座島之後 5 種螢幕都會捲，拿掉；捲不動的畫面改由 edge 第 24 節 e 用 1920×1080 測）
+  //     b. 正式畫面（沒有 dev）：?slots=10 沒有用、只有 6 個島按鈕（0.9.0 起）、沒有 JI.mapSlots
   //     c. 滑鼠：拖曳會捲、夾在範圍內、滾輪會捲；點島（手抖 3 px）照樣跳島、不算拖；從島上開始拖＝捲、放手不跳島（拖回原位放手也不算點）
   //     d. 真觸控（CDP）：手指拖會捲；滑完馬上（< 400 ms）點島照樣跳島（第一版用時間窗吃掉拖曳後的點擊，這裡紅過）；從島上開始拖不跳島
   //     e. 跳島時鏡頭跟著英雄移到目的地（畫面外的島）：每幀往同一個方向、中間有好幾格、落地那一幀已經到位；點到半個露出來的島＝置中
-  //     f. 重新整理後英雄的島在可視區（10 格、英雄在最後一格；正式的 5 座島在 320×568 會捲的畫面）；捲走之後進島再回地圖＝回到英雄的島
+  //     f. 重新整理後英雄的島在可視區（10 格、英雄在最後一格；正式的 6 座島（0.9.0 起）在 320×568 會捲的畫面）；捲走之後進島再回地圖＝回到英雄的島
   //     g. 鍵盤 Tab 到畫面外的島＝鏡頭移過去；Enter 跳過去（佔位島不吃 Tab）
   //     h. 開新島的慶祝：那座島在畫面外 → 鏡頭先移過去給孩子看，慶祝完回英雄的島
   //     i. 捲動時不重畫世界圖層、島按鈕的 top 不變（只改 #isles 的 transform，不重排版面）
   {
     const sum=[];
     for(const [nm,w,h,o0] of [['pixel7',412,915,{dsf:2.625,touch:true,mobile:true}],['iphone',390,844,{}],['w280',280,653,{}],['tablet',820,1180,{}],['landscape',915,412,{}]])
-      for(const lang of ['en','zh-Hant'])for(const open_ of [false,true])for(const n of [5,10]){
+      for(const lang of ['en','zh-Hant'])for(const open_ of [false,true])for(const n of [6,10]){   // 0.9.0：真的島 5 → 6 座（10 格＝6 座真島＋4 個佔位島）
         const p=await open(b,{width:w,height:h},'?lang='+lang+(n===10?'&dev=1&slots=10':''),{...o0,unlock:open_});
         await p.click('#bPlay');await toMapReady(p);await p.waitForTimeout(80);
         const s=await p.evaluate(MAPSCAN);
         const x=await p.evaluate(INVIEW_ID=>({btn:document.querySelectorAll('.isl-btn').length,ph:document.querySelectorAll('.isl-btn[data-ph]').length,at:JI.at,atIn:(new Function('return '+INVIEW_ID))()('fling'),lk:[...document.querySelectorAll('.isl-btn.locked:not([data-ph])')].map(e=>e.dataset.isl).join()}),INVIEW.toString());
-        const good=s.bad.length===0&&s.n===n&&x.btn===n&&x.ph===n-5&&x.atIn&&x.lk===(open_?'':'wind,door,cookie')&&(nm!=='tablet'||n!==5||s.max===0)&&p._errs.length===0;
+        // 0.9.0：拿掉「平板 5 座島不捲」——6 座島在這 5 種螢幕都放不下（縮 20% 也不夠），全部會捲（第 25 節有量到的數字；捲不動的畫面改由 edge 第 24 節 fhd 測）
+        const good=s.bad.length===0&&s.n===n&&x.btn===n&&x.ph===n-6&&x.atIn&&x.lk===(open_?'':'wind,door,cookie,drift')&&p._errs.length===0;
         sum.push(`${nm}/${lang}/${open_?'open':'new'}/${n}: IR ${s.IR} scroll ${s.max}`);
         ok(good,`0.8.0 map ${nm} ${lang} ${open_?'all open':'fresh'} ${n} slots: every island fully visible when scrolled to, every stone path 2+ whole stones and none under a name, names clear of other islands`,JSON.stringify({...s,...x,e:p._errs.slice(0,2)}));
         if(lang==='en'&&!open_)await p.screenshot({path:`${OUT}/map080-${nm}-${n}.png`});
@@ -1004,8 +1030,8 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
     const r=await p.evaluate(()=>({btn:document.querySelectorAll('.isl-btn').length,ph:document.querySelectorAll('.isl-btn[data-ph]').length,hook:typeof JI.mapSlots,ids:JI.layout.ids.join(),st:JI.stones().length}));
     const q=await open(b,{width:412,height:915},'?dev=1');await q.click('#bPlay');await toMapReady(q);
     const r2=await q.evaluate(()=>({btn:document.querySelectorAll('.isl-btn').length,hook:typeof JI.mapSlots,ids:JI.layout.ids.join()}));
-    ok(r.btn===5&&r.ph===0&&r.hook==='undefined'&&r.ids==='fling,loop,wind,door,cookie'&&r.st===4&&r2.btn===5&&r2.hook==='function'&&r2.ids===r.ids&&p._errs.length===0,
-      'release build: only the 5 real islands on the map (no placeholder islands, slots param ignored without dev)',JSON.stringify({r,r2}));
+    ok(r.btn===6&&r.ph===0&&r.hook==='undefined'&&r.ids==='fling,loop,wind,door,cookie,drift'&&r.st===5&&r2.btn===6&&r2.hook==='function'&&r2.ids===r.ids&&p._errs.length===0,
+      'release build: only the 6 real islands on the map (no placeholder islands, slots param ignored without dev)',JSON.stringify({r,r2}));
     await p.context().close();await q.context().close();
   }
   {
@@ -1061,6 +1087,7 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
   }
   {
     // e. 跳島時鏡頭跟過去（10 格、真的島在第 6～10 格；英雄在彈彈島＝第 6 格、餅乾島＝第 10 格在畫面外）
+    //    0.9.0：真的島 6 座 → first=5 夾成 4：真的島在第 5～10 格（彈彈島第 5 格、餅乾島第 9 格、漂漂島第 10 格）
     const p=await open(b,{width:412,height:915},'?dev=1&slots=10&first=5',{unlock:true});await p.click('#bPlay');await toMapReady(p);await p.waitForTimeout(100);
     const IV=id=>p.evaluate(new Function('id','return ('+INVIEW.toString()+')(id)'),id);
     const s0=await p.evaluate(()=>({cam:JI.cam.y,max:JI.cam.max,at:JI.at})),f0=await IV('fling'),k0=await IV('cookie');
@@ -1084,7 +1111,7 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
     // f. 重新整理後英雄的島在可視區
     const hubAt=at=>JSON.stringify({v:1,at,opened:0,pick:[],hops:0,cleared:{},unlocked:{wind:1,door:1,cookie:1}});
     const IVs='return ('+INVIEW.toString()+')(id)';
-    for(const [nm,w,h,q] of [['10 slots, hero on slot 10',412,915,'?dev=1&slots=10&first=5'],['5 islands on 320x568 (scrolls)',320,568,'']]){
+    for(const [nm,w,h,q] of [['10 slots, hero on slot 9',412,915,'?dev=1&slots=10&first=5'],['6 islands on 320x568 (scrolls)',320,568,'']]){   // 0.9.0：真的島 6 座（餅乾島在第 9 格；標籤跟著改）
       const p=await open(b,{width:w,height:h},q,{seed:{'jfgame.hub':hubAt('cookie')}});await p.click('#bPlay');await toMapReady(p);await frames(p,2);
       const a=await p.evaluate(new Function('id',IVs),'cookie'),c1=await p.evaluate(()=>JI.cam);
       await p.reload();await poll(p,()=>!!window.JI);await p.click('#bPlay');await toMapReady(p);await frames(p,2);
@@ -1150,12 +1177,256 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
     await p.context().close();
   }
 
-  // 10) 效能（CPU 節流 4 倍、dsf 1）：地圖上（浪花＋英雄在五座島之間跳（0.7.0 起含餅乾島），戴著會轉的螺旋槳帽）；兩種島各畫一次最重的情況
+  // 23) 第 6 座島：漂漂島（0.9.0，圈圈型；新東西「會隨水流漂的軟糖」）。用 ?dev=1&isle=drift&room=N 或 GL.go(i,'drift') 進去
+  //     0.9.0 整合（放上地圖，第 25 節）：漂漂島有門檻 ★40，GL.go 跟 JF.go 一樣會被鎖擋住 → b／c／e／g 先放「全部打開」的群島紀錄（HUB_OPEN）；
+  //     b 的「英雄留在原本的島、不慶祝、不插旗」改成放上地圖後的期望（英雄在漂漂島、全破慶祝＋旗子）；開發用入口（a）不看門檻，不用改
+  //     a. ?dev=1&isle=drift&room=3 直接進第 3 間；沒有 dev 就不理（停在標題）
+  //     b. 六間在真頁面上用滑鼠畫圈三星過關（等水流把軟糖送到漩渦、用同一套模擬往前推；每一圈至少抓「剩下的 ÷ 還能圈幾次」），最後一間「完成」回地圖、英雄留在原本的島
+  //     c. 存檔各自獨立：漂漂島寫 'jfgame.drift'（跟圈圈島同一個格式），圈圈島的存檔逐字不變；反過來也一樣；兩座島各自記得暫停在哪
+  //     d. 水流的物理是確定性的：同一間在頁面裡跑兩次、在 node 裡跑一次，位置逐位元相同；每一間 12 秒內每隻軟糖都停在漩渦中心或靜水裡（不會一直漂）
+  //     e. 畫線時整間停住（軟糖、水流動畫、剪剪蟲），放手才繼續；圈圈島照舊不停
+  //     f. 設計規則（tools/loop_bot.js，ISLE=drift、每種打法 1000 回、固定種子）：每間的上限 N＝三種打法裡最差的那種 N 圈內抓完 ≥10%（教學房 dr1、dr2 ≥25%）的最小 N
+  //     g. 畫面（讀畫素）：水道是藍色帶子、靜水是淡藍、跟圈圈島的薄荷綠分得出來；箭頭會往前走；文字 en／zh-Hant 都有、英文模式沒有中文字
+  {
+    // a. 開發用入口
+    {const p=await open(b,{width:412,height:915},'?dev=1&isle=drift&room=3');const r=await poll(p,()=>JI.cur==='drift'&&GL.flow==='play'&&GL.room===2&&{flow:JI.flow,key:GL.key,isl:document.body.dataset.isl,title:!document.getElementById('ovStart').classList.contains('hide'),hud:document.getElementById('hRoom').textContent});
+      const q=await open(b,{width:412,height:915},'?isle=drift&room=3');await p.waitForTimeout(300);const r2=await q.evaluate(()=>({flow:JI.flow,cur:JI.cur}));
+      ok(!!r&&r.key==='dr3'&&r.isl==='drift'&&!r.title&&r.hud==='Room 3/6'&&r2.flow==='title'&&!r2.cur,'drift island dev entry: ?dev=1&isle=drift&room=3 opens room 3; without dev the title stays',JSON.stringify({r,r2}));
+      ok(p._errs.length===0&&q._errs.length===0,'no errors on the dev entry',JSON.stringify([p._errs,q._errs]));await p.context().close();await q.context().close();}
+    // b. 六間三星過關（真的滑鼠）
+    {const p=await open(b,{width:412,height:915},'',{dsf:2,seed:{'jfgame.hub':HUB_OPEN}});await p.click('#bPlay');await toMapReady(p);
+      for(let i=0;i<6;i++){
+        await p.evaluate(i=>{GL.freeze(true);if(i===0)GL.go(0,'drift');},i);await poll(p,i=>JI.cur==='drift'&&GL.room===i&&GL.flow==='play',i);
+        const settle=await p.evaluate(SETTLE);let guard=0,exact=0,loops=0;const log=[];
+        while(guard++<10&&await p.evaluate(()=>GL.state.left>0&&!GL.out)){
+          const best=await p.evaluate(B=>eval(B),BESTD);if(!best)break;   // 水流已經把牠們送到地方了，不用再等
+          const pv=await mouseCircle(p,best.x,best.y,best.R);await poll(p,()=>!GL.drawing);const last=await p.evaluate(()=>GL.lastLoop);loops++;
+          if(pv&&pv.ok&&last.caught===best.ids.length&&[...pv.caught].sort().join()===[...best.ids].sort().join())exact++;log.push([best.ids.length,pv&&pv.caught.length,last.caught]);}
+        await p.evaluate(()=>GL.freeze(false));
+        const won=await poll(p,()=>GL.flow==='won'&&!document.getElementById('sheet').classList.contains('hide'),null,4000);
+        const s=await p.evaluate(()=>({key:GL.key,limit:GL.limit,loops:GL.loops,stars:document.querySelectorAll('#sStars i.on').length,hud:document.getElementById('hRoom').textContent,next:document.getElementById('bNext').textContent}));
+        ok(won&&exact===loops&&s.loops<=s.limit&&s.stars===3&&s.hud===`Room ${i+1}/6`&&s.key==='dr'+(i+1)&&s.next===(i<5?'Next':'Finish'),`drift room ${i+1} (${s.key}): water settles in ${settle}s, real mouse, ${s.loops} of ${s.limit} loops, 3 stars`,JSON.stringify({log,...s}));
+        if(i===0)await p.screenshot({path:`${OUT}/drift-won1.png`});
+        await p.click('#bNext');}
+      const back=await poll(p,()=>JI.flow==='map');
+      const r=await p.evaluate(()=>({at:JI.at,q:JI.celeQ.map(c=>c.id+':'+c.kind+(c.arg?':'+c.arg:'')).join(),cleared:JI.stats().cleared,best:GL.stats('drift').rooms.map(R=>R.best).join(''),loopSave:localStorage.getItem('jfgame.loop'),drift:!!localStorage.getItem('jfgame.drift'),card:document.getElementById('card').dataset.isl}));
+      // 0.9.0 放上地圖：英雄站在漂漂島（卡片也是）、全破慶祝＋插旗；★18 → 蝴蝶結（★5）、小嫩芽（★12）排在全破後面（原本：英雄留在原島、不慶祝、cleared 沒有 drift）
+      ok(back&&r.at==='drift'&&r.card==='drift'&&r.q==='drift:clear,drift:hat:bow,drift:hat:leaf'&&r.cleared.drift===1&&r.best==='333333'&&r.loopSave===null&&r.drift,'drift island: Finish goes back to the map with the hero on Drift Island, cleared celebration + flag, 6 × 3 stars saved under jfgame.drift only',JSON.stringify({...r,loopSave:r.loopSave&&r.loopSave.length}));
+      ok(p._errs.length===0,'no errors during the drift run',JSON.stringify(p._errs));await p.context().close();}
+    // c. 存檔、暫停各自獨立
+    {const OLD=JSON.stringify({v:1,plays:3,sec:99,rooms:[3,3,0,0,0,0].map(b=>({tries:1,wins:b?1:0,best:b,fewest:b?2:0,replays:0,loops:2,empty:0,snip:0,spike:0,big:0})),input:{touch:1,mouse:4,pen:0}});
+      const p=await open(b,{width:412,height:915},'',{seed:{'jfgame.loop':OLD,'jfgame.hub':HUB_OPEN}});await p.click('#bPlay');await toMapReady(p);
+      // 圈圈島第 3 間：圈一次、回地圖（暫停）
+      await p.evaluate(()=>{GL.freeze(true);GL.go(2);});await poll(p,()=>JI.cur==='loop'&&GL.room===2&&GL.flow==='play');await p.evaluate(()=>GL.advance(3));
+      let bb=await p.evaluate(BEST);await mouseCircle(p,bb.x,bb.y,bb.R);await poll(p,()=>!GL.drawing);
+      const g0=await p.evaluate(()=>JSON.stringify({loops:GL.loops,alive:GL.state.g.map(a=>a.alive),t:GL.state.t}));const loopRaw0=await p.evaluate(()=>localStorage.getItem('jfgame.loop'));
+      await p.click('#bMap');await toMapReady(p);
+      // 漂漂島第 2 間：不畫、只讓水流跑一陣子，回地圖（暫停）。兩座島停在不同的圈數（1 vs 0）、不同的時間，才分得出「接著玩」接回來的是誰的狀態
+      await p.evaluate(()=>{GL.freeze(true);GL.go(1,'drift');});await poll(p,()=>JI.cur==='drift'&&GL.room===1&&GL.flow==='play');await p.evaluate(()=>GL.advance(2.5));
+      const d0=await p.evaluate(()=>JSON.stringify({loops:GL.loops,alive:GL.state.g.map(a=>a.alive),t:GL.state.t}));
+      const mid=await p.evaluate(()=>({loopRaw:localStorage.getItem('jfgame.loop'),drift:JSON.parse(localStorage.getItem('jfgame.drift')),keys:Object.keys(localStorage).filter(k=>k.startsWith('jfgame.')).sort().join()}));
+      await p.click('#bMap');await toMapReady(p);
+      const fl=await p.evaluate(()=>({loop:[ISLANDS.loop.flow,ISLANDS.loop.room],drift:[ISLANDS.drift.flow,ISLANDS.drift.room],card:document.getElementById('cGo').textContent,at:JI.at}));
+      await hop(p,'loop');const goLoop=await p.textContent('#cGo');await p.click('#cGo');await poll(p,()=>JI.cur==='loop'&&GL.flow==='play');
+      const g1=await p.evaluate(()=>JSON.stringify({loops:GL.loops,alive:GL.state.g.map(a=>a.alive),t:GL.state.t}));
+      await p.click('#bMap');await toMapReady(p);await p.evaluate(()=>JI.enter('drift','resume'));await poll(p,()=>JI.cur==='drift'&&GL.flow==='play');
+      const d1=await p.evaluate(()=>JSON.stringify({loops:GL.loops,alive:GL.state.g.map(a=>a.alive),t:GL.state.t,key:GL.key}));
+      const dv=mid.drift;
+      ok(mid.loopRaw===loopRaw0&&dv&&dv.v===1&&dv.rooms.length===6&&JSON.stringify(Object.keys(dv))==='["v","plays","sec","rooms","input"]'&&dv.rooms[1].loops===0&&dv.rooms[1].tries===1&&dv.plays===1&&mid.keys==='jfgame.drift,jfgame.hub,jfgame.loop',
+        'drift save is separate: jfgame.drift (same format as the loop save), playing it leaves jfgame.loop byte for byte the same',JSON.stringify({sameLoop:mid.loopRaw===loopRaw0,keys:mid.keys,drift:dv&&{v:dv.v,n:dv.rooms.length,r2:dv.rooms[1]}}));
+      const loopAfter=JSON.parse(await p.evaluate(()=>localStorage.getItem('jfgame.loop'))),driftAfter=await p.evaluate(()=>localStorage.getItem('jfgame.drift'));
+      ok(fl.loop[0]==='paused'&&fl.loop[1]===2&&fl.drift[0]==='paused'&&fl.drift[1]===1&&goLoop==='Continue room 3'&&g0===g1&&JSON.parse(g0).loops===1&&JSON.parse(d0).loops===0&&JSON.parse(d1).key==='dr2'&&d0===JSON.stringify((({key,...o})=>o)(JSON.parse(d1)))&&loopAfter.rooms[0].best===3,
+        'two loop-type islands pause separately: loop room 3 and drift room 2 both resume exactly where they were',JSON.stringify({fl,goLoop,g:g0===g1,d:d0===JSON.stringify((({key,...o})=>o)(JSON.parse(d1)))}));
+      ok(p._errs.length===0,'no errors switching between the two loop-type islands',JSON.stringify(p._errs));await p.context().close();}
+    // d. 確定性＋一定會停下來
+    {const vm=require('vm'),ctx={};vm.createContext(ctx);vm.runInContext(fs.readFileSync(path.join(__dirname,'..','loop-core.js.part'),'utf8'),ctx);const NC=ctx.GLCORE;
+      const runN=(C,key,n)=>{const def=C.ROOMS.find(r=>r.key===key),st=C.newState(def);for(let i=0;i<n;i++)C.step(st,def);return JSON.stringify(st.g.map(a=>[a.x,a.y,a.vx,a.vy]));};
+      const p=await open(b,{width:412,height:915},'');const keys=await p.evaluate(()=>GLCORE.SETS.drift);
+      const inPage=await p.evaluate(ks=>{const C=GLCORE,f=(key,n)=>{const def=C.ROOMS.find(r=>r.key===key),st=C.newState(def);for(let i=0;i<n;i++)C.step(st,def);return JSON.stringify(st.g.map(a=>[a.x,a.y,a.vx,a.vy]));};return ks.map(k=>[f(k,600),f(k,600)]);},keys);
+      const same=keys.map((k,i)=>inPage[i][0]===inPage[i][1]&&inPage[i][0]===runN(NC,k,600));
+      ok(keys.length===6&&same.every(Boolean),'drift physics is deterministic: same room = same positions, twice in the page and once in node, bit for bit (10 s)',JSON.stringify({keys,same}));
+      const settle=keys.map(k=>{const def=NC.ROOMS.find(r=>r.key===k),st=NC.newState(def);let t=-1;for(let i=1;i<=12/NC.DT;i++){NC.step(st,def);
+        const okk=st.g.every(a=>{const f=NC.flowAt(def,a.x,a.y);return f.k==='whirl'?Math.hypot(a.x-f.w.x,a.y-f.w.y)<f.w.r*0.5:f.k===''&&Math.hypot(a.vx,a.vy)<1.5;});if(okk&&t<0)t=+st.t.toFixed(1);if(!okk)t=-1;}return k+':'+t;});
+      ok(settle.every(x=>+x.split(':')[1]>0&&+x.split(':')[1]<=9),'drift: in every room every gummy ends up in a whirlpool or in still water within 9 s and stays there',JSON.stringify(settle));
+      ok(p._errs.length===0,'no errors in the physics check',JSON.stringify(p._errs));await p.context().close();}
+    // e. 畫線時整間停住
+    {const p=await open(b,{width:412,height:915},'',{seed:{'jfgame.hub':HUB_OPEN}});await p.click('#bPlay');await toMapReady(p);
+      await p.evaluate(()=>GL.go(4,'drift'));await poll(p,()=>JI.cur==='drift'&&GL.room===4&&GL.flow==='play');await p.waitForTimeout(300);
+      const L=await p.evaluate(()=>GL.layout),s=await p.evaluate(()=>GL.toScreen(180,420));
+      await p.mouse.move(s.x,s.y);await p.mouse.down();await p.mouse.move(s.x+30,s.y-10);await poll(p,()=>GL.drawing);
+      const h0=await p.evaluate(()=>({t:GL.state.t,w:GL.water.t,c:GL.state.cut&&[GL.state.cut.x,GL.state.cut.y],g:GL.state.g.map(a=>a.x+','+a.y).join(' '),hold:GL.hold}));
+      await frames(p,30);await p.mouse.move(s.x+50,s.y-20);await frames(p,10);
+      const h1=await p.evaluate(()=>({t:GL.state.t,w:GL.water.t,c:GL.state.cut&&[GL.state.cut.x,GL.state.cut.y],g:GL.state.g.map(a=>a.x+','+a.y).join(' '),hold:GL.hold}));
+      await p.mouse.up();await frames(p,20);const h2=await p.evaluate(()=>({t:GL.state.t,w:GL.water.t,hold:GL.hold}));
+      // 圈圈島照舊：畫線時軟糖照樣在動
+      await p.evaluate(()=>GL.go(0));await poll(p,()=>JI.cur==='loop'&&GL.room===0&&GL.flow==='play');const s2=await p.evaluate(()=>GL.toScreen(180,420));
+      await p.mouse.move(s2.x,s2.y);await p.mouse.down();await p.mouse.move(s2.x+30,s2.y-10);await poll(p,()=>GL.drawing);const l0=await p.evaluate(()=>({t:GL.state.t,hold:GL.hold}));await frames(p,20);
+      const l1=await p.evaluate(()=>GL.state.t);await p.mouse.up();
+      ok(h0.hold&&h1.hold&&h0.t===h1.t&&h0.w===h1.w&&JSON.stringify(h0.c)===JSON.stringify(h1.c)&&h0.g===h1.g&&!h2.hold&&h2.t>h1.t&&h2.w>h1.w&&!l0.hold&&l1>l0.t,
+        'drawing on the drift island holds the room (gummies, water arrows, snipper); letting go starts it again; the loop island still moves while you draw',JSON.stringify({t:[h0.t,h1.t,h2.t],w:[h0.w,h1.w,h2.w],loop:[l0.t,l1]}));
+      ok(p._errs.length===0,'no errors while holding',JSON.stringify(p._errs));await p.context().close();}
+    // f. 設計規則（bot）
+    {const {spawn}=require('child_process');const run=S=>new Promise(res=>{let o='';const c=spawn('node',[path.join(__dirname,'loop_bot.js'),'1000',S],{env:{...process.env,ISLE:'drift',WITHIN:'1'}});
+        c.stdout.on('data',d=>o+=d);c.on('close',()=>res(o.trim().split('\n').filter(l=>l.startsWith('{')).map(l=>JSON.parse(l))));});
+      const [P,N,K]=await Promise.all(['patient','now','careless'].map(run));const TEACH=['dr1','dr2'],rows=[],bad=[];
+      for(const r of P){const n=N.find(x=>x.key===r.key),k=K.find(x=>x.key===r.key),L=r.stars[0],bar=TEACH.includes(r.key)?25:10,worst=j=>Math.min(r.within[j],n.within[j],k.within[j]);
+        rows.push(`${r.key}:N${L} worst ${worst(L)}%/${L>1?worst(L-1):'-'}% patient ${r.within[L]}% careless ${k.within[L]}%`);
+        if(!(worst(L)>=bar&&(L===1||worst(L-1)<bar)&&r.within[L]>=90&&r.stars[1]===L+2))bad.push(r.key);}
+      ok(P.length===6&&bad.length===0,'drift design rule: each limit N is the smallest N where the worst of the three bots clears ≥10% (teaching rooms 25%); the water-wise bot ≥90%',JSON.stringify({rows,bad}));}
+    // g. 畫面與文字
+    {const p=await open(b,{width:412,height:915},'',{dsf:2,seed:{'jfgame.hub':HUB_OPEN}});await p.click('#bPlay');await toMapReady(p);
+      // 房間座標 (x,y) 附近 n×n 個房間單位的平均顏色
+      const patch=(x,y,n)=>p.evaluate(([x,y,n])=>{const c=document.getElementById('cv'),k=c.width/innerWidth,a=GL.toScreen(x-n/2,y-n/2),z=GL.toScreen(x+n/2,y+n/2),w=Math.max(1,Math.round((z.x-a.x)*k)),h=Math.max(1,Math.round((z.y-a.y)*k)),d=c.getContext('2d').getImageData(Math.round(a.x*k),Math.round(a.y*k),w,h).data;let r=0,g=0,b=0;for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2];}const m=d.length/4;return [r/m|0,g/m|0,b/m|0];},[x,y,n||4]);
+      await p.evaluate(()=>{GL.freeze(true);GL.go(1,'drift');});await poll(p,()=>JI.cur==='drift'&&GL.room===1&&GL.flow==='play');await frames(p,5);
+      const river=await patch(108,100),still=await patch(320,250),whirl=await patch(98,384),stillBig=await patch(320,250,50);
+      // 箭頭會往前走：水流動畫撥到 0 秒、0.2 秒（往前 12 px，不到箭頭間距的一半）各量一次。真的等 20 幀的話，CPU 忙時剛好走滿一格（34 px）會看起來沒動（0.9.0 量到過一次）
+      await poll(p,()=>GL.banner===0,null,8000);const L=await p.evaluate(()=>({a:GL.toScreen(100,64),b:GL.toScreen(150,130)})),strip={x:L.a.x,y:L.a.y,w:L.b.x-L.a.x,h:L.b.y-L.a.y};
+      await p.evaluate(()=>GL.waterTo(0));await frames(p,3);const A=await grab(p,strip);await p.evaluate(()=>GL.waterTo(0.2));await frames(p,3);const B=await grab(p,strip);
+      await p.evaluate(()=>GL.waterTo(0));await frames(p,3);const A2=await grab(p,strip);const moved=diff(A,B),same=diff(A,A2),arrows=await p.evaluate(()=>GL.water.arrows);
+      await p.evaluate(()=>{GL.freeze(true);GL.go(0);});await poll(p,()=>JI.cur==='loop'&&GL.room===0&&GL.flow==='play');await frames(p,5);const mint=await patch(40,430,60);
+      ok(river[2]-river[0]>80&&still[0]>185&&still[2]>235&&whirl[2]>whirl[0]+60&&whirl[0]<still[0]-40&&mint[1]>=mint[2]&&stillBig[2]>stillBig[1]+5&&moved>30&&same<=8&&arrows>=10,
+        'drift water is visible: blue river band, pale still water, dark whirlpool; arrows move; still water is blue, the loop island stays mint',JSON.stringify({river,still,stillBig,whirl,mint,moved,same,arrows}));
+      const en=await p.evaluate(()=>[0,1,2,3,4,5].map(i=>ISLANDS.drift.name(i)));
+      await p.evaluate(()=>{GL.freeze(true);GL.go(0,'drift');});await poll(p,()=>JI.cur==='drift'&&GL.room===0&&GL.flow==='play');await frames(p,3);const fEn=await p.evaluate(()=>({fit:GL.fit,hint:GL.hint}));
+      await p.screenshot({path:`${OUT}/drift-room1-en.png`});
+      await p.click('#bMap');await toMapReady(p);await p.click('#bLang');await frames(p,3);
+      const zh=await p.evaluate(()=>[0,1,2,3,4,5].map(i=>ISLANDS.drift.name(i)));
+      await p.evaluate(()=>GL.go(0,'drift'));await poll(p,()=>JI.cur==='drift'&&GL.room===0&&GL.flow==='play');await frames(p,3);const fZh=await p.evaluate(()=>({fit:GL.fit,hud:document.getElementById('hRoom').textContent}));
+      await p.screenshot({path:`${OUT}/drift-room1-zh.png`});
+      const cjk=/[\u3000-\u9fff\uff00-\uffef]/;
+      ok(en.join('|')==='Go with the flow|Which whirlpool?|Spikes by the river|Round the spike|Snipper by the river|Everything flows'&&en.every(x=>!cjk.test(x))&&zh.every(x=>cjk.test(x))&&zh[0]==='順著水流'&&
+        fEn.hint&&fEn.fit.hint>0&&fEn.fit.hint<=fEn.fit.hintMax&&fEn.fit.name<=fEn.fit.field&&fZh.fit.name<=fZh.fit.field&&fZh.hud==='第 1/6 間',
+        'drift texts: 6 room names in en and zh-Hant (no CJK in English), water hint shown and fits, room name fits',JSON.stringify({en,zh,fEn,fZh}));
+      ok(p._errs.length===0,'no errors drawing the drift island',JSON.stringify(p._errs));await p.context().close();}
+  }
+
+  // 25) 漂漂島放上地圖（0.9.0）：第 6 座島、門檻 ★40
+  //     a. 全新紀錄：地圖上第 6 座、鎖著（名牌「🔒 ★ 40」、卡片「再拿 40 顆」、JI.enter／GL.go 都進不去）；總星數 /108；標題副標 6 座島 · 36 個房間（英／中）
+  //     b. 0.8.1 的舊紀錄 ★39（群島紀錄沒有 mapN）：照鎖、不慶祝、名牌 ★40、卡片「再拿 1 顆」；看過地圖之後記下 mapN=6
+  //     c. 0.8.1 的舊紀錄 5 座島全三星（★90）：第一次打開地圖慶祝「開新島」（漂漂島在畫面外 → 鏡頭先移過去）、只慶祝一次（重新整理不再慶祝）；
+  //        用滑鼠拖地圖捲過去、點漂漂島：落地音效走圈圈引擎（touch，不是彈系的 stick）；卡片是漂漂島的名字／說明／房間磚、靛藍配色（對比不輸其他島、≥7）
+  //     d. dr1～dr5 三星的紀錄：從卡片玩第 6 間三星 →「完成」→ 全破慶祝；歡呼走圈圈引擎（catch，不是彈系的 jar）；★ 108/108
+  //     e. 地圖上的漂漂島自己的裝飾（讀畫素）：有藍色的水道／漩渦、淡紫的島面；圈圈島、風車島（跟其他島）沒有
+  //     f. 島的大小／捲動範圍：6 座島在 5 種測試螢幕都要捲（0.8.0 的規則：縮 20% 還放不下 → 原尺寸＋捲動），島不比 0.8.1 小；1920×1080 照樣不捲
+  {
+    // 每一小節包在 safe() 裡：丟例外（例如被測的東西壞了、按鈕等不到）→ 記成 FAIL、收掉還開著的分頁，接著跑下一小節，不會整支當掉（0.9.0 故意弄壞時抓到）
+    const safe=async(name,fn)=>{try{await fn();}catch(e){ok(false,name+' (threw)',String(e&&e.message||e).split('\n')[0].slice(0,240));}finally{for(const c of b.contexts())await c.close().catch(()=>{});}};
+    const LOOKS_ALL={bow:1,leaf:1,party:1,flower:1,prop:1,crown:1,gold:1};
+    const FLS=o=>JSON.stringify({v:3,plays:40,sec:3600,rooms:Object.fromEntries(Object.entries(o).map(([k,b])=>[k,{tries:2,wins:b?1:0,best:b,fewest:b?2:0,replays:0,pops:0}])),input:{screen:30,jelly:2,key:0}});
+    const LPS=a=>JSON.stringify({v:1,plays:9,sec:600,rooms:a.map(b=>({tries:1,wins:b?1:0,best:b,fewest:b?2:0,replays:0,loops:b?2:0,empty:0,snip:0,spike:0,big:0})),input:{touch:0,mouse:9,pen:0}});
+    const all3=ks=>Object.fromEntries(ks.map(k=>[k,3]));
+    const FL72=FLS(all3([...SETS.fling,...SETS.wind,...SETS.door,...SETS.cookie]));
+    const HUB081=o=>JSON.stringify({v:1,at:'fling',opened:9,pick:['fling'],hops:12,cleared:{},unlocked:{wind:1,door:1,cookie:1},seen:{},got:{},hat:'',...o});   // 0.8.1 的群島紀錄：沒有 mapN
+    const inV=(p,id)=>p.evaluate(([id,s])=>new Function('id','return ('+s+')(id)')(id),[id,INVIEW.toString()]);
+    const cardInfo=p=>p.evaluate(()=>({name:document.getElementById('cName').textContent,how:document.getElementById('cHow').textContent,go:document.getElementById('cGo').textContent,isl:document.getElementById('card').dataset.isl,
+      locked:document.getElementById('card').classList.contains('locked'),t:[...document.querySelectorAll('#cRooms button')].map(e=>e.classList.contains('lk')?'_':e.classList.contains('nx')?'N':'O').join(''),
+      pill:document.querySelector('#iDrift .pill i').textContent,pname:document.querySelector('#iDrift .pill b').textContent,rn:document.getElementById('rN').textContent}));
+    const hubSave=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('jfgame.hub')));
+    // a. 全新紀錄
+    await safe('25a fresh save',async()=>{const p=await open(b,{width:412,height:915},'');const sub=await p.textContent('#tSub');
+      await p.click('#bPlay');await toMapReady(p);
+      const m=await p.evaluate(()=>({ids:JI.layout.ids.join(),gate:JI.gate.drift,lk:JI.locked('drift'),btns:document.querySelectorAll('.isl-btn').length}));
+      const r0=await p.evaluate(()=>{JI.enter('drift',0);GL.go(0,'drift');return 1;});await frames(p,10);const refused=await p.evaluate(()=>({cur:JI.cur,flow:JI.flow,drift:localStorage.getItem('jfgame.drift')}));
+      if(refused.cur){await p.evaluate(()=>document.getElementById('bMap').click());await toMapReady(p);}   // 沒擋住（壞掉時）：先回地圖，後面照樣量、照樣記 FAIL
+      await hop(p,'drift');const c=await cardInfo(p);await p.screenshot({path:`${OUT}/drift-map-locked.png`});
+      await p.click('#cGo');const back=await poll(p,()=>JI.flow==='map'&&JI.at!=='drift'&&JI.at,null,4000);
+      const q=await open(b,{width:412,height:915},'?lang=zh-Hant');const subZh=await q.textContent('#tSub');await q.click('#bPlay');await toMapReady(q);await hop(q,'drift');const cz=await cardInfo(q);
+      ok(sub==='6 islands · 36 rooms'&&subZh==='6 座島 · 36 個房間'&&m.ids==='fling,loop,wind,door,cookie,drift'&&m.btns===6&&m.gate===40&&m.lk&&r0&&refused.cur===null&&refused.flow==='map'&&refused.drift===null
+        &&c.isl==='drift'&&c.locked&&c.pill==='🔒 ★ 40'&&c.name==='Drift Island'&&c.how==='Collect 40 more ★ to open this island'&&c.go==='Get stars on Fling Island'&&c.rn==='★ 0/108'&&back==='fling'
+        &&cz.name==='漂漂島'&&cz.how==='再拿 40 顆 ★ 就能打開這座島'&&cz.pill==='🔒 ★ 40'&&['漂漂島','漂漂'].includes(cz.pname)&&cz.go==='去彈彈島拿星星'&&p._errs.length===0&&q._errs.length===0,
+        'fresh save: Drift Island is the 6th island, locked at ★40 (pill, card, JI.enter and GL.go refused), the big button takes you to Fling Island; ★ 0/108; subtitle 6 islands · 36 rooms (en / zh-Hant)',JSON.stringify({sub,subZh,m,refused,c,back,cz}));
+      await p.context().close();await q.context().close();});
+    // b. 0.8.1 的 ★39
+    await safe('25b ★39 save',async()=>{const p=await open(b,{width:412,height:915},'',{seed:{'jfgame.fling':FLS({...all3([...SETS.fling,...SETS.wind]),r8:3}),'jfgame.hub':HUB081({cleared:{fling:1,wind:1},got:{bow:1,leaf:1,party:1,flower:1},seen:{bow:1,leaf:1,party:1,flower:1}})}});
+      const h0=await hubSave(p);await p.click('#bPlay');await toMapReady(p);await frames(p,20);
+      const r=await p.evaluate(()=>({total:JI.total(),lk:JI.locked('drift'),cele:JI.cele,q:JI.celeQ.length}));await hop(p,'drift');const c=await cardInfo(p);const h1=await hubSave(p);
+      ok(!('mapN' in h0)&&r.total===39&&r.lk&&!r.cele&&r.q===0&&c.locked&&c.pill==='🔒 ★ 40'&&c.how==='Collect 1 more ★ to open this island'&&c.rn==='★ 39/108'&&h1.mapN===6&&!h1.unlocked.drift&&p._errs.length===0,
+        '0.8.1 save at ★39: Drift Island stays locked (pill ★40, card "1 more"), no celebration; the hub now remembers it has seen the 6-island map',JSON.stringify({r,c,mapN:h1.mapN}));
+      await p.context().close();});
+    // c. 0.8.1 的 ★90（5 座島全三星）
+    await safe('25c ★90 save',async()=>{const hub=HUB081({opened:30,cleared:{fling:1,loop:1,wind:1,door:1,cookie:1},got:LOOKS_ALL,seen:LOOKS_ALL,hat:'crown'});
+      const p=await open(b,{width:412,height:915},'',{dsf:2,seed:{'jfgame.fling':FL72,'jfgame.loop':LPS([3,3,3,3,3,3]),'jfgame.hub':hub}});
+      await p.click('#bPlay');await toMapReady(p);const v0=await inV(p,'drift');
+      const ce=await poll(p,()=>JI.cele&&{q:JI.celeQ.map(c=>c.id+':'+c.kind).join(),total:JI.total()},null,4000);
+      const seen=await poll(p,([s])=>JI.cele&&JI.cele.id==='drift'&&new Function('id','return ('+s+')(id)')('drift')&&{y:JI.cam.y,max:JI.cam.max},[INVIEW.toString()],4000);
+      if(seen)await p.screenshot({path:`${OUT}/drift-open-cele.png`});
+      const h1=await hubSave(p);const done=await poll(p,([s])=>!JI.cele&&new Function('id','return ('+s+')(id)')('fling'),[INVIEW.toString()],12000);
+      ok(!!ce&&ce.q==='drift:open'&&ce.total===90&&!!seen&&seen.y>0&&h1.mapN===6&&h1.unlocked.drift===1&&!!done&&p._errs.length===0,
+        '0.8.1 full-clear save (★90): the first map celebrates the new Drift Island once; the camera moves down to show it, then back to the hero',JSON.stringify({v0,ce,seen,mapN:h1.mapN,unl:h1.unlocked}));
+      await p.reload();await poll(p,()=>!!window.JI);await p.click('#bPlay');await toMapReady(p);await frames(p,30);
+      const r2=await p.evaluate(()=>({cele:JI.cele,q:JI.celeQ.length,lk:JI.locked('drift')}));
+      ok(!r2.cele&&r2.q===0&&!r2.lk&&p._errs.length===0,'after reload: Drift Island is open and not celebrated again',JSON.stringify(r2));
+      // 用滑鼠拖地圖捲到漂漂島，再點它
+      const sea=await p.evaluate(()=>{const cv=document.getElementById('cv');for(let y=JI.cam.top+40;y<JI.cam.bottom-20;y+=6)for(const x of [innerWidth/2,innerWidth/2-24,innerWidth/2+24])if(document.elementFromPoint(x,y)===cv)return {x,y};return null;});
+      const max=await p.evaluate(()=>JI.cam.max);
+      if(sea){await p.mouse.move(sea.x,sea.y);await p.mouse.down();for(let k=1;k<=10;k++)await p.mouse.move(sea.x,sea.y-k*(max+40)/10);await p.mouse.up();}
+      const vis=await poll(p,([s])=>new Function('id','return ('+s+')(id)')('drift'),[INVIEW.toString()],3000);
+      const a0=await p.evaluate(()=>{const c=(GLAUDIO.stats()||{counts:{}}).counts;return {touch:c.touch||0,stick:c.stick||0};}),f0=await p.evaluate(()=>{const c=(JFAUDIO.stats()||{counts:{}}).counts;return {stick:c.stick||0};});
+      await p.click('#iDrift');const landed=await poll(p,()=>JI.flow==='map'&&JI.at==='drift',null,4000);await frames(p,3);
+      const a1=await p.evaluate(()=>{const c=(GLAUDIO.stats()||{counts:{}}).counts;return {touch:c.touch||0,stick:c.stick||0};}),f1=await p.evaluate(()=>{const c=(JFAUDIO.stats()||{counts:{}}).counts;return {stick:c.stick||0};});
+      const c=await cardInfo(p);await p.screenshot({path:`${OUT}/drift-card.png`});
+      ok(!!sea&&max>0&&!!vis&&!!landed&&a1.touch===a0.touch+1&&a1.stick===a0.stick&&f1.stick===f0.stick&&p._errs.length===0,
+        'drag the map down to Drift Island and tap it: the hero lands there with the loop engine\'s landing sound (touch), not the fling engine\'s (stick)',JSON.stringify({sea,max,vis:!!vis,a0,a1,f0,f1}));
+      // 卡片：名字、說明、房間磚、配色
+      const pal=await p.evaluate(()=>{const hex=s=>{s=s.trim();if(s[0]==='#'){const h=s.length===4?s.slice(1).split('').map(x=>x+x).join(''):s.slice(1);return [0,2,4].map(i=>parseInt(h.substr(i,2),16));}return s.match(/[\d.]+/g).slice(0,3).map(Number);};
+        const lum=c=>{const [r,g,b]=c.map(v=>{v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);});return 0.2126*r+0.7152*g+0.0722*b;},cr=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05);};
+        const out={},d=document.createElement('div');document.body.appendChild(d);
+        for(const id of ['sea','fling','loop','wind','door','cookie','drift']){d.dataset.isl=id;const S=getComputedStyle(d),v=k=>hex(S.getPropertyValue(k));
+          out[id]={sh1:S.getPropertyValue('--sh1').trim(),rgb:v('--sh1'),txt1:+cr(v('--txt'),v('--sh1')).toFixed(2),txt2:+cr(v('--txt'),v('--sh2')).toFixed(2),note:+cr(v('--note'),v('--sh2')).toFixed(2),ink:+cr(v('--ink'),v('--b1')).toFixed(2)};}
+        d.remove();return {out,card:getComputedStyle(document.getElementById('card')).getPropertyValue('--sh1').trim()};});
+      const D=pal.out.drift,others=['fling','loop','wind','door','cookie'].map(k=>pal.out[k]),minOf=k=>Math.min(...others.map(o=>o[k]));
+      const palOK=pal.card===D.sh1&&D.sh1!==pal.out.sea.sh1&&others.every(o=>o.sh1!==D.sh1)&&D.rgb[2]>D.rgb[0]+80&&D.rgb[2]>D.rgb[1]+60&&['txt1','txt2','note','ink'].every(k=>D[k]>=minOf(k))&&D.txt1>=7;
+      ok(c.isl==='drift'&&!c.locked&&c.name==='Drift Island'&&c.how==='Watch where the water goes, then loop the gummies'&&c.t==='N_____'&&c.go==='Play room 1'&&c.pill==='★ 0/18'&&c.rn==='★ 90/108'&&palOK&&p._errs.length===0,
+        'Drift Island card: name, how-to, 6 room tiles (room 1 next), its own indigo colours on the card; text contrast at least as good as the other islands and ≥7',JSON.stringify({c,card:pal.card,drift:D,min:Object.fromEntries(['txt1','txt2','note','ink'].map(k=>[k,minOf(k)])),sea:pal.out.sea.sh1}));
+      await p.context().close();});
+    // d. dr1～dr5 三星：從卡片玩第 6 間 →「完成」→ 全破慶祝（歡呼走圈圈引擎）、★ 108/108
+    await safe('25d last drift room',async()=>{const hub=JSON.stringify({v:1,at:'drift',opened:30,pick:['fling'],hops:40,cleared:{fling:1,loop:1,wind:1,door:1,cookie:1},unlocked:{wind:1,door:1,cookie:1,drift:1},mapN:6,got:LOOKS_ALL,seen:LOOKS_ALL,hat:'crown'});
+      const p=await open(b,{width:412,height:915},'',{seed:{'jfgame.fling':FL72,'jfgame.loop':LPS([3,3,3,3,3,3]),'jfgame.drift':LPS([3,3,3,3,3,0]),'jfgame.hub':hub}});
+      await p.click('#bPlay');await toMapReady(p);await frames(p,10);const c0=await cardInfo(p);const cele0=await p.evaluate(()=>JI.celeQ.length);
+      await p.click('#cGo');await poll(p,()=>JI.cur==='drift'&&GL.room===5&&GL.flow==='play');await p.evaluate(()=>GL.freeze(true));
+      const settle=await p.evaluate(SETTLE);let guard=0;
+      while(guard++<10&&await p.evaluate(()=>GL.state.left>0&&!GL.out)){const best=await p.evaluate(B=>eval(B),BESTD);if(!best)break;await mouseCircle(p,best.x,best.y,best.R);await poll(p,()=>!GL.drawing);}
+      await p.evaluate(()=>GL.freeze(false));
+      const won=await poll(p,()=>GL.flow==='won'&&!document.getElementById('sheet').classList.contains('hide')&&{stars:document.querySelectorAll('#sStars i.on').length,next:document.getElementById('bNext').textContent},null,4000);
+      const cnt=()=>p.evaluate(()=>{const g=(GLAUDIO.stats()||{counts:{}}).counts,f=(JFAUDIO.stats()||{counts:{}}).counts;return {gCatch:g.catch||0,gJar:g.jar||0,fJar:f.jar||0};});
+      const k0=await cnt();await p.click('#bNext');await poll(p,()=>JI.flow==='map');
+      const ce=await poll(p,()=>JI.cele&&{q:JI.celeQ.map(c=>c.id+':'+c.kind).join(),at:JI.at},null,4000);const k1=await cnt();
+      const r=await p.evaluate(()=>({rn:document.getElementById('rN').textContent,cleared:JI.stats().cleared,best:GL.stats('drift').rooms.map(R=>R.best).join(''),total:JI.total()}));
+      ok(c0.isl==='drift'&&c0.go==='Play room 6'&&c0.t==='OOOOON'&&c0.rn==='★ 105/108'&&cele0===0&&!!won&&won.stars===3&&won.next==='Finish'&&!!ce&&ce.q==='drift:clear'&&ce.at==='drift'
+        &&k1.gCatch>=k0.gCatch+1&&k1.gJar===k0.gJar&&k1.fJar===k0.fJar&&r.rn==='★ 108/108'&&r.total===108&&r.cleared.drift===1&&r.best==='333333'&&p._errs.length===0,
+        `last drift room from the card (water settles in ${settle}s) → Finish → Drift Island cleared; the cheer uses the loop engine (catch, not jar); ★ 108/108`,JSON.stringify({c0,won,ce,k0,k1,r}));
+      await p.context().close();});
+    // e. 地圖上的裝飾（讀畫素）：每座島的島面（橢圓）裡，「水道藍」跟「淡紫島面」各佔多少
+    await safe('25e map decoration',async()=>{const p=await open(b,{width:412,height:915},'',{dsf:2,seed:{'jfgame.hub':JSON.stringify({...JSON.parse(HUB_OPEN),mapN:6})}});await p.click('#bPlay');await toMapReady(p);await frames(p,5);
+      const R={};
+      for(const id of ISLES){await p.evaluate(id=>JI.camTo(id),id);await frames(p,3);
+        R[id]=await p.evaluate(id=>{const cv=document.getElementById('cv'),k=cv.width/innerWidth,P=JI.layout.pos[id],IR=JI.layout.IR;
+          const x0=Math.round((P.x-IR*0.75)*k),y0=Math.round((P.y-IR*0.6)*k),W=Math.round(IR*1.5*k),Hh=Math.round(IR*0.95*k),d=cv.getContext('2d').getImageData(x0,y0,W,Hh).data;let water=0,lav=0,n=0;
+          for(let j=0;j<Hh;j++)for(let i=0;i<W;i++){const dx=(i/k-IR*0.75)/(IR*0.75),dy=(j/k-IR*0.5)/(IR*0.5);if(dx*dx+dy*dy>1)continue;n++;const o=(j*W+i)*4,r=d[o],g=d[o+1],bb=d[o+2];
+            if(bb>=170&&bb-g>=50&&r<=130)water++;if(bb>=225&&r>=180&&g>=180&&bb-r>=25&&Math.abs(r-g)<=22)lav++;}
+          return {water:+(water/n*100).toFixed(1),lav:+(lav/n*100).toFixed(1)};},id);}
+      await p.evaluate(()=>JI.camTo('drift'));await frames(p,3);await p.screenshot({path:`${OUT}/drift-map-deco.png`});
+      const others=ISLES.filter(k=>k!=='drift');
+      ok(R.drift.water>=10&&R.drift.lav>=40&&others.every(k=>R[k].water<=6&&R[k].lav<=10)&&p._errs.length===0,
+        'Drift Island has its own look on the map: a blue river / whirlpool on a lavender top; Loop, Windmill and the others have neither',JSON.stringify(R));
+      await p.context().close();});
+    // f. 島的大小／捲動範圍（0.8.1 量到的 IR：Pixel 7 62、iPhone 55、280 寬 37、平板 87、橫向 47，那時都不捲）
+    await safe('25f sizes',async()=>{const rows=[],bad=[];
+      for(const [nm,w,h,o0,ir081] of [['pixel7',412,915,{dsf:2.625,touch:true,mobile:true},62],['iphone',390,844,{},55],['w280',280,653,{},37],['tablet',820,1180,{},87],['landscape',915,412,{},47],['fhd',1920,1080,{},null]]){
+        const p=await open(b,{width:w,height:h},'',o0);await p.click('#bPlay');await toMapReady(p);
+        const r=await p.evaluate(([s])=>{const f=new Function('id','return ('+s+')(id)');return {IR:JI.layout.IR,max:JI.cam.max,n:JI.layout.ids.length,shown:JI.layout.ids.filter(id=>f(id)).length};},[INVIEW.toString()]);
+        rows.push(`${nm} IR ${ir081===null?'-':ir081}→${r.IR} scroll 0→${r.max} whole at top ${r.shown}/6`);
+        if(r.n!==6||p._errs.length||(ir081===null?r.max!==0:(r.max<=0||r.IR<ir081)))bad.push(nm);await p.context().close();}
+      console.log('  0.9.0 sizes: '+rows.join(' · '));
+      ok(bad.length===0,'6 islands: every test screen scrolls now (islands keep full size instead of shrinking below 80%), never smaller than in 0.8.1; 1920x1080 still fits without scrolling',JSON.stringify({rows,bad}));});
+  }
+
+  // 10) 效能（CPU 節流 4 倍、dsf 1）：地圖上（浪花＋英雄在六座島之間跳（0.9.0 起含漂漂島；地圖會捲，目的地不在畫面裡就先 JI.camTo 過去），戴著會轉的螺旋槳帽）；兩種島各畫一次最重的情況
   if(process.env.SKIP_PERF)console.log('SKIP perf (parallel run)');else{
     const p=await open(b,{width:412,height:915},'?dev=1',{unlock:true,init:`try{if(!sessionStorage.getItem('hat')){sessionStorage.setItem('hat','1');const H=JSON.parse(localStorage.getItem('jfgame.hub'));H.got={prop:1};H.seen={prop:1};H.hat='prop';localStorage.setItem('jfgame.hub',JSON.stringify(H));}}catch(e){}`});
     await p.click('#bPlay');await toMapReady(p);
     const cdp=await p.context().newCDPSession(p);await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});await p.evaluate(()=>JI.perfReset());
-    const t0=Date.now();let k=0;while(Date.now()-t0<3500){await p.click(BTN[['loop','wind','door','cookie','fling'][k++%5]]).catch(()=>{});await p.waitForTimeout(450);}
+    const t0=Date.now();let k=0;while(Date.now()-t0<3500){const id=['loop','wind','door','cookie','drift','fling'][k++%6];await p.evaluate(id=>{const q=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;if(!(q&&q.y-IR>=c.top&&q.y+IR+24<=c.bottom))JI.camTo(id);},id);await p.click(BTN[id]).catch(()=>{});await p.waitForTimeout(450);}
     const w=await p.evaluate(()=>JI.perfWindow());await cdp.send('Emulation.setCPUThrottlingRate',{rate:1});
     ok(w.fps>=30&&w.jsMean<8&&(await p.evaluate(()=>JI.hat))==='prop','CPU x4 map with hops, dsf 1',JSON.stringify({fps:+w.fps.toFixed(0),jsMean:+w.jsMean.toFixed(2),jsP95:+w.jsP95.toFixed(2),frames:w.frames}));
     // 0.8.0：地圖可以捲動——10 格（?dev=1&slots=10 的佔位島）上下拖曳捲動、放手有慣性（每幀貼世界圖層＋畫面大小的海）
@@ -1193,6 +1464,11 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
       const w2=await p.evaluate(()=>JF.perfWindow());await cdp.send('Emulation.setCPUThrottlingRate',{rate:1});await p.mouse.up();
       ok(w2.fps>=30&&w2.jsMean<8,`CPU x4 ${id} room ${ri+1} (${key}), pulling with preview, dsf 1`,JSON.stringify({fps:+w2.fps.toFixed(0),jsMean:+w2.jsMean.toFixed(2),jsP95:+w2.jsP95.toFixed(2),prev:+w2.prevMean.toFixed(2)}));
     }
+    // 0.9.0 漂漂島：水道＋漩渦＋會動的箭頭最多的 dr6（剛進房間、軟糖還在漂的時候；畫線時整間停住，所以不畫線）
+    await p.evaluate(()=>GL.go(5,'drift'));await poll(p,()=>JI.cur==='drift'&&GL.key==='dr6'&&GL.flow==='play');
+    await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});await p.evaluate(()=>GL.perfReset());await p.waitForTimeout(3000);
+    const dw=await p.evaluate(()=>GL.perfWindow());await cdp.send('Emulation.setCPUThrottlingRate',{rate:1});
+    ok(dw.fps>=30&&dw.jsMean<8,'CPU x4 drift room 6 (dr6), water flowing, dsf 1',JSON.stringify({fps:+dw.fps.toFixed(0),jsMean:+dw.jsMean.toFixed(2),jsP95:+dw.jsP95.toFixed(2)}));
     await p.context().close();
   }
 

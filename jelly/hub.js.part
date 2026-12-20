@@ -2,26 +2,26 @@
 // 每座島（fling.js.part／loop.js.part）只管自己房間裡的事；這裡決定現在在哪、誰吃輸入、誰出聲。
 (function(){
 'use strict';
-const IS=window.ISLANDS,ORDER=['fling','loop','wind','door','cookie'];   // 地圖上的順序（跳石路照這個順序連）
+const IS=window.ISLANDS,ORDER=['fling','loop','wind','door','cookie','drift'];   // 地圖上的順序（跳石路照這個順序連）。0.9.0 第 6 座漂漂島（圈圈型）
 // 要幾顆星才打開（約為前面已開放星星的 1/3：好好過關、順手拿星就夠，不用三星）。
-//   0.7.0 餅乾島 ★30（製作人指定；0.5.0 起過關一定三星，★30＝三星過 10 間）
-const GATE={wind:10,door:20,cookie:30};
-const BTN={fling:'iFling',loop:'iLoop',wind:'iWind',door:'iDoor',cookie:'iCookie'},PH={};   // PH＝地圖上的佔位島 id → 第幾個（只有 ?dev=1 的 JI.mapSlots 會放，正式畫面永遠是空的）
+//   0.7.0 餅乾島 ★30（製作人指定；0.5.0 起過關一定三星，★30＝三星過 10 間）；0.9.0 漂漂島 ★40（同一個規則往下走：10／20／30／40）
+const GATE={wind:10,door:20,cookie:30,drift:40};
+const BTN={fling:'iFling',loop:'iLoop',wind:'iWind',door:'iDoor',cookie:'iCookie',drift:'iDrift'},PH={};   // PH＝地圖上的佔位島 id → 第幾個（只有 ?dev=1 的 JI.mapSlots 會放，正式畫面永遠是空的）
 const Q=new URLSearchParams(location.search),DEV=Q.has('dev');
 const $=id=>document.getElementById(id);
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};   // 無痕模式／iframe 可能整個擋掉 localStorage
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 
 // ---- 版本號（正式版自己的版本，跟 GOO BLASTER 的 v0.9.xx 分開；顯示在標題畫面）----
-const BUILD='0.8.1';
+const BUILD='0.9.0';
 // ---- 文字（做內容的階段只做英文＋繁中；11 種語言是製作計畫第 8 步。預設英文，不自動偵測）----
 const L={
- en:{title:'Jelly Fling',sub:'5 islands · 30 rooms',play:'Play',sound:'Best with sound on 🔊',lang:'中文',
+ en:{title:'Jelly Fling',sub:'6 islands · 36 rooms',play:'Play',sound:'Best with sound on 🔊',lang:'中文',
    map:'Map',restart:'Restart room',music:'Music',sfx:'Sound effects',stars:'★ {0}/{1}',
-   fling:'Fling Island',loop:'Loop Island',wind:'Windmill Island',door:'Candy Door Island',cookie:'Cookie Island',sFling:'Fling',sLoop:'Loop',sWind:'Windmill',sDoor:'Candy Door',sCookie:'Cookie',
+   fling:'Fling Island',loop:'Loop Island',wind:'Windmill Island',door:'Candy Door Island',cookie:'Cookie Island',drift:'Drift Island',sFling:'Fling',sLoop:'Loop',sWind:'Windmill',sDoor:'Candy Door',sCookie:'Cookie',sDrift:'Drift',
    howFling:'Pull back anywhere, let go — fling the jelly into the jar',howLoop:'Draw a loop around the gummies to catch them',
    howWind:'Fans blow the jelly around — ride the wind into the jar',howDoor:'Stick to a button: the door of the same color opens',
-   howCookie:'Cookies hold you only once: jump off and they crumble away',
+   howCookie:'Cookies hold you only once: jump off and they crumble away',howDrift:'Watch where the water goes, then loop the gummies',
    lockPill:'🔒 ★ {0}',lockMsg:'Collect {0} more ★ to open this island',lockGo:'Get stars on {0}',opened:'New island!',
    go:'Play room {0}',cont:'Continue room {0}',roomLock:'locked, clear room {0} first',again:'Play again from room 1',roomN:'Room {0}',cleared:'Island cleared!',
    notes:'Playtest notes (kept only on this device) · opened {0} times · first island each time: {1} · hops between islands: {2}',
@@ -29,12 +29,12 @@ const L={
    roadBtn:'Star Road, {0} of {1} stars',roadNew:'new look',close:'OK',wearing:'Wearing',tapWear:'Tap to wear',need:'★ {0}',
    newLook:'New look: {0}!',sheetNext:'Star Road: next look in {0} ★',sheetNew:'New look reached! See it on the map',sheetAll:'Star Road: all looks reached',
    plain:'Plain',bow:'Bow',leaf:'Sprout',party:'Party hat',flower:'Flower',prop:'Propeller cap',crown:'Crown',gold:'Golden jelly'},
- 'zh-Hant':{title:'果凍彈彈',sub:'5 座島 · 30 個房間',play:'開始',sound:'建議打開聲音 🔊',lang:'English',
+ 'zh-Hant':{title:'果凍彈彈',sub:'6 座島 · 36 個房間',play:'開始',sound:'建議打開聲音 🔊',lang:'English',
    map:'地圖',restart:'重來這一間',music:'音樂',sfx:'音效',stars:'★ {0}/{1}',
-   fling:'彈彈島',loop:'圈圈島',wind:'風車島',door:'糖果門島',cookie:'餅乾島',sFling:'彈彈',sLoop:'圈圈',sWind:'風車',sDoor:'糖果門',sCookie:'餅乾',
+   fling:'彈彈島',loop:'圈圈島',wind:'風車島',door:'糖果門島',cookie:'餅乾島',drift:'漂漂島',sFling:'彈彈',sLoop:'圈圈',sWind:'風車',sDoor:'糖果門',sCookie:'餅乾',sDrift:'漂漂',
    howFling:'在畫面任何地方往後拉、放手，把果凍彈進果醬罐',howLoop:'畫一個圈把軟糖圈起來抓走',
    howWind:'風扇會把果凍吹著走，順著風把果凍送進果醬罐',howDoor:'黏到開關，同色的門就會打開',
-   howCookie:'餅乾只能站一次：從上面跳走，它就碎掉了',
+   howCookie:'餅乾只能站一次：從上面跳走，它就碎掉了',howDrift:'看水往哪裡流，再把軟糖圈起來',
    lockPill:'🔒 ★ {0}',lockMsg:'再拿 {0} 顆 ★ 就能打開這座島',lockGo:'去{0}拿星星',opened:'新的島打開了！',
    go:'開始第 {0} 間',cont:'繼續第 {0} 間',roomLock:'還沒開，先過第 {0} 間',again:'從第 1 間再玩一次',roomN:'第 {0} 間',cleared:'這座島全破了！',
    notes:'試玩紀錄（只存在這台裝置）：開了 {0} 次 · 每次第一座進的島：{1} · 在島之間跳了 {2} 次',
@@ -49,7 +49,7 @@ const T=(k,...a)=>(L[LANG][k]||L.en[k]||k).replace(/\{(\d)\}/g,(m,i)=>a[i]);
 // ---- 群島的紀錄：英雄站在哪座島、每次打開第一座進的是哪座（「沒人要求時會自己打開哪一個」）----
 const HKEY='jfgame.hub';   // 正式版自己的存檔位置（試玩版③～⑤是 jellyislands.*，不搬：試玩紀錄不帶進正式版）
 let H;try{H=JSON.parse(lsGet(HKEY))}catch(e){}
-if(!H||H.v!==1||!Array.isArray(H.pick)||typeof H.cleared!=='object'||!H.cleared)H={v:1,at:'fling',opened:0,pick:[],hops:0,cleared:{}};
+if(!H||H.v!==1||!Array.isArray(H.pick)||typeof H.cleared!=='object'||!H.cleared)H={v:1,at:'fling',opened:0,pick:[],hops:0,cleared:{},mapN:ORDER.length};
 const isObj=o=>o&&typeof o==='object'&&!Array.isArray(o);
 if(!isObj(H.unlocked))H.unlocked={};if(!isObj(H.seen))H.seen={};if(!isObj(H.got))H.got={};if(typeof H.hat!=='string')H.hat='';
 // 星星路：固定的里程碑，一開始就全部看得到（不是抽獎、不用錢、不會過期）；走到就永遠是你的
@@ -73,7 +73,10 @@ const roomOpen=(id,i)=>{const I=IS[id];return i===0||I.won(i)||I.won(i-1);};
 // 島變大了（③彈彈島 4 間 → ④12 間 → ⑤拆成三座 6 間）：以前插的「全破」旗子，新房間還沒過就收起來，全過了再慶祝一次
 for(const id of ORDER)if(H.cleared[id]&&!allWon(id)){delete H.cleared[id];saveH();}
 // 星星開島：已經玩過的島（舊存檔）直接開著；星星已經夠的也直接開（不補慶祝）
-for(const id of ORDER)if(locked(id)&&(anyWon(id)||total()>=GATE[id])){H.unlocked[id]=1;saveH();}
+//   0.9.0 例外：這份紀錄上次打開地圖之後才加進來的島（mapN＝紀錄看過的地圖有幾座島；0.9.0 以前的紀錄沒有這個欄位＝5 座）星星已經夠的話，
+//   開機時先不開——第一次打開地圖時由 checkUnlocks 打開、慶祝一次（老玩家看得到「新的島打開了！」）。已經玩過的照樣直接開
+const mapN0=typeof H.mapN==='number'&&H.mapN>=0?H.mapN:5,newIsle=id=>ORDER.indexOf(id)>=mapN0;
+for(const id of ORDER)if(locked(id)&&(anyWon(id)||total()>=GATE[id]&&!newIsle(id))){H.unlocked[id]=1;saveH();}
 // 舊存檔一打開就已經走到的造型：不補慶祝，星星路按鈕上亮一個小點（還沒看過）
 for(const [k,n] of LOOKS)if(!H.got[k]&&total()>=n){H.got[k]=1;saveH();}
 if(H.hat&&!H.got[H.hat])H.hat='';
@@ -271,25 +274,28 @@ function setBody(m,isl){const c=document.body.classList;c.remove('title','map','
 function showMap(){
   flow='map';cur=null;setBody('map','sea');
   $('isles').classList.remove('hide');$('card').classList.remove('hide');$('sheet').classList.add('hide');
-  checkUnlocks();pills();hudMap();card();camSnap();   // 打開地圖：英雄所在的島放在可視區中間（0.8.0）
+  checkUnlocks();if(H.mapN!==ORDER.length){H.mapN=ORDER.length;saveH();}   // 0.9.0：記下這份紀錄看過幾座島（之後新加的島才補慶祝）
+  pills();hudMap();card();camSnap();   // 打開地圖：英雄所在的島放在可視區中間（0.8.0）
   if(started[at])IS[at].AU.mood('calm');
 }
 function confetti(id){const p=POS[id];
   for(let k=0;k<46;k++){const a=-Math.PI/2+(Math.random()-0.5)*2.2,v=160+Math.random()*260;
     parts.push({x:p.x,y:p.y-IR*0.3,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1.6,max:1.6,col:['#ffd23f','#ff6b8b','#3fd6c2','#a67bff','#fff'][k%5],r:3+Math.random()*3,spin:Math.random()*6});}}
-function cheer(){if(!started[at])return;const A=IS[at].AU;if(at==='loop')A.sfx('catch',{n:6,left:0,stars:3});else A.sfx('jar',{stars:3});}
+// 慶祝的聲音／跳島落地的聲音看「英雄所在的島用哪一套引擎」（0.9.0：漂漂島也是圈圈引擎，不可以放彈系的罐子聲）
+const loopy=id=>IS[id].AU===window.GLAUDIO;
+function cheer(){if(!started[at])return;const A=IS[at].AU;if(loopy(at))A.sfx('catch',{n:6,left:0,stars:3});else A.sfx('jar',{stars:3});}
 function celebrate(id,kind,arg){celeQ.push({id,kind,arg,t:0});if(celeQ.length===1){confetti(id);cheer();}}
 // 星星夠了 → 開新島（每座只慶祝一次）
 function checkUnlocks(){const n=total();for(const id of ORDER)if(locked(id)&&n>=GATE[id]){H.unlocked[id]=1;saveH();celebrate(id,'open');}
   // 走到新造型：直接戴上、在英雄頭上慶祝（看過了，不亮小紅點）
   for(const [k,need] of LOOKS)if(!H.got[k]&&n>=need){H.got[k]=1;H.seen[k]=1;H.hat=k;saveH();celebrate(at,'hat',k);}}
-function enter(id,i,replay){
+function enter(id,i,replay,force){   // force：只有開發用入口（?dev=1&isle=…，JI.devEnter）會給——設計組在手機上直接進某一間，不看星星門檻
   if(flow!=='map'&&flow!=='isle'&&flow!=='title')return;   // 跳到一半不能進島
-  if(locked(id))return;
+  if(locked(id)&&!force)return;
   if(flow==='isle'&&cur)IS[cur].exit();
   if(flow==='title')$('ovStart').classList.add('hide');
   if(!picked){picked=true;H.pick.push(id);if(H.pick.length>12)H.pick.shift();}
-  at=cur=id;H.at=id;saveH();flow='isle';
+  cur=id;if(ORDER.includes(id)){at=id;H.at=id;}saveH();flow='isle';   // 不在地圖上的島（0.9.0 起漂漂島已經在地圖上；保留給以後還沒放上地圖、只能用 ?dev=1 進去的新島）不搬英雄、回地圖時站在原本的島
   sound(id);IS[id].AU.mood('play');
   setBody('isle',id);$('isles').classList.add('hide');$('card').classList.add('hide');
   if(i==='resume'){if(!IS[id].resume())IS[id].enter(IS[id].room,false);}
@@ -302,7 +308,7 @@ function toMap(){
 function islandDone(id){   // 島上最後一間按「完成」
   if(flow!=='isle'||cur!==id)return;
   IS[id].exit();
-  const fresh=allWon(id)&&!H.cleared[id];if(fresh){H.cleared[id]=1;saveH();celebrate(id,'clear');}
+  const fresh=ORDER.includes(id)&&allWon(id)&&!H.cleared[id];if(fresh){H.cleared[id]=1;saveH();celebrate(id,'clear');}   // 不在地圖上的島沒有地方插旗子（同上，保留給以後的新島）
   showMap();
 }
 const busy=v=>{for(const A of engines())A.busy(v);};   // 跳島時所有引擎都先別預先算音
@@ -335,8 +341,8 @@ function blob(c,x,y,r,wob,seed){   // 圓圓的島形：半徑隨角度起伏一
 function gummyDot(c,x,y,r,col,dark){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill();c.strokeStyle=dark;c.lineWidth=Math.max(1,r*0.18);c.stroke();
   c.fillStyle='#fff';c.beginPath();c.arc(x-r*0.32,y-r*0.1,r*0.22,0,7);c.arc(x+r*0.32,y-r*0.1,r*0.22,0,7);c.fill();
   c.fillStyle=dark;c.beginPath();c.arc(x-r*0.3,y-r*0.06,r*0.1,0,7);c.arc(x+r*0.34,y-r*0.06,r*0.1,0,7);c.fill();}
-const FLAG={fling:[-0.7,-0.5,1],loop:[0.62,-0.55,-1],wind:[0.62,-0.5,-1],door:[-0.7,-0.5,1],cookie:[0.64,-0.42,-1]};   // 最小的島（IR 34）英雄落地彈起來也碰不到   // 旗桿位置（×島半徑）、旗面方向
-const ISEED={fling:[1,2],loop:[4,5],wind:[7,3],door:[2.5,6],cookie:[5.5,1.5]},ITOP={fling:['#ffd0e5','#d77aa6'],loop:['#bdf0dc','#4fb39a'],wind:['#d3ecff','#5a9fd6'],door:['#ffe0c2','#e08a3a'],cookie:['#f2c860','#b27424']};   // 餅乾島：烤得金黃的頂＋深一點的烤色邊（糖果門島是淺桃色＋橘）
+const FLAG={fling:[-0.7,-0.5,1],loop:[0.62,-0.55,-1],wind:[0.62,-0.5,-1],door:[-0.7,-0.5,1],cookie:[0.64,-0.42,-1],drift:[0.64,-0.5,-1]};   // 最小的島（IR 34）英雄落地彈起來也碰不到   // 旗桿位置（×島半徑）、旗面方向
+const ISEED={fling:[1,2],loop:[4,5],wind:[7,3],door:[2.5,6],cookie:[5.5,1.5],drift:[3.2,0.7]},ITOP={fling:['#ffd0e5','#d77aa6'],loop:['#bdf0dc','#4fb39a'],wind:['#d3ecff','#5a9fd6'],door:['#ffe0c2','#e08a3a'],cookie:['#f2c860','#b27424'],drift:['#c9cdf6','#5560b8']};   // 餅乾島：烤得金黃的頂＋深一點的烤色邊（糖果門島是淺桃色＋橘）；漂漂島：淡靛藍＋靛藍邊（0.9.0，跟風車島的天藍分開）
 function lock(c,x,y,r){   // 還沒開的島：中間一個金色鎖頭
   const w=r*0.36,h=r*0.3;c.strokeStyle='#7a4a00';c.lineWidth=Math.max(3,r*0.08);c.beginPath();c.arc(x,y-h*0.35,w*0.32,Math.PI,0);c.stroke();
   c.fillStyle='#ffd23f';rr(c,x-w/2,y-h*0.35,w,h,r*0.05);c.fill();c.lineWidth=Math.max(1.5,r*0.03);c.stroke();
@@ -379,6 +385,25 @@ function island(c,id,x,y,r){
     ck(x-r*0.5,y+r*0.16,r*0.44,r*0.16);ck(x-r*0.5,y-r*0.01,r*0.28,r*0.15);
     ck(x+r*0.24,y+r*0.22,r*0.16,r*0.13,-0.35);ck(x+r*0.42,y+r*0.2,r*0.15,r*0.12,0.3);ck(x+r*0.33,y+r*0.06,r*0.12,r*0.1,0.9);
     c.fillStyle='#d49a4a';for(const [ox,oy] of [[0.12,0.3],[0.55,0.32],[0.6,0.12],[0.16,0.12]]){c.beginPath();c.arc(x+r*ox,y+r*oy,r*0.025,0,7);c.fill();}
+  }else if(id==='drift'){   // 漂漂島（0.9.0）：左下流進來的一段水道（藍色帶子＋白色箭頭＝水往哪裡流）、右邊一個漩渦（深藍的盆＋白色旋臂），一顆軟糖正順著水漂、一顆在漩渦邊
+    //   跟圈圈島（薄荷綠＋虛線圈＋一群軟糖）、風車島（天藍＋風車＋白色的風）一眼分得開；英雄站左上（SPOT），旗子插右上（FLAG）
+    const wx0=x+r*0.3,wy0=y-r*0.06,wr=r*0.27,P0=[x-r*1.1,y+r*0.42],P1=[x-r*0.2,y+r*0.5],P2=[wx0-wr*0.55,wy0+wr*0.55];
+    const river=()=>{c.beginPath();c.moveTo(P0[0],P0[1]);c.quadraticCurveTo(P1[0],P1[1],P2[0],P2[1]);};
+    c.save();blob(c,x,y,r,0.05,s1);c.clip();   // 水道從海邊切進沙灘（剪在沙灘的形狀裡）：看得出是外面的水流進來
+    c.lineCap='round';river();c.strokeStyle='#2f5fb8';c.lineWidth=r*0.25;c.stroke();river();c.strokeStyle='#62aef2';c.lineWidth=r*0.19;c.stroke();
+    river();c.strokeStyle='rgba(255,255,255,.28)';c.lineWidth=r*0.07;c.stroke();c.restore();
+    const g=c.createRadialGradient(wx0,wy0,0,wx0,wy0,wr);g.addColorStop(0,'#1f3c94');g.addColorStop(0.6,'#3f7fd8');g.addColorStop(1,'#73b8f5');   // 漩渦的盆：中間深
+    c.fillStyle=g;c.beginPath();c.arc(wx0,wy0,wr,0,7);c.fill();c.strokeStyle='#2f5fb8';c.lineWidth=Math.max(1.5,r*0.03);c.stroke();
+    c.strokeStyle='rgba(255,255,255,.92)';c.lineWidth=Math.max(1.5,r*0.04);   // 兩條旋臂：從外緣捲到中心（順時針）
+    for(const a0 of [0,Math.PI]){c.beginPath();for(let k=0;k<=14;k++){const u=k/14,a=a0+u*Math.PI*1.5,q=wr*(0.86-0.7*u);k?c.lineTo(wx0+Math.cos(a)*q,wy0+Math.sin(a)*q):c.moveTo(wx0+Math.cos(a)*q,wy0+Math.sin(a)*q);}c.stroke();}
+    c.strokeStyle='#fff';c.lineWidth=Math.max(1.5,r*0.045);c.lineJoin='round';   // 水道上的白色箭頭（＞），指向漩渦
+    const onR=u=>[(1-u)*(1-u)*P0[0]+2*u*(1-u)*P1[0]+u*u*P2[0],(1-u)*(1-u)*P0[1]+2*u*(1-u)*P1[1]+u*u*P2[1]];   // 水道上第 u（0～1）的位置
+    for(const u of [0.58,0.84]){const [bx,by]=onR(u);
+      let tx=2*(1-u)*(P1[0]-P0[0])+2*u*(P2[0]-P1[0]),ty=2*(1-u)*(P1[1]-P0[1])+2*u*(P2[1]-P1[1]);const tl=Math.hypot(tx,ty)||1;tx/=tl;ty/=tl;const s=r*0.07;
+      c.beginPath();c.moveTo(bx-tx*s-ty*s,by-ty*s+tx*s);c.lineTo(bx+tx*s*0.6,by+ty*s*0.6);c.lineTo(bx-tx*s+ty*s,by-ty*s-tx*s);c.stroke();}
+    c.lineCap='butt';
+    {const [gx,gy]=onR(0.36);gummyDot(c,gx,gy,r*0.09,'#ff6b8b','#9c2142');}   // 順著水漂的軟糖
+    gummyDot(c,wx0+wr*0.86,wy0+wr*0.72,r*0.085,'#ffcf3f','#9a6a00');   // 漩渦邊、快被吸進去的軟糖（右上留給旗子）
   }else{   // 虛線圈＋軟糖
     c.save();c.strokeStyle='#2f9e8f';c.lineWidth=Math.max(2,r*0.05);c.setLineDash([r*0.09,r*0.06]);c.beginPath();c.ellipse(x+r*0.05,y-r*0.08,r*0.45,r*0.33,0,0,7);c.stroke();c.restore();
     const HU=['#ff6b8b','#ffcf3f','#a67bff','#72d65a','#4fc3f7'],D=['#9c2142','#9a6a00','#5b34b0','#2f7a1f','#1a6d99'];
@@ -410,7 +435,7 @@ function buildStatic(){builds++;
   for(let i=0;i+1<MAP.length;i++){const P=stones(i);for(const [x,y] of P){c.beginPath();c.ellipse(x,y,IR*0.1,IR*0.065,0,0,7);c.fill();}}
   for(const id of MAP)island(c,id,POS[id].x,POS[id].y,IR);
 }
-const SPOT={fling:[0,-0.12],loop:[-0.56,-0.24],wind:[-0.46,-0.2],door:[0,-0.15],cookie:[-0.08,-0.24]};   // 英雄站的位置：避開島上的裝飾
+const SPOT={fling:[0,-0.12],loop:[-0.56,-0.24],wind:[-0.46,-0.2],door:[0,-0.15],cookie:[-0.08,-0.24],drift:[-0.42,-0.3]};   // 英雄站的位置：避開島上的裝飾
 function heroAt(id){return {x:POS[id].x+IR*SPOT[id][0],y:POS[id].y+IR*SPOT[id][1]};}
 // ---- 造型：帽子畫在頭頂（跟著臉、不跟著身體變形）；金色果凍換身體的顏色。彈彈島上的果凍也用這一套 ----
 const BODY={'':['#9ff5e8','#3fd6c2','#22b3a0','#0d5c56'],gold:['#fff7c9','#ffd23f','#e9a800','#7a5200']};
@@ -472,7 +497,7 @@ function drawMap(t,dt){
     const x=A.x+(B.x-A.x)*e,y=A.y+(B.y-A.y)*e-Math.sin(Math.PI*u)*Math.max(IR*1.2,Math.hypot(B.x-A.x,B.y-A.y)*0.35);
     const sq=u<0.12?0.25*(u/0.12):u>0.88?-0.25*((u-0.88)/0.12):-0.12;
     hero(cx,x,y,r,sq,Math.sign(B.x-A.x),u<0.5?-1:1,H.hat,t);
-    if(u>=1){hop=null;flow='map';busy(false);bump=1;IS[at].AU.sfx(at==='loop'?'touch':'stick',{spd:500});}
+    if(u>=1){hop=null;flow='map';busy(false);bump=1;IS[at].AU.sfx(loopy(at)?'touch':'stick',{spd:500});}
   }else{const p=heroAt(at);bump=Math.max(0,bump-dt*3);hero(cx,p.x,p.y-Math.abs(Math.sin(bump*Math.PI))*IR*0.18,r,Math.sin(t*3)*0.04-bump*0.1,0,0.3,H.hat,t);}
   for(const q of parts){q.life-=dt;q.vy+=420*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=0.985;}parts=parts.filter(q=>q.life>0);
   for(const q of parts){cx.globalAlpha=Math.min(1,q.life/q.max*1.5);cx.fillStyle=q.col;cx.save();cx.translate(q.x,q.y);cx.rotate(q.spin+q.life*8);cx.fillRect(-q.r,-q.r*0.6,q.r*2,q.r*1.2);cx.restore();}cx.globalAlpha=1;
@@ -526,7 +551,10 @@ function mapSlots(n,first){
   for(let k=0;k<n;k++){if(k>=first&&k<first+ORDER.length)m.push(ORDER[k-first]);else{const id='slot'+(k+1);PH[id]=++j;BTN[id]='iSlot'+(k+1);makeBtn(id);m.push(id);}}
   MAP=m;staticKey='';layout();pills();return {n:MAP.length,ids:MAP.slice()};
 }
-if(DEV){$('dev').classList.remove('hide');JI.mapSlots=mapSlots;}
+// 只給開發用入口（?dev=1&isle=drift&room=3，loop.js.part 讀網址）：直接進某座島的某一間，不看星星門檻（0.9.0 起漂漂島在地圖上、有門檻 ★40；
+//   設計組用全新紀錄的手機也要能直接試某一間）。測試掛鉤 JI.enter／JF.go／GL.go 照樣擋鎖著的島
+const devEnter=(id,i)=>{if(!IS[id])return;if(flow==='title'){H.opened++;saveH();}if(flow==='hop'){hop=null;flow='map';busy(false);}if(flow==='map'||flow==='title'||flow==='isle')enter(id,i,false,true);};
+if(DEV){$('dev').classList.remove('hide');JI.mapSlots=mapSlots;JI.devEnter=devEnter;}
 layout();
 if(DEV&&Q.has('slots'))mapSlots(+Q.get('slots'),+Q.get('first')||0);
 texts();requestAnimationFrame(loop);

@@ -17,6 +17,8 @@ const L={
    max:'Catch all in {0} loops',out:'Out of loops!',outSub:'Back to the start',
    win:'All caught!',next:'Next',again:'Try again',last:'Finish',loops:'{0} loops',loop1:'1 loop',
    big:'Big catch!',snip:'Snip!',spike:'Pop!',empty:'Missed',
+   dr1:'Go with the flow',dr2:'Which whirlpool?',dr3:'Spikes by the river',dr4:'Round the spike',dr5:'Snipper by the river',dr6:'Everything flows',
+   hintFlow:'The water carries the gummies to the whirlpool. Loop them there!',
    endT:'All 6 rooms done!',endS:'Can you catch them all with fewer loops?',roomN:'Room {0}',
    restartAll:'Play from room 1',restart:'Restart room',music:'Music',sfx:'Sound effects',
    notes:'visits {0} · {1} min · replays of cleared rooms {2} · loops {3} (missed {4}, snipped {5}, popped {6}) · catches of 5+: {7} · touch/mouse/pen {8}'},
@@ -26,6 +28,8 @@ const L={
    max:'{0} 圈內全部抓完',out:'沒有次數了！',outSub:'從頭再來一次',
    win:'全部抓到！',next:'下一間',again:'再玩一次',last:'完成',loops:'圈了 {0} 次',loop1:'圈了 1 次',
    big:'大豐收！',snip:'喀擦！',spike:'啵！',empty:'沒圈到',
+   dr1:'順著水流',dr2:'去哪個漩渦？',dr3:'河邊的尖刺',dr4:'繞著尖刺轉',dr5:'河邊的剪剪蟲',dr6:'全部一起漂',
+   hintFlow:'水會把軟糖帶到漩渦，在那裡把牠們圈起來！',
    endT:'6 個房間都過了！',endS:'可以用更少圈把軟糖全部抓完嗎？',roomN:'第 {0} 間',
    restartAll:'從第 1 間重玩',restart:'重來這一間',music:'音樂',sfx:'音效',
    notes:'進島 {0} 次 · {1} 分鐘 · 過關後重玩 {2} 次 · 畫了 {3} 圈（沒圈到 {4}、被剪斷 {5}、碰到尖刺 {6}）· 一次圈 5 隻以上 {7} 次 · 觸控／滑鼠／觸控筆 {8}'}
@@ -77,6 +81,9 @@ const wx=x=>RX+x*SC, wy=y=>RY+y*SC;
 // ---- 狀態 ----
 let active=false,flow='idle',ri=0,def=null,st=null,acc=0,loops=0,banner=0,firstHint=true,frozen=false;
 let line=null,drawing=null,preview=null,anims=[],parts=[],winT=-1,lastInput=0,lastLoop=null,penPos=null,outT=-1;
+// 漂漂島（0.9.0）：畫線的時候整間房間停住（hold：軟糖、水流的動畫、剪剪蟲都不動）→ 手慢也不會有軟糖從快畫好的圈裡漂走；wt＝水流動畫的時間（停住時不走）
+let wt=0;const holdNow=()=>!!(def&&def.flow&&drawing);
+const fit={name:0,field:0,hint:0,hintMax:0};   // 測試用：畫在畫面上的字有多寬
 // 步數上限（0.3.0）：第 N 圈放手後還沒抓完 → 「沒有次數了」→ 1.3 秒後整間重來（沒有命、不扣星）。
 // 0.5.0 三顆星才過關：N＝三星門檻（每一間都有；超過就不可能三星）
 const LIM=()=>def?def.stars[0]:0,OUT_T=1.3;
@@ -84,7 +91,7 @@ function checkOut(){if(LIM()&&loops>=LIM()&&st.left>0&&outT<0&&winT<0){outT=0;ba
 const HUES=['#ff6b8b','#ffcf3f','#a67bff','#72d65a','#ff9f43','#4fc3f7','#ff7ad9','#5ee0b4'];
 const HUED=['#9c2142','#9a6a00','#5b34b0','#2f7a1f','#a34f00','#1a6d99','#9c2a83','#1d7d5c'];
 function loadRoom(i,isReplay){
-  ri=i;def=roomDef(isle,i);st=C.newState(def);acc=0;loops=0;banner=1.6;line=null;drawing=null;preview=null;anims=[];parts=[];winT=-1;outT=-1;
+  ri=i;def=roomDef(isle,i);st=C.newState(def);acc=0;loops=0;banner=1.6;wt=0;line=null;drawing=null;preview=null;anims=[];parts=[];winT=-1;outT=-1;
   AU.shakerEnd();
   const R=ST.rooms[i];R.tries++;if(isReplay)R.replays++;saveST();
   $('sheet').classList.add('hide');hud();
@@ -224,12 +231,54 @@ function spikeBall(s){   // 糖晶刺：一圈尖尖的冰糖
   cx.fillStyle='#b8dcff';cx.beginPath();cx.arc(x,y,r*0.48,0,7);cx.fill();
   cx.fillStyle='rgba(255,255,255,.85)';cx.beginPath();cx.arc(x-r*0.2,y-r*0.2,r*0.14,0,7);cx.fill();
 }
+// ---- 漂漂島的水（0.9.0）：靜水＝平平的淡藍；水道＝較深的藍色帶子＋一路往前走的白色箭頭；漩渦＝深藍的漏斗＋轉動的白色旋臂 ----
+//   顏色跟圈圈島（薄荷綠）分得開；箭頭和旋臂只在沒有畫線時動（畫線時整間停住）
+function pathLen(P){const L=[0];for(let i=1;i<P.length;i++)L.push(L[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));return L;}
+function pointAt(P,L,d){let i=1;while(i<P.length-1&&L[i]<d)i++;const k=(d-L[i-1])/((L[i]-L[i-1])||1),ax=P[i-1][0],ay=P[i-1][1],bx=P[i][0],by=P[i][1],l=Math.hypot(bx-ax,by-ay)||1;
+  return {x:ax+(bx-ax)*k,y:ay+(by-ay)*k,tx:(bx-ax)/l,ty:(by-ay)/l};}
+function waterBg(){
+  const x=wx(0),y=wy(0),w=C.W0*SC,h=C.H0*SC,F=def.flow;
+  const g=cx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'#e3f2ff');g.addColorStop(1,'#c9e2fa');
+  cx.fillStyle=g;rr(x,y,w,h,16*SC);cx.fill();
+  cx.save();rr(x,y,w,h,16*SC);cx.clip();
+  // 靜水：幾道不動的小波紋（只是質感，不會動＝這裡的水不流）
+  cx.strokeStyle='rgba(60,120,200,.10)';cx.lineWidth=Math.max(1,1.6*SC);cx.lineCap='round';
+  for(let gy=24;gy<C.H0;gy+=44)for(let gx=(gy/44%2)*30+14;gx<C.W0;gx+=60){cx.beginPath();cx.arc(wx(gx),wy(gy),7*SC,Math.PI*1.15,Math.PI*1.85);cx.stroke();}
+  // 漩渦的盆：中間深、外面淡，外緣一圈虛線＝「進到這裡就會被吸進去」
+  for(const v of F.whirls){const gr=cx.createRadialGradient(wx(v.x),wy(v.y),0,wx(v.x),wy(v.y),v.r*SC);
+    gr.addColorStop(0,'rgba(28,78,180,.55)');gr.addColorStop(0.55,'rgba(50,120,215,.28)');gr.addColorStop(1,'rgba(70,140,225,.06)');
+    cx.fillStyle=gr;cx.beginPath();cx.arc(wx(v.x),wy(v.y),v.r*SC,0,7);cx.fill();
+    cx.save();cx.setLineDash([6*SC,6*SC]);cx.strokeStyle='rgba(30,80,170,.45)';cx.lineWidth=Math.max(1.5,2*SC);cx.beginPath();cx.arc(wx(v.x),wy(v.y),v.r*SC,0,7);cx.stroke();cx.restore();}
+  // 水道：深一點的藍色帶子＋兩邊的岸線
+  for(const s of F.streams){pathOf(s.pts);cx.lineCap='round';cx.lineJoin='round';
+    cx.strokeStyle='rgba(40,105,200,.30)';cx.lineWidth=(s.w+8)*SC;cx.stroke();
+    cx.strokeStyle='rgba(95,165,240,.75)';cx.lineWidth=s.w*SC;cx.stroke();
+    cx.strokeStyle='rgba(255,255,255,.22)';cx.lineWidth=s.w*0.45*SC;cx.stroke();}
+  cx.restore();
+  cx.strokeStyle='#7fb2e8';cx.lineWidth=Math.max(3,5*SC);rr(x+1.5,y+1.5,w-3,h-3,15*SC);cx.stroke();
+}
+let waterN=0;const LENS=new WeakMap();   // waterN：測試用，這一幀畫了幾個箭頭（有 flow 的房間才有）；LENS：每條水道的累積長度（不改房間資料）
+function waterDraw(){
+  const F=def&&def.flow;waterN=0;if(!F)return;
+  // 漩渦的旋臂：三條從外緣捲到中心的白線，跟水流同方向慢慢轉
+  for(const v of F.whirls){const rot=(v.spin||1)*wt*1.1;cx.save();cx.lineCap='round';cx.strokeStyle='rgba(255,255,255,.7)';cx.lineWidth=Math.max(2,3*SC);
+    for(let k=0;k<3;k++){cx.beginPath();for(let j=0;j<=24;j++){const u=j/24,rad=v.r*(0.9-0.78*u),a=rot+k*2*Math.PI/3+(v.spin||1)*u*Math.PI*1.4;
+      const px=wx(v.x+Math.cos(a)*rad),py=wy(v.y+Math.sin(a)*rad);j?cx.lineTo(px,py):cx.moveTo(px,py);}cx.stroke();}
+    cx.fillStyle='rgba(20,60,150,.55)';cx.beginPath();cx.arc(wx(v.x),wy(v.y),5*SC,0,7);cx.fill();cx.restore();}
+  // 水道的箭頭：每 34 px 一個「>」，照水流的速度往前走
+  cx.save();cx.lineCap='round';cx.lineJoin='round';
+  for(const s of F.streams){const L=LENS.get(s)||(LENS.set(s,pathLen(s.pts)),LENS.get(s)),tot=L[L.length-1],gap=34,off=(wt*s.v)%gap,a=7*SC;
+    for(let d=off+8;d<tot-6;d+=gap){const q=pointAt(s.pts,L,d),x=wx(q.x),y=wy(q.y),nx=-q.ty,ny=q.tx;
+      cx.beginPath();cx.moveTo(x-q.tx*a+nx*a*0.85,y-q.ty*a+ny*a*0.85);cx.lineTo(x,y);cx.lineTo(x-q.tx*a-nx*a*0.85,y-q.ty*a-ny*a*0.85);
+      cx.strokeStyle='rgba(30,90,180,.45)';cx.lineWidth=Math.max(3,5*SC);cx.stroke();cx.strokeStyle='#ffffff';cx.lineWidth=Math.max(2,2.6*SC);cx.stroke();waterN++;}}
+  cx.restore();
+}
 function buildStatic(){
   stc.width=cv.width;stc.height=cv.height;cx=stc.getContext('2d');dotsPattern=null;
   cx.setTransform(DPR,0,0,DPR,0,0);
-  const bg=cx.createLinearGradient(0,0,0,VH);bg.addColorStop(0,'#1b5a73');bg.addColorStop(1,'#0c2333');cx.fillStyle=bg;cx.fillRect(0,0,VW,VH);
+  const bg=cx.createLinearGradient(0,0,0,VH);if(def.flow){bg.addColorStop(0,'#2449a3');bg.addColorStop(1,'#0d1c4d');}else{bg.addColorStop(0,'#1b5a73');bg.addColorStop(1,'#0c2333');}cx.fillStyle=bg;cx.fillRect(0,0,VW,VH);
   cx.save();cx.fillStyle='rgba(4,16,26,.35)';rr(wx(0)+2,wy(0)+6,C.W0*SC,C.H0*SC,16*SC);cx.fill();cx.restore();
-  roomBg();def.spikes.forEach(spikeBall);
+  if(def.flow)waterBg();else roomBg();def.spikes.forEach(spikeBall);
   cx=MAIN;
 }
 function gummy(a,i,now,hot,look){
@@ -316,7 +365,8 @@ function animsDraw(dt,now){
 }
 function wrapLines(text,maxW){const words=LANG==='zh-Hant'?[...text]:text.split(' '),sep=LANG==='zh-Hant'?'':' ',out=[];let ln='';
   for(const w of words){const tryL=ln?ln+sep+w:w;if(cx.measureText(tryL).width>maxW&&ln){out.push(ln);ln=w;}else ln=tryL;}if(ln)out.push(ln);return out;}
-function hintCenter(){const H=C.herdAt(def,st.t),al=st.g.filter(a=>a.alive);if(!al.length)return {x:H.x,y:H.y};
+function hintCenter(){if(def.flow&&def.flow.whirls.length)return {x:def.flow.whirls[0].x,y:def.flow.whirls[0].y};   // 漂漂島：手指在漩渦上畫圈（軟糖等一下會聚到那裡）
+  const H=C.herdAt(def,st.t),al=st.g.filter(a=>a.alive);if(!al.length)return {x:H.x,y:H.y};
   let x=0,y=0;al.forEach(a=>{x+=a.x;y+=a.y});return {x:x/al.length,y:y/al.length};}
 function hintDraw(now){
   if(!hintOn())return;
@@ -334,7 +384,7 @@ function hintText(){
   if(bandB>=fs*2.6){cxT=VW/2;cyT=RY+C.H0*SC+bandB/2;maxW=VW-24;}
   else if(bandR>=140){cxT=RX+C.W0*SC+bandR/2+4;cyT=RY+C.H0*SC/2;maxW=bandR-16;}
   else{cxT=RX+C.W0*SC/2;cyT=RY+C.H0*SC*0.12;maxW=C.W0*SC-40;}
-  const Ls=wrapLines(T('hintDraw'),maxW),lh=fs*1.3;
+  const Ls=wrapLines(T(def.flow?'hintFlow':'hintDraw'),maxW),lh=fs*1.3;fit.hint=Math.max(...Ls.map(l=>cx.measureText(l).width));fit.hintMax=maxW;
   Ls.forEach((ln,i)=>{const yy=cyT+(i-(Ls.length-1)/2)*lh;cx.lineWidth=5;cx.strokeStyle='rgba(8,30,44,.85)';cx.lineJoin='round';cx.strokeText(ln,cxT,yy);cx.fillStyle='#f3fffb';cx.fillText(ln,cxT,yy);});
   cx.restore();
 }
@@ -349,7 +399,10 @@ function frame(now){   // hub 的主迴圈只呼叫目前這座島的 frame
   if(flow==='play'||flow==='won'){
     ST.sec+=dt;banner=Math.max(0,banner-dt);
     const s0=performance.now();
-    if(!frozen){acc+=dt;while(acc>=C.DT){C.step(st,def);acc-=C.DT;if(line&&drawing&&C.cutterHits(line,st)){breakLine('cut');}}}
+    const hold=holdNow();
+    if(!frozen&&!hold){acc+=dt;while(acc>=C.DT){C.step(st,def);acc-=C.DT;if(line&&drawing&&C.cutterHits(line,st)){breakLine('cut');}}}
+    else if(hold&&line&&C.cutterHits(line,st))breakLine('cut');   // 停住時剪剪蟲不動，但線畫到牠身上一樣會斷
+    if(!hold&&!frozen)wt+=dt;
     preview=line&&drawing&&!line.broken?C.evaluate(line,st):null;
     simMs=performance.now()-s0;
     if(winT>=0){winT+=dt;if(winT>0.95&&flow==='play')showWin();}
@@ -367,6 +420,7 @@ function draw(t,dt){
   const key=cv.width+'x'+cv.height+':'+def.key;if(key!==staticKey){buildStatic();staticKey=key;}
   cx.setTransform(1,0,0,1,0,0);cx.drawImage(stc,0,0);cx.setTransform(DPR,0,0,DPR,0,0);
   cx.save();rr(wx(0),wy(0),C.W0*SC,C.H0*SC,16*SC);cx.clip();
+  waterDraw();
   hintDraw(t);
   const hot=new Set(preview&&preview.ok?preview.caught:[]),pen=line&&line.pts.length?line.pts[line.pts.length-1]:null;
   lineDraw(t);
@@ -377,7 +431,7 @@ function draw(t,dt){
   for(const p of parts){cx.globalAlpha=Math.max(0,p.life/p.max);cx.fillStyle=p.col;cx.beginPath();cx.arc(wx(p.x),wy(p.y),p.r*SC,0,7);cx.fill();}cx.globalAlpha=1;
   if(banner>0&&flow==='play'){const a=Math.min(1,banner/0.4),y=wy(40);cx.globalAlpha=a;cx.font=`900 ${Math.round(26*SC)}px ui-rounded,system-ui,sans-serif`;
     cx.textAlign='center';cx.textBaseline='middle';cx.lineWidth=6*SC;cx.strokeStyle='#124257';cx.lineJoin='round';
-    const s=T(def.key);cx.strokeText(s,wx(C.W0/2),y);cx.fillStyle='#fff8fc';cx.fillText(s,wx(C.W0/2),y);
+    const s=T(def.key);fit.name=cx.measureText(s).width;fit.field=C.W0*SC;cx.strokeText(s,wx(C.W0/2),y);cx.fillStyle='#fff8fc';cx.fillText(s,wx(C.W0/2),y);
     if(LIM()){const m=T('max',LIM()),y2=wy(72);cx.font=`800 ${Math.round(16*SC)}px ui-rounded,system-ui,sans-serif`;cx.lineWidth=5*SC;cx.strokeText(m,wx(C.W0/2),y2);cx.fillStyle='#ffe066';cx.fillText(m,wx(C.W0/2),y2);}
     cx.globalAlpha=1;}
   if(outT>=0&&flow==='play'){const a=Math.min(1,outT/0.15),y=wy(C.H0*0.45);cx.globalAlpha=a;cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';cx.strokeStyle='#124257';
@@ -393,6 +447,8 @@ window.GL={
   get flow(){return flow},get room(){return ri},get state(){return st},get def(){return def},get loops(){return loops},
   get limit(){return LIM()},get out(){return outT>=0},get banner(){return banner},
   get preview(){return preview},get lastLoop(){return lastLoop},get hint(){return hintOn()},get drawing(){return !!drawing},get line(){return line},
+  get hold(){return holdNow()},get water(){return {t:wt,arrows:waterN}},get fit(){return {...fit}},
+  waterTo:t=>{wt=t;},   // 測試：把水流動畫撥到某個時間（量「箭頭有在走」時不用真的等；真的等的話 CPU 忙時會剛好走滿一格、看起來沒動）
   get layout(){return {VW,VH,SC,RX,RY,PEN_UP}},get perf(){return {js:jsAvg,jsMax}},
   perfReset:()=>{PF.js.length=PF.dt.length=0;},
   perfWindow:()=>{const q=(a,f)=>{const b=[...a].sort((x,y)=>x-y);return b[Math.min(b.length-1,Math.floor(b.length*f))]||0;},m=a=>a.reduce((x,y)=>x+y,0)/(a.length||1);
@@ -422,5 +478,7 @@ for(const id of Object.keys(SETS)){   // 每座圈圈系的島一份介面（跟
     exit,frame,next,again,restart,setLang(l){LANG=l;hud();}
   };
 }
+// 開發用（0.9.0）：用 ?dev=1&isle=drift&room=3 直接進那一間（地圖接上之前在手機上試玩用的；放上地圖之後照樣能用、不看星星門檻；沒有 dev 就不理這兩個參數）
+if(DEV&&Object.prototype.hasOwnProperty.call(SETS,Q.get('isle')))addEventListener('load',()=>{const id=Q.get('isle'),i=Math.max(0,Math.min(SETS[id].length-1,(parseInt(Q.get('room'),10)||1)-1));if(window.JI)(window.JI.devEnter||window.JI.enter)(id,i);});   // 0.9.0 漂漂島放上地圖、有星星門檻：開發用入口不看門檻（hub 的 JI.devEnter）
 layout();
 })();
