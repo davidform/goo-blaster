@@ -97,6 +97,12 @@ function loadRoom(i,isReplay){
   $('sheet').classList.add('hide');hud();
 }
 function resetRoom(){loadRoom(ri,false);}
+// 漂漂島（0.9.1）：軟糖被漩渦吸到中間停好（離漩渦中心不到半徑的一半＝測試裡「停好」的同一條線）→「咕嚕」一聲。
+//   每隻軟糖每一次進房間最多一聲（重來＝新的一間，會再咕嚕；暫停回地圖再回來不會重複，因為記在那一間的狀態上）；
+//   同時到的、太密的，由聲音引擎合併成一聲／放小聲（loop-audio.js.part 的 gulp）。圈圈島沒有漩渦，不會叫
+const PARKED=new WeakMap();
+function parkSounds(){const F=def&&def.flow;if(!F||!F.whirls.length||!st)return;let P=PARKED.get(st);if(!P){P=new Set();PARKED.set(st,P);}
+  for(const a of st.g){if(!a.alive||P.has(a.id))continue;for(const w of F.whirls)if(Math.hypot(a.x-w.x,a.y-w.y)<w.r*0.5){P.add(a.id);AU.sfx('gulp');break;}}}
 function hud(){
   if(!def||!active)return;
   $('hRoom').textContent=T('room',ri+1,SETS[isle].length);
@@ -404,6 +410,7 @@ function frame(now){   // hub 的主迴圈只呼叫目前這座島的 frame
     else if(hold&&line&&C.cutterHits(line,st))breakLine('cut');   // 停住時剪剪蟲不動，但線畫到牠身上一樣會斷
     if(!hold&&!frozen)wt+=dt;
     preview=line&&drawing&&!line.broken?C.evaluate(line,st):null;
+    if(flow==='play'&&winT<0)parkSounds();
     simMs=performance.now()-s0;
     if(winT>=0){winT+=dt;if(winT>0.95&&flow==='play')showWin();}
     if(outT>=0){outT+=dt;if(outT>OUT_T&&flow==='play')resetRoom();}
@@ -448,6 +455,7 @@ window.GL={
   get limit(){return LIM()},get out(){return outT>=0},get banner(){return banner},
   get preview(){return preview},get lastLoop(){return lastLoop},get hint(){return hintOn()},get drawing(){return !!drawing},get line(){return line},
   get hold(){return holdNow()},get water(){return {t:wt,arrows:waterN}},get fit(){return {...fit}},
+  get parked(){const P=st&&PARKED.get(st);return P?P.size:0},   // 測試：這一間已經「咕嚕」過幾隻（0.9.1）
   waterTo:t=>{wt=t;},   // 測試：把水流動畫撥到某個時間（量「箭頭有在走」時不用真的等；真的等的話 CPU 忙時會剛好走滿一格、看起來沒動）
   get layout(){return {VW,VH,SC,RX,RY,PEN_UP}},get perf(){return {js:jsAvg,jsMax}},
   perfReset:()=>{PF.js.length=PF.dt.length=0;},

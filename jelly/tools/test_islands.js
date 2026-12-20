@@ -1421,6 +1421,142 @@ const SETTLE=()=>{const C=GLCORE,d=GL.def;let calm=0;for(let i=0;i<200&&calm<1;i
       ok(bad.length===0,'6 islands: every test screen scrolls now (islands keep full size instead of shrinking below 80%), never smaller than in 0.8.1; 1920x1080 still fits without scrolling',JSON.stringify({rows,bad}));});
   }
 
+  // 24) 漂漂島自己的歌（0.9.1）：圈圈型的島共用一套聲音引擎（GLAUDIO），但圈圈島／漂漂島各放各的歌；不認得的島放圈圈島的歌。
+  //     離線部分全部是確定性的（固定種子、離線算圖），不是機率性的驗收。漂漂島還沒接上地圖：真的玩用 ?dev=1&isle=drift&room=N、GL.go(i,'drift')、JI.enter('drift',i)
+  //     a. 兩首歌不一樣：調（主音 D／E）、拍號（4/4／6/8）、速度、旋律、主奏音色（主旋律匯流排用到的音色沒有一個相同）
+  //     b. 漂漂島有聲音、不碰軟限幅（< 0.8）、同時發聲數 ≤ 12、跟圈圈島一樣大聲（±2 dB）、閒置／地圖上音變少
+  //     c. 圈圈島的歌逐音不變：在 WebAudio 這一層記下每一個被排程的聲音（開始時間、音色指紋、音量、接到哪條匯流排、停止時間），
+  //        雜湊跟 0.9.0 算出來的一樣（音樂 20 秒含閒置／地圖、音效 11 種 14 秒）；20 秒的音量走勢也一樣（只改一個旋律音，雜湊就會變）
+  //     d. 換歌：圈圈 → 漂漂 → 圈圈，都在舊歌的下一拍內（圈圈島一拍＝四分音符 0.6 秒、漂漂島＝八分音符 0.385 秒）、不疊成兩首、不跳音；不認得的島＝圈圈島的歌
+  //     e. 換歌不爆音：舊歌淡出、不剪斷（把新歌拿掉來量：opt.mute；量測工具驗證過：硬切 → early 0.78～0.79、拿掉淡出 → late 1.0）
+  //     f. 「咕嚕」（軟糖被漩渦吸到中間停好）：音樂關著也算得出來、不爆、比收網小聲；音高不動（跟往上滑的收網、往下掉的啵分得開）、頻帶形狀跟 收網／啵／沒圈到 不像；
+  //        音高跟著和弦（圈圈島前奏 D → A4、漂漂島前奏 Eadd9 → E4）；太密的會合併（30 ms 內兩下＝一聲、0.4 秒內九下 ≤ 3 聲）
+  //     g. 真的玩：開頁面就進漂漂島＝第一個音就是漂漂島的歌（不先放圈圈島的）；每隻軟糖停好只「咕嚕」一次（停好之後再等也不會再叫）、
+  //        重來會再叫；圈圈島沒有漩渦、不會叫；圈圈島 ↔ 漂漂島換來換去、從彈系的島（圈圈引擎停著）進漂漂島，都放對的歌；音樂開關換島後還是關著
+  {
+    // 排程紀錄（跟 0.9.0 比對用；只掛在 WebAudio 上，不靠引擎自己的程式碼，所以 0.9.0 也量得到同一個數字）
+    const NOTELOG=`window.__NL=null;(function(){const H=new WeakMap();
+      const hashBuf=b=>{let h=H.get(b);if(h===undefined){const d=b.getChannelData(0);let s=0;for(let i=0;i<d.length;i+=13)s+=((i%7)+1)*d[i];h=b.length+':'+s.toFixed(6);H.set(b,h);}return h;};
+      const oc=AudioNode.prototype.connect;AudioNode.prototype.connect=function(d,...a){if(!this.__to)this.__to=d;return oc.call(this,d,...a);};
+      const sig=n=>{const o=[];for(let k=0;n&&k<4;k++){if(n instanceof GainNode&&n.gain.value===1){n=n.__to;k--;continue;}
+        if(n instanceof GainNode)o.push('g'+n.gain.value.toFixed(4));else if(n instanceof BiquadFilterNode)o.push('f'+n.frequency.value);else if(typeof StereoPannerNode!=='undefined'&&n instanceof StereoPannerNode)o.push('p'+n.pan.value.toFixed(3));else{o.push(n.constructor.name);break;}n=n.__to;}return o.join('>');};
+      const os=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(w,...a){if(window.__NL){const v=this.__to;this.__e=[+w.toFixed(9),hashBuf(this.buffer),this.playbackRate.value,v&&v.gain?+v.gain.value.toFixed(6):null,sig(v&&v.__to),null];window.__NL.push(this.__e);}return os.call(this,w,...a);};
+      const st=AudioScheduledSourceNode.prototype.stop;AudioScheduledSourceNode.prototype.stop=function(w,...a){if(this.__e)this.__e[5]=+(+w).toFixed(9);return st.call(this,w,...a);};})();`;
+    // 0.9.0（HEAD「drift090 levels applied」）用同一套量法算出來的圈圈島指紋
+    const LOOP090={env:[0.0361,0.0381,0.0812,0.1197,0.1173,0.0897,0.0917,0.121,0.1198,0.1222],scheduled:273,voicesPeak:18,hash:'854625e',sfxHash:'37f7c545',sfxScheduled:244};
+    const p=await open(b,{width:390,height:844},'',{init:NOTELOG});
+    const a=await p.evaluate(async()=>{const T=GLAUDIO._themes;if(!T||!T.drift)return null;
+      const fnv=s=>{let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}return h.toString(16);};
+      const o={ids:Object.keys(T).join(),loopSame:T.loop.song===GLAUDIO._song,meta:{},r:{}};
+      for(const k of ['loop','drift']){const t=T[k];o.meta[k]={bpm:t.bpm,meter:t.meter,ns:t.ns,tonic:t.home.arp[0]%12,A:t.song.filter(x=>x.sec==='A').map(x=>x.mel.join(' ')).join('|'),beat:+(t.unit*t.beatSlots).toFixed(3)};
+        window.__NL=[];const {buf,stats}=await GLAUDIO.render(40,{theme:k});const L=window.__NL;window.__NL=null;
+        let pk=0,sb=0,nb=0;const i5=5*buf.sampleRate;for(let c=0;c<2;c++){const d=buf.getChannelData(c);for(let i=0;i<d.length;i++){pk=Math.max(pk,Math.abs(d[i]));if(i>=i5){sb+=d[i]*d[i];nb++;}}}
+        const lead='g'+t.buses[0][1].toFixed(4)+'>';
+        o.r[k]={peak:+pk.toFixed(3),body:+Math.sqrt(sb/nb).toFixed(4),voicesPeak:stats.peak,scheduled:stats.scheduled,skipped:stats.skipped,theme:stats.theme,lead:[...new Set(L.filter(e=>e[4].startsWith(lead)).map(e=>e[1]))]};}
+      o.leadShared=o.r.loop.lead.filter(h=>o.r.drift.lead.includes(h)).length;o.leadN=[o.r.loop.lead.length,o.r.drift.lead.length];delete o.r.loop.lead;delete o.r.drift.lead;
+      o.dr={};for(const [n,sg] of [['play',{}],['idle',{idle:true}],['calm',{calm:true}]]){const {buf,stats}=await GLAUDIO.render(30,{theme:'drift',segs:[{until:30,...sg}]});let pk=0;for(const v of buf.getChannelData(0))pk=Math.max(pk,Math.abs(v));o.dr[n]={n:stats.scheduled,peak:+pk.toFixed(3)};}
+      window.__NL=[];const f=await GLAUDIO.render(20,{segs:[{until:6},{until:10,idle:true},{until:14,calm:true},{until:20}]});const L1=window.__NL;
+      const d=f.buf.getChannelData(0),sr=f.buf.sampleRate,env=[];for(let w=0;w<10;w++){let ss=0;for(let i=w*2*sr;i<(w+1)*2*sr;i++)ss+=d[i]*d[i];env.push(+Math.sqrt(ss/(2*sr)).toFixed(4));}
+      const SFX=[{t:1,name:'touch'},{t:1.5,name:'catch',o:{n:1,left:4}},{t:3,name:'catch',o:{n:3,left:1}},{t:5,name:'catch',o:{n:6,left:0,stars:3}},{t:9,name:'empty'},{t:9.6,name:'snip'},{t:10.2,name:'spike'},{t:10.8,name:'inkOut'},{t:11.2,name:'out'},{t:11.9,name:'ui'},{t:12.5,name:'catch',o:{n:5,left:2}}];
+      window.__NL=[];const s2=await GLAUDIO.render(14,{sfx:SFX});const L2=window.__NL;window.__NL=null;
+      o.fp={env,scheduled:f.stats.scheduled,voicesPeak:f.stats.peak,hash:fnv(JSON.stringify(L1)),sfxHash:fnv(JSON.stringify(L2)),sfxScheduled:s2.stats.scheduled,theme:f.stats.theme};
+      const u1=await GLAUDIO.render(2,{theme:'nope'}),u2=await GLAUDIO.render(6,{theme:'drift',segs:[{until:3},{until:6,theme:'nope'}]});
+      o.unknown={first:u1.stats.theme,later:u2.stats.theme,log:u2.stats.switchLog.map(s=>s.from+'>'+s.to).join()};
+      // 物件內建的名字（constructor、toString…）也算「不認得」：第一版用 THEMES[id] 判斷，這兩個會讓引擎整個壞掉（第二輪邊角測試抓到）
+      const tryTh=async(sec,opt)=>{try{const r=await GLAUDIO.render(sec,opt);return r.stats.theme+(r.stats.switchLog.length?':'+r.stats.switchLog.map(s=>s.from+'>'+s.to).join():'');}catch(e){return 'ERR';}};
+      o.unknown.builtin=[await tryTh(1,{theme:'constructor'}),await tryTh(6,{theme:'drift',segs:[{until:3},{until:6,theme:'toString'}]})].join();
+      return o;}).catch(e=>({err:e.message}));
+    if(!a||a.err){ok(false,'loop-type islands have per-island songs (GLAUDIO._themes.drift)',JSON.stringify(a));await p.context().close();}else{
+    const M=a.meta,R=a.r;
+    ok(a.ids==='loop,drift'&&a.loopSame&&M.loop.meter==='4/4'&&M.drift.meter==='6/8'&&M.drift.ns===12&&M.loop.bpm!==M.drift.bpm&&M.loop.tonic===2&&M.drift.tonic===4&&M.loop.A!==M.drift.A&&a.leadShared===0&&a.leadN.every(n=>n>=5),
+      'loop and drift islands have two different songs (key D vs E, 4/4 vs 6/8, tempo, melody, lead instrument)',JSON.stringify({meta:Object.fromEntries(['loop','drift'].map(k=>[k,[M[k].bpm,M[k].meter,M[k].tonic,M[k].beat]])),leadShared:a.leadShared,leadN:a.leadN}));
+    const dB=20*Math.log10(R.drift.body/R.loop.body),D=a.dr;
+    ok(R.drift.theme==='drift'&&R.drift.peak>0.05&&R.drift.peak<0.8&&R.drift.body>0.02&&R.drift.skipped===0&&R.drift.voicesPeak<=12&&Math.abs(dB)<=2&&D.idle.n<D.play.n&&D.calm.n<D.idle.n&&['play','idle','calm'].every(n=>D[n].peak>0.05&&D[n].peak<0.8),
+      'drift song: sound without touching the limiter, at most 12 voices, as loud as the loop song (within 2 dB); idle/map thin it out',JSON.stringify({dB:+dB.toFixed(2),loop:R.loop,drift:R.drift,dr:D}));
+    const F=a.fp;
+    ok(F.theme==='loop'&&F.hash===LOOP090.hash&&F.sfxHash===LOOP090.sfxHash&&F.scheduled===LOOP090.scheduled&&F.sfxScheduled===LOOP090.sfxScheduled&&F.voicesPeak===LOOP090.voicesPeak&&F.env.every((v,i)=>Math.abs(v-LOOP090.env[i])<=0.0001),
+      'loop island music and sounds unchanged note for note (same schedule hash and 20-second envelope as 0.9.0)',JSON.stringify(F));
+    ok(!!a.unknown&&a.unknown.first==='loop'&&a.unknown.later==='loop'&&a.unknown.log==='drift>loop'&&a.unknown.builtin==='loop,loop:drift>loop','an island the engine does not know plays the loop song (built-in names like constructor / toString too)',JSON.stringify(a.unknown));
+    const sw=await p.evaluate(async()=>{const req=[8,16];const {stats}=await GLAUDIO.render(24,{segs:[{until:8},{until:16,theme:'drift'},{until:24,theme:'loop'}]});
+      const T=GLAUDIO._themes;return {n:stats.switches,log:stats.switchLog.map((s,i)=>({from:s.from,to:s.to,wait:+(s.t-req[i]).toFixed(3),beat:+(T[s.from].unit*T[s.from].beatSlots).toFixed(3)})),voicesPeak:stats.peak,skipped:stats.skipped,theme:stats.theme,kits:stats.kits.join()};}).catch(e=>null);
+    const single=Math.max(R.loop.voicesPeak,R.drift.voicesPeak);
+    ok(!!sw&&sw.n===2&&sw.log.map(s=>s.from+'>'+s.to).join()==='loop>drift,drift>loop'&&sw.log.every(s=>s.wait>=0&&s.wait<=s.beat+0.001)&&sw.voicesPeak<=single+2&&sw.skipped===0&&sw.theme==='loop'&&sw.kits==='loop,drift',
+      'switching loop → drift → loop: on the old song\'s next beat, no doubled voices, nothing skipped',JSON.stringify({...sw,single}));
+    // e) 舊歌淡出：A＝換歌（新歌拿掉，只聽舊歌怎麼收），R＝同一首舊歌只排到換歌那一刻（不淡出）。剛換的 10 ms 內 A 跟 R 幾乎一樣（沒剪斷）、0.35 秒後 A 幾乎沒聲音（真的淡掉）
+    const fd=await p.evaluate(async()=>{const out=[];for(const [from,to,at] of [['loop','drift',12.2],['drift','loop',13.0]]){
+      const A=await GLAUDIO.render(at+2,{theme:from,mute:[to],segs:[{until:at},{until:at+2,theme:to}]}),t=A.stats.switchLog[0].t;
+      const R=await GLAUDIO.render(at+2,{theme:from,segs:[{until:t}]}),sr=A.buf.sampleRate,i0=Math.round(t*sr);
+      const win=(f,a0,a1)=>{let m=0;for(let c=0;c<2;c++){const x=A.buf.getChannelData(c),y=R.buf.getChannelData(c);for(let i=i0+Math.round(a0*sr);i<i0+Math.round(a1*sr);i++)m=Math.max(m,f(x[i],y[i]));}return m;};
+      const pre=win((x,y)=>Math.abs(x-y),-1,0),eR=win((x,y)=>Math.abs(y),0,0.01),lR=win((x,y)=>Math.abs(y),0.35,0.5);
+      out.push({from,to,wait:+(t-at).toFixed(3),pre:+pre.toExponential(1),eRef:+eR.toFixed(3),early:+(win((x,y)=>Math.abs(x-y),0,0.01)/eR).toFixed(3),lRef:+lR.toFixed(3),late:+(win((x,y)=>Math.abs(x),0.35,0.5)/lR).toFixed(3)});}return out;}).catch(e=>null);
+    ok(!!fd&&fd.length===2&&fd.every(f=>f.pre<1e-5&&f.eRef>=0.03&&f.lRef>=0.02&&f.early<=0.15&&f.late<=0.25),'switching to and from the drift song fades the old one out (no cut = no click)',JSON.stringify(fd));
+    // f) 咕嚕
+    const g=await p.evaluate(async()=>{
+      const fft=(x0,N)=>{const re=new Float64Array(N),im=new Float64Array(N);for(let i=0;i<N&&i<x0.length;i++)re[i]=x0[i]*(0.5-0.5*Math.cos(2*Math.PI*i/N));
+        for(let i=1,j=0;i<N;i++){let bit=N>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]];}}
+        for(let len=2;len<=N;len<<=1){const a=-2*Math.PI/len;for(let i=0;i<N;i+=len)for(let k=0;k<len/2;k++){const c=Math.cos(a*k),s=Math.sin(a*k),xr=re[i+k+len/2]*c-im[i+k+len/2]*s,xi=re[i+k+len/2]*s+im[i+k+len/2]*c;re[i+k+len/2]=re[i+k]-xr;im[i+k+len/2]=im[i+k]-xi;re[i+k]+=xr;im[i+k]+=xi;}}
+        return k=>re[k]*re[k]+im[k]*im[k];};
+      // 特徵：八度頻帶形狀（對數、去平均）、峰值、長度、主頻率走勢（起音後 5～30／60～100 ms 的最大峰，120～4000 Hz）
+      const feat=d=>{const sr=44100;let pk=0,on=0,last=0;for(const x of d)pk=Math.max(pk,Math.abs(x));for(let i=0;i<d.length;i++)if(Math.abs(d[i])>pk*0.0316){if(!on)on=i;last=i;}
+        const N=16384,P=fft(d.slice(on),N),bands=[];for(let f=125;f<=16000;f*=2){let e=0;for(let k=Math.floor(f/1.414*N/sr);k<Math.floor(f*1.414*N/sr);k++)e+=P(k);bands.push(10*Math.log10(e+1e-12));}
+        const m=bands.reduce((x,y)=>x+y)/bands.length;
+        const pitch=[[0.005,0.03],[0.06,0.1]].map(([a,b])=>{const Q=fft(d.slice(on+Math.round(a*sr),on+Math.round(b*sr)),4096);let bk=0,bv=0;for(let k=Math.floor(120*4096/sr);k<Math.floor(4000*4096/sr);k++){const v=Q(k);if(v>bv){bv=v;bk=k;}}return bk*sr/4096;});
+        return {bands:bands.map(x=>x-m),peak:+pk.toFixed(3),ms:Math.round((last-on)/sr*1000),glide:+(pitch[1]/pitch[0]).toFixed(2)};};
+      const cos=(x,y)=>{let s=0,a=0,b=0;for(let i=0;i<x.length;i++){s+=x[i]*y[i];a+=x[i]*x[i];b+=y[i]*y[i];}return +(s/Math.sqrt(a*b)).toFixed(3);};
+      const o={};for(const [n,oo] of [['gulp',{}],['catch',{n:1,left:3}],['spike',{}],['empty',{}]]){const {buf,stats}=await GLAUDIO.render(0.9,{theme:'drift',music:false,sfx:[{t:0.05,name:n,o:oo}]});o[n]={...feat(buf.getChannelData(0)),n:stats.scheduled};}
+      for(const n of ['catch','spike','empty']){o[n].cos=cos(o.gulp.bands,o[n].bands);delete o[n].bands;}o.self=cos(o.gulp.bands,o.gulp.bands);delete o.gulp.bands;
+      const goe=(d,f)=>{let s1=0,s2=0;const w=2*Math.cos(2*Math.PI*f/44100);for(let i=0;i<d.length;i++){const s0=d[i]+w*s1-s2;s2=s1;s1=s0;}return s1*s1+s2*s2-w*s1*s2;};
+      for(const th of ['loop','drift']){const {buf}=await GLAUDIO.render(0.5,{theme:th,music:false,sfx:[{t:0.05,name:'gulp'}]});const d=buf.getChannelData(0);o['ch_'+th]=th==='loop'?+(goe(d,440)/goe(d,329.63)).toFixed(0):+(goe(d,329.63)/goe(d,440)).toFixed(0);}
+      const rule=async ts=>{const {stats}=await GLAUDIO.render(1.2,{theme:'drift',music:false,sfx:ts.map(t=>({t,name:'gulp'}))});return {req:stats.counts.gulp||0,heard:stats.gulpHeard};};
+      o.two30=await rule([0.05,0.08]);o.two150=await rule([0.05,0.2]);o.nine=await rule([0.05,0.1,0.15,0.2,0.25,0.3,0.35,0.4,0.45]);
+      const m=await GLAUDIO.render(12,{theme:'drift',sfx:[2.4,3.3,4.4,5.4,6.3,6.4,6.5,9.2,9.25].map(t=>({t,name:'gulp'}))});let pk=0;for(const v of m.buf.getChannelData(0))pk=Math.max(pk,Math.abs(v));
+      o.overMusic={peak:+pk.toFixed(3),skipped:m.stats.skipped,req:m.stats.counts.gulp,heard:m.stats.gulpHeard};
+      return o;}).catch(e=>({err:e.message}));
+    ok(!!g&&!g.err&&g.self===1&&g.gulp.n>=1&&g.gulp.peak>0.05&&g.gulp.peak<g.catch.peak&&g.gulp.ms>=60&&g.gulp.ms<=400&&Math.abs(g.gulp.glide-1)<=0.1&&g.catch.glide>=1.3&&g.spike.glide<=0.8&&['catch','spike','empty'].every(n=>g[n].cos<=0.85),
+      'gulp sound renders offline (music off), softer than catch, steady pitch (catch slides up, pop drops), and does not sound like catch / pop / empty',JSON.stringify(g));
+    ok(!!g&&!g.err&&g.ch_loop>=10&&g.ch_drift>=10&&g.two30.req===2&&g.two30.heard===1&&g.two150.heard===2&&g.nine.req===9&&g.nine.heard<=3&&g.overMusic.peak<0.8&&g.overMusic.skipped===0&&g.overMusic.heard<g.overMusic.req,
+      'gulp follows the current chord (loop intro → A4, drift intro → E4); bunched-up gulps merge (two in 30 ms = one, nine in 0.4 s ≤ 3)',JSON.stringify(g&&{ch_loop:g.ch_loop,ch_drift:g.ch_drift,two30:g.two30,two150:g.two150,nine:g.nine,overMusic:g.overMusic}));
+    ok(p._errs.length===0,'no errors rendering the drift song',JSON.stringify(p._errs));
+    await p.context().close();}
+    // g1) 開頁面就進漂漂島（?dev=1&isle=drift&room=1）：引擎一建好就是漂漂島的歌（不先放圈圈島的），彈系的引擎沒開
+    //     每隻軟糖停好只咕嚕一次：水流用同一套固定步長的模擬往前推（GL.advance，CPU 忙也一樣），每推一點等兩幀（偵測在主迴圈裡）
+    {const p=await open(b,{width:412,height:915},'?dev=1&isle=drift&room=1');
+      const s0=await poll(p,()=>JI.cur==='drift'&&GL.room===0&&GL.flow==='play'&&GLAUDIO.stats()&&{theme:GLAUDIO.stats().theme,switches:GLAUDIO.stats().switches,kits:GLAUDIO.stats().kits.join(),fling:JFAUDIO.stats(),want:GLAUDIO.theme});
+      await p.evaluate(()=>GL.freeze(true));const n=await p.evaluate(()=>GL.def.n);
+      const park=async()=>{for(let i=0;i<80&&await p.evaluate(()=>GL.parked<GL.def.n);i++){await p.evaluate(()=>GL.advance(0.25));await frames(p,2);}return p.evaluate(()=>({parked:GL.parked,req:GLAUDIO.stats().counts.gulp||0,heard:GLAUDIO.stats().gulpHeard,t:+GL.state.t.toFixed(2)}));};
+      const k1=await park();await p.evaluate(()=>GL.advance(8));await frames(p,4);
+      const k2=await p.evaluate(()=>({parked:GL.parked,req:GLAUDIO.stats().counts.gulp||0,t:+GL.state.t.toFixed(2)}));
+      await p.keyboard.press('r');await poll(p,()=>GL.parked===0&&GL.state.t<0.5);const k3=await park();
+      await p.evaluate(()=>{GL.go(0);});await poll(p,()=>JI.cur==='loop'&&GL.room===0&&GL.flow==='play');await p.evaluate(()=>GL.freeze(true));
+      for(let i=0;i<20;i++){await p.evaluate(()=>GL.advance(0.5));await frames(p,1);}
+      const k4=await p.evaluate(()=>({parked:GL.parked,req:GLAUDIO.stats().counts.gulp||0}));
+      ok(!!s0&&s0.theme==='drift'&&s0.switches===0&&s0.kits==='drift'&&s0.fling===null&&s0.want==='drift','opening the drift island directly plays the drift song from the first note (no loop song first)',JSON.stringify(s0));
+      ok(n===5&&k1.parked===n&&k1.req===n&&k1.heard>=1&&k1.heard<=n&&k2.parked===n&&k2.req===n&&k2.t>=k1.t+7.9&&k3.parked===n&&k3.req===2*n&&k4.parked===0&&k4.req===2*n,
+        'live gulps: each gummy that settles in a whirlpool gulps exactly once (waiting longer adds none), restarting the room gulps again, the loop island never gulps',JSON.stringify({n,k1,k2,k3,k4}));
+      ok(p._errs.length===0,'no errors while gummies gulp',JSON.stringify(p._errs));await p.context().close();}
+    // g2) 真的玩、換來換去：圈圈島房間 → GL.go(0,'drift') 換漂漂島的歌 → GL.go(0) 換回圈圈島 → 回地圖關音樂、進漂漂島（音樂還是關著）→ 跳到彈彈島（圈圈引擎停著）→ 進漂漂島，醒來就是漂漂島的歌
+    {const q=await open(b,{width:412,height:915},'',{unlock:true});
+      await q.click('#bPlay');await toMapReady(q);await hop(q,'loop');await poll(q,()=>GLAUDIO.stats()&&GLAUDIO.stats().state==='running');
+      await q.click('#cGo');await poll(q,()=>JI.cur==='loop'&&GL.flow==='play');
+      const l0=await q.evaluate(()=>GLAUDIO.stats().theme);
+      await q.evaluate(()=>GL.go(0,'drift'));const l1=await poll(q,()=>{const s=GLAUDIO.stats();return JI.cur==='drift'&&s.theme==='drift'&&s.switches===1&&s;},null,6000);
+      await q.evaluate(()=>GL.go(0));const l2=await poll(q,()=>{const s=GLAUDIO.stats();return JI.cur==='loop'&&s.theme==='loop'&&s.switches===2&&s;},null,6000);
+      await q.click('#bMap');await toMapReady(q);await q.click('#bMusic');
+      await q.evaluate(()=>JI.enter('drift',0));const l3=await poll(q,()=>{const s=GLAUDIO.stats();return JI.cur==='drift'&&s.theme==='drift'&&s.switches===3&&s;},null,6000);
+      await q.click('#bMap');await toMapReady(q);await q.click('#bMusic');
+      // 漂漂島還不在地圖上：回地圖時英雄站在圈圈島、還在放漂漂島的歌（地圖接上之後就會站在漂漂島）。跳到彈彈島（圈圈引擎停著）再跳回圈圈島：醒來就換回圈圈島的歌
+      await hop(q,'fling');await poll(q,()=>JI.audio().fling.state==='running'&&JI.audio().loop.state==='suspended');
+      await hop(q,'loop');const l4=await poll(q,()=>{const a=JI.audio(),s=GLAUDIO.stats();return a.loop.state==='running'&&s.theme==='loop'&&s.switches===4&&s;},null,6000);
+      await hop(q,'fling');await poll(q,()=>JI.audio().fling.state==='running'&&JI.audio().loop.state==='suspended');
+      await q.evaluate(()=>JI.enter('drift',1));const l5=await poll(q,()=>{const a=JI.audio(),s=GLAUDIO.stats();return JI.cur==='drift'&&a.loop.state==='running'&&a.fling.state==='suspended'&&s.theme==='drift'&&s;},null,6000);
+      ok(l0==='loop'&&!!l1&&l1.switchLog[0].from==='loop'&&!!l2&&l2.switchLog[1].to==='loop'&&!!l3&&l3.musicOn===false&&!!l4&&!!l5&&l5.musicOn===true&&l5.switches===5&&
+        l5.switchLog.map(s=>s.from+'>'+s.to).join()==='loop>drift,drift>loop,loop>drift,drift>loop,loop>drift'&&l5.kits.join()==='loop,drift'&&l5.skipped===0&&l5.peak<=20,
+        'live: loop ↔ drift rooms switch songs, the music toggle stays off across a switch, waking the loop engine (from a fling island) goes straight to the right song',
+        JSON.stringify({l0,l1:l1&&l1.theme,l2:l2&&l2.theme,l3:l3&&{theme:l3.theme,musicOn:l3.musicOn},l4:l4&&l4.theme,l5:l5&&{switches:l5.switches,log:l5.switchLog.map(s=>s.from+'>'+s.to),kits:l5.kits,late:l5.late,skipped:l5.skipped,voicesPeak:l5.peak}}));
+      ok(q._errs.length===0,'no errors while switching loop-type island songs',JSON.stringify(q._errs));
+      await q.context().close();}
+  }
+
   // 10) 效能（CPU 節流 4 倍、dsf 1）：地圖上（浪花＋英雄在六座島之間跳（0.9.0 起含漂漂島；地圖會捲，目的地不在畫面裡就先 JI.camTo 過去），戴著會轉的螺旋槳帽）；兩種島各畫一次最重的情況
   if(process.env.SKIP_PERF)console.log('SKIP perf (parallel run)');else{
     const p=await open(b,{width:412,height:915},'?dev=1',{unlock:true,init:`try{if(!sessionStorage.getItem('hat')){sessionStorage.setItem('hat','1');const H=JSON.parse(localStorage.getItem('jfgame.hub'));H.got={prop:1};H.seen={prop:1};H.hat='prop';localStorage.setItem('jfgame.hub',JSON.stringify(H));}}catch(e){}`});
