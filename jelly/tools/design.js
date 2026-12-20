@@ -11,6 +11,7 @@ const C=g.JFCORE;
 if(process.env.PATCH)for(const [rn,o] of Object.entries(JSON.parse(process.env.PATCH)))Object.assign(C.ROOMS[rn-1],o);   // 試擺：PATCH='{"15":{"stars":[[x,y],…]}}'（只改這次量的，不動檔案）
 if(process.env.NOFAN)C.ROOMS.forEach(r=>{r.fans=[];});   // 對照：拿掉風扇，看風扇是不是真的有用
 if(process.env.NOBTN)C.ROOMS.forEach(r=>{r.blocks=r.blocks.filter(b=>b.t!=='d');});   // 對照：門一開始就打開
+if(process.env.NOCRUMB)C.ROOMS.forEach(r=>{r.blocks.forEach(b=>{if(b.t==='c')b.t='s';});});   // 對照：酥酥餅乾不會碎（當成奶油糖），看「碎掉」是不是真的有用
 const [cmd,...rest]=process.argv.slice(2);
 function sim(room,st0,ax,ay,p,trace){const s={...st0};if(!C.launch(s,ax,ay,p))return null;let n=0;const pts=trace?[[s.x,s.y]]:null;
   while(s.mode==='fly'&&n<240*9){C.step(s,room,null);n++;if(trace&&n%4===0)pts.push([+s.x.toFixed(1),+s.y.toFixed(1)]);}if(trace){pts.push([s.x,s.y]);s.pts=pts;}return s;}
@@ -21,7 +22,7 @@ if(cmd==='solve'){
   const ANG=+process.env.ANG||3,PSTEP=+process.env.PSTEP||0.04,DEPTH=+process.env.DEPTH||4,Q=5;
   for(const rn of rooms(rest)){
     const t0=Date.now(),room=C.buildRoom(C.ROOMS[rn-1]),st0=C.newState(room);
-    const key=s=>Math.round(s.x/Q)+','+Math.round(s.y/Q)+','+s.got+','+s.open;
+    const key=s=>Math.round(s.x/Q)+','+Math.round(s.y/Q)+','+s.got+','+s.open+','+s.crumb+','+s.on;   // 第 5 座島：碎掉哪些餅乾、站在哪塊上也算狀態
     const res={room:rn,minWin:null,minAll:null,example:null,exampleAll:null,first:{win:0,pop:0,total:0},routes:0,starMin:[null,null,null],btnNeeded:null};
     let frontier=[{s:st0,path:[]}];const seen=new Set([key(st0)]),winEnds=new Set();let winNoBtn=false;
     for(let d=1;d<=DEPTH;d++){const next=[];
@@ -134,7 +135,7 @@ else if(cmd==='paths'){
   const rn=+rest[0],seqs=JSON.parse(rest[1]||'[]'),room=C.buildRoom(C.ROOMS[rn-1]);
   const out={room:room.def,solid:room.solid,fans:room.fans,sensor:room.sensor,paths:[]};
   for(const seq of seqs){let st=C.newState(room);const pts=[];for(const [a,p] of seq){const [ax,ay]=dir(a);const s=sim(room,st,ax,ay,p,true);if(!s)break;pts.push(...s.pts);st=s;if(s.mode!=='stuck')break;}
-    out.paths.push({seq,pts,mode:st.mode,got:st.got,open:st.open});}
+    out.paths.push({seq,pts,mode:st.mode,got:st.got,open:st.open,crumb:st.crumb||0});}
   console.log(JSON.stringify(out));
 }
 else console.log('usage: solve|bot|paths');

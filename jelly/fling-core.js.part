@@ -4,6 +4,7 @@
 const W0=360,H0=480,WALL=12,R=14,G=1100,VMAX=1000,DT=1/240,MAXFLY=8;
 // 方塊種類：s 黏牆（奶油糖）、b 棉花糖（會彈）、k 糖晶刺、g 玻璃（果醬罐，不黏、微彈）
 //   群島第二批（第 5 間起）：n 開關（會黏；黏上去＝打開同一組 id 的門）、d 糖果門（關著時跟奶油糖一樣會黏，打開就消失）
+//   第 5 座島（餅乾島）：c 酥酥餅乾（跟奶油糖一樣會黏，但只能站一次：從它上面彈走的那一下它就碎掉、不再擋路；buildRoom 依出現順序給編號 ci）
 function box(x,y,w,h,t,id){const b={x,y,w,h,t:t||'s'};if(id!==undefined)b.id=id;return b;}
 // 風扇：吹的範圍（矩形）＋方向 u 上／l 左／r 右＋風速。在範圍裡，順風方向的速度被帶向風速（gravity 照算）
 function fan(x,y,w,h,dir,s){return {x,y,w,h,dir,s:s||520};}
@@ -78,17 +79,24 @@ const ROOMS=[
  { key:'w2', limit:5, start:[40,454], blocks:[box(12,12,336,10,'k'), box(262,250,86,14), box(240,456,108,12,'k')], fans:[fan(140,22,90,436,'u',650)], jar:jar(268,174,76,76), stars:[[185,330],[300,330],[70,200]] },
  { key:'w3', limit:12, start:[318,454], blocks:[box(12,176,100,14), box(12,456,200,12,'k'), box(170,250,60,16,'b'), box(12,24,10,70,'k')], fans:[fan(250,40,98,418,'u',560), fan(120,24,228,70,'l',460)], jar:jar(24,100,64,76), stars:[[290,250],[180,60],[120,300]] },
  { key:'d1', limit:6, start:[40,454], blocks:[box(12,300,14,48,'n',0), box(240,150,108,14), box(240,300,108,14), box(240,164,14,136,'d',0), box(334,200,14,64,'n',1), box(134,376,88,12,'d',1)], jar:jar(140,392,76,76), stars:[[70,250],[300,230],[180,330]] },
+ // ---- 第 5 座島（餅乾島）：c 酥酥餅乾，只能站一次（第 1、2 間教、3～6 間跟彈牆／開關門／風扇組合）。N 照 0.5.0／0.5.3 的規則（教學房間 K=40 ≥25%，其他 ≥10%）----
+ { key:'c1', limit:6, start:[46,454], blocks:[box(130,456,218,12,'k'), box(110,360,70,16,'c'), box(200,280,70,16,'c'), box(262,216,86,14)], jar:jar(272,140,70,76), stars:[[145,340],[235,260],[300,100]] },
+ { key:'c2', limit:5, start:[46,454], blocks:[box(196,214,16,254,'c'), box(196,200,152,14)], jar:jar(262,392,76,76), stars:[[120,300],[90,120],[240,300]] },
+ { key:'c3', limit:5, start:[46,454], blocks:[box(90,456,106,12,'k'), box(262,378,84,14,'c'), box(196,250,16,218,'b'), box(60,250,80,14)], jar:jar(268,392,72,76), stars:[[120,330],[236,230],[304,300]] },
+ { key:'c4', limit:6, start:[318,454], blocks:[box(118,12,14,202,'c'), box(12,200,106,14,'d',0), box(12,80,14,48,'n',0), box(118,214,14,254), box(132,456,150,12,'k')], jar:jar(30,392,76,76), stars:[[230,200],[300,110],[65,300]] },
+ { key:'c5', limit:6, start:[40,454], blocks:[box(12,210,52,14), box(64,210,86,14,'c'), box(150,210,198,14), box(170,456,178,12,'k')], fans:[fan(64,12,86,444,'u',560)], jar:jar(262,134,76,76), stars:[[250,330],[107,120],[220,90]] },
+ { key:'c6', limit:7, start:[160,454], blocks:[box(12,200,88,14,'c'), box(100,200,140,14), box(100,190,140,10,'k'), box(240,200,108,14,'c'), box(226,214,14,254), box(130,330,60,16,'b')], fans:[fan(12,24,88,432,'u',560)], jar:jar(256,392,80,76), stars:[[160,270],[56,120],[294,300]] },
 ];
 function walls(){return [box(0,0,W0,WALL),box(0,H0-WALL,W0,WALL),box(0,0,WALL,H0),box(W0-WALL,0,WALL,H0)];}
 function jarParts(j){return [box(j.x,j.y,6,j.h,'g'),box(j.x+j.w-6,j.y,6,j.h,'g'),box(j.x,j.y+j.h-6,j.w,6,'g')];}
 function buildRoom(def){
-  const solid=[...walls(),...def.blocks.map(b=>({...b})),...jarParts(def.jar)];
+  let ci=0;const solid=[...walls(),...def.blocks.map(b=>{const o={...b};if(o.t==='c')o.ci=ci++;return o;}),...jarParts(def.jar)];
   const j=def.jar;
   return {def,solid,fans:(def.fans||[]).map(f=>({...f})),sensor:{x:j.x+6,y:j.y+10,w:j.w-12,h:j.h-16},stars:def.stars.map(s=>({x:s[0],y:s[1]}))};
 }
 function newState(room){
   const s=room.def.start;
-  return {x:s[0],y:s[1],vx:0,vy:0,mode:'stuck',nx:0,ny:-1,fly:0,launches:0,got:0,bounces:0,open:0,fan:-1};   // open：打開了哪些門（位元）；fan：現在在哪個風扇的風裡
+  return {x:s[0],y:s[1],vx:0,vy:0,mode:'stuck',nx:0,ny:-1,fly:0,launches:0,got:0,bounces:0,open:0,fan:-1,crumb:0,on:-1};   // open：打開了哪些門（位元）；fan：現在在哪個風扇的風裡；crumb：碎掉了哪些酥酥餅乾（位元）；on：現在黏在哪塊餅乾上（-1＝不是）
 }
 // 圓對矩形：回傳法向量與穿透量（沒碰到回傳 null）
 function hit(x,y,b,r){
@@ -107,6 +115,7 @@ function launch(st,ax,ay,power){
   if(st.mode!=='stuck'||launchBlocked(st,ax,ay))return false;
   const p=Math.max(0.12,Math.min(1,power));
   st.vx=ax*VMAX*p;st.vy=ay*VMAX*p;st.mode='fly';st.fly=0;st.launches++;st.bounces=0;
+  if(st.on>=0){st.crumb|=1<<st.on;st.on=-1;}   // 酥酥餅乾：彈走的這一下就碎了（畫面看 crumb 哪一位由 0 變 1 來做碎屑；預覽線用複本，所以也算在裡面）
   st.x+=st.nx*0.6;st.y+=st.ny*0.6;return true;
 }
 // 往前推一個固定步長；ev 收集事件（給畫面與聲音用）
@@ -121,12 +130,13 @@ function step(st,room,ev){
   st.x+=st.vx*DT;st.y+=st.vy*DT;
   for(const b of room.solid){
     if(b.t==='d'&&(st.open>>b.id&1))continue;   // 打開的門不擋
+    if(b.t==='c'&&(st.crumb>>b.ci&1))continue;   // 碎掉的餅乾不擋
     const h=hit(st.x,st.y,b,b.t==='k'?R-3:R);if(!h)continue;
     if(b.t==='k'){st.mode='pop';ev&&ev.push({e:'pop',x:st.x,y:st.y});return;}
     st.x+=h.nx*h.pen;st.y+=h.ny*h.pen;
     const vn=st.vx*h.nx+st.vy*h.ny;if(vn>=0)continue;
     const spd=Math.hypot(st.vx,st.vy);
-    if(b.t==='s'||b.t==='d'||b.t==='n'){st.vx=st.vy=0;st.mode='stuck';st.nx=h.nx;st.ny=h.ny;st.fan=-1;
+    if(b.t==='s'||b.t==='d'||b.t==='n'||b.t==='c'){st.vx=st.vy=0;st.mode='stuck';st.nx=h.nx;st.ny=h.ny;st.fan=-1;st.on=b.t==='c'?b.ci:-1;
       const press=b.t==='n'&&!(st.open>>b.id&1);if(press)st.open|=1<<b.id;
       ev&&ev.push({e:'stick',x:st.x,y:st.y,nx:h.nx,ny:h.ny,spd,btn:press?b.id+1:0});if(press&&ev)ev.push({e:'button',id:b.id,x:st.x,y:st.y});return;}
     if(b.t==='b'){

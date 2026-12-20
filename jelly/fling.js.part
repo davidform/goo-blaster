@@ -14,6 +14,7 @@ const L={
    pull:'Drag anywhere: pull back, let go to fling',room:'Room {0}/{1}',r1:'Fling!',r2:'Stick & go',r3:'Boing!',r4:'Two ways',
    r5:'Whoosh!',r6:'Crosswind',r7:'Wind relay',r8:'Push the button',r9:'Long way round',r10:'Wind gate',r11:'Pick a door',r12:'Everything!',
    b1:'Climb',b2:'Pinball',w1:'Wind tunnel',w2:'Wind wall',w3:'Windmill',d1:'Two keys',
+   c1:'Cookie steps',c2:'Cookie door',c3:'Cookie lid',c4:'Secret button',c5:'Wind lift',c6:'Up and down',
    flings:'{0} flings',fling1:'1 fling',left:'{0} flings left',left1:'Last fling!',max:'Up to {0} flings',out:'Out of flings!',outSub:'Back to the start',goal:'Grab all 3 ★, then the jar',goalMax:'All 3 ★ · up to {0} flings',miss:'Missing {0} ★!',missSub:'Grab all 3 ★, then the jar',win:'Plop!',next:'Next',again:'Try again',last:'Finish',
    endT:'All rooms done!',endS:'Can you clear a room with fewer flings, or grab every star?',roomN:'Room {0}',
    restartAll:'Play from room 1',hints:'hint ring shown in room {0}',restart:'Restart room',music:'Music',sfx:'Sound effects',
@@ -22,6 +23,7 @@ const L={
    pull:'在畫面任何地方拖曳：往後拉、放手就彈出去',room:'第 {0}/{1} 間',r1:'拉、放！',r2:'黏住再彈',r3:'棉花糖彈彈',r4:'兩條路',
    r5:'呼～往上吹',r6:'側風',r7:'風的接力',r8:'按下開關',r9:'繞遠路',r10:'風之門',r11:'選一扇門',r12:'全部一起來',
    b1:'爬上去',b2:'彈珠台',w1:'風洞',w2:'風牆',w3:'大風車',d1:'兩把鑰匙',
+   c1:'餅乾跳石',c2:'餅乾門',c3:'餅乾蓋子',c4:'祕密開關',c5:'風的電梯',c6:'上去再下來',
    flings:'彈了 {0} 次',fling1:'彈了 1 次',left:'還能彈 {0} 次',left1:'最後一下！',max:'最多彈 {0} 次',out:'沒有次數了！',outSub:'從頭再來一次',goal:'3 顆 ★ 都拿到再進果醬罐',goalMax:'3 顆 ★ · 最多彈 {0} 次',miss:'還差 {0} 顆 ★！',missSub:'3 顆 ★ 都拿到再進果醬罐',win:'噗通！',next:'下一間',again:'再玩一次',last:'完成',
    endT:'都過了！',endS:'可以用更少次過關，或把星星全部拿到嗎？',roomN:'第 {0} 間',
    restartAll:'從第 1 間重玩',hints:'第 {0} 間出現過提示光圈',restart:'重來這一間',music:'音樂',sfx:'音效',
@@ -49,8 +51,8 @@ for(const d of C.ROOMS)num(ST.rooms[d.key],['tries','wins','best','fewest','repl
 const REC=i=>ST.rooms[C.ROOMS[i].key];
 const saveST=()=>{try{localStorage.setItem(SKEY,JSON.stringify(ST))}catch(e){}};
 
-// ---- 三座彈彈系的島（試玩版⑤）：同一個引擎、同一首音樂，一次只在一座島上 ----
-const SETS={fling:['r1','r2','r3','r4','b1','b2'],wind:['r5','r6','r7','w2','w1','w3'],door:['r8','r9','d1','r10','r11','r12']};
+// ---- 彈彈系的島（試玩版⑤三座；0.7.0 加第 5 座餅乾島）：同一個引擎，一次只在一座島上（歌由 hub 照島換，餅乾島還沒有自己的歌＝彈彈島的歌）----
+const SETS={fling:['r1','r2','r3','r4','b1','b2'],wind:['r5','r6','r7','w2','w1','w3'],door:['r8','r9','d1','r10','r11','r12'],cookie:['c1','c2','c3','c4','c5','c6']};
 const IDX={};C.ROOMS.forEach((d,i)=>{IDX[d.key]=i;});
 const gIdx=(id,i)=>IDX[SETS[id][i]];
 let isle='fling';const paused={};   // 每座島離開時正在玩的那一間（再進來接著玩）
@@ -86,8 +88,12 @@ let pull=null,keyAim={on:false,a:-60,p:0.6},lastInput=0,lastShot=null;
 // 第 5 間起：有風的房間圈風（「進到藍色的風裡」），有開關的房間圈開關（第 11 間圈求解器路線用的那個）
 const HINT={r1:{x:268,y:428,r:50},r2:{x:334,y:247,r:30},r3:{x:335,y:340,r:42},r4:{x:334,y:186,r:30},
   r5:{x:112,y:330,r:44},r6:{x:150,y:300,r:42},r7:{x:100,y:380,r:40},r8:{x:19,y:164,r:30},r9:{x:98,y:103,r:34},r10:{x:275,y:220,r:34},r11:{x:341,y:284,r:32},r12:{x:341,y:378,r:32},
-  b1:{x:160,y:300,r:40},b2:{x:24,y:300,r:36},w1:{x:120,y:297,r:40},w2:{x:185,y:330,r:44},w3:{x:290,y:300,r:44},d1:{x:19,y:324,r:32}},HINT_AFTER=5;
+  b1:{x:160,y:300,r:40},b2:{x:24,y:300,r:36},w1:{x:120,y:297,r:40},w2:{x:185,y:330,r:44},w3:{x:290,y:300,r:44},d1:{x:19,y:324,r:32},
+  // 餅乾島（0.7.0，關卡設計組的建議）：第 1～3 間圈第一塊要站的餅乾、第 4 間圈餅乾牆的右邊、第 5、6 間圈上升風
+  c1:{x:145,y:352,r:40},c2:{x:190,y:330,r:36},c3:{x:304,y:372,r:40},c4:{x:139,y:120,r:34},c5:{x:107,y:300,r:44},c6:{x:56,y:330,r:44}},HINT_AFTER=5;
 let roomFlings=0,outT=-1,outWhy='out';
+// 酥酥餅乾（0.7.0）：seenCrumb＝上一幀已經畫成碎掉的餅乾（位元）；每幀跟 st.crumb 比，哪一位由 0 變 1 就在那塊做碎塊（核心在彈走的那一下就把它記成碎掉）
+let seenCrumb=0,frags=[],ckLand={},crumbles=0;
 const fit={goal:0,out:0,outSub:0,field:0};   // 測試用：畫在房間裡的字有多寬（不可以比房間寬）
 // 三顆星才過關（0.5.0）：星星沒拿齊就進罐子 → 「還差 N 顆 ★」→ 跟用完一樣 1.3 秒後整間重來（不記過關、不扣星）
 const GOT=()=>[0,1,2].filter(i=>st.got>>i&1).length;
@@ -96,6 +102,7 @@ const LIM=()=>C.ROOMS[ri].limit||0,OUT_T=1.3;
 function loadRoom(i,isReplay){
   if(i!==ri||isReplay)roomFlings=0;
   ri=i;room=C.buildRoom(C.ROOMS[i]);st=C.newState(room);roomClock=0;popT=-1;winT=-1;outT=-1;outWhy='out';banner=1.6;parts=[];marsh.clear();openT={};
+  seenCrumb=0;frags=[];ckLand={};   // 重來＝所有餅乾回來
   squash={w:0,v:0,nx:0,ny:-1};pull=null;
   AU.layer('reed',false);
   const R=REC(i);R.tries++;if(isReplay)R.replays++;saveST();
@@ -205,7 +212,8 @@ function burst(x,y,n,col,spd,life,g){for(let i=0;i<n;i++){const a=Math.random()*
   parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-(g?spd*0.3:0),life,max:life,col,r:2+Math.random()*3,g:g||0});}}
 function onEvent(ev){
   if(ev.e==='stick'){const k=Math.min(1,ev.spd/900);squash={w:squash.w,v:squash.v+3+7*k,nx:ev.nx,ny:ev.ny};
-    burst(ev.x-ev.nx*C.R,ev.y-ev.ny*C.R,4+Math.round(6*k),'#3fd6c2',90+140*k,0.35,500);AU.sfx('stick',{spd:ev.spd});}
+    burst(ev.x-ev.nx*C.R,ev.y-ev.ny*C.R,4+Math.round(6*k),'#3fd6c2',90+140*k,0.35,500);AU.sfx('stick',{spd:ev.spd});
+    if(st.mode==='stuck'&&st.on>=0){ckLand[st.on]=0;burst(ev.x-ev.nx*C.R,ev.y-ev.ny*C.R,3,CK.rim,70,0.4,600);}}   // 落在餅乾上：壓一下、掉幾粒屑（之後完全不動）
   else if(ev.e==='bounce'){squash={w:squash.w,v:squash.v+9,nx:ev.nx,ny:ev.ny};
     const b=room.solid.find(b=>b.t==='b'&&ev.x>b.x-C.R-1&&ev.x<b.x+b.w+C.R+1&&ev.y>b.y-C.R-1&&ev.y<b.y+b.h+C.R+1);if(b)marsh.set(b,{t:0,x:ev.x,y:ev.y,nx:ev.nx,ny:ev.ny});
     burst(ev.x,ev.y,6,'#ffb6d5',160,0.3,0);AU.sfx('bounce',{n:ev.n,spd:ev.spd});}
@@ -282,6 +290,78 @@ function button(b,now){
   if(!on){cx.fillStyle='rgba(255,255,255,.55)';rr(x+i+2*SC,y+i+1.5*SC,Math.max(0,(w-2*i)*(w>h?0.6:0.4)),Math.max(0,(h-2*i)*(w>h?0.3:0.5)),2*SC);cx.fill();}
   else{cx.strokeStyle=K.d;cx.lineWidth=Math.max(1.5,2*SC);cx.lineCap='round';const m=Math.min(w,h)*0.3,cx0=x+w/2,cy0=y+h/2;
     cx.beginPath();cx.moveTo(cx0-m,cy0);cx.lineTo(cx0-m*0.2,cy0+m*0.7);cx.lineTo(cx0+m,cy0-m*0.7);cx.stroke();cx.lineCap='butt';}
+}
+// ---- 酥酥餅乾（第 5 座島，0.7.0）----
+// 奶油黃圓角長方形、上緣扇貝邊（直立的餅乾牆是左右兩邊）、大顆巧克力豆、霧面小氣孔。輪廓保持長方形：場上會動的東西都是圓的，
+// 長方形＝地形，不是怪物（GOO BLASTER 0.9.39 綠殼的教訓）。沒有眼睛、不會自己動、沒有藍色和尖角（那是糖晶刺）。
+//   有果凍黏著：落地壓一下＋2 條圓圓的咖啡色裂痕，之後完全不動（不閃、不抖：不是危險）
+//   瞄準中：邊緣變虛線、整塊半透明（跳走它就沒了）
+//   跳走那一下：裂成 4～6 塊圓角碎塊往下掉，0.25 秒縮成屑；碰撞在同一個物理步就沒了（核心）
+//   碎掉後：原位置留淡淡的餅乾屑（背景、沒有碰撞），記得「那裡本來有一塊」
+const CK={fill:'#f6dc93',rim:'#d49a4a',edge:'#9a6428',crack:'#7e4f22',chip:'#7a4a2a',chipHi:'#a8714a'};
+const ckDraw={n:0,cracked:0,aim:0,ghost:0,frags:0};   // 測試用：這一幀畫了什麼（畫的程式自己記，拿掉畫法就是 0）
+const hash=(a,b)=>{const v=Math.sin(a*12.9898+b*78.233)*43758.5453;return v-Math.floor(v);};   // 固定的「隨機」：同一塊餅乾每幀豆子都在同一個地方
+function cookiePath(x,y,w,h,r){   // 圓角長方形，長邊做成小波浪（橫的：上緣；直的：左右兩邊），波高約 1.6 px
+  const s=Math.max(1.2,1.6*SC),horiz=w>=h,bumps=len=>Math.max(2,Math.round(len/(7*SC)));
+  cx.beginPath();cx.moveTo(x+r,y);
+  if(horiz){const n=bumps(w-2*r),g=(w-2*r)/n;for(let i=0;i<n;i++){const a=x+r+i*g;cx.quadraticCurveTo(a+g/2,y-2*s,a+g,y);}}else cx.lineTo(x+w-r,y);
+  cx.arcTo(x+w,y,x+w,y+r,r);
+  if(!horiz){const n=bumps(h-2*r),g=(h-2*r)/n;for(let i=0;i<n;i++){const a=y+r+i*g;cx.quadraticCurveTo(x+w+2*s,a+g/2,x+w,a+g);}}else cx.lineTo(x+w,y+h-r);
+  cx.arcTo(x+w,y+h,x+w-r,y+h,r);cx.lineTo(x+r,y+h);cx.arcTo(x,y+h,x,y+h-r,r);
+  if(!horiz){const n=bumps(h-2*r),g=(h-2*r)/n;for(let i=0;i<n;i++){const a=y+h-r-i*g;cx.quadraticCurveTo(x-2*s,a-g/2,x,a-g);}}else cx.lineTo(x,y+r);
+  cx.arcTo(x,y,x+r,y,r);cx.closePath();
+}
+function cookieBody(b,x,y,w,h,aim){
+  const r=Math.min(4*SC,w/2,h/2);
+  cx.save();if(aim)cx.globalAlpha=0.7;
+  cookiePath(x,y,w,h,r);cx.fillStyle=CK.fill;cx.fill();
+  cx.save();cx.clip();   // 烤得金黃的邊（裡面一圈）＋霧面小氣孔＋大巧克力豆
+  cx.strokeStyle='rgba(212,154,74,.55)';cx.lineWidth=4*SC;cookiePath(x,y,w,h,r);cx.stroke();
+  const horiz=w>=h,L=horiz?w:h,T=horiz?h:w,n=Math.max(3,Math.round(L/24)),cr=Math.min(T*0.24,3.6*SC);
+  const at=(u,v)=>horiz?[x+u,y+v]:[x+v,y+u];
+  cx.fillStyle='rgba(176,120,54,.35)';
+  for(let i=0;i<n*2;i++){const [px,py]=at(L*(i+0.25+0.5*hash(b.x+i,b.y))/(n*2),T*(0.25+0.5*hash(b.y+i,b.x)));cx.beginPath();cx.arc(px,py,Math.max(0.6,0.7*SC),0,7);cx.fill();}
+  for(let i=0;i<n;i++){const u=L*(i+0.5)/n+(hash(b.x,i)-0.5)*L/n*0.35,v=T*(0.5+(i%2?0.14:-0.14)),[px,py]=at(u,v),rot=hash(i,b.y)*3;
+    cx.fillStyle=CK.chip;cx.beginPath();cx.ellipse(px,py,cr,cr*0.82,rot,0,7);cx.fill();
+    cx.fillStyle=CK.chipHi;cx.beginPath();cx.arc(px-cr*0.3,py-cr*0.3,cr*0.3,0,7);cx.fill();}
+  cx.restore();
+  cx.strokeStyle=CK.edge;cx.lineWidth=Math.max(1.4,1.8*SC);if(aim)cx.setLineDash([4*SC,3*SC]);cookiePath(x,y,w,h,r);cx.stroke();
+  cx.restore();
+}
+function cookie(b,now){
+  const x=wx(b.x),y=wy(b.y),w=b.w*SC,h=b.h*SC;
+  if(st.crumb>>b.ci&1){   // 碎掉了：背景留一點屑（沒有碰撞），讓人記得那裡本來有一塊
+    const horiz=w>=h,L=horiz?w:h,T=horiz?h:w,n=Math.max(4,Math.round(L/(9*SC)));cx.save();cx.globalAlpha=0.5;
+    for(let i=0;i<n;i++){const u=L*(i+hash(b.x,i+7))/n,v=T*(0.45+0.5*hash(i+3,b.y)),px=horiz?x+u:x+v,py=horiz?y+v:y+u,rr0=(0.9+1.1*hash(i,b.x+b.y))*SC;
+      cx.fillStyle=i%3?CK.edge:CK.chip;cx.beginPath();cx.arc(px,py,rr0,0,7);cx.fill();}
+    cx.restore();ckDraw.ghost++;return;}
+  const on=st.mode==='stuck'&&st.on===b.ci,aim=on&&flow==='play'?currentAim():null,armed=!!aim&&!aim.blocked;
+  let dx=0,dy=0;const lt=ckLand[b.ci];if(on&&lt!==undefined&&lt<0.16){const k=Math.sin(Math.PI*lt/0.16)*1.6*SC;dx=-st.nx*k;dy=-st.ny*k;}   // 落地壓一下（0.16 秒），之後不動
+  cookieBody(b,x+dx,y+dy,w,h,armed);ckDraw.n++;if(armed)ckDraw.aim++;
+  if(on){   // 裂痕：從果凍貼著的那一點往餅乾裡面裂兩條（圓頭、咖啡色）
+    const px=Math.max(b.x+2,Math.min(b.x+b.w-2,st.x-st.nx*C.R)),py=Math.max(b.y+2,Math.min(b.y+b.h-2,st.y-st.ny*C.R)),T=Math.min(b.w,b.h);
+    cx.save();cookiePath(x+dx,y+dy,w,h,Math.min(4*SC,w/2,h/2));cx.clip();cx.strokeStyle=CK.crack;cx.lineWidth=Math.max(1.5,2*SC);cx.lineCap='round';cx.lineJoin='round';
+    const ix=-st.nx,iy=-st.ny,tx=-iy,ty=ix;
+    for(const d of [-1,1]){const l1=T*0.5,l2=T*0.7;cx.beginPath();cx.moveTo(wx(px)+dx,wy(py)+dy);
+      const ax=px+(ix*0.8+tx*d*0.6)*l1,ay=py+(iy*0.8+ty*d*0.6)*l1;cx.lineTo(wx(ax)+dx,wy(ay)+dy);
+      cx.lineTo(wx(ax+(ix*0.35+tx*d*1.3)*l2)+dx,wy(ay+(iy*0.35+ty*d*1.3)*l2)+dy);cx.stroke();}
+    cx.restore();ckDraw.cracked++;}
+}
+// 跳走那一下：餅乾裂成 4～6 塊圓角碎塊，往下掉、轉一點、0.25 秒縮小淡掉，最後變成幾粒屑（parts）
+const FRAG_T=0.25;
+function crumble(bits){
+  for(const b of room.solid){if(b.t!=='c'||!(bits>>b.ci&1))continue;crumbles++;
+    const horiz=b.w>=b.h,L=horiz?b.w:b.h,T=horiz?b.h:b.w,n=Math.max(4,Math.min(6,Math.round(L/18)));
+    for(let i=0;i<n;i++){const u=L*(i+0.5)/n,cxp=horiz?b.x+u:b.x+b.w/2,cyp=horiz?b.y+b.h/2:b.y+u;
+      frags.push({x:cxp,y:cyp,w:horiz?L/n*0.92:T*0.95,h:horiz?T*0.95:L/n*0.92,vx:(Math.random()-0.5)*80+(horiz?(u-L/2)*0.8:0),vy:-20-Math.random()*30,a:0,va:(Math.random()-0.5)*8,t:0,chip:i%2===0});}
+    AU.sfx('stick',{spd:260});}   // 「喀滋」：專屬音效之後由音樂組做；這版借黏住的聲音（濾波雜音＋悶悶的一下，聽起來最像碎；'pop' 是果凍破掉＝失敗的聲音）
+}
+function fragsDraw(){
+  for(const f of frags){const k=f.t/FRAG_T,sc=1-0.55*k,w=f.w*SC*sc,h=f.h*SC*sc;
+    cx.save();cx.globalAlpha=Math.max(0,1-k*0.8);cx.translate(wx(f.x),wy(f.y));cx.rotate(f.a);
+    rr(-w/2,-h/2,w,h,Math.min(3*SC,w/2,h/2));cx.fillStyle=CK.fill;cx.fill();cx.strokeStyle=CK.edge;cx.lineWidth=Math.max(1,1.4*SC);cx.stroke();
+    if(f.chip){cx.fillStyle=CK.chip;cx.beginPath();cx.arc(0,0,Math.min(w,h)*0.24,0,7);cx.fill();}
+    cx.restore();ckDraw.frags++;}
 }
 // 風扇：風吹的範圍淡淡的藍色（靜態層），出風口是牆上的格柵；氣流線每幀畫
 function fanZone(f){
@@ -432,6 +512,7 @@ function frame(now){   // hub 的主迴圈只呼叫目前這座島的 frame
     const p0=performance.now();
     if(st.mode==='fly'){acc+=dt;const ev=[];while(acc>=C.DT){C.step(st,room,ev);acc-=C.DT;if(st.mode!=='fly')break;}if(st.mode!=='fly')acc=0;ev.forEach(onEvent);}
     physMs=performance.now()-p0;
+    if(st.crumb!==seenCrumb){const nb=st.crumb&~seenCrumb;seenCrumb=st.crumb;if(nb)crumble(nb);}   // 這一幀有餅乾碎掉（彈走的那一下）
     if(popT>=0){popT+=dt;if(popT>0.45)resetRoom();}
     if(winT>=0){winT+=dt;jarWob=Math.max(0,jarWob-dt*1.5);if(winT>0.7&&flow==='play')showWin();}
     if(outT<0&&popT<0&&winT<0&&flow==='play'&&LIM()&&st.mode==='stuck'&&st.launches>=LIM()){outT=0;outWhy='out';banner=0;keyAim.on=false;AU.sfx('out');hud();}
@@ -439,6 +520,9 @@ function frame(now){   // hub 的主迴圈只呼叫目前這座島的 frame
     squash.v+=(-260*squash.w-12*squash.v)*dt;squash.w+=squash.v*dt;squash.w=Math.max(-0.35,Math.min(0.45,squash.w));
   }
   for(const k in openT)openT[k]+=dt;
+  for(const k in ckLand)ckLand[k]+=dt;
+  for(const f of frags){f.t+=dt;f.vy+=1500*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.a+=f.va*dt;if(f.t>=FRAG_T)burst(f.x,f.y,2,f.chip?CK.chip:CK.rim,50,0.35,500);}
+  frags=frags.filter(f=>f.t<FRAG_T);
   for(const p of parts){p.life-=dt;p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;}parts=parts.filter(p=>p.life>0);
   AU.frame(now-lastInput>6000);
   draw(t);
@@ -449,7 +533,7 @@ function frame(now){   // hub 的主迴圈只呼叫目前這座島的 frame
 function buildStatic(){
   stc.width=cv.width;stc.height=cv.height;cx=stc.getContext('2d');dotsPattern=null;
   cx.setTransform(DPR,0,0,DPR,0,0);
-  const BG={fling:['#5b34a0','#2a1846'],wind:['#3f7fcf','#1b3a6e'],door:['#b5602a','#4a2210']}[isle];   // 每座島的房間外面換顏色
+  const BG={fling:['#5b34a0','#2a1846'],wind:['#3f7fcf','#1b3a6e'],door:['#b5602a','#4a2210'],cookie:['#d9a52e','#5e420a']}[isle];   // 餅乾島：金黃（糖果門島是焦糖橘）   // 每座島的房間外面換顏色
   const bg=cx.createLinearGradient(0,0,0,VH);bg.addColorStop(0,BG[0]);bg.addColorStop(1,BG[1]);cx.fillStyle=bg;cx.fillRect(0,0,VW,VH);
   cx.save();cx.fillStyle='rgba(20,8,40,.35)';rr(wx(0)+2,wy(0)+6,C.W0*SC,C.H0*SC,14*SC);cx.fill();cx.restore();
   roomBg();
@@ -466,7 +550,9 @@ function draw(t){
   cx.setTransform(1,0,0,1,0,0);cx.drawImage(stc,0,0);cx.setTransform(DPR,0,0,DPR,0,0);
   cx.save();rr(wx(0),wy(0),C.W0*SC,C.H0*SC,14*SC);cx.clip();
   room.fans.forEach((f,i)=>fanAir(f,i,t));
-  room.solid.forEach(b=>{if(b.t==='b')marshmallow(b,t);else if(b.t==='d')door(b);else if(b.t==='n')button(b,t);});
+  ckDraw.n=ckDraw.cracked=ckDraw.aim=ckDraw.ghost=ckDraw.frags=0;
+  room.solid.forEach(b=>{if(b.t==='b')marshmallow(b,t);else if(b.t==='d')door(b);else if(b.t==='n')button(b,t);else if(b.t==='c')cookie(b,t);});
+  fragsDraw();
   jarBack(room.def.jar);
   room.stars.forEach((s,i)=>star(s,i,t));
   const aim=flow==='play'?currentAim():null;previewDraw(aim);
@@ -491,7 +577,7 @@ window.JF={
   get flow(){return flow},get hint(){return roomFlings>=HINT_AFTER},get limit(){return LIM()},get out(){return outT>=0},get outWhy(){return outT>=0?outWhy:''},get outMsg(){return outT>=0?(outWhy==='stars'?T('miss',3-GOT()):T('out')):''},get goalText(){return LIM()?T('goalMax',LIM()):T('goal')},get fit(){return {...fit}},get banner(){return banner},get perf(){return {js:jsAvg,jsMax}},
   perfReset:()=>{PF.js.length=PF.prev.length=PF.dt.length=0;},
   perfWindow:()=>{const q=(a,f)=>{const b=[...a].sort((x,y)=>x-y);return b[Math.min(b.length-1,Math.floor(b.length*f))]||0;},m=a=>a.reduce((x,y)=>x+y,0)/(a.length||1);
-    return {frames:PF.js.length,fps:1/m(PF.dt),jsMean:m(PF.js),jsP95:q(PF.js,0.95),prevMean:m(PF.prev),dtP95:q(PF.dt,0.95)*1000};},get lastShot(){return lastShot},get room(){return localIdx()},get isle(){return isle},get key(){return C.ROOMS[ri].key},get state(){return st},get layout(){return {VW,VH,SC,RX,RY,DRAG:dragStart(),maxPull:maxPull()}},
+    return {frames:PF.js.length,fps:1/m(PF.dt),jsMean:m(PF.js),jsP95:q(PF.js,0.95),prevMean:m(PF.prev),dtP95:q(PF.dt,0.95)*1000};},get lastShot(){return lastShot},get cookie(){return {...ckDraw,crumbles,frags:frags.length,seen:seenCrumb}},get room(){return localIdx()},get isle(){return isle},get key(){return C.ROOMS[ri].key},get state(){return st},get layout(){return {VW,VH,SC,RX,RY,DRAG:dragStart(),maxPull:maxPull()}},
   stats:()=>JSON.parse(JSON.stringify(ST)),
   shoot:(deg,p)=>{const r=deg*Math.PI/180;return fling({ax:Math.cos(r),ay:Math.sin(r),p,blocked:C.launchBlocked(st,Math.cos(r),Math.sin(r))},'key');},
   pullFor:(deg,p)=>{const max=maxPull(),d=10+(p-0.12)/0.88*(max-10),r=deg*Math.PI/180;return {dx:-Math.cos(r)*d,dy:-Math.sin(r)*d};},
@@ -516,7 +602,7 @@ for(const id of Object.keys(SETS)){
     name:i=>T(SETS[id][i]),best:i=>ST.rooms[SETS[id][i]].best,won:i=>ST.rooms[SETS[id][i]].wins>0,notes:()=>notes(id),
     enter(i,replay){delete paused[id];isle=id;active=true;last=performance.now();visit(id);flow='play';loadRoom(gIdx(id,i),!!replay);},
     resume(){const P=paused[id];if(!P)return false;delete paused[id];isle=id;active=true;last=performance.now();visit(id);
-      loadRoom(P.ri,false);REC(P.ri).tries--;st=P.st;roomFlings=P.rf;banner=0;flow='play';saveST();hud();return true;},
+      loadRoom(P.ri,false);REC(P.ri).tries--;st=P.st;seenCrumb=st.crumb||0;roomFlings=P.rf;banner=0;flow='play';saveST();hud();return true;},
     exit,frame,next,again,restart,setLang(l){LANG=l;hud();}
   };
 }

@@ -9,8 +9,23 @@ for f in d['fans']:
     g.rectangle([f['x']*S,f['y']*S,(f['x']+f['w'])*S,(f['y']+f['h'])*S],fill=(214,240,255),outline=(120,170,220))
     cx,cy=(f['x']+f['w']/2)*S,(f['y']+f['h']/2)*S;dx,dy={'u':(0,-1),'r':(1,0),'l':(-1,0)}[f['dir']]
     g.line([cx-dx*30,cy-dy*30,cx+dx*30,cy+dy*30],fill=(60,120,200),width=4);g.text((cx+dx*34,cy+dy*34),'>' if dx>0 else '<' if dx<0 else '^',fill=(60,120,200))
-col={'s':(232,196,140),'b':(255,150,200),'k':(120,170,230),'g':(200,220,230),'n':(255,120,60),'d':(230,90,120)}
+col={'s':(232,196,140),'b':(255,150,200),'k':(120,170,230),'g':(200,220,230),'n':(255,120,60),'d':(230,90,120),'c':(250,226,170)}
+crumbed=0
+for p in d['paths']:crumbed|=p.get('crumb',0)
 for b in d['solid']:
+    if b['t']=='c':
+        # 酥酥餅乾：淺金色＋巧克力豆；這次畫的路線上碎掉的那塊只畫虛線框
+        x0,y0,x1,y1=b['x']*S,b['y']*S,(b['x']+b['w'])*S,(b['y']+b['h'])*S
+        if crumbed>>b['ci']&1:
+            for t in range(int(x0),int(x1),10):g.line([t,y0,min(t+5,x1),y0],fill=(160,110,50),width=2);g.line([t,y1,min(t+5,x1),y1],fill=(160,110,50),width=2)
+            for t in range(int(y0),int(y1),10):g.line([x0,t,x0,min(t+5,y1)],fill=(160,110,50),width=2);g.line([x1,t,x1,min(t+5,y1)],fill=(160,110,50),width=2)
+        else:
+            g.rectangle([x0,y0,x1,y1],fill=col['c'],outline=(160,110,50),width=3)
+            for k in range(int((x1-x0)//26)+1):
+                cx=x0+13+k*26
+                if cx<x1-6:g.ellipse([cx-4,(y0+y1)/2-4,cx+4,(y0+y1)/2+4],fill=(110,70,40))
+        g.text((x0+3,y0+2),'C'+str(b['ci']),fill=(90,50,10))
+        continue
     g.rectangle([b['x']*S,b['y']*S,(b['x']+b['w'])*S,(b['y']+b['h'])*S],fill=col[b['t']],outline=(90,60,40))
     if b['t'] in 'nd':g.text((b['x']*S+3,b['y']*S+2),('BTN' if b['t']=='n' else 'DOOR')+str(b.get('id','')),fill=(40,0,0))
 z=d['sensor'];g.rectangle([z['x']*S,z['y']*S,(z['x']+z['w'])*S,(z['y']+z['h'])*S],outline=(0,160,0),width=2)
@@ -21,5 +36,5 @@ for i,p in enumerate(d['paths']):
     c=cols[i%len(cols)]
     if len(p['pts'])>1:g.line([(x*S,y*S) for x,y in p['pts']],fill=c,width=3)
     if p['pts']:ex,ey=p['pts'][-1];g.ellipse([(ex-14)*S,(ey-14)*S,(ex+14)*S,(ey+14)*S],outline=c,width=3)
-    g.text((8,8+i*14),f"{p['seq']} -> {p['mode']} stars={bin(p['got'])} open={p['open']}",fill=c)
+    g.text((8,8+i*14),f"{p['seq']} -> {p['mode']} stars={bin(p['got'])} open={p['open']} crumb={p.get('crumb',0)}",fill=c)
 im.save(sys.argv[3]);print(sys.argv[3],[(p['mode'],p['got'],p['open']) for p in d['paths']])
