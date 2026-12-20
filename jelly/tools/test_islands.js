@@ -1877,6 +1877,61 @@ const SETTLE=()=>{const C=GLCORE,d=GL.def;let calm=0;for(let i=0;i<200&&calm<1;i
       ok(bad.length===0,'extreme screens (280 wide, tablet, landscape): scrolled to Pipe Island it is whole on screen (not under the card), its pill is on screen and overlaps no other pill; tapping it lands there and the card name fits',JSON.stringify({rows,bad}));});
   }
 
+  // 28) 彈系島的預先算音不擋畫面（jelly 0.9.3，跟 24h 圈圈型引擎 0.9.1 同一套修法）。量到的（節流 4 倍、0.9.2）：英雄在彈彈島、第一次從地圖進風車島，
+  //     前 1.5 秒 43~48 fps、前 3 秒 6~10 個長任務——每個都是預先算一個陶笛的音（節流 4 倍 50~75 ms）；第一次進餅乾島，換歌那一下當場算前奏第一格的
+  //     三個電鋼琴音＋低音（67~120 ms）。根因跟 0.9.1 一樣：預先算音只在「兩個音之間」看時間；而且新歌的音要等真的換過去才排，第一格一定來不及。
+  //     (26、27 留給第 7 座島)
+  //     a. 每首彈系島的歌逐音不變：離線算圖，記下每一個被排程的聲音（開始時間、音色「全部取樣的位元」雜湊、播放速度、音量），雜湊跟 0.9.2 一樣
+  //        （彈彈／風車／糖果門／餅乾各 20 秒含閒置、三顆星、地圖；音效全部 13 種＋喀滋 14 秒）。效能修正只改「什麼時候算」，不改「算出什麼」
+  //     b. 節流 4 倍依序第一次進風車島、糖果門島、餅乾島（彈彈島那一批已經算完）：每一片算的取樣數 ≤ 16384＋1024（引擎自己數的，確定性）、
+  //        那首歌的音全部在背景分很多片算完、引擎量的每一片和「要用了還沒算好、只好當場算」都 ≤ 50 ms；fps 不當門檻（機率性），longtask 只記錄
+  //     c. 一要求換島就開始算新歌的音（確定性：JF.go 回來的那一刻，還沒換歌，佇列裡就已經有那首歌的音）
+  {
+    const FP092={fling:'138:3e236ad5',wind:'92:d8225a',door:'128:1702ccb1',cookie:'151:aff6a125',sfx:'51:5f507812'};   // 0.9.2 算出來的（排了幾個音:雜湊）
+    const p=await open(b,{width:412,height:915},'?dev=1',{unlock:true});
+    const fp=await p.evaluate(async()=>{if(!window.JFAUDIO||!JFAUDIO._themes)return null;
+      const fnv=(h,x)=>{h^=x;return Math.imul(h,16777619)>>>0;};
+      const H=new WeakMap(),hb=b=>{let h=H.get(b);if(h===undefined){h=0x811c9dc5>>>0;const u=new Uint32Array(b.getChannelData(0).buffer);for(let i=0;i<u.length;i++)h=fnv(h,u[i]);h=b.length+':'+h.toString(16);H.set(b,h);}return h;};
+      const oc=AudioNode.prototype.connect,os=AudioBufferSourceNode.prototype.start;let L=null;
+      AudioNode.prototype.connect=function(d,...a){if(!this.__to)this.__to=d;return oc.call(this,d,...a);};
+      AudioBufferSourceNode.prototype.start=function(w,...a){if(L){const v=this.__to;L.push(w.toFixed(9)+'|'+hb(this.buffer)+'|'+this.playbackRate.value+'|'+(v&&v.gain?v.gain.value.toFixed(6):''));}return os.call(this,w,...a);};
+      const SFX=[{t:0.6,name:'launch',o:{p:0.3}},{t:1.0,name:'stick',o:{spd:300}},{t:1.4,name:'stick',o:{spd:850}},{t:1.8,name:'bounce'},{t:2.2,name:'glass',o:{spd:500}},
+        {t:2.6,name:'star',o:{n:1}},{t:3.0,name:'star',o:{n:3}},{t:4.0,name:'jar',o:{stars:3}},{t:7.5,name:'pop'},{t:8.0,name:'blocked'},{t:8.5,name:'wind'},{t:9.0,name:'button'},
+        {t:9.6,name:'out'},{t:10.2,name:'ui'},{t:11,name:'crumb'},{t:11.5,name:'crumb'},{t:12,name:'crumb'},{t:12.5,name:'crumb'}];
+      const SG=[{until:6},{until:10,idle:true},{until:15,reed:true},{until:20,calm:true}],out={};
+      for(const [k,sec,opt] of [['fling',20,{segs:SG}],['wind',20,{theme:'wind',segs:SG}],['door',20,{theme:'door',segs:SG}],['cookie',20,{theme:'cookie',segs:SG,sfx:[1,3.2,7.7,13.1].map(t=>({t,name:'crumb'}))}],['sfx',14,{music:false,sfx:SFX}]]){
+        L=[];await JFAUDIO.render(sec,opt);let h=0x811c9dc5>>>0;for(const s of L)for(let i=0;i<s.length;i++)h=fnv(h,s.charCodeAt(i));out[k]=L.length+':'+h.toString(16);L=null;}
+      AudioNode.prototype.connect=oc;AudioBufferSourceNode.prototype.start=os;return out;}).catch(e=>({err:String(e)}));
+    ok(!!fp&&Object.keys(FP092).every(k=>fp[k]===FP092[k]),'every fling-type island song and every sound effect is note-for-note and bit-for-bit the same as 0.9.2 (the speed-up only changes when sounds are computed)',JSON.stringify({now:fp,was:FP092}));
+    ok(p._errs.length===0,'no errors while fingerprinting the fling-type songs',JSON.stringify(p._errs));
+    await p.context().close();
+    const LTOBS=`window.__LT=[];try{new PerformanceObserver(l=>{for(const e of l.getEntries())window.__LT.push([e.startTime,e.duration]);}).observe({type:'longtask',buffered:true});}catch(e){}`;
+    const q=await open(b,{width:412,height:915},'?dev=1',{unlock:true,init:LTOBS});
+    await q.click('#bPlay');await toMapReady(q);
+    // 沒有 stats().warm／warmReset（例如換回 0.9.2）＝直接記 FAIL、往下跑，不讓整支測試中斷（沉默失敗等於沒有測試）
+    const hasWarm=await poll(q,()=>{const s=JFAUDIO.stats();return s&&(s.warm&&typeof JFAUDIO.warmReset==='function'?'yes':'no');},null,10000);
+    const R={},Q={};let w0=null;
+    if(hasWarm==='yes'){
+      w0=await poll(q,()=>{const s=JFAUDIO.stats();return s&&s.warm&&s.warm.left===0&&s.warm;},null,90000);   // 彈彈島＋音效那一批先算完（不節流）
+      const cdp=await q.context().newCDPSession(q);await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
+      for(const id of ['wind','door','cookie']){
+        const at=await q.evaluate(id=>{JFAUDIO.warmReset();JF.go(0,id);const s=JFAUDIO.stats();return {T:performance.now(),theme:s.theme,pending:s.pending,queued:s.warm.left};},id);
+        Q[id]={theme:at.theme,pending:at.pending,queued:at.queued};
+        const w=await poll(q,id=>{const s=JFAUDIO.stats();return JI.cur===id&&JF.flow==='play'&&s.theme===id&&s.warm.left===0&&{...s.warm,cached:s.cached,late:s.late,skipped:s.skipped};},id,90000);
+        const lt=await q.evaluate(T=>window.__LT.filter(x=>x[0]>=T).map(x=>[Math.round(x[0]-T),Math.round(x[1])]),at.T);
+        R[id]=w&&{slices:w.slices,maxN:w.maxN,maxMs:+w.maxMs.toFixed(1),demand:w.demand,demandN:w.demandN,demandMs:+w.demandMs.toFixed(1),left:w.left,cached:w.cached,longtasks:lt};
+        await q.evaluate(()=>JI.toMap());await poll(q,()=>JI.flow==='map');}
+      await cdp.send('Emulation.setCPUThrottlingRate',{rate:1});}
+    const W=['wind','door','cookie'];
+    ok(!!w0&&W.every(id=>R[id]&&R[id].maxN>0&&R[id].maxN<=16384+1024&&R[id].slices>=30&&R[id].left===0&&R[id].maxMs<=50&&R[id].demandMs<=50),
+      'pre-rendering the windmill, candy-door and cookie songs never blocks the page: at most 16384+1024 samples per slice, all done in the background in many slices, every slice and on-demand render ≤ 50 ms (CPU throttled 4×)',
+      JSON.stringify({hasWarm,flingWarm:w0&&{slices:w0.slices,maxN:w0.maxN},...R}));
+    ok(W.every(id=>Q[id]&&Q[id].theme!==id&&Q[id].pending===id&&Q[id].queued>0),
+      'the new song starts pre-rendering the moment the island is asked for (before the song actually switches on the next beat)',JSON.stringify(Q));
+    ok(q._errs.length===0,'no errors while pre-rendering fling-type songs under CPU throttling',JSON.stringify(q._errs));
+    await q.context().close();
+  }
+
   // 10) 效能（CPU 節流 4 倍、dsf 1）：地圖上（浪花＋英雄在六座島之間跳（0.9.0 起含漂漂島；地圖會捲，目的地不在畫面裡就先 JI.camTo 過去），戴著會轉的螺旋槳帽）；兩種島各畫一次最重的情況
   if(process.env.SKIP_PERF)console.log('SKIP perf (parallel run)');else{
     const p=await open(b,{width:412,height:915},'?dev=1',{unlock:true,init:`try{if(!sessionStorage.getItem('hat')){sessionStorage.setItem('hat','1');const H=JSON.parse(localStorage.getItem('jfgame.hub'));H.got={prop:1};H.seen={prop:1};H.hat='prop';localStorage.setItem('jfgame.hub',JSON.stringify(H));}}catch(e){}`});
