@@ -9,7 +9,7 @@
      獨立單一檔案、完全離線、不連任何網路。原始碼是同資料夾的 *.part，用 build.py 合成；不要直接改這個 index.html。
      製作計畫：design/jelly-fling/00-production-plan.md；每一版的紀錄：design/jelly-fling/history.md -->
 <style>
-/* 七套配色：海（標題、地圖）、彈彈島（紫粉）、圈圈島（青綠）、風車島（天藍）、糖果門島（焦糖橘）、餅乾島（奶油黃＋金黃，0.7.0）、漂漂島（靛藍，0.9.0）。整個介面都讀這些變數，換島就換色 */
+/* 八套配色：海（標題、地圖）、彈彈島（紫粉）、圈圈島（青綠）、風車島（天藍）、糖果門島（焦糖橘）、餅乾島（奶油黃＋金黃，0.7.0）、漂漂島（靛藍，0.9.0）、糖管島（青蘋果綠，0.10.0）。整個介面都讀這些變數，換島就換色 */
 :root,[data-isl=sea]{--ink:#173a5c;--edge:#1d4f7a;--plum:#123a5e;--b1:#f2f9ff;--b2:#dceefe;--b3:#e8f4ff;--sh:#1b4a73;--off:#a8c4dc;--offi:#d3e3f0;
   --soff:#4a6f92;--txt:#e8f6ff;--stk:#163f66;--stk2:#0c2640;--hs:#0b2238;--sh1:rgba(24,64,104,.96);--sh2:rgba(14,40,68,.98);--note:#d6eaf8}
 [data-isl=fling]{--ink:#3a1f52;--edge:#512966;--plum:#2a1846;--b1:#fff4ff;--b2:#f8e1ff;--b3:#faeaff;--sh:#582673;--off:#cbb7e0;--offi:#e6dcf2;
@@ -24,6 +24,8 @@
   --soff:#4d64a8;--txt:#e8eeff;--stk:#1d3c8a;--stk2:#0f2054;--hs:#0a1536;--sh1:rgba(32,62,150,.96);--sh2:rgba(18,36,96,.98);--note:#d4ddf7}
 [data-isl=cookie]{--ink:#4a3505;--edge:#a0741a;--plum:#5e420a;--b1:#fffbe8;--b2:#fff0bd;--b3:#fff6d6;--sh:#9a6c12;--off:#e6d39c;--offi:#f4eacb;
   --soff:#a8893c;--txt:#fff7de;--stk:#6e4c06;--stk2:#4a3404;--hs:#2a1d02;--sh1:rgba(128,92,14,.96);--sh2:rgba(86,60,8,.98);--note:#f6eac4}
+[data-isl=pipe]{--ink:#173d1a;--edge:#2f6e2a;--plum:#123d1b;--b1:#f3fdec;--b2:#dcf5cc;--b3:#e9fade;--sh:#2f6e2a;--off:#b5d9a6;--offi:#dcefd3;
+  --soff:#5a8f4e;--txt:#effce6;--stk:#1f5a22;--stk2:#103a14;--hs:#08240c;--sh1:rgba(30,96,40,.96);--sh2:rgba(16,62,24,.98);--note:#d8f2cc}
 html,body{margin:0;height:100%;background:var(--plum);overflow:hidden;touch-action:none;overscroll-behavior:none;
   -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
   font-family:ui-rounded,'Arial Rounded MT Bold','Segoe UI Rounded',system-ui,-apple-system,'Noto Sans TC','PingFang TC',sans-serif}

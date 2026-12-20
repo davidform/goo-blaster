@@ -9,7 +9,10 @@ for f in d['fans']:
     g.rectangle([f['x']*S,f['y']*S,(f['x']+f['w'])*S,(f['y']+f['h'])*S],fill=(214,240,255),outline=(120,170,220))
     cx,cy=(f['x']+f['w']/2)*S,(f['y']+f['h']/2)*S;dx,dy={'u':(0,-1),'r':(1,0),'l':(-1,0)}[f['dir']]
     g.line([cx-dx*30,cy-dy*30,cx+dx*30,cy+dy*30],fill=(60,120,200),width=4);g.text((cx+dx*34,cy+dy*34),'>' if dx>0 else '<' if dx<0 else '^',fill=(60,120,200))
-col={'s':(232,196,140),'b':(255,150,200),'k':(120,170,230),'g':(200,220,230),'n':(255,120,60),'d':(230,90,120),'c':(250,226,170)}
+col={'s':(232,196,140),'b':(255,150,200),'k':(120,170,230),'g':(200,220,230),'n':(255,120,60),'d':(230,90,120),'c':(250,226,170),'p':(140,210,90)}
+# 糖果管（0.10.0）：管身畫成淡綠的粗線（入口 IN、出口 OUT 的字寫在管口上）
+for p in d.get('pipes',[]):
+    g.line([(x*S,y*S) for x,y in p['pts']],fill=(200,235,180),width=14)
 crumbed=0
 for p in d['paths']:crumbed|=p.get('crumb',0)
 for b in d['solid']:
@@ -28,6 +31,7 @@ for b in d['solid']:
         continue
     g.rectangle([b['x']*S,b['y']*S,(b['x']+b['w'])*S,(b['y']+b['h'])*S],fill=col[b['t']],outline=(90,60,40))
     if b['t'] in 'nd':g.text((b['x']*S+3,b['y']*S+2),('BTN' if b['t']=='n' else 'DOOR')+str(b.get('id','')),fill=(40,0,0))
+    if b['t']=='p':g.text((b['x']*S+3,b['y']*S+2),('IN' if b.get('end')=='in' else 'OUT')+str(b.get('pi','')),fill=(20,60,0))
 z=d['sensor'];g.rectangle([z['x']*S,z['y']*S,(z['x']+z['w'])*S,(z['y']+z['h'])*S],outline=(0,160,0),width=2)
 for x,y in d['room']['stars']:g.ellipse([(x-9)*S,(y-9)*S,(x+9)*S,(y+9)*S],fill=(255,210,0),outline=(150,100,0))
 sx,sy=d['room']['start'];g.ellipse([(sx-14)*S,(sy-14)*S,(sx+14)*S,(sy+14)*S],fill=(60,210,190))

@@ -10,6 +10,20 @@ function box(x,y,w,h,t,id){const b={x,y,w,h,t:t||'s'};if(id!==undefined)b.id=id;
 function fan(x,y,w,h,dir,s){return {x,y,w,h,dir,s:s||520};}
 const FAN_K=6,FAN_X=3;
 function jar(x,y,w,h){return {x,y,w,h};}
+// 第 7 座島（糖管島，0.10.0）：糖果管。一根管子＝一個入口＋一個出口，只能單向走：
+//   pipe(入口開口的中心 x,y, 入口開口朝哪邊 u/d/l/r, 出口開口的中心 x,y, 出口開口朝哪邊, 管身經過的點 [[x,y],…])
+//   管口是一小截管子（PIPE_W 寬、PIPE_D 深，方塊種類 'p'；管口外殼跟奶油糖一樣會黏）。
+//   入口：果凍的圓心在開口範圍裡（離中線 PIPE_HS 內）、往開口裡面走、碰到開口 → 被吸進去（這一步不再做碰撞）。
+//   管子裡：沿著管身用固定速度 PIPE_V 走（沒有重力、沒有風、不撿星星、不碰任何東西；mode 還是 'fly'，所以預覽線、解題器照常往前算）。
+//   出口：從出口開口外面一點點出來，**方向＝出口朝向、速度＝進去那一刻的速度**（照原速；角度不管怎麼進去都一樣 → 規劃題，不用抓時機）。
+//   出口從外面看就是普通的管口外殼（會黏）：從出口反方向撞進去不會倒著走，會黏在管口上（單向，跟畫面上的箭頭一樣）。
+//   兩根管子各走各的；出口正對另一根的入口＝接力。接成一個圈（出口又對回自己的入口）會一直轉，MAXFLY 秒後跟飛太久一樣破掉（設計不這樣擺，測試釘住不會當掉；
+//   很小的圈一出來就又進去、碰不到 step 最後那行，所以入口也看一次 MAXFLY——edge 第 28 節抓到的）。
+//   舊房間沒有 pipes：buildRoom 給空陣列、newState 不加欄位、step 一開頭的 st.pipe>=0 是 false——物理、亂數、狀態欄位都跟 0.9.1 一樣。
+const DIRV={u:[0,-1],d:[0,1],l:[-1,0],r:[1,0]},PIPE_W=48,PIPE_D=20,PIPE_HS=20,PIPE_V=900,PIPE_TMIN=0.12;
+function pipe(ix,iy,idir,ox,oy,odir,via){return {ix,iy,idir,ox,oy,odir,via:via||[]};}
+function mouthBox(x,y,dir){const [nx,ny]=DIRV[dir];   // 開口那一面在 (x,y)，管身往開口的反方向長 PIPE_D
+  return ny?box(x-PIPE_W/2,ny<0?y:y-PIPE_D,PIPE_W,PIPE_D,'p'):box(nx<0?x:x-PIPE_D,y-PIPE_W/2,PIPE_D,PIPE_W,'p');}
 // limit：這間最多彈幾次（沒寫＝不限；引擎還支援，但 0.5.3 起每一間都有）。正式版 0.2.0 起。
 //   0.5.3：每座島前 2 間（教學房間）也有上限，門檻放寬：K=40 的 bot N 下內三星 ≥25%（其他房間 10%）→ r1 4、r2 6、r5 4、r6 4、r8 5、r9 10。
 //   N＝求解器「三星最少幾下」＋2；新手 bot（tools/design.js limit）每一回 N 下內過關的比例不到 10% 就再加 1。
@@ -86,17 +100,51 @@ const ROOMS=[
  { key:'c4', limit:6, start:[318,454], blocks:[box(118,12,14,202,'c'), box(12,200,106,14,'d',0), box(12,80,14,48,'n',0), box(118,214,14,254), box(132,456,150,12,'k')], jar:jar(30,392,76,76), stars:[[230,200],[300,110],[65,300]] },
  { key:'c5', limit:6, start:[40,454], blocks:[box(12,210,52,14), box(64,210,86,14,'c'), box(150,210,198,14), box(170,456,178,12,'k')], fans:[fan(64,12,86,444,'u',560)], jar:jar(262,134,76,76), stars:[[250,330],[107,120],[220,90]] },
  { key:'c6', limit:7, start:[160,454], blocks:[box(12,200,88,14,'c'), box(100,200,140,14), box(100,190,140,10,'k'), box(240,200,108,14,'c'), box(226,214,14,254), box(130,330,60,16,'b')], fans:[fan(12,24,88,432,'u',560)], jar:jar(256,392,80,76), stars:[[160,270],[56,120],[294,300]] },
+ // 0.10.0 糖管島＝第 25～30 間（bot 的種子是 999＋房間號，位置不能換）。pipe(入口x,y,開口朝向, 出口x,y,開口朝向, 管身經過的點)：從入口開口進去，原速從出口開口出來
+ { key:'p1', limit:4, start:[46,454], blocks:[box(172,12,16,456)], pipes:[pipe(152,390,'l',208,180,'r',[[180,390],[180,180]])], jar:jar(262,392,76,76), stars:[[104,372],[262,192],[304,320]] },
+ { key:'p2', limit:4, start:[40,454], blocks:[box(120,12,16,456),box(136,456,132,12,'k')], pipes:[pipe(84,448,'u',156,200,'r',[[84,474],[128,474],[128,200]])], jar:jar(268,392,68,76), stars:[[84,370],[230,215],[322,240]] },
+ { key:'p3', limit:5, start:[40,454], blocks:[box(140,12,16,456),box(330,100,18,250,'b'),box(236,456,112,12,'k')], pipes:[pipe(120,300,'l',176,140,'r',[[148,300],[148,140]])], jar:jar(160,392,76,76), stars:[[60,150],[250,145],[300,230]] },
+ { key:'p4', limit:5, start:[40,454], blocks:[box(110,12,16,456),box(126,456,136,12,'k')], fans:[fan(180,12,80,444,'u',560)], pipes:[pipe(80,448,'u',146,380,'r',[[80,474],[118,474],[118,380]])], jar:jar(262,392,76,76), stars:[[60,330],[220,110],[300,240]] },
+ { key:'p5', limit:6, start:[46,454], blocks:[box(200,12,16,150),box(200,162,16,306),box(216,150,132,12,'d',0),box(334,96,14,48,'n',0),box(100,330,100,30)], pipes:[pipe(130,330,'u',236,60,'r',[[130,350],[208,350],[208,60]])], jar:jar(262,392,76,76), stars:[[60,200],[290,60],[240,290]] },
+ { key:'p6', limit:5, start:[46,454], blocks:[box(110,12,16,456),box(236,12,16,456),box(126,456,110,12,'k'),box(126,330,70,14,'c')], pipes:[pipe(90,330,'l',146,190,'r',[[118,330],[118,190]]),pipe(216,190,'l',272,120,'r',[[244,190],[244,120]])], jar:jar(268,392,72,76), stars:[[60,180],[186,200],[318,230]] },
 ];
 function walls(){return [box(0,0,W0,WALL),box(0,H0-WALL,W0,WALL),box(0,0,WALL,H0),box(W0-WALL,0,WALL,H0)];}
 function jarParts(j){return [box(j.x,j.y,6,j.h,'g'),box(j.x+j.w-6,j.y,6,j.h,'g'),box(j.x,j.y+j.h-6,j.w,6,'g')];}
+function buildPipe(p,i){   // 管身：入口開口 → 入口管口後面 → 經過的點 → 出口管口後面 → 出口開口；cum＝走到第幾段累積多長
+  const ni=DIRV[p.idir],no=DIRV[p.odir],pts=[[p.ix,p.iy],[p.ix-ni[0]*PIPE_D,p.iy-ni[1]*PIPE_D],...p.via.map(v=>[v[0],v[1]]),[p.ox-no[0]*PIPE_D,p.oy-no[1]*PIPE_D],[p.ox,p.oy]];
+  const cum=[0];for(let k=1;k<pts.length;k++)cum.push(cum[k-1]+Math.hypot(pts[k][0]-pts[k-1][0],pts[k][1]-pts[k-1][1]));
+  const len=cum[cum.length-1],inBox=mouthBox(p.ix,p.iy,p.idir),outBox=mouthBox(p.ox,p.oy,p.odir);inBox.pi=outBox.pi=i;inBox.end='in';outBox.end='out';
+  return {...p,i,ni,no,pts,cum,len,T:Math.max(PIPE_TMIN,len/PIPE_V),inBox,outBox};
+}
 function buildRoom(def){
-  let ci=0;const solid=[...walls(),...def.blocks.map(b=>{const o={...b};if(o.t==='c')o.ci=ci++;return o;}),...jarParts(def.jar)];
+  let ci=0;const pipes=(def.pipes||[]).map(buildPipe);
+  const solid=[...walls(),...def.blocks.map(b=>{const o={...b};if(o.t==='c')o.ci=ci++;return o;}),...pipes.flatMap(p=>[p.inBox,p.outBox]),...jarParts(def.jar)];   // 管口放在罐子前面（罐子永遠是最後 3 個）
   const j=def.jar;
-  return {def,solid,fans:(def.fans||[]).map(f=>({...f})),sensor:{x:j.x+6,y:j.y+10,w:j.w-12,h:j.h-16},stars:def.stars.map(s=>({x:s[0],y:s[1]}))};
+  return {def,solid,fans:(def.fans||[]).map(f=>({...f})),pipes,sensor:{x:j.x+6,y:j.y+10,w:j.w-12,h:j.h-16},stars:def.stars.map(s=>({x:s[0],y:s[1]}))};
 }
 function newState(room){
   const s=room.def.start;
-  return {x:s[0],y:s[1],vx:0,vy:0,mode:'stuck',nx:0,ny:-1,fly:0,launches:0,got:0,bounces:0,open:0,fan:-1,crumb:0,on:-1};   // open：打開了哪些門（位元）；fan：現在在哪個風扇的風裡；crumb：碎掉了哪些酥酥餅乾（位元）；on：現在黏在哪塊餅乾上（-1＝不是）
+  const st={x:s[0],y:s[1],vx:0,vy:0,mode:'stuck',nx:0,ny:-1,fly:0,launches:0,got:0,bounces:0,open:0,fan:-1,crumb:0,on:-1};   // open：打開了哪些門（位元）；fan：現在在哪個風扇的風裡；crumb：碎掉了哪些酥酥餅乾（位元）；on：現在黏在哪塊餅乾上（-1＝不是）
+  if(room.pipes&&room.pipes.length){st.pipe=-1;st.pt=0;st.ps=0;}   // 糖果管：pipe＝現在在第幾根管子裡（-1＝不在）；pt＝在管子裡走了幾秒；ps＝進去那一刻的速度（出來照這個速度）。沒有管子的房間不加這三個欄位
+  return st;
+}
+// 糖果管的入口：碰到開口、圓心在開口範圍裡、往裡面走 → 吸進去（回傳 true＝這一步到此為止）
+function pipeIn(st,room,ev){
+  for(const p of room.pipes){const nx=p.ni[0],ny=p.ni[1],dx=st.x-p.ix,dy=st.y-p.iy,d=dx*nx+dy*ny,t=-dx*ny+dy*nx;
+    if(d<R&&d>-PIPE_D&&Math.abs(t)<=PIPE_HS&&st.vx*nx+st.vy*ny<0){
+      // 管子接成很小的圈（出口離自己的入口 30 單位內）：每一步不是在管子裡、就是一出來馬上又被吸進去，step 最後那行「飛太久就破」永遠輪不到 → 在入口這裡照樣破掉
+      if(st.fly>MAXFLY){st.mode='pop';ev&&ev.push({e:'pop',x:st.x,y:st.y});return true;}
+      st.ps=Math.hypot(st.vx,st.vy);st.pipe=p.i;st.pt=0;st.x=p.ix;st.y=p.iy;st.vx=st.vy=0;st.fan=-1;
+      ev&&ev.push({e:'pipe',io:'in',i:p.i,x:p.ix,y:p.iy,spd:st.ps});return true;}}
+  return false;
+}
+// 在管子裡：沿著管身走；走完就從出口出來（方向＝出口朝向，速度＝進去時的速度）
+function pipeRide(st,room,ev){
+  const p=room.pipes[st.pipe];st.pt+=DT;
+  if(st.pt>=p.T){const nx=p.no[0],ny=p.no[1];st.x=p.ox+nx*(R+1);st.y=p.oy+ny*(R+1);st.vx=nx*st.ps;st.vy=ny*st.ps;st.pipe=-1;st.pt=0;
+    ev&&ev.push({e:'pipe',io:'out',i:p.i,x:st.x,y:st.y,spd:st.ps});return;}
+  const s=st.pt/p.T*p.len;let k=1;while(k<p.cum.length-1&&p.cum[k]<s)k++;
+  const a=p.pts[k-1],b=p.pts[k],seg=p.cum[k]-p.cum[k-1],u=seg>0?(s-p.cum[k-1])/seg:1;st.x=a[0]+(b[0]-a[0])*u;st.y=a[1]+(b[1]-a[1])*u;
 }
 // 圓對矩形：回傳法向量與穿透量（沒碰到回傳 null）
 function hit(x,y,b,r){
@@ -122,12 +170,14 @@ function launch(st,ax,ay,power){
 function step(st,room,ev){
   if(st.mode!=='fly')return;
   st.fly+=DT;
+  if(st.pipe>=0){pipeRide(st,room,ev);return;}   // 在糖果管裡（沒有管子的房間 st.pipe 是 undefined，這一行不做事）
   st.vy+=G*DT;
   let inF=-1;if(room.fans)for(let i=0;i<room.fans.length;i++){const f=room.fans[i];if(st.x>f.x&&st.x<f.x+f.w&&st.y>f.y&&st.y<f.y+f.h){inF=i;
     if(f.dir==='u'){st.vy+=(-f.s-st.vy)*FAN_K*DT;st.vx*=1-FAN_X*DT;}   // 上升氣流：把你往上送，左右慢慢穩住（像被風接住）
     else{st.vx+=((f.dir==='r'?f.s:-f.s)-st.vx)*FAN_K*DT;st.vy*=1-FAN_X*DT;}break;}}   // 側風：往旁邊帶，下墜變慢（滑翔）
   if(inF!==st.fan){if(inF>=0)ev&&ev.push({e:'wind',i:inF,x:st.x,y:st.y});st.fan=inF;}
   st.x+=st.vx*DT;st.y+=st.vy*DT;
+  if(room.pipes&&room.pipes.length&&pipeIn(st,room,ev))return;   // 糖果管的入口先看（入口的開口那一面也是管口外殼，先看才不會黏上去）
   for(const b of room.solid){
     if(b.t==='d'&&(st.open>>b.id&1))continue;   // 打開的門不擋
     if(b.t==='c'&&(st.crumb>>b.ci&1))continue;   // 碎掉的餅乾不擋
@@ -135,8 +185,8 @@ function step(st,room,ev){
     if(b.t==='k'){st.mode='pop';ev&&ev.push({e:'pop',x:st.x,y:st.y});return;}
     st.x+=h.nx*h.pen;st.y+=h.ny*h.pen;
     const vn=st.vx*h.nx+st.vy*h.ny;if(vn>=0)continue;
-    const spd=Math.hypot(st.vx,st.vy);
-    if(b.t==='s'||b.t==='d'||b.t==='n'||b.t==='c'){st.vx=st.vy=0;st.mode='stuck';st.nx=h.nx;st.ny=h.ny;st.fan=-1;st.on=b.t==='c'?b.ci:-1;
+    const spd=Math.hypot(st.vx,st.vy);   // 會黏的：奶油糖 s、糖果門 d、開關 n、酥酥餅乾 c、糖果管的管口外殼 p（0.10.0）
+    if(b.t==='s'||b.t==='d'||b.t==='n'||b.t==='c'||b.t==='p'){st.vx=st.vy=0;st.mode='stuck';st.nx=h.nx;st.ny=h.ny;st.fan=-1;st.on=b.t==='c'?b.ci:-1;
       const press=b.t==='n'&&!(st.open>>b.id&1);if(press)st.open|=1<<b.id;
       ev&&ev.push({e:'stick',x:st.x,y:st.y,nx:h.nx,ny:h.ny,spd,btn:press?b.id+1:0});if(press&&ev)ev.push({e:'button',id:b.id,x:st.x,y:st.y});return;}
     if(b.t==='b'){
@@ -162,13 +212,13 @@ function preview(st,room,ax,ay,power,bounces){
   const pts=[[s.x,s.y]],bouncePts=[];let n=0,end=null,left=bounces||0,split=-1;const ev=[];
   while(n<240*2.2){
     step(s,room,ev);n++;
-    if(n%7===0)pts.push([s.x,s.y]);
-    let e=null;for(const v of ev)if(v.e!=='star'&&v.e!=='wind'&&v.e!=='button'){e=v;break;}
+    if(n%7===0)pts.push(s.pipe>=0?[s.x,s.y,1]:[s.x,s.y]);   // 第三個數 1＝這一點在糖果管裡（畫面畫成管子裡的小點）
+    let e=null;for(const v of ev)if(v.e!=='star'&&v.e!=='wind'&&v.e!=='button'&&v.e!=='pipe'){e=v;break;}   // 糖果管：預覽線穿過管子、從出口接著畫
     if(e&&e.e==='bounce'&&left>0&&s.mode==='fly'){left--;bouncePts.push([e.x,e.y]);if(split<0)split=pts.length;ev.length=0;continue;}
     if(e||s.mode!=='fly'){end={kind:e?e.e:s.mode,x:s.x,y:s.y,btn:e&&e.btn||0};break;}
     ev.length=0;
   }
   return {pts,end,blocked:false,bouncePts,split};
 }
-root.JFCORE={W0,H0,WALL,R,G,VMAX,DT,ROOMS,buildRoom,newState,launch,launchBlocked,step,preview,box,fan,jar};
+root.JFCORE={W0,H0,WALL,R,G,VMAX,DT,MAXFLY,ROOMS,buildRoom,newState,launch,launchBlocked,step,preview,box,fan,jar,pipe,DIRV,PIPE_W,PIPE_D,PIPE_HS,PIPE_V};
 })(typeof window!=='undefined'?window:globalThis);
