@@ -1433,6 +1433,8 @@ const SETTLE=()=>{const C=GLCORE,d=GL.def;let calm=0;for(let i=0;i<200&&calm<1;i
   //        音高跟著和弦（圈圈島前奏 D → A4、漂漂島前奏 Eadd9 → E4）；太密的會合併（30 ms 內兩下＝一聲、0.4 秒內九下 ≤ 3 聲）
   //     g. 真的玩：開頁面就進漂漂島＝第一個音就是漂漂島的歌（不先放圈圈島的）；每隻軟糖停好只「咕嚕」一次（停好之後再等也不會再叫）、
   //        重來會再叫；圈圈島沒有漩渦、不會叫；圈圈島 ↔ 漂漂島換來換去、從彈系的島（圈圈引擎停著）進漂漂島，都放對的歌；音樂開關換島後還是關著
+  //     c2. 漂漂島的歌逐音不變：同一套量法（20 秒含閒置／地圖＋7 個咕嚕），雜湊跟 0.9.1 第一版一樣（效能修正只改「什麼時候算」，不改「算出什麼」）
+  //     h. 預先算音不擋畫面（0.9.1 效能修正）：節流 4 倍進漂漂島，每一片算的取樣數有上限（確定性）、漂漂島的音全部預先算完、每一片實際時間 ≤ 50 ms
   {
     // 排程紀錄（跟 0.9.0 比對用；只掛在 WebAudio 上，不靠引擎自己的程式碼，所以 0.9.0 也量得到同一個數字）
     const NOTELOG=`window.__NL=null;(function(){const H=new WeakMap();
@@ -1444,6 +1446,8 @@ const SETTLE=()=>{const C=GLCORE,d=GL.def;let calm=0;for(let i=0;i<200&&calm<1;i
       const st=AudioScheduledSourceNode.prototype.stop;AudioScheduledSourceNode.prototype.stop=function(w,...a){if(this.__e)this.__e[5]=+(+w).toFixed(9);return st.call(this,w,...a);};})();`;
     // 0.9.0（HEAD「drift090 levels applied」）用同一套量法算出來的圈圈島指紋
     const LOOP090={env:[0.0361,0.0381,0.0812,0.1197,0.1173,0.0897,0.0917,0.121,0.1198,0.1222],scheduled:273,voicesPeak:18,hash:'854625e',sfxHash:'37f7c545',sfxScheduled:244};
+    // 0.9.1 第一版（正式 repo 6a1182b 的 loop-audio.js.part）用同一套量法算出來的漂漂島指紋（效能修正前後相同）
+    const DRIFT091={hash:'bc9d9faf',scheduled:75,voicesPeak:6,gulpHeard:6};
     const p=await open(b,{width:390,height:844},'',{init:NOTELOG});
     const a=await p.evaluate(async()=>{const T=GLAUDIO._themes;if(!T||!T.drift)return null;
       const fnv=s=>{let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}return h.toString(16);};
@@ -1460,6 +1464,8 @@ const SETTLE=()=>{const C=GLCORE,d=GL.def;let calm=0;for(let i=0;i<200&&calm<1;i
       const SFX=[{t:1,name:'touch'},{t:1.5,name:'catch',o:{n:1,left:4}},{t:3,name:'catch',o:{n:3,left:1}},{t:5,name:'catch',o:{n:6,left:0,stars:3}},{t:9,name:'empty'},{t:9.6,name:'snip'},{t:10.2,name:'spike'},{t:10.8,name:'inkOut'},{t:11.2,name:'out'},{t:11.9,name:'ui'},{t:12.5,name:'catch',o:{n:5,left:2}}];
       window.__NL=[];const s2=await GLAUDIO.render(14,{sfx:SFX});const L2=window.__NL;window.__NL=null;
       o.fp={env,scheduled:f.stats.scheduled,voicesPeak:f.stats.peak,hash:fnv(JSON.stringify(L1)),sfxHash:fnv(JSON.stringify(L2)),sfxScheduled:s2.stats.scheduled,theme:f.stats.theme};
+      window.__NL=[];const g3=await GLAUDIO.render(20,{theme:'drift',segs:[{until:6},{until:10,idle:true},{until:14,calm:true},{until:20}],sfx:[0.4,1.2,1.25,3.3,6.1,9.9,14.4].map(t=>({t,name:'gulp'}))});const L3=window.__NL;window.__NL=null;
+      o.dfp={hash:fnv(JSON.stringify(L3)),scheduled:g3.stats.scheduled,voicesPeak:g3.stats.peak,gulpHeard:g3.stats.gulpHeard,theme:g3.stats.theme};
       const u1=await GLAUDIO.render(2,{theme:'nope'}),u2=await GLAUDIO.render(6,{theme:'drift',segs:[{until:3},{until:6,theme:'nope'}]});
       o.unknown={first:u1.stats.theme,later:u2.stats.theme,log:u2.stats.switchLog.map(s=>s.from+'>'+s.to).join()};
       // 物件內建的名字（constructor、toString…）也算「不認得」：第一版用 THEMES[id] 判斷，這兩個會讓引擎整個壞掉（第二輪邊角測試抓到）
@@ -1476,6 +1482,9 @@ const SETTLE=()=>{const C=GLCORE,d=GL.def;let calm=0;for(let i=0;i<200&&calm<1;i
     const F=a.fp;
     ok(F.theme==='loop'&&F.hash===LOOP090.hash&&F.sfxHash===LOOP090.sfxHash&&F.scheduled===LOOP090.scheduled&&F.sfxScheduled===LOOP090.sfxScheduled&&F.voicesPeak===LOOP090.voicesPeak&&F.env.every((v,i)=>Math.abs(v-LOOP090.env[i])<=0.0001),
       'loop island music and sounds unchanged note for note (same schedule hash and 20-second envelope as 0.9.0)',JSON.stringify(F));
+    const DF=a.dfp;
+    ok(!!DF&&DF.theme==='drift'&&DF.hash===DRIFT091.hash&&DF.scheduled===DRIFT091.scheduled&&DF.voicesPeak===DRIFT091.voicesPeak&&DF.gulpHeard===DRIFT091.gulpHeard,
+      'drift island music and gulps unchanged note for note (same schedule hash as the first 0.9.1)',JSON.stringify(DF));
     ok(!!a.unknown&&a.unknown.first==='loop'&&a.unknown.later==='loop'&&a.unknown.log==='drift>loop'&&a.unknown.builtin==='loop,loop:drift>loop','an island the engine does not know plays the loop song (built-in names like constructor / toString too)',JSON.stringify(a.unknown));
     const sw=await p.evaluate(async()=>{const req=[8,16];const {stats}=await GLAUDIO.render(24,{segs:[{until:8},{until:16,theme:'drift'},{until:24,theme:'loop'}]});
       const T=GLAUDIO._themes;return {n:stats.switches,log:stats.switchLog.map((s,i)=>({from:s.from,to:s.to,wait:+(s.t-req[i]).toFixed(3),beat:+(T[s.from].unit*T[s.from].beatSlots).toFixed(3)})),voicesPeak:stats.peak,skipped:stats.skipped,theme:stats.theme,kits:stats.kits.join()};}).catch(e=>null);
@@ -1554,6 +1563,32 @@ const SETTLE=()=>{const C=GLCORE,d=GL.def;let calm=0;for(let i=0;i<200&&calm<1;i
         'live: loop ↔ drift rooms switch songs, the music toggle stays off across a switch, waking the loop engine (from a fling island) goes straight to the right song',
         JSON.stringify({l0,l1:l1&&l1.theme,l2:l2&&l2.theme,l3:l3&&{theme:l3.theme,musicOn:l3.musicOn},l4:l4&&l4.theme,l5:l5&&{switches:l5.switches,log:l5.switchLog.map(s=>s.from+'>'+s.to),kits:l5.kits,late:l5.late,skipped:l5.skipped,voicesPeak:l5.peak}}));
       ok(q._errs.length===0,'no errors while switching loop-type island songs',JSON.stringify(q._errs));
+      await q.context().close();}
+    // h) 預先算音不擋畫面（0.9.1 效能修正）。製作人量到：0.9.1 第一版在圈圈島暖機後、節流 4 倍 GL.go(5,'drift')，前 3 秒 37~51 fps（0.9.0 是 60），
+    //    音樂、音效都關也一樣——根因是預先算音一次算完一整個音（顫音琴一個音節流 4 倍 55~65 ms＝長任務）。現在每個音切成 1024 個取樣一段，一片最多 16384 個取樣或 3 ms。
+    //    門檻（不用 fps，fps 是機率性的）：
+    //      (1) 每一片算的取樣數 ≤ 16384＋1024——引擎自己數的，跟機器快慢、負載無關（確定性）。改回「一個音一次算完」→ 一片 ≥ 一個顫音琴的音（114688 個取樣）。
+    //      (2) 漂漂島要用的音全部在背景算完（佇列清空），而且真的是分很多片算的。
+    //      (3) 引擎量的每一片實際時間、以及「要用了還沒算好、只好當場算」的那幾次，都 ≤ 50 ms（長任務的定義）。
+    //    PerformanceObserver 的 longtask 只記錄在說明裡：它也會算到頁面其他的工作（載入房間、GC），負載高時是機率性的。
+    {const LTOBS=`window.__LT=[];try{new PerformanceObserver(l=>{for(const e of l.getEntries())window.__LT.push([e.startTime,e.duration]);}).observe({type:'longtask',buffered:true});}catch(e){}`;
+      const q=await open(b,{width:412,height:915},'?dev=1',{unlock:true,init:LTOBS});
+      await q.click('#bPlay');await toMapReady(q);
+      await q.evaluate(()=>GL.go(0,'loop'));await poll(q,()=>JI.cur==='loop'&&GL.flow==='play');
+      // 沒有 stats().warm／warmReset（例如換回第一版）＝直接記 FAIL、往下跑，不讓整支測試中斷（沉默失敗等於沒有測試）
+      const hasWarm=await poll(q,()=>{const s=GLAUDIO.stats();return s&&(s.warm&&typeof GLAUDIO.warmReset==='function'?'yes':'no');},null,10000);
+      let w0=null,w1=null,lt=null;
+      if(hasWarm==='yes'){
+        w0=await poll(q,()=>{const s=GLAUDIO.stats();return s&&s.warm&&s.warm.left===0&&s.warm;},null,60000);   // 圈圈島那一批先算完（不節流）
+        const cdp=await q.context().newCDPSession(q);await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
+        const T1=await q.evaluate(()=>{GLAUDIO.warmReset();GL.go(5,'drift');return performance.now();});
+        w1=await poll(q,()=>{const s=GLAUDIO.stats();return JI.cur==='drift'&&GL.key==='dr6'&&s.theme==='drift'&&s.warm.left===0&&{...s.warm,cached:s.cached,late:s.late,skipped:s.skipped};},null,60000);
+        lt=await q.evaluate(T1=>window.__LT.filter(x=>x[0]>=T1).map(x=>[Math.round(x[0]-T1),Math.round(x[1])]),T1);
+        await cdp.send('Emulation.setCPUThrottlingRate',{rate:1});}
+      ok(!!w0&&!!w1&&w1.maxN>0&&w1.maxN<=16384+1024&&w1.slices>=50&&w1.left===0&&w1.maxMs<=50&&w1.demandMs<=50,
+        'pre-rendering the drift instruments never blocks the page: at most 16384+1024 samples per slice, all done in the background in many slices, every slice and on-demand render ≤ 50 ms (CPU throttled 4×)',
+        JSON.stringify({hasWarm,loopWarm:w0&&{slices:w0.slices,maxN:w0.maxN},drift:w1&&{slices:w1.slices,maxN:w1.maxN,maxMs:+w1.maxMs.toFixed(1),demand:w1.demand,demandN:w1.demandN,demandMs:+w1.demandMs.toFixed(1),cached:w1.cached,late:w1.late},longtasks:lt}));
+      ok(q._errs.length===0,'no errors while pre-rendering under CPU throttling',JSON.stringify(q._errs));
       await q.context().close();}
   }
 

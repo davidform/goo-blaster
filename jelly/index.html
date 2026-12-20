@@ -1203,56 +1203,56 @@ function fin(d,sr,fade){const n=d.length,f=Math.min(n,Math.floor(sr*(fade||0.02)
   let pk=0;for(let i=0;i<n;i++){const a=Math.abs(d[i]);if(a>pk)pk=a;}if(pk>0){const g=0.9/pk;for(let i=0;i<n;i++)d[i]*=g;}return d;}
 function bp(sr,fc,Q){const w=TAU*fc/sr,al=Math.sin(w)/(2*Q),a0=1+al;const c=[al/a0,0,-al/a0,-2*Math.cos(w)/a0,(1-al)/a0];
   let x1=0,x2=0,y1=0,y2=0;return x=>{const y=c[0]*x+c[1]*x1+c[2]*x2-c[3]*y1-c[4]*y2;x2=x1;x1=x;y2=y1;y1=y;return y;};}
-function S_kalimba(sr,m){   // 拇指琴：基音＋很快消失的「金屬簧片」泛音（約 5.4 倍，不和諧）＋一點撥動的雜音
+function* S_kalimba(sr,m){   // 拇指琴：基音＋很快消失的「金屬簧片」泛音（約 5.4 倍，不和諧）＋一點撥動的雜音
   const f=mtof(m),tau=Math.max(0.35,Math.min(1.25,0.95*Math.pow(330/f,0.45))),n=Math.floor(sr*Math.min(2.2,tau*3.2)),d=new Float32Array(n),nz=noiseGen(m*31+7);
-  for(let i=0;i<n;i++){const t=i/sr;let v=Math.sin(TAU*f*t)*Math.exp(-t/tau)+0.035*Math.sin(TAU*f*1.004*t)*Math.exp(-t/tau);
+  for(let i=0;i<n;i++){if((i&1023)===1023)yield 1024;const t=i/sr;let v=Math.sin(TAU*f*t)*Math.exp(-t/tau)+0.035*Math.sin(TAU*f*1.004*t)*Math.exp(-t/tau);
     v+=0.16*Math.sin(TAU*2*f*t)*Math.exp(-t/(tau*0.35));if(5.4*f<sr*0.42)v+=0.22*Math.sin(TAU*5.4*f*t)*Math.exp(-t/0.028);
     if(t<0.006)v+=0.25*nz()*(1-t/0.006);d[i]=v*Math.min(1,t/0.0015);}
   return fin(d,sr,0.05);
 }
-function S_bass(sr,m){   // 撥奏低音：一點點 FM 讓起音有「撥」的感覺
+function* S_bass(sr,m){   // 撥奏低音：一點點 FM 讓起音有「撥」的感覺
   const f=mtof(m),n=Math.floor(sr*0.9),d=new Float32Array(n);
-  for(let i=0;i<n;i++){const t=i/sr;d[i]=Math.sin(TAU*f*t+0.9*Math.sin(TAU*f*t)*Math.exp(-t/0.07))*Math.exp(-t/0.42)*Math.min(1,t/0.004);}
+  for(let i=0;i<n;i++){if((i&1023)===1023)yield 1024;const t=i/sr;d[i]=Math.sin(TAU*f*t+0.9*Math.sin(TAU*f*t)*Math.exp(-t/0.07))*Math.exp(-t/0.42)*Math.min(1,t/0.004);}
   return fin(d,sr,0.05);
 }
-function S_djB(sr){const n=Math.floor(sr*0.45),d=new Float32Array(n),nz=noiseGen(11);let ph=0,lp=0;   // 手鼓低音
-  for(let i=0;i<n;i++){const t=i/sr;ph+=(68+70*Math.exp(-t/0.018))/sr;lp+=0.08*(nz()-lp);d[i]=Math.sin(TAU*ph)*Math.exp(-t/0.2)*Math.min(1,t/0.002)+lp*3*Math.exp(-t/0.012);}
+function* S_djB(sr){const n=Math.floor(sr*0.45),d=new Float32Array(n),nz=noiseGen(11);let ph=0,lp=0;   // 手鼓低音
+  for(let i=0;i<n;i++){if((i&1023)===1023)yield 1024;const t=i/sr;ph+=(68+70*Math.exp(-t/0.018))/sr;lp+=0.08*(nz()-lp);d[i]=Math.sin(TAU*ph)*Math.exp(-t/0.2)*Math.min(1,t/0.002)+lp*3*Math.exp(-t/0.012);}
   return fin(d,sr,0.04);}
-function S_djT(sr){const n=Math.floor(sr*0.3),d=new Float32Array(n),nz=noiseGen(13),b=bp(sr,900,2);let ph=0;   // 中音（鼓邊）
-  for(let i=0;i<n;i++){const t=i/sr;ph+=210*(1+0.22*Math.exp(-t/0.014))/sr;d[i]=(Math.sin(TAU*ph)+0.3*Math.sin(TAU*ph*1.62))*Math.exp(-t/0.11)*Math.min(1,t/0.0015)+b(nz())*0.9*Math.exp(-t/0.02);}
+function* S_djT(sr){const n=Math.floor(sr*0.3),d=new Float32Array(n),nz=noiseGen(13),b=bp(sr,900,2);let ph=0;   // 中音（鼓邊）
+  for(let i=0;i<n;i++){if((i&1023)===1023)yield 1024;const t=i/sr;ph+=210*(1+0.22*Math.exp(-t/0.014))/sr;d[i]=(Math.sin(TAU*ph)+0.3*Math.sin(TAU*ph*1.62))*Math.exp(-t/0.11)*Math.min(1,t/0.0015)+b(nz())*0.9*Math.exp(-t/0.02);}
   return fin(d,sr,0.03);}
-function S_djS(sr){const n=Math.floor(sr*0.18),d=new Float32Array(n),nz=noiseGen(17),b=bp(sr,2300,1.6);   // 拍面（清脆）
-  for(let i=0;i<n;i++){const t=i/sr;d[i]=b(nz())*1.6*Math.exp(-t/0.04)+0.35*Math.sin(TAU*380*t)*Math.exp(-t/0.025);}
+function* S_djS(sr){const n=Math.floor(sr*0.18),d=new Float32Array(n),nz=noiseGen(17),b=bp(sr,2300,1.6);   // 拍面（清脆）
+  for(let i=0;i<n;i++){if((i&1023)===1023)yield 1024;const t=i/sr;d[i]=b(nz())*1.6*Math.exp(-t/0.04)+0.35*Math.sin(TAU*380*t)*Math.exp(-t/0.025);}
   return fin(d,sr,0.02);}
-function S_shk(sr,long){const n=Math.floor(sr*(long?0.16:0.1)),d=new Float32Array(n),nz=noiseGen(long?23:19),b=bp(sr,6200,1.1);let x1=0;   // 沙鈴
-  for(let i=0;i<n;i++){const t=i/sr,x=nz(),h=x-x1;x1=x;d[i]=b(h)*Math.min(1,t/0.008)*Math.exp(-Math.max(0,t-0.008)/(long?0.06:0.03));}
+function* S_shk(sr,long){const n=Math.floor(sr*(long?0.16:0.1)),d=new Float32Array(n),nz=noiseGen(long?23:19),b=bp(sr,6200,1.1);let x1=0;   // 沙鈴
+  for(let i=0;i<n;i++){if((i&1023)===1023)yield 1024;const t=i/sr,x=nz(),h=x-x1;x1=x;d[i]=b(h)*Math.min(1,t/0.008)*Math.exp(-Math.max(0,t-0.008)/(long?0.06:0.03));}
   return fin(d,sr,0.02);}
-function S_flute(sr,m){   // 木笛：正弦為主＋一點泛音＋吹氣聲；顫音晚 0.3 秒才進來
+function* S_flute(sr,m){   // 木笛：正弦為主＋一點泛音＋吹氣聲；顫音晚 0.3 秒才進來
   const f=mtof(m),n=Math.floor(sr*2.6),d=new Float32Array(n),nz=noiseGen(m*17+3),b=bp(sr,Math.min(sr*0.4,f*2),6);let ph=0;
-  for(let i=0;i<n;i++){const t=i/sr,vib=1+0.006*Math.sin(TAU*5.2*t)*Math.min(1,Math.max(0,(t-0.3)/0.4));ph+=f*vib/sr;
+  for(let i=0;i<n;i++){if((i&1023)===1023)yield 1024;const t=i/sr,vib=1+0.006*Math.sin(TAU*5.2*t)*Math.min(1,Math.max(0,(t-0.3)/0.4));ph+=f*vib/sr;
     const a=Math.min(1,t/0.07)*Math.exp(-t/3.2);d[i]=a*(Math.sin(TAU*ph)+0.12*Math.sin(2*TAU*ph)+0.04*Math.sin(3*TAU*ph))+b(nz())*0.22*Math.min(1,t/0.03)*Math.exp(-t/0.5);}
   return fin(d,sr,0.1);
 }
-function S_gloop(sr){const n=Math.floor(sr*0.32),d=new Float32Array(n);let p1=0,p2=0;   // 收網：兩顆往上滑的大泡泡
-  for(let i=0;i<n;i++){const t=i/sr;p1+=(170+420*(1-Math.exp(-t/0.05)))/sr;let v=Math.sin(TAU*p1)*Math.exp(-t/0.08)*Math.min(1,t/0.003);
+function* S_gloop(sr){const n=Math.floor(sr*0.32),d=new Float32Array(n);let p1=0,p2=0;   // 收網：兩顆往上滑的大泡泡
+  for(let i=0;i<n;i++){if((i&1023)===1023)yield 1024;const t=i/sr;p1+=(170+420*(1-Math.exp(-t/0.05)))/sr;let v=Math.sin(TAU*p1)*Math.exp(-t/0.08)*Math.min(1,t/0.003);
     if(t>0.075){const u=t-0.075;p2+=(260+620*(1-Math.exp(-u/0.04)))/sr;v+=0.7*Math.sin(TAU*p2)*Math.exp(-u/0.06)*Math.min(1,u/0.003);}d[i]=v;}
   return fin(d,sr,0.03);}
-function S_fwoop(sr){const n=Math.floor(sr*0.34),d=new Float32Array(n),nz=noiseGen(29);let lp=0;   // 沒圈到：軟軟的「咻～」往下
-  for(let i=0;i<n;i++){const t=i/sr,fc=300+1500*Math.exp(-t/0.09),a=1-Math.exp(-TAU*fc/sr);lp+=a*(nz()-lp);d[i]=lp*Math.sin(Math.PI*Math.min(1,t/0.34));}
+function* S_fwoop(sr){const n=Math.floor(sr*0.34),d=new Float32Array(n),nz=noiseGen(29);let lp=0;   // 沒圈到：軟軟的「咻～」往下
+  for(let i=0;i<n;i++){if((i&1023)===1023)yield 1024;const t=i/sr,fc=300+1500*Math.exp(-t/0.09),a=1-Math.exp(-TAU*fc/sr);lp+=a*(nz()-lp);d[i]=lp*Math.sin(Math.PI*Math.min(1,t/0.34));}
   return fin(d,sr,0.03);}
-function S_snip(sr){const n=Math.floor(sr*0.2),d=new Float32Array(n),nz=noiseGen(31),b=bp(sr,5200,3);   // 剪刀：喀、擦兩下
-  for(let i=0;i<n;i++){const t=i/sr;let v=0;for(const t0 of [0,0.07]){const u=t-t0;if(u>=0)v+=(b(nz())*2*Math.exp(-u/0.006)+0.5*Math.sin(TAU*3100*u)*Math.exp(-u/0.012))*(t0?0.8:1);}d[i]=v;}
+function* S_snip(sr){const n=Math.floor(sr*0.2),d=new Float32Array(n),nz=noiseGen(31),b=bp(sr,5200,3);   // 剪刀：喀、擦兩下
+  for(let i=0;i<n;i++){if((i&1023)===1023)yield 1024;const t=i/sr;let v=0;for(const t0 of [0,0.07]){const u=t-t0;if(u>=0)v+=(b(nz())*2*Math.exp(-u/0.006)+0.5*Math.sin(TAU*3100*u)*Math.exp(-u/0.012))*(t0?0.8:1);}d[i]=v;}
   return fin(d,sr,0.02);}
-function S_pop(sr){const n=Math.floor(sr*0.3),d=new Float32Array(n),nz=noiseGen(37);let ph=0;   // 碰到尖刺：啵
-  for(let i=0;i<n;i++){const t=i/sr;ph+=(150+520*Math.exp(-t/0.09))/sr;let v=Math.sin(TAU*ph)*Math.exp(-t/0.07)*Math.min(1,t/0.002);if(t<0.012)v+=nz()*0.5*(1-t/0.012);d[i]=v;}
+function* S_pop(sr){const n=Math.floor(sr*0.3),d=new Float32Array(n),nz=noiseGen(37);let ph=0;   // 碰到尖刺：啵
+  for(let i=0;i<n;i++){if((i&1023)===1023)yield 1024;const t=i/sr;ph+=(150+520*Math.exp(-t/0.09))/sr;let v=Math.sin(TAU*ph)*Math.exp(-t/0.07)*Math.min(1,t/0.002);if(t<0.012)v+=nz()*0.5*(1-t/0.012);d[i]=v;}
   return fin(d,sr,0.03);}
-function S_tink(sr){const n=Math.floor(sr*0.5),d=new Float32Array(n),P=[[2350,1,0.12],[3870,0.5,0.07],[5930,0.3,0.04]];
-  for(let i=0;i<n;i++){const t=i/sr;let v=0;for(const p of P)if(p[0]<sr*0.42)v+=p[1]*Math.sin(TAU*p[0]*t)*Math.exp(-t/p[2]);d[i]=v*Math.min(1,t/0.0008);}
+function* S_tink(sr){const n=Math.floor(sr*0.5),d=new Float32Array(n),P=[[2350,1,0.12],[3870,0.5,0.07],[5930,0.3,0.04]];
+  for(let i=0;i<n;i++){if((i&1023)===1023)yield 1024;const t=i/sr;let v=0;for(const p of P)if(p[0]<sr*0.42)v+=p[1]*Math.sin(TAU*p[0]*t)*Math.exp(-t/p[2]);d[i]=v*Math.min(1,t/0.0008);}
   return fin(d,sr,0.03);}
-function S_bonk(sr){const n=Math.floor(sr*0.22),d=new Float32Array(n);let ph=0;   // 線用完了
-  for(let i=0;i<n;i++){const t=i/sr;ph+=(140+70*Math.exp(-t/0.03))/sr;const x=ph%1;d[i]=(1-4*Math.abs(x-0.5))*Math.min(1,t/0.002)*Math.exp(-t/0.06);}return fin(d,sr,0.02);}
-function S_squish(sr){const n=Math.floor(sr*0.09),d=new Float32Array(n),nz=noiseGen(41);let lp=0,ph=0;   // 筆尖碰到畫面
-  for(let i=0;i<n;i++){const t=i/sr;lp+=0.15*(nz()-lp);ph+=(520+380*Math.min(1,t/0.03))/sr;d[i]=(lp*1.5+0.5*Math.sin(TAU*ph))*Math.min(1,t/0.004)*Math.exp(-t/0.025);}
+function* S_bonk(sr){const n=Math.floor(sr*0.22),d=new Float32Array(n);let ph=0;   // 線用完了
+  for(let i=0;i<n;i++){if((i&1023)===1023)yield 1024;const t=i/sr;ph+=(140+70*Math.exp(-t/0.03))/sr;const x=ph%1;d[i]=(1-4*Math.abs(x-0.5))*Math.min(1,t/0.002)*Math.exp(-t/0.06);}return fin(d,sr,0.02);}
+function* S_squish(sr){const n=Math.floor(sr*0.09),d=new Float32Array(n),nz=noiseGen(41);let lp=0,ph=0;   // 筆尖碰到畫面
+  for(let i=0;i<n;i++){if((i&1023)===1023)yield 1024;const t=i/sr;lp+=0.15*(nz()-lp);ph+=(520+380*Math.min(1,t/0.03))/sr;d[i]=(lp*1.5+0.5*Math.sin(TAU*ph))*Math.min(1,t/0.004)*Math.exp(-t/0.025);}
   return fin(d,sr,0.02);}
 function impulse(ctx,len){const sr=ctx.sampleRate,n=Math.floor(sr*len),b=ctx.createBuffer(2,n,sr);
   for(let c=0;c<2;c++){const d=b.getChannelData(c),nz=noiseGen(3+c*97);let lp=0;
@@ -1260,48 +1260,48 @@ function impulse(ctx,len){const sr=ctx.sampleRate,n=Math.floor(sr*len),b=ctx.cre
     let e=0;for(let i=0;i<n;i++)e+=d[i]*d[i];const g=1/Math.sqrt(e||1);for(let i=0;i<n;i++)d[i]*=g;}   // 能量正規化：殘響本身不放大
   return b;}
 // ---- 漂漂島的樂器（0.9.1）----
-function S_vibe(sr,m){   // 顫音琴：泛音 1／4.01／10.1 倍（像金屬片琴鍵），軟槌（12 ms 起音、沒有敲擊聲），3.1 Hz 慢慢晃的音量（晚 0.18 秒才晃起來）
+function* S_vibe(sr,m){   // 顫音琴：泛音 1／4.01／10.1 倍（像金屬片琴鍵），軟槌（12 ms 起音、沒有敲擊聲），3.1 Hz 慢慢晃的音量（晚 0.18 秒才晃起來）
   const f=mtof(m),tau=1.05*Math.pow(392/f,0.25),n=Math.floor(sr*Math.min(2.6,tau*2.6)),d=new Float32Array(n);
   const P=[[1,1,tau],[4.01,0.095,0.18],[10.1,0.018,0.055]];
-  for(let i=0;i<n;i++){const t=i/sr;let v=0;for(const p of P){const fr=f*p[0];if(fr<sr*0.42)v+=p[1]*Math.sin(TAU*fr*t)*Math.exp(-t/p[2]);}
+  for(let i=0;i<n;i++){if((i&1023)===1023)yield 1024;const t=i/sr;let v=0;for(const p of P){const fr=f*p[0];if(fr<sr*0.42)v+=p[1]*Math.sin(TAU*fr*t)*Math.exp(-t/p[2]);}
     const trem=1-0.07*Math.min(1,t/0.18)*(0.5-0.5*Math.cos(TAU*3.1*t));
     d[i]=v*trem*Math.min(1,t/0.012);}
   return fin(d,sr,0.3);
 }
-function S_harp(sr,m){   // 水豎琴：Karplus–Strong 撥弦，起音的雜音先過 1.8 kHz 低通、回授多一點阻尼（尾巴 0.7～1 秒、不亮）
+function* S_harp(sr,m){   // 水豎琴：Karplus–Strong 撥弦，起音的雜音先過 1.8 kHz 低通、回授多一點阻尼（尾巴 0.7～1 秒、不亮）
   const f=mtof(m),n=Math.floor(sr*0.95),y=new Float32Array(n),D=sr/f-0.5,M=Math.min(n,Math.ceil(D)+2),nz=noiseGen(m*19+11);
   const dec=Math.pow(0.001,1/(f*0.8)),a1=1-Math.exp(-TAU*1800/sr);let lp=0,lp2=0;
   for(let i=0;i<M;i++){lp+=a1*(nz()-lp);lp2+=a1*(lp-lp2);y[i]=lp2;}
-  for(let i=M;i<n;i++){const p=i-D,i0=Math.floor(p),a=p-i0,q=p-1,j0=Math.floor(q),b=q-j0;
+  for(let i=M;i<n;i++){if((i&1023)===1023)yield 1024;const p=i-D,i0=Math.floor(p),a=p-i0,q=p-1,j0=Math.floor(q),b=q-j0;
     y[i]=dec*0.5*((y[i0]*(1-a)+y[i0+1]*a)+(y[j0]*(1-b)+y[j0+1]*b));}
-  let px=0,hp=0;for(let i=0;i<n;i++){const x=y[i];hp=x-px+0.995*hp;px=x;y[i]=hp*Math.min(1,i/(sr*0.004));}
+  let px=0,hp=0;for(let i=0;i<n;i++){if((i&1023)===1023)yield 1024;const x=y[i];hp=x-px+0.995*hp;px=x;y[i]=hp*Math.min(1,i/(sr*0.004));}
   return fin(y,sr,0.12);
 }
-function S_drop(sr,m){   // 水珠：正弦＋一點 2.02 倍，起音時低 25 音分、35 ms 內滑到音準，230 ms 淡掉
+function* S_drop(sr,m){   // 水珠：正弦＋一點 2.02 倍，起音時低 25 音分、35 ms 內滑到音準，230 ms 淡掉
   const f=mtof(m),n=Math.floor(sr*0.32),d=new Float32Array(n);let ph=0,ph2=0;
-  for(let i=0;i<n;i++){const t=i/sr,fr=f*Math.pow(2,-0.25/12*Math.exp(-t/0.012));ph+=fr/sr;ph2+=fr*2.02/sr;
+  for(let i=0;i<n;i++){if((i&1023)===1023)yield 1024;const t=i/sr,fr=f*Math.pow(2,-0.25/12*Math.exp(-t/0.012));ph+=fr/sr;ph2+=fr*2.02/sr;
     d[i]=(Math.sin(TAU*ph)+0.12*Math.sin(TAU*ph2))*Math.min(1,t/0.006)*Math.exp(-t/0.075);}
   return fin(d,sr,0.04);
 }
-function S_swell(sr,v){   // 水聲：粉紅一點的雜音，過一個 450→1100→500 Hz 慢慢移動的帶通，2.1 秒升起來又落下（沒有起音）
+function* S_swell(sr,v){   // 水聲：粉紅一點的雜音，過一個 450→1100→500 Hz 慢慢移動的帶通，2.1 秒升起來又落下（沒有起音）
   const n=Math.floor(sr*2.1),d=new Float32Array(n),nz=noiseGen(53+v*71);let b0=0,b1=0,b2=0,x1=0,x2=0,y1=0,y2=0,c=null;
-  for(let i=0;i<n;i++){const t=i/sr,u=t/2.1;
+  for(let i=0;i<n;i++){if((i&1023)===1023)yield 1024;const t=i/sr,u=t/2.1;
     if(i%32===0){const fc=u<0.5?450+650*Math.sin(Math.PI*u):500+600*Math.sin(Math.PI*u),w=TAU*fc/sr,al=Math.sin(w)/(2*0.9),a0=1+al;c=[al/a0,-al/a0,-2*Math.cos(w)/a0,(1-al)/a0];}
     const wn=nz();b0=0.99*b0+0.1*wn;b1=0.96*b1+0.3*wn;b2=0.6*b2+0.5*wn;const x=b0+b1+b2+0.2*wn;   // 簡單的粉紅雜音
     const y=c[0]*x+c[1]*x2-c[2]*y1-c[3]*y2;x2=x1;x1=x;y2=y1;y1=y;
     d[i]=y*(0.5-0.5*Math.cos(TAU*Math.min(1,u)))*(1+0.25*Math.sin(TAU*(0.9+0.4*v)*t));}
   return fin(d,sr,0.05);
 }
-function S_gulpBody(sr,m){   // 咕嚕（身體）：正弦＋2 倍頻的 FM，調變 0.85 → 0.08（65 ms 內），音高幾乎不動（最後往下沉 12 音分），185 ms 收掉
+function* S_gulpBody(sr,m){   // 咕嚕（身體）：正弦＋2 倍頻的 FM，調變 0.85 → 0.08（65 ms 內），音高幾乎不動（最後往下沉 12 音分），185 ms 收掉
   const f=mtof(m),n=Math.floor(sr*0.2),d=new Float32Array(n);let ph=0,pm=0;
-  for(let i=0;i<n;i++){const t=i/sr,fr=f*Math.pow(2,-0.12/12*Math.min(1,t/0.06));ph+=fr/sr;pm+=2*fr/sr;
+  for(let i=0;i<n;i++){if((i&1023)===1023)yield 1024;const t=i/sr,fr=f*Math.pow(2,-0.12/12*Math.min(1,t/0.06));ph+=fr/sr;pm+=2*fr/sr;
     const I=0.08+0.77*Math.exp(-t/0.021),env=Math.min(1,t/0.008)*(t<0.028?0.8+0.2*Math.max(0,t-0.008)/0.02:Math.exp(-(t-0.028)/0.04));
     d[i]=Math.sin(TAU*ph+I*Math.sin(TAU*pm))*env;}
   return fin(d,sr,0.03);
 }
-function S_gulpMouth(sr,v){   // 咕嚕（嘴形）：雜音過 Q 3.5 的帶通，480 → 1050 → 620 Hz（95 ms），35 ms 最大聲；三種輪流
+function* S_gulpMouth(sr,v){   // 咕嚕（嘴形）：雜音過 Q 3.5 的帶通，480 → 1050 → 620 Hz（95 ms），35 ms 最大聲；三種輪流
   const n=Math.floor(sr*0.13),d=new Float32Array(n),nz=noiseGen(61+v*37),k=[1,0.9,1.12][v%3];let x1=0,x2=0,y1=0,y2=0,c=null;
-  for(let i=0;i<n;i++){const t=i/sr;
+  for(let i=0;i<n;i++){if((i&1023)===1023)yield 1024;const t=i/sr;
     if(i%16===0){const fc=k*(t<0.035?480+570*t/0.035:t<0.095?1050-430*(t-0.035)/0.06:620),w=TAU*fc/sr,al=Math.sin(w)/(2*3.5),a0=1+al;c=[al/a0,-al/a0,-2*Math.cos(w)/a0,(1-al)/a0];}
     const x=nz(),y=c[0]*x+c[1]*x2-c[2]*y1-c[3]*y2;x2=x1;x1=x;y2=y1;y1=y;
     d[i]=y*(t<0.035?t/0.035:Math.exp(-(t-0.035)/0.025));}
@@ -1323,9 +1323,23 @@ const thOf=id=>typeof id==='string'&&Object.prototype.hasOwnProperty.call(THEMES
 // ---- 引擎（可以接即時的 AudioContext，也可以接離線的 OfflineAudioContext 做測試）----
 function Engine(ctx,th0,mute){
   const sr=ctx.sampleRate,cache=new Map(),E={ctx};
-  const B=(key,fn)=>{let b=cache.get(key);if(!b){const d=fn();b=ctx.createBuffer(1,d.length,sr);b.getChannelData(0).set(d);cache.set(key,b);}return b;};
-  const kal=m=>B('k'+m,()=>S_kalimba(sr,m)),bs=m=>B('b'+m,()=>S_bass(sr,m)),fl=m=>B('f'+m,()=>S_flute(sr,m)),one=(k,fn)=>B(k,()=>fn(sr));
-  const vib=m=>B('v'+m,()=>S_vibe(sr,m)),hp=m=>B('h'+m,()=>S_harp(sr,m)),drp=m=>B('w'+m,()=>S_drop(sr,m)),gb=m=>B('gb'+m,()=>S_gulpBody(sr,m));
+  // 音色快取（0.9.1 效能修正）：每個合成函式都是「可以分段算」的 generator，每算 1024 個取樣停一下（yield），算的內容一個數字都沒變。
+  //   現在要用（排程到了）→ run() 一口氣算完；預先算音（step）→ 每次只算一小段，不擋畫面。算到一半的放在 GEN，誰先要誰接著算。
+  //   SYN＝總共算了幾個取樣（給 step 量「這一片算了多少」：跟機器快慢無關的確定性數字，測試用它）。
+  //   算完的那一下補上「音色長度－已經記過的」：就算有人把 yield 拿掉（一口氣算完），這一片也會記到整個音的長度
+  const GEN=new Map();let SYN=0;
+  const adv=G=>{const r=G.g.next();if(r.done){const k=Math.max(0,r.value.length-G.n);G.n+=k;SYN+=k;}else{G.n+=r.value;SYN+=r.value;}return r;};
+  const run=G=>{let r;do r=adv(G);while(!r.done);return r.value;};
+  const gen=fn=>({g:fn(),n:0});
+  const put=(key,d)=>{const b=ctx.createBuffer(1,d.length,sr);b.getChannelData(0).set(d);cache.set(key,b);return b;};
+  const WS={slices:0,maxN:0,maxMs:0,demand:0,demandN:0,demandMs:0,left:0};   // 預先算音的紀錄（stats().warm）
+  const B=(key,fn)=>{let b=cache.get(key);if(!b){const g=GEN.get(key)||gen(fn);GEN.delete(key);const s0=SYN,a0=performance.now();b=put(key,run(g));
+    if(warmOn){const ms=performance.now()-a0;WS.demand++;if(SYN-s0>WS.demandN)WS.demandN=SYN-s0;if(ms>WS.demandMs)WS.demandMs=ms;}}return b;};
+  // 每種音色一個「工作」＝[快取的名字, 產生 generator 的函式]；現在要用的時候 B(...工作)，預先算音時排進 WQ
+  const jk=m=>['k'+m,()=>S_kalimba(sr,m)],jb=m=>['b'+m,()=>S_bass(sr,m)],jf=m=>['f'+m,()=>S_flute(sr,m)],j1=(k,fn)=>[k,()=>fn(sr)];
+  const jv=m=>['v'+m,()=>S_vibe(sr,m)],jh=m=>['h'+m,()=>S_harp(sr,m)],jw=m=>['w'+m,()=>S_drop(sr,m)],jg=m=>['gb'+m,()=>S_gulpBody(sr,m)];
+  const kal=m=>B(...jk(m)),bs=m=>B(...jb(m)),fl=m=>B(...jf(m)),one=(k,fn)=>B(...j1(k,fn));
+  const vib=m=>B(...jv(m)),hp=m=>B(...jh(m)),drp=m=>B(...jw(m)),gb=m=>B(...jg(m));
   // 混音：音樂匯流排（可閃避）＋音效匯流排 → 短殘響 → 增益分配＋軟限幅（不用 DynamicsCompressor：《果凍彈彈》量過它很吃 CPU）
   const out=ctx.createGain();out.gain.value=1.1;
   const pre=ctx.createGain();pre.gain.value=0.5;const lim=ctx.createWaveShaper(),cv=new Float32Array(4097);
@@ -1445,7 +1459,7 @@ function Engine(ctx,th0,mute){
   E.theme=(id,now)=>{id=thOf(id);
     if(!running){useTheme(id,ctx.currentTime);pend=null;return;}
     if(id===TH.id){pend=null;pendNow=false;return;}
-    pend=id;pendNow=!!now;};
+    pend=id;pendNow=!!now;warmTheme(id);};   // 要求換歌的那一刻就開始預先算新歌的音（真的換是下一拍）
   E.realign=()=>{   // 落後（分頁被藏起來、計時器被節流）就跳到下一個小節線，不補放積欠的音
     const now=ctx.currentTime;
     if(barStart+slotOff(slot)<now-0.03){late++;const nb=Math.ceil((now+0.05-barStart)/BAR);
@@ -1501,32 +1515,44 @@ function Engine(ctx,th0,mute){
   E.setSfx=on=>{sfxOn=on;fx.gain.setTargetAtTime(on?0.6:0,ctx.currentTime,0.03);if(!on)E.shakerEnd();};
   E.mood=m=>{calm=m==='calm';};
   E.setIdle=v=>{idle=v;};
-  // ---- 預先算音：一個排隊佇列（一次最多 4 ms，跳島動畫中先停：一個音要算 5~40 ms，疊在動畫上會掉格）----
-  const WQ=[],warmed=new Set();let warmOn=false,stepping=false;
-  function step(){if(busy){setTimeout(step,60);return;}const t0=performance.now();
-    while(WQ.length&&performance.now()-t0<4)WQ.shift()();if(WQ.length)setTimeout(step,30);else stepping=false;}
-  function warm(jobs){WQ.push(...jobs);if(!stepping){stepping=true;setTimeout(step,60);}}
-  function themeJobs(id){   // 這首歌真的會用到的音（照譜算出來，不多算）；圈圈島的音全在 E.prewarm 那一批（跟以前一樣）
+  // ---- 預先算音：一個排隊佇列，一片最多 3 ms 或 16384 個取樣（先到先停），片與片之間空 8 ms 讓畫面走；跳島動畫中先停 ----
+  //   0.9.1 第一版是「兩個音之間」才看時間：一個顫音琴的音節流 4 倍要 55~65 ms＝長任務，進漂漂島前 2 秒掉到 37~51 fps。
+  //   現在每個音都切成 1024 個取樣一段（見 B 上面），一片裡面算到時間或份量到了就停，下一片從停的地方接著算。
+  const WQ=[],warmed=new Set(),SLICE_MS=3,SLICE_N=16384,GAP=8;let warmOn=false,stepping=false;
+  function step(){if(busy){setTimeout(step,60);return;}const t0=performance.now(),s0=SYN;
+    while(WQ.length&&SYN-s0<SLICE_N&&performance.now()-t0<SLICE_MS){const [k,fn]=WQ[0];
+      if(cache.has(k)){WQ.shift();continue;}
+      let g=GEN.get(k);if(!g){g=gen(fn);GEN.set(k,g);}
+      const r=adv(g);if(r.done){GEN.delete(k);put(k,r.value);WQ.shift();}}
+    const ms=performance.now()-t0;WS.slices++;if(SYN-s0>WS.maxN)WS.maxN=SYN-s0;if(ms>WS.maxMs)WS.maxMs=ms;WS.left=WQ.length;
+    if(WQ.length)setTimeout(step,GAP);else stepping=false;}
+  function warm(jobs,first){if(first)WQ.unshift(...jobs);else WQ.push(...jobs);WS.left=WQ.length;if(!stepping){stepping=true;setTimeout(step,60);}}   // first：插到最前面（剛要換的那首歌比還沒算完的圈圈島音色急）
+  function themeJobs(id){   // 這首歌真的會用到的音（照譜算出來，不多算），照「第一次用到的時間」排；圈圈島的音全在 E.prewarm 那一批（跟以前一樣）
     if(id==='loop')return [];
-    const J=new Map(),add=(k,f)=>{if(!cache.has(k)&&!J.has(k))J.set(k,f);};
-    THEMES[id].song.forEach(S=>{const pcs=S.ch[0];
-      S.mel.forEach(x=>{if(x>0)add('v'+x,()=>vib(x));});
-      S.hp.forEach(d=>{if(d!=='.'){const m=dHarp(pcs,d);add('h'+m,()=>hp(m));}});
-      S.bl.forEach(tk=>{if(tk!=='-'&&tk!=='.'){const m=dBass(S,tk);add('b'+m,()=>bs(m));}});
-      [1,2].forEach(n=>{const m=dDrop(pcs,n);add('w'+m,()=>drp(m));});
-      const pick=pc=>62+((pc-2+12)%12);[pick(pcs[0]),pick(pcs[2])].forEach(m=>add('gb'+m,()=>gb(m)));});
-    [0,1].forEach(v=>add('sw'+v,()=>one('sw'+v,s=>S_swell(s,v))));[0,1,2].forEach(v=>add('gm'+v,()=>one('gm'+v,s=>S_gulpMouth(s,v))));
+    const J=new Map(),add=j=>{if(!cache.has(j[0])&&!J.has(j[0]))J.set(j[0],j);},SG=THEMES[id].song,pick=pc=>62+((pc-2+12)%12);
+    // 咕嚕排最前面（軟糖進房間 1~2 秒就可能停好）：前奏和弦的兩個音高＋三種嘴形
+    const p0=SG[0].ch[0];[pick(p0[0]),pick(p0[2])].forEach(m=>add(jg(m)));[0,1,2].forEach(v=>add(j1('gm'+v,s=>S_gulpMouth(s,v))));
+    // 其他照譜一格一格走（跟 ARR.drift 用到的音一模一樣）
+    SG.forEach((S,b)=>{const pcs=S.ch[0];
+      for(let j=0;j<6;j++){
+        if(j===0&&(S.idx===7||S.sec==='I'&&S.idx===1))add(j1('sw'+(b%2),s=>S_swell(s,b%2)));
+        const x=S.mel[j];if(typeof x==='number'&&x>0)add(jv(x));
+        const d=S.hp[j];if(d!=='.')add(jh(dHarp(pcs,d)));
+        const tk=S.bl[j];if(tk!=='-'&&tk!=='.')add(jb(dBass(S,tk)));
+        if(j===5&&(S.idx===2||S.idx===6)&&(S.sec==='A'||S.sec==='B'||S.sec==='C'))add(jw(dDrop(pcs,S.idx===2?2:1)));}
+      [pick(pcs[0]),pick(pcs[2])].forEach(m=>add(jg(m)));});
     return [...J.values()];}
-  function warmTheme(id){if(!warmOn||warmed.has(id))return;warmed.add(id);warm(themeJobs(id));}
+  function warmTheme(id){if(!warmOn||warmed.has(id))return;warmed.add(id);warm(themeJobs(id),true);}
   E.prewarm=()=>{   // 圈圈島＋音效那一批跟以前一樣；從漂漂島開始的話，漂漂島的樂器排在最前面
     warmOn=true;warmTheme(TH.id);warmed.add('loop');
-    const jobs=[];for(let m=55;m<=88;m++)jobs.push(()=>kal(m));for(let m=40;m<=52;m++)jobs.push(()=>bs(m));for(let m=72;m<=88;m++)jobs.push(()=>fl(m));
-    jobs.push(()=>one('dB',S_djB),()=>one('dT',S_djT),()=>one('dS',S_djS),()=>one('sS',s=>S_shk(s,false)),()=>one('sL',s=>S_shk(s,true)),
-      ()=>one('gl',S_gloop),()=>one('fw',S_fwoop),()=>one('sn',S_snip),()=>one('po',S_pop),()=>one('tk',S_tink),()=>one('bk',S_bonk),()=>one('sq',S_squish));
+    const jobs=[];for(let m=55;m<=88;m++)jobs.push(jk(m));for(let m=40;m<=52;m++)jobs.push(jb(m));for(let m=72;m<=88;m++)jobs.push(jf(m));
+    jobs.push(j1('dB',S_djB),j1('dT',S_djT),j1('dS',S_djS),j1('sS',s=>S_shk(s,false)),j1('sL',s=>S_shk(s,true)),
+      j1('gl',S_gloop),j1('fw',S_fwoop),j1('sn',S_snip),j1('po',S_pop),j1('tk',S_tink),j1('bk',S_bonk),j1('sq',S_squish));
     warm(jobs);
   };
+  E.warmReset=()=>{Object.assign(WS,{slices:0,maxN:0,maxMs:0,demand:0,demandN:0,demandMs:0});};   // 測試：從現在開始重新記
   E.stats=()=>({state:ctx.state,active:voicesAt(ctx.currentTime),peak,scheduled,late,skipped,bars,counts:{...counts},cached:cache.size,ahead:running?Math.round((barStart+slotOff(slot)-ctx.currentTime)*1000):0,musicOn,sfxOn,idle,calm,
-    theme:TH.id,pending:pend,switches,switchLog:SWL.slice(),kits:Object.keys(kits),barLen:BAR,beatLen:U*TH.beatSlots,gulpHeard:gul.heard,cachedSec:+[...cache.values()].reduce((a,b)=>a+b.duration,0).toFixed(1)});
+    theme:TH.id,pending:pend,switches,switchLog:SWL.slice(),kits:Object.keys(kits),barLen:BAR,beatLen:U*TH.beatSlots,gulpHeard:gul.heard,warm:{...WS,left:WQ.length},cachedSec:+[...cache.values()].reduce((a,b)=>a+b.duration,0).toFixed(1)});
   const mbuf=new Float32Array(1024);
   E.meter=()=>{ana.getFloatTimeDomainData(mbuf);let p=0;for(const v of mbuf)p=Math.max(p,Math.abs(v));return p;};
   E.debug=()=>{const s=E.stats();return `audio ${s.state} voices ${s.active} (peak ${s.peak})\nahead ${s.ahead}ms late ${s.late} skip ${s.skipped}`;};
@@ -1558,6 +1584,7 @@ const API={
   mood(m){if(E)E.mood(m);},
   debug(){return E?E.debug():'audio not started';},
   stats(){return E?E.stats():null;},
+  warmReset(){if(E)E.warmReset();},
   meter(){return E?E.meter():0;},
   // 離線算一段（測試用）：opt.theme＝哪座島的歌；segs=[{until:秒, idle, calm, theme（這段開始時換島，跟即時一樣等下一拍）}]，sfx=[{t,name,o}]；
   //   opt.mute=['drift']＝那首歌聽不到（只給「換歌時舊歌有沒有淡掉」的量測用）
