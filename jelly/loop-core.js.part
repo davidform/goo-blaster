@@ -9,18 +9,19 @@ const W0=360,H0=480,M=10,GR=13,DT=1/60,SEEK=44,SEP=27,VMAX=46,STEP_PX=4,MIN_LEN=
 const ROOMS=[
  {key:'r1',n:6,ink:700,seed:11,herd:{cx:180,cy:250,ax:60,ay:90,w1:0.29,w2:0.21,period:9},spikes:[],cutter:null,stars:[2,4]},
  {key:'r2',n:8,ink:480,seed:37,herd:{cx:180,cy:240,ax:70,ay:100,w1:0.27,w2:0.19,period:10},spikes:[],
-   cutter:{speed:40,path:[[60,80],[300,80],[300,400],[60,400]]},stars:[3,5]},
- {key:'r3',limit:5,n:8,ink:440,seed:23,herd:{cx:180,cy:240,ax:85,ay:120,w1:0.23,w2:0.31,period:10},
+   cutter:{speed:40,path:[[60,80],[300,80],[300,400],[60,400]]},stars:[4,5]},
+ {key:'r3',n:8,ink:440,seed:23,herd:{cx:180,cy:240,ax:85,ay:120,w1:0.23,w2:0.31,period:10},
    spikes:[{x:180,y:236,r:18},{x:82,y:112,r:15},{x:286,y:372,r:15}],cutter:null,stars:[3,5]},
  // 試玩版⑤：圈圈島補到 6 間（4 大群、5 剪剪蟲走中線＋尖刺、6 全部一起來）
- {key:'r4',limit:4,n:12,ink:640,seed:51,herd:{cx:180,cy:245,ax:75,ay:110,w1:0.25,w2:0.2,period:11},spikes:[],cutter:null,stars:[2,4]},
- {key:'r5',limit:6,n:10,ink:520,seed:73,herd:{cx:180,cy:240,ax:80,ay:115,w1:0.27,w2:0.23,period:10},spikes:[{x:96,y:120,r:15},{x:264,y:360,r:15}],
+ {key:'r4',n:12,ink:640,seed:51,herd:{cx:180,cy:245,ax:75,ay:110,w1:0.25,w2:0.2,period:11},spikes:[],cutter:null,stars:[2,4]},
+ {key:'r5',n:10,ink:520,seed:73,herd:{cx:180,cy:240,ax:80,ay:115,w1:0.27,w2:0.23,period:10},spikes:[{x:96,y:120,r:15},{x:264,y:360,r:15}],
    cutter:{speed:42,path:[[40,240],[320,240]]},stars:[4,6]},
- {key:'r6',limit:6,n:10,ink:460,seed:89,herd:{cx:180,cy:240,ax:90,ay:120,w1:0.31,w2:0.26,period:9},spikes:[{x:180,y:120,r:16},{x:180,y:360,r:16},{x:70,y:240,r:14},{x:290,y:240,r:14}],
-   cutter:{speed:44,path:[[60,70],[300,70],[300,410],[60,410]]},stars:[4,6]}
+ {key:'r6',n:10,ink:460,seed:89,herd:{cx:180,cy:240,ax:90,ay:120,w1:0.31,w2:0.26,period:9},spikes:[{x:180,y:120,r:16},{x:180,y:360,r:16},{x:70,y:240,r:14},{x:290,y:240,r:14}],
+   cutter:{speed:44,path:[[60,70],[300,70],[300,410],[60,410]]},stars:[5,6]}
 ];
-// limit：最多圈幾次（沒寫＝不限；正式版 0.3.0 起，前 2 間不限）。N＝三星門檻＋2（跟彈系島同一條規則），剛好等於兩星門檻：
-//   有上限的房間過關至少兩星。tools/loop_bot.js（WITHIN=1）量每回 N 圈內抓完的比例；test_islands 第 3 節在真頁面上 N 圈內抓完。
+// stars：[三星門檻, 兩星門檻]。0.5.0 起「三顆星才過關」→ 每一間的步數上限就是三星門檻 stars[0]（loop.js.part 的 LIM），
+//   第 1、2 間也一樣（超過就不可能三星，提早重來比讓你一直圈下去清楚）。三星門檻用 tools/loop_bot.js（WITHIN=1）定：
+//   三種打法（等聚集／馬上畫／隨便畫）裡最差的那種，每一回在門檻內抓完不到 10% 就加 1（0.5.0：r2 3→4、r6 4→5）。test_islands 第 3 節在真頁面上門檻內抓完。
 function rngOf(seed){let s=(seed>>>0)||1;return ()=>((s=(s*1664525+1013904223)>>>0)/4294967296);}
 function newState(def){
   const rnd=rngOf(def.seed),g=[];

@@ -201,6 +201,8 @@ const FAN_K=6,FAN_X=3;
 function jar(x,y,w,h){return {x,y,w,h};}
 // limit：這間最多彈幾次（沒寫＝不限）。正式版 0.2.0 起。每座島的前 2 間不限（教新東西的時候不要有壓力）。
 //   N＝求解器「三星最少幾下」＋2；新手 bot（tools/design.js limit）每一回 N 下內過關的比例不到 10% 就再加 1。
+//   0.5.0 起「三顆星才過關」：改用會撿星星的新手 bot（K=40 node tools/design.js limit3），每一回 N 下內「三星進罐子」不到 10% 就再加 1
+//   （r3 5→13、b1 6→7、b2 4→8、r10 7→8、w3 5→12）。w1 加到 40 下也只有 8%（星星的位置太難，不是步數的問題）→ 先給 12，等重新擺星星。
 //   每一間都有一條 N 下內拿滿三星的路（tools/test_islands.js 的 ROUTES），測試會在真的頁面上照著彈。
 const ROOMS=[
  { key:'r1', start:[70,454],
@@ -211,7 +213,7 @@ const ROOMS=[
    blocks:[box(12,250,150,14), box(200,456,148,12,'k')],
    jar:jar(40,176,70,74),
    stars:[[213,228],[241,93],[150,120]] },
- { key:'r3', limit:5, start:[40,316],
+ { key:'r3', limit:13, start:[40,316],
    blocks:[box(12,330,70,14), box(120,200,228,18), box(232,360,14,108), box(322,218,26,250,'b'), box(12,456,220,12,'k')],
    jar:jar(252,392,64,76),
    stars:[[176,262],[296,290],[236,160]] },
@@ -242,7 +244,7 @@ const ROOMS=[
    blocks:[box(230,200,14,70), box(230,270,14,198,'d',0), box(230,200,118,14), box(230,190,118,10,'k'), box(70,96,56,14,'n',0)],
    jar:jar(262,392,76,76),
    stars:[[98,170],[160,330],[326,160]] },
- { key:'r10', limit:7, start:[300,454],
+ { key:'r10', limit:8, start:[300,454],
    blocks:[box(130,200,218,14), box(130,214,14,86), box(12,300,118,14,'d',0), box(240,214,70,12,'n',0)],
    fans:[fan(22,30,96,428,'u',560)],
    jar:jar(214,124,76,76),
@@ -258,11 +260,11 @@ const ROOMS=[
    jar:jar(24,120,72,76),
    stars:[[150,380],[330,200],[210,96]] },
  // ---- 試玩版⑤：分成 6 間一座的島，每座補新房間（key 不跟 r1～r12 重複，存檔用 key 對應）----
- { key:'b1', limit:6, start:[40,454], blocks:[box(168,230,16,226), box(250,180,98,14), box(184,456,164,12,'k')], jar:jar(262,104,76,76), stars:[[100,300],[176,200],[300,300]] },
- { key:'b2', limit:4, start:[318,454], blocks:[box(12,200,16,200,'b'), box(12,176,110,14), box(12,456,250,12,'k'), box(150,300,60,16,'b')], jar:jar(30,100,72,76), stars:[[80,300],[180,240],[250,120]] },
- { key:'w1', limit:5, start:[40,454], blocks:[box(60,250,220,14), box(60,330,220,14), box(334,250,14,140,'b'), box(100,456,170,12,'k')], fans:[fan(12,264,268,66,'r',650)], jar:jar(272,392,76,76), stars:[[170,297],[300,200],[180,400]] },
+ { key:'b1', limit:7, start:[40,454], blocks:[box(168,230,16,226), box(250,180,98,14), box(184,456,164,12,'k')], jar:jar(262,104,76,76), stars:[[100,300],[176,200],[300,300]] },
+ { key:'b2', limit:8, start:[318,454], blocks:[box(12,200,16,200,'b'), box(12,176,110,14), box(12,456,250,12,'k'), box(150,300,60,16,'b')], jar:jar(30,100,72,76), stars:[[80,300],[180,240],[250,120]] },
+ { key:'w1', limit:12, start:[40,454], blocks:[box(60,250,220,14), box(60,330,220,14), box(334,250,14,140,'b'), box(100,456,170,12,'k')], fans:[fan(12,264,268,66,'r',650)], jar:jar(272,392,76,76), stars:[[170,297],[300,200],[180,400]] },
  { key:'w2', limit:5, start:[40,454], blocks:[box(12,12,336,10,'k'), box(262,250,86,14), box(240,456,108,12,'k')], fans:[fan(140,22,90,436,'u',650)], jar:jar(268,174,76,76), stars:[[185,330],[300,330],[70,200]] },
- { key:'w3', limit:5, start:[318,454], blocks:[box(12,176,100,14), box(12,456,200,12,'k'), box(170,250,60,16,'b'), box(12,24,10,70,'k')], fans:[fan(250,40,98,418,'u',560), fan(120,24,228,70,'l',460)], jar:jar(24,100,64,76), stars:[[290,250],[180,60],[120,300]] },
+ { key:'w3', limit:12, start:[318,454], blocks:[box(12,176,100,14), box(12,456,200,12,'k'), box(170,250,60,16,'b'), box(12,24,10,70,'k')], fans:[fan(250,40,98,418,'u',560), fan(120,24,228,70,'l',460)], jar:jar(24,100,64,76), stars:[[290,250],[180,60],[120,300]] },
  { key:'d1', limit:6, start:[40,454], blocks:[box(12,300,14,48,'n',0), box(240,150,108,14), box(240,300,108,14), box(240,164,14,136,'d',0), box(334,200,14,64,'n',1), box(134,376,88,12,'d',1)], jar:jar(140,392,76,76), stars:[[70,250],[300,230],[180,330]] },
 ];
 function walls(){return [box(0,0,W0,WALL),box(0,H0-WALL,W0,WALL),box(0,0,WALL,H0),box(W0-WALL,0,WALL,H0)];}
@@ -361,18 +363,19 @@ const W0=360,H0=480,M=10,GR=13,DT=1/60,SEEK=44,SEP=27,VMAX=46,STEP_PX=4,MIN_LEN=
 const ROOMS=[
  {key:'r1',n:6,ink:700,seed:11,herd:{cx:180,cy:250,ax:60,ay:90,w1:0.29,w2:0.21,period:9},spikes:[],cutter:null,stars:[2,4]},
  {key:'r2',n:8,ink:480,seed:37,herd:{cx:180,cy:240,ax:70,ay:100,w1:0.27,w2:0.19,period:10},spikes:[],
-   cutter:{speed:40,path:[[60,80],[300,80],[300,400],[60,400]]},stars:[3,5]},
- {key:'r3',limit:5,n:8,ink:440,seed:23,herd:{cx:180,cy:240,ax:85,ay:120,w1:0.23,w2:0.31,period:10},
+   cutter:{speed:40,path:[[60,80],[300,80],[300,400],[60,400]]},stars:[4,5]},
+ {key:'r3',n:8,ink:440,seed:23,herd:{cx:180,cy:240,ax:85,ay:120,w1:0.23,w2:0.31,period:10},
    spikes:[{x:180,y:236,r:18},{x:82,y:112,r:15},{x:286,y:372,r:15}],cutter:null,stars:[3,5]},
  // 試玩版⑤：圈圈島補到 6 間（4 大群、5 剪剪蟲走中線＋尖刺、6 全部一起來）
- {key:'r4',limit:4,n:12,ink:640,seed:51,herd:{cx:180,cy:245,ax:75,ay:110,w1:0.25,w2:0.2,period:11},spikes:[],cutter:null,stars:[2,4]},
- {key:'r5',limit:6,n:10,ink:520,seed:73,herd:{cx:180,cy:240,ax:80,ay:115,w1:0.27,w2:0.23,period:10},spikes:[{x:96,y:120,r:15},{x:264,y:360,r:15}],
+ {key:'r4',n:12,ink:640,seed:51,herd:{cx:180,cy:245,ax:75,ay:110,w1:0.25,w2:0.2,period:11},spikes:[],cutter:null,stars:[2,4]},
+ {key:'r5',n:10,ink:520,seed:73,herd:{cx:180,cy:240,ax:80,ay:115,w1:0.27,w2:0.23,period:10},spikes:[{x:96,y:120,r:15},{x:264,y:360,r:15}],
    cutter:{speed:42,path:[[40,240],[320,240]]},stars:[4,6]},
- {key:'r6',limit:6,n:10,ink:460,seed:89,herd:{cx:180,cy:240,ax:90,ay:120,w1:0.31,w2:0.26,period:9},spikes:[{x:180,y:120,r:16},{x:180,y:360,r:16},{x:70,y:240,r:14},{x:290,y:240,r:14}],
-   cutter:{speed:44,path:[[60,70],[300,70],[300,410],[60,410]]},stars:[4,6]}
+ {key:'r6',n:10,ink:460,seed:89,herd:{cx:180,cy:240,ax:90,ay:120,w1:0.31,w2:0.26,period:9},spikes:[{x:180,y:120,r:16},{x:180,y:360,r:16},{x:70,y:240,r:14},{x:290,y:240,r:14}],
+   cutter:{speed:44,path:[[60,70],[300,70],[300,410],[60,410]]},stars:[5,6]}
 ];
-// limit：最多圈幾次（沒寫＝不限；正式版 0.3.0 起，前 2 間不限）。N＝三星門檻＋2（跟彈系島同一條規則），剛好等於兩星門檻：
-//   有上限的房間過關至少兩星。tools/loop_bot.js（WITHIN=1）量每回 N 圈內抓完的比例；test_islands 第 3 節在真頁面上 N 圈內抓完。
+// stars：[三星門檻, 兩星門檻]。0.5.0 起「三顆星才過關」→ 每一間的步數上限就是三星門檻 stars[0]（loop.js.part 的 LIM），
+//   第 1、2 間也一樣（超過就不可能三星，提早重來比讓你一直圈下去清楚）。三星門檻用 tools/loop_bot.js（WITHIN=1）定：
+//   三種打法（等聚集／馬上畫／隨便畫）裡最差的那種，每一回在門檻內抓完不到 10% 就加 1（0.5.0：r2 3→4、r6 4→5）。test_islands 第 3 節在真頁面上門檻內抓完。
 function rngOf(seed){let s=(seed>>>0)||1;return ()=>((s=(s*1664525+1013904223)>>>0)/4294967296);}
 function newState(def){
   const rnd=rngOf(def.seed),g=[];
@@ -1093,7 +1096,7 @@ const L={
    pull:'Drag anywhere: pull back, let go to fling',room:'Room {0}/{1}',r1:'Fling!',r2:'Stick & go',r3:'Boing!',r4:'Two ways',
    r5:'Whoosh!',r6:'Crosswind',r7:'Wind relay',r8:'Push the button',r9:'Long way round',r10:'Wind gate',r11:'Pick a door',r12:'Everything!',
    b1:'Climb',b2:'Pinball',w1:'Wind tunnel',w2:'Wind wall',w3:'Windmill',d1:'Two keys',
-   flings:'{0} flings',fling1:'1 fling',left:'{0} flings left',left1:'Last fling!',max:'Up to {0} flings',out:'Out of flings!',outSub:'Back to the start',win:'Plop!',next:'Next',again:'Try again',last:'Finish',
+   flings:'{0} flings',fling1:'1 fling',left:'{0} flings left',left1:'Last fling!',max:'Up to {0} flings',out:'Out of flings!',outSub:'Back to the start',goal:'Grab all 3 ★, then the jar',goalMax:'All 3 ★ · up to {0} flings',miss:'Missing {0} ★!',missSub:'Grab all 3 ★, then the jar',win:'Plop!',next:'Next',again:'Try again',last:'Finish',
    endT:'All rooms done!',endS:'Can you clear a room with fewer flings, or grab every star?',roomN:'Room {0}',
    restartAll:'Play from room 1',hints:'hint ring shown in room {0}',restart:'Restart room',music:'Music',sfx:'Sound effects',
    notes:'visits {0} · replays of cleared rooms {1}',notesAll:'{0} min on the fling islands · drags on the screen {1}, on the jelly {2}, keyboard {3}'},
@@ -1101,7 +1104,7 @@ const L={
    pull:'在畫面任何地方拖曳：往後拉、放手就彈出去',room:'第 {0}/{1} 間',r1:'拉、放！',r2:'黏住再彈',r3:'棉花糖彈彈',r4:'兩條路',
    r5:'呼～往上吹',r6:'側風',r7:'風的接力',r8:'按下開關',r9:'繞遠路',r10:'風之門',r11:'選一扇門',r12:'全部一起來',
    b1:'爬上去',b2:'彈珠台',w1:'風洞',w2:'風牆',w3:'大風車',d1:'兩把鑰匙',
-   flings:'彈了 {0} 次',fling1:'彈了 1 次',left:'還能彈 {0} 次',left1:'最後一下！',max:'最多彈 {0} 次',out:'沒有次數了！',outSub:'從頭再來一次',win:'噗通！',next:'下一間',again:'再玩一次',last:'完成',
+   flings:'彈了 {0} 次',fling1:'彈了 1 次',left:'還能彈 {0} 次',left1:'最後一下！',max:'最多彈 {0} 次',out:'沒有次數了！',outSub:'從頭再來一次',goal:'3 顆 ★ 都拿到再進果醬罐',goalMax:'3 顆 ★ · 最多彈 {0} 次',miss:'還差 {0} 顆 ★！',missSub:'3 顆 ★ 都拿到再進果醬罐',win:'噗通！',next:'下一間',again:'再玩一次',last:'完成',
    endT:'都過了！',endS:'可以用更少次過關，或把星星全部拿到嗎？',roomN:'第 {0} 間',
    restartAll:'從第 1 間重玩',hints:'第 {0} 間出現過提示光圈',restart:'重來這一間',music:'音樂',sfx:'音效',
    notes:'進島 {0} 次 · 過關後重玩 {1} 次',notesAll:'彈彈系的島共 {0} 分鐘 · 在畫面上拖 {1} 次、拉果凍 {2} 次、鍵盤 {3} 次'}
@@ -1166,12 +1169,15 @@ let pull=null,keyAim={on:false,a:-60,p:0.6},lastInput=0,lastShot=null;
 const HINT={r1:{x:268,y:428,r:50},r2:{x:334,y:247,r:30},r3:{x:335,y:340,r:42},r4:{x:334,y:186,r:30},
   r5:{x:112,y:330,r:44},r6:{x:150,y:300,r:42},r7:{x:100,y:380,r:40},r8:{x:19,y:164,r:30},r9:{x:98,y:103,r:34},r10:{x:275,y:220,r:34},r11:{x:341,y:284,r:32},r12:{x:341,y:378,r:32},
   b1:{x:160,y:300,r:40},b2:{x:24,y:300,r:36},w1:{x:120,y:297,r:40},w2:{x:185,y:330,r:44},w3:{x:290,y:300,r:44},d1:{x:19,y:324,r:32}},HINT_AFTER=5;
-let roomFlings=0,outT=-1;
+let roomFlings=0,outT=-1,outWhy='out';
+const fit={goal:0,out:0,outSub:0,field:0};   // 測試用：畫在房間裡的字有多寬（不可以比房間寬）
+// 三顆星才過關（0.5.0）：星星沒拿齊就進罐子 → 「還差 N 顆 ★」→ 跟用完一樣 1.3 秒後整間重來（不記過關、不扣星）
+const GOT=()=>[0,1,2].filter(i=>st.got>>i&1).length;
 // 步數上限（0.2.0）：這間最多彈幾次，0＝不限。用完而且果凍停下來（沒過關）→ 顯示「沒有次數了」→ 整間重來（沒有命、不扣星）
 const LIM=()=>C.ROOMS[ri].limit||0,OUT_T=1.3;
 function loadRoom(i,isReplay){
   if(i!==ri||isReplay)roomFlings=0;
-  ri=i;room=C.buildRoom(C.ROOMS[i]);st=C.newState(room);roomClock=0;popT=-1;winT=-1;outT=-1;banner=1.6;parts=[];marsh.clear();openT={};
+  ri=i;room=C.buildRoom(C.ROOMS[i]);st=C.newState(room);roomClock=0;popT=-1;winT=-1;outT=-1;outWhy='out';banner=1.6;parts=[];marsh.clear();openT={};
   squash={w:0,v:0,nx:0,ny:-1};pull=null;
   AU.layer('reed',false);
   const R=REC(i);R.tries++;if(isReplay)R.replays++;saveST();
@@ -1288,8 +1294,10 @@ function onEvent(ev){
   else if(ev.e==='glass'){AU.sfx('glass',{spd:ev.spd});}
   else if(ev.e==='star'){starPop[ev.i]=1;burst(ev.x,ev.y,14,'#ffd23f',170,0.6,0);AU.sfx('star',{n:[0,1,2].filter(i=>st.got>>i&1).length});hud();
     if(st.got===7)AU.layer('reed',true);}
-  else if(ev.e==='win'){winT=0;jarWob=1;burst(ev.x,ev.y-6,18,'#e5405e',200,0.7,600);burst(ev.x,ev.y-6,10,'#3fd6c2',180,0.6,600);
-    AU.sfx('jar',{stars:[0,1,2].filter(i=>st.got>>i&1).length});}
+  else if(ev.e==='win'){jarWob=1;
+    if(st.got!==7){outT=0;outWhy='stars';banner=0;keyAim.on=false;burst(ev.x,ev.y-6,8,'#c9b8d8',140,0.5,600);AU.sfx('out');hud();return;}   // 星星沒拿齊：不算過關
+    winT=0;burst(ev.x,ev.y-6,18,'#e5405e',200,0.7,600);burst(ev.x,ev.y-6,10,'#3fd6c2',180,0.6,600);
+    AU.sfx('jar',{stars:3});}
   else if(ev.e==='wind'){const f=room.fans[ev.i];burst(ev.x,ev.y,6,'#8cc8ff',120,0.4,0);AU.sfx('wind',{dir:f.dir});}
   else if(ev.e==='button'){openT[ev.id]=0;const K=KEYC[ev.id%KEYC.length];burst(ev.x,ev.y,12,K.c,200,0.5,0);
     for(const b of room.solid)if(b.t==='d'&&b.id===ev.id){const n=Math.max(3,Math.round(Math.max(b.w,b.h)/22));
@@ -1418,7 +1426,7 @@ function jelly(now){
   let x=wx(st.x),y=wy(st.y),r=C.R*SC,ang=0,sa=1,sp=1;
   const aim=currentAim();
   if(st.mode==='fly'){const v=Math.hypot(st.vx,st.vy),k=Math.min(1,v/C.VMAX)*0.32;ang=Math.atan2(st.vy,st.vx);sa=1+k;sp=1/Math.pow(sa,0.7);look={x:st.vx,y:st.vy};}
-  else if(st.mode==='won'){const k=Math.min(1,winT/0.35);sa=sp=1-0.35*k;y+=6*SC*k;}
+  else if(st.mode==='won'){const k=Math.min(1,Math.max(0,(winT>=0?winT:outT)/0.35));sa=sp=1-0.35*k;y+=6*SC*k;}   // 星星沒拿齊進罐子（outT）也一樣沉下去
   else{
     const w=squash.w;ang=Math.atan2(st.ny,st.nx);sa=1-w;sp=1+w*0.7;x-=st.nx*r*w;y-=st.ny*r*w;
     if(aim){const t=aim.t;ang=Math.atan2(-aim.ay,-aim.ax);sa=1+0.55*t;sp=1-0.22*t;x+=-aim.ax*r*0.45*t;y+=-aim.ay*r*0.45*t;look={x:aim.ax,y:aim.ay};}
@@ -1508,7 +1516,7 @@ function frame(now){   // hub 的主迴圈只呼叫目前這座島的 frame
     physMs=performance.now()-p0;
     if(popT>=0){popT+=dt;if(popT>0.45)resetRoom();}
     if(winT>=0){winT+=dt;jarWob=Math.max(0,jarWob-dt*1.5);if(winT>0.7&&flow==='play')showWin();}
-    if(outT<0&&popT<0&&winT<0&&flow==='play'&&LIM()&&st.mode==='stuck'&&st.launches>=LIM()){outT=0;banner=0;keyAim.on=false;AU.sfx('out');hud();}
+    if(outT<0&&popT<0&&winT<0&&flow==='play'&&LIM()&&st.mode==='stuck'&&st.launches>=LIM()){outT=0;outWhy='out';banner=0;keyAim.on=false;AU.sfx('out');hud();}
     if(outT>=0){outT+=dt;if(outT>OUT_T&&flow==='play')resetRoom();}
     squash.v+=(-260*squash.w-12*squash.v)*dt;squash.w+=squash.v*dt;squash.w=Math.max(-0.35,Math.min(0.45,squash.w));
   }
@@ -1551,18 +1559,18 @@ function draw(t){
   if(banner>0&&flow==='play'){const a=Math.min(1,banner/0.4),y=wy(48);cx.globalAlpha=a;cx.font=`900 ${Math.round(26*SC)}px ui-rounded,system-ui,sans-serif`;
     cx.textAlign='center';cx.textBaseline='middle';cx.lineWidth=6*SC;cx.strokeStyle='#47215f';cx.lineJoin='round';
     const s=T(C.ROOMS[ri].key);cx.strokeText(s,wx(C.W0/2),y);cx.fillStyle='#fff8fc';cx.fillText(s,wx(C.W0/2),y);
-    if(LIM()){const m=T('max',LIM()),y2=wy(80);cx.font=`800 ${Math.round(16*SC)}px ui-rounded,system-ui,sans-serif`;cx.lineWidth=5*SC;cx.strokeText(m,wx(C.W0/2),y2);cx.fillStyle='#ffe066';cx.fillText(m,wx(C.W0/2),y2);}
+    {const m=LIM()?T('goalMax',LIM()):T('goal'),y2=wy(80);cx.font=`800 ${Math.round(16*SC)}px ui-rounded,system-ui,sans-serif`;fit.goal=cx.measureText(m).width;fit.field=C.W0*SC;cx.lineWidth=5*SC;cx.strokeText(m,wx(C.W0/2),y2);cx.fillStyle='#ffe066';cx.fillText(m,wx(C.W0/2),y2);}
     cx.globalAlpha=1;}
   if(outT>=0&&flow==='play'){const a=Math.min(1,outT/0.15),y=wy(C.H0*0.42);cx.globalAlpha=a;cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';cx.strokeStyle='#47215f';
-    cx.font=`900 ${Math.round(30*SC)}px ui-rounded,system-ui,sans-serif`;cx.lineWidth=7*SC;const s=T('out');cx.strokeText(s,wx(C.W0/2),y);cx.fillStyle='#fff8fc';cx.fillText(s,wx(C.W0/2),y);
-    cx.font=`800 ${Math.round(17*SC)}px ui-rounded,system-ui,sans-serif`;cx.lineWidth=5*SC;const s2=T('outSub');cx.strokeText(s2,wx(C.W0/2),y+34*SC);cx.fillStyle='#ffe066';cx.fillText(s2,wx(C.W0/2),y+34*SC);cx.globalAlpha=1;}
+    cx.font=`900 ${Math.round(30*SC)}px ui-rounded,system-ui,sans-serif`;cx.lineWidth=7*SC;const s=outWhy==='stars'?T('miss',3-GOT()):T('out');fit.out=cx.measureText(s).width;cx.strokeText(s,wx(C.W0/2),y);cx.fillStyle='#fff8fc';cx.fillText(s,wx(C.W0/2),y);
+    cx.font=`800 ${Math.round(17*SC)}px ui-rounded,system-ui,sans-serif`;cx.lineWidth=5*SC;const s2=T(outWhy==='stars'?'missSub':'outSub');fit.outSub=cx.measureText(s2).width;fit.field=C.W0*SC;cx.strokeText(s2,wx(C.W0/2),y+34*SC);cx.fillStyle='#ffe066';cx.fillText(s2,wx(C.W0/2),y+34*SC);cx.globalAlpha=1;}
   cx.restore();
   dragDraw(t);
 }
 
 // ---- 測試用的掛鉤（不影響遊戲）----
 window.JF={
-  get flow(){return flow},get hint(){return roomFlings>=HINT_AFTER},get limit(){return LIM()},get out(){return outT>=0},get banner(){return banner},get perf(){return {js:jsAvg,jsMax}},
+  get flow(){return flow},get hint(){return roomFlings>=HINT_AFTER},get limit(){return LIM()},get out(){return outT>=0},get outWhy(){return outT>=0?outWhy:''},get outMsg(){return outT>=0?(outWhy==='stars'?T('miss',3-GOT()):T('out')):''},get goalText(){return LIM()?T('goalMax',LIM()):T('goal')},get fit(){return {...fit}},get banner(){return banner},get perf(){return {js:jsAvg,jsMax}},
   perfReset:()=>{PF.js.length=PF.prev.length=PF.dt.length=0;},
   perfWindow:()=>{const q=(a,f)=>{const b=[...a].sort((x,y)=>x-y);return b[Math.min(b.length-1,Math.floor(b.length*f))]||0;},m=a=>a.reduce((x,y)=>x+y,0)/(a.length||1);
     return {frames:PF.js.length,fps:1/m(PF.dt),jsMean:m(PF.js),jsP95:q(PF.js,0.95),prevMean:m(PF.prev),dtP95:q(PF.dt,0.95)*1000};},get lastShot(){return lastShot},get room(){return localIdx()},get isle(){return isle},get key(){return C.ROOMS[ri].key},get state(){return st},get layout(){return {VW,VH,SC,RX,RY,DRAG:dragStart(),maxPull:maxPull()}},
@@ -1575,6 +1583,9 @@ window.JF={
 function exit(){   // 離開島：正在玩就暫停（再進來接著玩，記在那座島身上）；剛過關還沒跳結算就先記下來
   if(pull){pull=null;AU.stretchEnd();}
   if(flow==='play'&&winT>=0)showWin();
+  // 正在「重來」的那幾秒（沒有次數、星星沒拿齊進罐子、掉到刺上）就離開：先重來再暫停。
+  // 不然記下來的是死掉的狀態（果凍在罐子裡／破掉了），回來時計時器沒了，果凍卡住彈不出去（0.5.0 修；掉刺這條 0.4.0 以前就有）
+  if(flow==='play'&&(outT>=0||popT>=0))resetRoom();
   if(flow==='play')paused[isle]={ri,st:{...st},rf:roomFlings};
   flow='idle';active=false;keyAim.on=false;$('sheet').classList.add('hide');
 }
@@ -1611,7 +1622,7 @@ const L={
  en:{title:'Goo Loop',sub:'Prototype · 6 rooms',play:'Play',sound:'Best with sound on 🔊',lang:'中文',
    hintDraw:'Draw a loop around the gummies, then let go',room:'Room {0}/6',r1:'Loop them!',r2:'Mind the snipper',r3:'Spikes & short goo',r4:'Big crowd',r5:'Snipper in the middle',r6:'Everything at once',
    status:'{0} loops · 🍬 {1}/{2}',status1:'1 loop · 🍬 {1}/{2}',left:'{0} loops left · 🍬 {1}/{2}',left1:'Last loop! · 🍬 {1}/{2}',
-   max:'Up to {0} loops',out:'Out of loops!',outSub:'Back to the start',
+   max:'Catch all in {0} loops',out:'Out of loops!',outSub:'Back to the start',
    win:'All caught!',next:'Next',again:'Try again',last:'Finish',loops:'{0} loops',loop1:'1 loop',
    big:'Big catch!',snip:'Snip!',spike:'Pop!',empty:'Missed',
    endT:'All 6 rooms done!',endS:'Can you catch them all with fewer loops?',roomN:'Room {0}',
@@ -1620,7 +1631,7 @@ const L={
  'zh-Hant':{title:'果凍圈圈',sub:'試玩版 · 6 個房間',play:'開始',sound:'建議打開聲音 🔊',lang:'English',
    hintDraw:'在畫面上畫一個圈把軟糖圈起來，放手就收口',room:'第 {0}/6 間',r1:'圈起來！',r2:'小心剪剪蟲',r3:'尖刺＋短短的線',r4:'一大群',r5:'剪剪蟲走中間',r6:'全部一起來',
    status:'圈了 {0} 次 · 🍬 {1}/{2}',status1:'圈了 1 次 · 🍬 {1}/{2}',left:'還能圈 {0} 次 · 🍬 {1}/{2}',left1:'最後一圈！ · 🍬 {1}/{2}',
-   max:'最多圈 {0} 次',out:'沒有次數了！',outSub:'從頭再來一次',
+   max:'{0} 圈內全部抓完',out:'沒有次數了！',outSub:'從頭再來一次',
    win:'全部抓到！',next:'下一間',again:'再玩一次',last:'完成',loops:'圈了 {0} 次',loop1:'圈了 1 次',
    big:'大豐收！',snip:'喀擦！',spike:'啵！',empty:'沒圈到',
    endT:'6 個房間都過了！',endS:'可以用更少圈把軟糖全部抓完嗎？',roomN:'第 {0} 間',
@@ -1663,8 +1674,9 @@ const wx=x=>RX+x*SC, wy=y=>RY+y*SC;
 // ---- 狀態 ----
 let active=false,flow='idle',ri=0,def=null,st=null,acc=0,loops=0,banner=0,firstHint=true,frozen=false;
 let line=null,drawing=null,preview=null,anims=[],parts=[],winT=-1,lastInput=0,lastLoop=null,penPos=null,outT=-1;
-// 步數上限（0.3.0）：這間最多圈幾次，0＝不限。第 N 圈放手後還沒抓完 → 「沒有次數了」→ 1.3 秒後整間重來（沒有命、不扣星）
-const LIM=()=>def&&def.limit||0,OUT_T=1.3;
+// 步數上限（0.3.0）：第 N 圈放手後還沒抓完 → 「沒有次數了」→ 1.3 秒後整間重來（沒有命、不扣星）。
+// 0.5.0 三顆星才過關：N＝三星門檻（每一間都有；超過就不可能三星）
+const LIM=()=>def?def.stars[0]:0,OUT_T=1.3;
 function checkOut(){if(LIM()&&loops>=LIM()&&st.left>0&&outT<0&&winT<0){outT=0;banner=0;AU.sfx('out');hud();}}
 const HUES=['#ff6b8b','#ffcf3f','#a67bff','#72d65a','#ff9f43','#4fc3f7','#ff7ad9','#5ee0b4'];
 const HUED=['#9c2142','#9a6a00','#5b34b0','#2f7a1f','#a34f00','#1a6d99','#9c2a83','#1d7d5c'];
@@ -2018,7 +2030,7 @@ const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};   // 
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 
 // ---- 版本號（正式版自己的版本，跟 GOO BLASTER 的 v0.9.xx 分開；顯示在標題畫面）----
-const BUILD='0.4.0';
+const BUILD='0.5.0';
 // ---- 文字（做內容的階段只做英文＋繁中；11 種語言是製作計畫第 8 步。預設英文，不自動偵測）----
 const L={
  en:{title:'Jelly Fling',sub:'4 islands · 24 rooms',play:'Play',sound:'Best with sound on 🔊',lang:'中文',

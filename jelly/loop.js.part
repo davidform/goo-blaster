@@ -14,7 +14,7 @@ const L={
  en:{title:'Goo Loop',sub:'Prototype · 6 rooms',play:'Play',sound:'Best with sound on 🔊',lang:'中文',
    hintDraw:'Draw a loop around the gummies, then let go',room:'Room {0}/6',r1:'Loop them!',r2:'Mind the snipper',r3:'Spikes & short goo',r4:'Big crowd',r5:'Snipper in the middle',r6:'Everything at once',
    status:'{0} loops · 🍬 {1}/{2}',status1:'1 loop · 🍬 {1}/{2}',left:'{0} loops left · 🍬 {1}/{2}',left1:'Last loop! · 🍬 {1}/{2}',
-   max:'Up to {0} loops',out:'Out of loops!',outSub:'Back to the start',
+   max:'Catch all in {0} loops',out:'Out of loops!',outSub:'Back to the start',
    win:'All caught!',next:'Next',again:'Try again',last:'Finish',loops:'{0} loops',loop1:'1 loop',
    big:'Big catch!',snip:'Snip!',spike:'Pop!',empty:'Missed',
    endT:'All 6 rooms done!',endS:'Can you catch them all with fewer loops?',roomN:'Room {0}',
@@ -23,7 +23,7 @@ const L={
  'zh-Hant':{title:'果凍圈圈',sub:'試玩版 · 6 個房間',play:'開始',sound:'建議打開聲音 🔊',lang:'English',
    hintDraw:'在畫面上畫一個圈把軟糖圈起來，放手就收口',room:'第 {0}/6 間',r1:'圈起來！',r2:'小心剪剪蟲',r3:'尖刺＋短短的線',r4:'一大群',r5:'剪剪蟲走中間',r6:'全部一起來',
    status:'圈了 {0} 次 · 🍬 {1}/{2}',status1:'圈了 1 次 · 🍬 {1}/{2}',left:'還能圈 {0} 次 · 🍬 {1}/{2}',left1:'最後一圈！ · 🍬 {1}/{2}',
-   max:'最多圈 {0} 次',out:'沒有次數了！',outSub:'從頭再來一次',
+   max:'{0} 圈內全部抓完',out:'沒有次數了！',outSub:'從頭再來一次',
    win:'全部抓到！',next:'下一間',again:'再玩一次',last:'完成',loops:'圈了 {0} 次',loop1:'圈了 1 次',
    big:'大豐收！',snip:'喀擦！',spike:'啵！',empty:'沒圈到',
    endT:'6 個房間都過了！',endS:'可以用更少圈把軟糖全部抓完嗎？',roomN:'第 {0} 間',
@@ -66,8 +66,9 @@ const wx=x=>RX+x*SC, wy=y=>RY+y*SC;
 // ---- 狀態 ----
 let active=false,flow='idle',ri=0,def=null,st=null,acc=0,loops=0,banner=0,firstHint=true,frozen=false;
 let line=null,drawing=null,preview=null,anims=[],parts=[],winT=-1,lastInput=0,lastLoop=null,penPos=null,outT=-1;
-// 步數上限（0.3.0）：這間最多圈幾次，0＝不限。第 N 圈放手後還沒抓完 → 「沒有次數了」→ 1.3 秒後整間重來（沒有命、不扣星）
-const LIM=()=>def&&def.limit||0,OUT_T=1.3;
+// 步數上限（0.3.0）：第 N 圈放手後還沒抓完 → 「沒有次數了」→ 1.3 秒後整間重來（沒有命、不扣星）。
+// 0.5.0 三顆星才過關：N＝三星門檻（每一間都有；超過就不可能三星）
+const LIM=()=>def?def.stars[0]:0,OUT_T=1.3;
 function checkOut(){if(LIM()&&loops>=LIM()&&st.left>0&&outT<0&&winT<0){outT=0;banner=0;AU.sfx('out');hud();}}
 const HUES=['#ff6b8b','#ffcf3f','#a67bff','#72d65a','#ff9f43','#4fc3f7','#ff7ad9','#5ee0b4'];
 const HUED=['#9c2142','#9a6a00','#5b34b0','#2f7a1f','#a34f00','#1a6d99','#9c2a83','#1d7d5c'];
