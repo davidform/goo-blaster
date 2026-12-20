@@ -931,12 +931,12 @@ const ISLE_GAP=()=>{const L=JI.layout,P=L.pos,ids=Object.keys(P),IR=L.IR;let min
     await p.context().close();
   }
 
-  // 10) 效能（CPU 節流 4 倍、dsf 1）：地圖上（浪花＋英雄在四座島之間跳，戴著會轉的螺旋槳帽）；兩種島各畫一次最重的情況
+  // 10) 效能（CPU 節流 4 倍、dsf 1）：地圖上（浪花＋英雄在五座島之間跳（0.7.0 起含餅乾島），戴著會轉的螺旋槳帽）；兩種島各畫一次最重的情況
   if(process.env.SKIP_PERF)console.log('SKIP perf (parallel run)');else{
     const p=await open(b,{width:412,height:915},'?dev=1',{unlock:true,init:`try{if(!sessionStorage.getItem('hat')){sessionStorage.setItem('hat','1');const H=JSON.parse(localStorage.getItem('jfgame.hub'));H.got={prop:1};H.seen={prop:1};H.hat='prop';localStorage.setItem('jfgame.hub',JSON.stringify(H));}}catch(e){}`});
     await p.click('#bPlay');await toMapReady(p);
     const cdp=await p.context().newCDPSession(p);await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});await p.evaluate(()=>JI.perfReset());
-    const t0=Date.now();let k=0;while(Date.now()-t0<3500){await p.click(BTN[['loop','wind','door','fling'][k++%4]]).catch(()=>{});await p.waitForTimeout(450);}
+    const t0=Date.now();let k=0;while(Date.now()-t0<3500){await p.click(BTN[['loop','wind','door','cookie','fling'][k++%5]]).catch(()=>{});await p.waitForTimeout(450);}
     const w=await p.evaluate(()=>JI.perfWindow());await cdp.send('Emulation.setCPUThrottlingRate',{rate:1});
     ok(w.fps>=30&&w.jsMean<8&&(await p.evaluate(()=>JI.hat))==='prop','CPU x4 map with hops, dsf 1',JSON.stringify({fps:+w.fps.toFixed(0),jsMean:+w.jsMean.toFixed(2),jsP95:+w.jsP95.toFixed(2),frames:w.frames}));
     // 圈圈島：先畫好一條很長的 8 字形（最壞情況）再節流量
@@ -954,8 +954,8 @@ const ISLE_GAP=()=>{const L=JI.layout,P=L.pos,ids=Object.keys(P),IR=L.IR;let min
     let n=0;const t2=Date.now();while(Date.now()-t2<3000){n++;const a=n/10;await p.mouse.move(L.DRAG.x-60*Math.cos(a),L.DRAG.y+90+40*Math.sin(a));await p.waitForTimeout(16);}
     const fw=await p.evaluate(()=>JF.perfWindow());await cdp.send('Emulation.setCPUThrottlingRate',{rate:1});await p.mouse.up();
     ok(fw.fps>=30&&fw.jsMean<8,'CPU x4 fling island, pulling with preview, dsf 1',JSON.stringify({fps:+fw.fps.toFixed(0),jsMean:+fw.jsMean.toFixed(2),jsP95:+fw.jsP95.toFixed(2)}));
-    // 風（每幀畫氣流線、預覽線也要算風）最多的 r7（風車島第 3 間）；風＋開關＋門＋棉花糖全部都有的 r12（糖果門島第 6 間）；兩台風扇的 w3（風車島第 6 間）
-    for(const [id,ri,key] of [['wind',2,'r7'],['door',5,'r12'],['wind',5,'w3']]){
+    // 風（每幀畫氣流線、預覽線也要算風）最多的 r7（風車島第 3 間）；風＋開關＋門＋棉花糖全部都有的 r12（糖果門島第 6 間）；兩台風扇的 w3（風車島第 6 間）；餅乾最多的 c6（餅乾島第 6 間，0.7.0 起）
+    for(const [id,ri,key] of [['wind',2,'r7'],['door',5,'r12'],['wind',5,'w3'],['cookie',5,'c6']]){
       await p.evaluate(([ri,id])=>JF.go(ri,id),[ri,id]);await poll(p,key=>JF.key===key&&JF.state.mode==='stuck',key);
       await p.mouse.move(L.DRAG.x,L.DRAG.y);await p.mouse.down();
       await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});await p.evaluate(()=>JF.perfReset());
