@@ -1122,6 +1122,34 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
     await p.context().close();
   }
 
+  // 22) 圈圈引擎支援多座島（0.8.1，玩家看不到任何改變）：
+  //     a. 舊的圈圈島存檔（'jfgame.loop'，v1、照順序排的 6 間陣列）：開機不重寫（逐字相同）、讀進來一顆星不少；玩一下之後存回去的格式跟以前一樣（同一組欄位、6 間、同一個鍵），沒有多出別的鍵
+  //     b. hub 用的介面：圈圈島跟彈系的島同一組欄位（同一個順序）；keys＝GLCORE.SETS.loop＝r1～r6；房間名字照 key 拿（跟以前一樣是「圈起來！」…）
+  //     c. 房間怎麼分島：GLCORE.SETS 的每個 key 都找得到房間、沒有房間在兩座島；圈圈島的 6 間還是 ROOMS 的前 6 個（tools/loop_bot.js 的種子跟房間位置綁在一起）；存檔鍵 'jfgame.<島>' 不撞到彈系／群島／語言
+  {
+    const OLD=JSON.stringify({v:1,plays:4,sec:321.5,rooms:[3,3,3,2,0,0].map((b,i)=>({tries:2+i,wins:b?1:0,best:b,fewest:b?b+1:0,replays:i%2,loops:3+i,empty:1,snip:i%3,spike:0,big:b>2?1:0})),input:{touch:7,mouse:2,pen:1}});
+    const p=await open(b,{width:412,height:915},'',{seed:{'jfgame.loop':OLD}});await p.click('#bPlay');await toMapReady(p);await hop(p,'loop');
+    const a0=await p.evaluate(()=>({raw:localStorage.getItem('jfgame.loop'),st:GL.stats('loop'),pill:document.querySelector('#iLoop .pill i').textContent,
+      tiles:[...document.querySelectorAll('#cRooms button b')].map(e=>e.textContent).join('|'),go:document.getElementById('cGo').textContent,best:[0,1,2,3,4,5].map(i=>ISLANDS.loop.best(i)).join('')}));
+    ok(a0.raw===OLD&&JSON.stringify(a0.st)===OLD&&a0.pill==='★ 11/18'&&a0.best==='333200'&&a0.go==='Play room 5'&&a0.tiles==='★★★|★★★|★★★|★★☆|☆☆☆|🔒',
+      'old loop save: read as is (not rewritten on boot), stars and unlocked rooms the same',JSON.stringify({same:a0.raw===OLD,pill:a0.pill,best:a0.best,go:a0.go,tiles:a0.tiles}));
+    await p.click('#cGo');await poll(p,()=>JI.cur==='loop'&&GL.room===4&&GL.flow==='play');
+    const a1=await p.evaluate(()=>({raw:localStorage.getItem('jfgame.loop'),keys:Object.keys(localStorage).filter(k=>k.startsWith('jfgame.')).sort().join(),hud:document.getElementById('hRoom').textContent}));
+    const o=JSON.parse(OLD),n=JSON.parse(a1.raw),same=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
+    o.plays++;o.rooms[4].tries++;
+    ok(same(Object.keys(n),['v','plays','sec','rooms','input'])&&same(n,o)&&a1.keys==='jfgame.hub,jfgame.loop'&&a1.hud==='Room 5/6',
+      'old loop save after playing: same key, same fields, 6 rooms in order, only plays/tries moved; no new save keys',JSON.stringify({keys:a1.keys,fields:Object.keys(n),hud:a1.hud,diff:same(n,o)?'':a1.raw}));
+    const c=await p.evaluate(()=>{const fl=Object.keys(ISLANDS.fling),lp=Object.keys(ISLANDS.loop),S=GLCORE.SETS,all=Object.values(S).flat(),keys=GLCORE.ROOMS.map(r=>r.key);
+      return {same:JSON.stringify(fl)===JSON.stringify(lp),lp:lp.join(),keys:(ISLANDS.loop.keys||[]).join(),sets:Object.keys(S).join(),gl:JSON.stringify(GL.sets)===JSON.stringify(S),
+        names:[0,1,2,3,4,5].map(i=>ISLANDS.loop.name(i)).join('|'),found:all.every(k=>keys.includes(k)),dup:all.length!==new Set(all).size,first6:keys.slice(0,6).join(),
+        clash:Object.keys(S).some(id=>['fling','hub','lang'].includes(id))};});   // 存檔鍵 'jfgame.<島>'：不能是彈系（jfgame.fling）、群島、語言的鍵
+    ok(c.same&&c.keys==='r1,r2,r3,r4,r5,r6'&&c.gl&&c.names==='Loop them!|Mind the snipper|Spikes & short goo|Big crowd|Snipper in the middle|Everything at once',
+      'loop islands expose the same interface as the fling islands (same fields, keys = GLCORE.SETS.loop)',JSON.stringify({lp:c.lp,keys:c.keys,names:c.names}));
+    ok(c.found&&!c.dup&&c.first6==='r1,r2,r3,r4,r5,r6'&&c.sets.split(',')[0]==='loop'&&!c.clash,'loop-engine room sets: every key has a room, no room on two islands, loop island = first 6 rooms, save keys do not clash',JSON.stringify({sets:c.sets,first6:c.first6,dup:c.dup,clash:c.clash}));
+    ok(p._errs.length===0,'no errors with an old loop save',JSON.stringify(p._errs));
+    await p.context().close();
+  }
+
   // 10) 效能（CPU 節流 4 倍、dsf 1）：地圖上（浪花＋英雄在五座島之間跳（0.7.0 起含餅乾島），戴著會轉的螺旋槳帽）；兩種島各畫一次最重的情況
   if(process.env.SKIP_PERF)console.log('SKIP perf (parallel run)');else{
     const p=await open(b,{width:412,height:915},'?dev=1',{unlock:true,init:`try{if(!sessionStorage.getItem('hat')){sessionStorage.setItem('hat','1');const H=JSON.parse(localStorage.getItem('jfgame.hub'));H.got={prop:1};H.seen={prop:1};H.hat='prop';localStorage.setItem('jfgame.hub',JSON.stringify(H));}}catch(e){}`});
