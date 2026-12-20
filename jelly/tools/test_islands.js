@@ -4,11 +4,11 @@ const {chromium}=require('playwright');
 const fs=require('fs'),path=require('path');
 const BUILD=fs.readFileSync(path.join(__dirname,'..','hub.js.part'),'utf8').match(/const BUILD='([^']+)'/)[1];   // 標題畫面要顯示的版本號
 const HTML='file://'+path.resolve(__dirname,'..','index.html');
-const OUT=process.argv[2]||'/tmp/ji-test';fs.mkdirSync(OUT,{recursive:true});
+const OUT=process.argv[2]||'/tmp/ji-test';fs.mkdirSync(OUT,{recursive:true});fs.writeFileSync(path.join(OUT,'blank.html'),'<!DOCTYPE html><title>blank</title>');
 // 彈系三座島的三星路線（角度°、力道），用房間的 key 存——r1～r4 跟 proto/jelly-fling/tools/test_proto.js 同一組；
 // r5～r12（試玩版④）、b1／b2／w1／w2／w3／d1（試玩版⑤）來自 tools/design.js solve 的 exampleAll
 const ROUTES={r1:[[272,0.9],[280,0.72]],r2:[[296,0.78],[248,0.66]],r3:[[284,0.72],[252,0.54],[312,0.54]],r4:[[272,0.78],[240,0.66]],
-  r5:[[285,0.64],[48,0.48]],r6:[[243,0.6],[201,0.96]],r7:[[288,0.96],[114,0.88],[276,0.64]],r8:[[267,0.84],[294,0.56]],r9:[[273,0.8],[285,0.88],[198,0.96],[54,0.64]],
+  r5:[[285,0.64],[48,0.48]],r6:[[0,1],[87,0.96]],r7:[[288,0.96],[114,0.88],[276,0.64]],r8:[[267,0.84],[294,0.56]],r9:[[273,0.8],[285,0.88],[198,0.96],[54,0.64]],
   r10:[[255,0.96],[141,0.4],[306,0.88],[258,0.52]],r11:[[0,0.12],[282,0.92],[231,0.72],[39,0.32]],r12:[[300,0.68],[237,0.96],[258,0.72]],
   b1:[[0,0.24],[285,0.8],[183,0.96],[273,0.96]],b2:[[219,0.96],[252,0.44]],w1:[[270,0.68],[21,0.68],[312,0.6]],w2:[[330,0.8],[171,0.36],[300,0.76]],
   w3:[[177,0.12],[108,0.64],[300,0.96]],d1:[[0,0.24],[267,0.72],[300,0.64],[195,0.32]]};
@@ -27,6 +27,11 @@ async function open(b,vp,q,o){o=o||{};
   p.on('request',r=>{if(!r.url().startsWith('file:')&&!r.url().startsWith('data:'))p._reqs.push(r.url())});
   await p.goto(HTML+(q||''));await poll(p,()=>!!window.JI);return p;}
 const toMapReady=p=>poll(p,()=>JI.flow==='map');
+// 寫進 localStorage 之後馬上重新整理：瀏覽器偶爾會讓新頁面讀到舊值（0.5.2 實測：寫完同一刻重新整理，6 頁×150 次有 6～11% 讀到舊的）。
+//   這是瀏覽器內部的時序，不是遊戲的 bug；所以測「重新整理後還在」之前，先開另一個空白頁、輪詢到它讀得到新值（＝瀏覽器那邊已經收到），再重新整理。
+async function durable(p,key,fn){const q=await p.context().newPage();await q.goto('file://'+path.join(OUT,'blank.html'));
+  const t0=Date.now();let v=null;for(;;){v=await q.evaluate(([k,f])=>{try{return new Function('v','return ('+f+')(v)')(JSON.parse(localStorage.getItem(k)));}catch(e){return false;}},[key,fn.toString()]);if(v||Date.now()-t0>8000)break;await q.waitForTimeout(40);}
+  await q.close();return !!v;}
 async function hop(p,id){if(await p.evaluate(()=>JI.at)===id)return true;await p.click(BTN[id]);return poll(p,id=>JI.flow==='map'&&JI.at===id,id,4000);}
 const waitRest=p=>poll(p,()=>JF.state.mode!=='fly',null,12000);
 async function route(p,key){for(const [a,pw] of ROUTES[key]){await poll(p,()=>JF.state.mode==='stuck');if(!await p.evaluate(([a,pw])=>JF.shoot(a,pw),[a,pw]))return false;await waitRest(p);}
@@ -411,9 +416,10 @@ const overlap=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top
     await p.click('#bMap');await toMapReady(p);await p.click('#bRoad');await p.click('#rLooks button[data-look=bow]');await p.click('#rClose');
     // 重新整理前的存檔也記下來：第三輪平行跑曾有一次重新整理後讀到「剛開遊戲時」的群島紀錄（之後 8 次平行重跑都重現不了），再發生時看得出是哪一邊
     const before=await p.evaluate(()=>{try{const H=JSON.parse(localStorage.getItem('jfgame.hub'));return {hat:H.hat,seen:Object.keys(H.seen||{}).join()};}catch(e){return String(e);}});
+    const dur=await durable(p,'jfgame.hub',H=>H&&H.hat==='bow');
     await p.reload();await poll(p,()=>!!window.JI);await p.click('#bPlay');await toMapReady(p);
-    const r3=await p.evaluate(()=>({hat:JI.hat,nw:document.getElementById('bRoad').classList.contains('new')}));
-    ok(r3.hat==='bow'&&!r3.nw,'worn look and seen badge survive a reload',JSON.stringify({...r3,before}));
+    const r3={...await p.evaluate(()=>({hat:JI.hat,nw:document.getElementById('bRoad').classList.contains('new')})),dur};
+    ok(r3.dur&&r3.hat==='bow'&&!r3.nw,'worn look and seen badge survive a reload',JSON.stringify({...r3,before}));
     // 結算面板：離下一個造型還差幾顆（12 → 15，下一個在 20）
     await p.evaluate(()=>JF.go(4,'fling'));await poll(p,()=>JF.key==='b1'&&JF.state.mode==='stuck');await route(p,'b1');
     const sr=await p.textContent('#sRoad');
@@ -665,7 +671,7 @@ const overlap=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top
     await q.context().close();
   }
 
-  // 18) 步數上限的設計規則（0.5.1）：有上限的每一間，「會撿星星、比較仔細的新手 bot」（tools/design.js limit3，K=40、2000 回、固定種子）
+  // 18) 步數上限的設計規則（0.5.1；0.5.2 加「每顆星都拿得到」）：有上限的每一間，「會撿星星、比較仔細的新手 bot」（tools/design.js limit3，K=40、2000 回、固定種子）
   //     每一回 N 下內三星進罐子 ≥10%。0.5.0 的 w1 只有 4.5%（星星擺得不好）沒有測試抓到，只是記在文件裡；這一節把規則釘住，
   //     以後改房間、改物理，哪一間掉到 10% 以下就變紅。不開瀏覽器，結果每次都一樣（不是機率性的驗收）。
   {
@@ -675,6 +681,10 @@ const overlap=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top
     const lim=all.filter(r=>r.limit>0),bad=lim.filter(r=>!(r.three[r.limit]>=10));
     ok(all.length===18&&lim.length===12&&bad.length===0,'design rule: in every limited room a careful novice gets 3 stars within N at least 10% of the time',
       JSON.stringify({rooms:all.length,limited:lim.map(r=>r.key+':'+r.limit+'='+r.three[r.limit]+'%'),bad:bad.map(r=>r.key)}));
+    // 0.5.2：每顆星都要拿得到（0.5.1 的 w1、0.5.2 的 r6 都是「一顆星藏起來」：三星比例給再多下都上不去）。
+    //   全部房間每顆星 ≥35% 的回合拿得到；每座島前 2 間（教學房間）≥50%。
+    const TEACH=['r1','r2','r5','r6','r8','r9'],hid=all.filter(r=>Math.min(...r.star)<(TEACH.includes(r.key)?50:35));
+    ok(hid.length===0,'no hidden star: every star in at least 35% of the novice rounds (teaching rooms 50%)',JSON.stringify({low:hid.map(r=>r.key+':'+r.star.join('/')),r6:(all.find(r=>r.key==='r6')||{}).star}));
     const w=all.find(r=>r.key==='w1');
     ok(!!w&&w.limit===5&&w.three[5]>=10&&Math.min(...w.star)>=50,'wind room 5 (w1): every star is reachable for the novice (each star in at least half of the rounds)',JSON.stringify(w&&{limit:w.limit,n5:w.three[5],star:w.star}));
   }
