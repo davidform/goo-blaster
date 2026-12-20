@@ -48,7 +48,11 @@ const MAPCHK=()=>{const J=e=>{const r=e.getBoundingClientRect();return {l:r.left
   for(const e of document.querySelectorAll('.isl-btn')){const r=e.querySelector('.pill').getBoundingClientRect();for(const k of ids){if(k===e.dataset.isl)continue;
     const nx=Math.max(r.left,Math.min(r.right,P[k].x)),ny=Math.max(r.top,Math.min(r.bottom,P[k].y));if(Math.hypot(nx-P[k].x,(ny-P[k].y)/0.86)<IR*0.75)gap.push('pill '+e.dataset.isl+'>'+k);}}
   JI.stones().forEach((S,i)=>S.forEach(([x,y])=>ids.forEach((k,j)=>{if(j!==i&&j!==i+1&&Math.hypot(x-P[k].x,y-P[k].y)<IR*1.05)gap.push('stone '+i+'>'+k);})));
-  return {ok:ids.length===5&&gap.length===0&&pills.length===5&&pills.every(r=>inV(r)&&!ov(r,card))&&pairs&&inV(go)&&go.b<=card.b+0.5&&hud.length===4&&hp&&hud.every(r=>inV(r)&&r.w>=44&&r.h>=44)&&rb.scrollWidth<=rb.clientWidth+1,IR:JI.layout.IR,wide:JI.layout.wide,pairs,hp,gap};};
+  // 0.7.2 每段跳石路至少 2 顆整顆露出來（中心＋四個邊點 elementFromPoint 都打到畫布；透明的島按鈕本身不算蓋住）——同 test_islands 的 ISLE_GAP
+  const cv=document.getElementById('cv'),see=(x,y)=>{const e=document.elementFromPoint(x,y);return e===cv||!!e&&e.classList.contains('isl-btn');};
+  const shown=JI.stones().map(S=>S.filter(([x,y])=>[[0,0],[1,0],[-1,0],[0,1],[0,-1]].every(([dx,dy])=>see(x+dx*IR*0.1,y+dy*IR*0.065))).length);
+  shown.forEach((v,i)=>{if(v<2)gap.push('path '+i+' shows '+v);});
+  return {shown:shown.join(),ok:ids.length===5&&gap.length===0&&pills.length===5&&pills.every(r=>inV(r)&&!ov(r,card))&&pairs&&inV(go)&&go.b<=card.b+0.5&&hud.length===4&&hp&&hud.every(r=>inV(r)&&r.w>=44&&r.h>=44)&&rb.scrollWidth<=rb.clientWidth+1,IR:JI.layout.IR,wide:JI.layout.wide,pairs,hp,gap};};
 (async()=>{
   const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
 

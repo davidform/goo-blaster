@@ -80,7 +80,12 @@ const ISLE_GAP=()=>{const L=JI.layout,P=L.pos,ids=Object.keys(P),IR=L.IR;let min
   for(const e of document.querySelectorAll('.isl-btn')){const r=e.querySelector('.pill').getBoundingClientRect();for(const k of ids){if(k===e.dataset.isl)continue;
     const nx=Math.max(r.left,Math.min(r.right,P[k].x)),ny=Math.max(r.top,Math.min(r.bottom,P[k].y));if(Math.hypot(nx-P[k].x,(ny-P[k].y)/0.86)<IR*0.75)bad.push('pill '+e.dataset.isl+'>'+k);}}
   JI.stones().forEach((S,i)=>S.forEach(([x,y])=>ids.forEach((k,j)=>{if(j!==i&&j!==i+1&&Math.hypot(x-P[k].x,y-P[k].y)<IR*1.05)bad.push('stone '+i+'>'+k);})));
-  return {n:ids.length,minGap:+minGap.toFixed(2),bad};};
+  // 0.7.2 每段跳石路至少 2 顆「整顆露出來」：石頭中心＋左右上下四個邊點，elementFromPoint 都要打到地圖畫布
+  //   （透明的島按鈕本身不算蓋住；名牌、卡片、HUD 都算）。0.7.1 糖果門島→餅乾島那段在 Pixel 7 英文三顆全在「Cookie Island」名牌底下
+  const cv=document.getElementById('cv'),see=(x,y)=>{const e=document.elementFromPoint(x,y);return e===cv||!!e&&e.classList.contains('isl-btn');};
+  const shown=JI.stones().map(S=>S.filter(([x,y])=>[[0,0],[1,0],[-1,0],[0,1],[0,-1]].every(([dx,dy])=>see(x+dx*IR*0.1,y+dy*IR*0.065))).length);
+  shown.forEach((v,i)=>{if(v<2)bad.push('path '+i+' shows '+v+' stone(s)');});
+  return {n:ids.length,minGap:+minGap.toFixed(2),shown:shown.join(),bad};};
 
 (async()=>{
   const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
@@ -109,6 +114,7 @@ const ISLE_GAP=()=>{const L=JI.layout,P=L.pos,ids=Object.keys(P),IR=L.IR;let min
 
   // 1) 各種螢幕 × 2 語言：標題、地圖（五座島在畫面內、不被卡片蓋住、名牌兩兩不重疊、主要按鈕不用捲就看得到、頂端按鈕不互相擠）、每座島的頂端列
   //    英文用全新紀錄（風車島、糖果門島、餅乾島鎖著：名牌是 🔒 ★ 10／20／30），中文用全部都開的紀錄；0.7.0 起再檢查島之間不重疊（ISLE_GAP）
+  //    0.7.2 起 ISLE_GAP 也檢查每段跳石路至少 2 顆整顆露出來（不被名牌、卡片、HUD 蓋住）
   const VPS=[['phone-s',360,640],['pixel',412,915],['iphone',390,844],['tablet',768,1024],['desktop',1280,720],['landscape',844,390]];
   for(const lang of ['en','zh-Hant'])for(const [nm,w,h] of VPS){
     const p=await open(b,{width:w,height:h},'?lang='+lang,{unlock:lang!=='en'});
@@ -132,7 +138,7 @@ const ISLE_GAP=()=>{const L=JI.layout,P=L.pos,ids=Object.keys(P),IR=L.IR;let min
       &&m.lk===(lang==='en'?'wind,door,cookie':'');
     ok(t.min>=44&&t.inside&&t.verOK&&mapOK,`map ${nm} ${lang}`,JSON.stringify({ver:t.ver,verOK:t.verOK,IR:m.IR,go:Math.round(m.go.bottom),card:[Math.round(m.card.top),Math.round(m.card.bottom)],clip:m.clip,rooms:m.rooms,tile:Math.round(m.tile),hud:m.hud.length,locked:m.lk}));
     const gap=await p.evaluate(ISLE_GAP);
-    ok(gap.n===5&&gap.bad.length===0,`map ${nm} ${lang}: five islands, no island / name / stepping stone on top of another island`,JSON.stringify(gap));
+    ok(gap.n===5&&gap.bad.length===0,`map ${nm} ${lang}: five islands, no island / name / stepping stone on top of another island, every stone path shows 2+ stones`,JSON.stringify(gap));
     if(lang==='en'||nm==='pixel')await p.screenshot({path:`${OUT}/map-${lang}-${nm}.png`});
     for(const id of lang==='en'?['fling','loop']:ISLES){
       await hop(p,id);

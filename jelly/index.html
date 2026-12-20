@@ -2404,7 +2404,7 @@ const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};   // 
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 
 // ---- 版本號（正式版自己的版本，跟 GOO BLASTER 的 v0.9.xx 分開；顯示在標題畫面）----
-const BUILD='0.7.1';
+const BUILD='0.7.2';
 // ---- 文字（做內容的階段只做英文＋繁中；11 種語言是製作計畫第 8 步。預設英文，不自動偵測）----
 const L={
  en:{title:'Jelly Fling',sub:'5 islands · 30 rooms',play:'Play',sound:'Best with sound on 🔊',lang:'中文',
@@ -2725,10 +2725,17 @@ function island(c,id,x,y,r){
 }
 // 前後兩座島之間的跳石路（二次曲線往旁邊彎 0.6 個島半徑）。0.7.0 起中間有第 5 座島：往哪邊彎改成「離其他島比較遠的那一邊」
 //   （四座島時 U 字的上、下兩段往中間彎；中間有餅乾島之後會踩到它）。端點附近 1.05 個島半徑內不放石頭
+// 0.7.2 走進餅乾島那一段（糖果門島→餅乾島）固定往行進方向的左手邊（左上）彎 1.2 個島半徑（CURL；正＝右手邊、負＝左手邊）：
+//   餅乾島的名牌掛在島的正下方，舊規則（離其他島遠的那邊、彎 0.6）讓這段的石頭剛好落在名牌底下——
+//   Pixel 7 英文三顆全被「Cookie Island」蓋住、iPhone 390×844 只剩一顆也被蓋住，看不出下一站是餅乾島。
+//   往左上繞（像螺旋走進群島中心）：22 種螢幕 × 2 語言 × 鎖／開每種都 3～7 顆、整顆露出來；名牌再寬 8 px 也還有 2 顆。
+//   彎度只寫死這一段：前三段照舊規則，畫面一顆都沒變
+const CURL={cookie:-1.2};
 function stones(i){const a=POS[ORDER[i]],b=POS[ORDER[i+1]],nx=-(b.y-a.y),ny=b.x-a.x,nl=Math.hypot(nx,ny)||1,others=ORDER.filter((k,j)=>j!==i&&j!==i+1).map(k=>POS[k]);
   const path=bend=>{const mx=(a.x+b.x)/2+nx/nl*IR*bend,my=(a.y+b.y)/2+ny/nl*IR*bend,P=[];
     for(let k=1;k<10;k++){const u=k/10,x=(1-u)*(1-u)*a.x+2*u*(1-u)*mx+u*u*b.x,y=(1-u)*(1-u)*a.y+2*u*(1-u)*my+u*u*b.y;
       if(Math.hypot(x-a.x,y-a.y)<IR*1.05||Math.hypot(x-b.x,y-b.y)<IR*1.05)continue;P.push([x,y]);}return P;};
+  if(CURL[ORDER[i+1]]!=null)return path(CURL[ORDER[i+1]]);
   const clear=P=>Math.min(1e9,...P.flatMap(([x,y])=>others.map(o=>Math.hypot(x-o.x,y-o.y))));
   const A=path(i%2?-0.6:0.6),B=path(i%2?0.6:-0.6);return clear(B)>clear(A)+1?B:A;}
 function buildStatic(){
