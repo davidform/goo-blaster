@@ -463,15 +463,21 @@ root.GLCORE={W0,H0,M,GR,DT,STEP_PX,MIN_LEN,MIN_AREA,CUT_R,ROOMS,newState,step,he
 </script>
 <script id="fling-audio">
 // ===== 聲音：自己合成的小樂團（不載入任何音檔，全部在裝置上即時算出來）=====
-// 曲子：C 大調、112 BPM、輕搖擺八分音符；前奏 4 小節，之後 A B A' C 共 32 小節循環。
-// 樂器：馬林巴（主旋律）、撥弦（Karplus–Strong）、低音、刷鼓、簧管（拿滿三顆星才加入）。
+// 彈系三座島共用這一套引擎，每座島一首自己的曲子（hub 進島／跳島時呼叫 island(id)，在下一拍換歌）：
+// ・彈彈島：C 大調、112 BPM、輕搖擺八分音符；前奏 4 小節，之後 A B A' C 共 32 小節循環。
+//   樂器：馬林巴（主旋律）、撥弦（Karplus–Strong）、低音、刷鼓、簧管（拿滿三顆星才加入）。
+// ・風車島：G 大調、3/4 拍華爾滋、88 BPM、直拍；陶笛（主旋律，長音）、豎琴分解和弦（像風車在轉）、低音、輕踢鼓＋刷鼓、
+//   段落交界一陣往上的風聲；三顆星：簧管在陶笛下面長音對位。
+// ・糖果門島：降 E 大調、118 BPM、直拍；玩具鋼琴（主旋律，一問一答、有停頓）、撥弦兩音碎和弦（反拍）、短低音、
+//   木魚「滴、答」（像門的機關）、樂句結尾一聲鐘琴；三顆星：鐘琴兩音小亮點。
 (function(root){
 'use strict';
-const BPM=112,BEAT=60/BPM,SW=0.58,BAR=BEAT*4,LOOK=0.13;
+const BPM=112,BEAT=60/BPM,SW=0.58,BAR=BEAT*4,LOOK=0.13;   // 彈彈島的拍子（引擎裡實際用的是目前那首歌的 TH.bpm／TH.sw）
 const mtof=m=>440*Math.pow(2,(m-69)/12);
 const TAU=6.283185307179586;
 // 和弦（音級，根音在前）
-const CH={C:[0,4,7],Am:[9,0,4],F:[5,9,0],G7:[7,11,2,5],Dm7:[2,5,9,0],G:[7,11,2],Em7:[4,7,11,2],A7:[9,1,4,7],E7:[4,8,11,2],C7:[0,4,7,10],Fm:[5,8,0],'C/G':[0,4,7]};
+const CH={C:[0,4,7],Am:[9,0,4],F:[5,9,0],G7:[7,11,2,5],Dm7:[2,5,9,0],G:[7,11,2],Em7:[4,7,11,2],A7:[9,1,4,7],E7:[4,8,11,2],C7:[0,4,7,10],Fm:[5,8,0],'C/G':[0,4,7],
+  D:[2,6,9],Em:[4,7,11],D7:[2,6,9,0],Eb:[3,7,10],Bb:[10,2,5],Bb7:[10,2,5,8],Cm:[0,3,7],Ab:[8,0,3],Gm:[7,10,2]};
 const BASSPC={'C/G':7};
 // 每小節：和弦、主旋律（8 格八分音符；數字=MIDI 音、- 延長、. 休止）
 const SECS={
@@ -490,9 +496,54 @@ ORDER.forEach(k=>SECS[k].forEach(([c,m])=>{const n=c.split(' '),a=n[0],b=n[1]||n
   SONG.push({sec:k,names:[a,b],two:!!n[1],ch:[CH[a],CH[b]],bass:[a in BASSPC?BASSPC[a]:CH[a][0],b in BASSPC?BASSPC[b]:CH[b][0]],
     mel:m.split(' ').map(t=>t==='-'?'-':t==='.'?0:+t)});}));
 const bassMidi=pc=>40+((pc-4+12)%12);
-const slotOff=k=>Math.floor(k/2)*BEAT+(k%2?SW*BEAT:0);
+
+// ---- 風車島、糖果門島的曲子（第三欄＝低音：R 根音、3／5／7 和弦音、8 高八度、- 延長、. 休止）----
+// 旋律用音名寫（C4＝60）。原創；方向參考 GPT Astra 的建議（見 music-spec），B／A'／C 段是照它的段落說明自己寫的。
+const NOTE={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+const midiOf=s=>{const m=/^([A-G])([#b]?)(\d)$/.exec(s);return 12*(+m[3]+1)+NOTE[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0);};
+function makeSong(secs,order){const S=[];order.forEach(k=>secs[k].forEach(([c,m,bl],idx)=>{const n=c.split(' '),a=n[0],b=n[1]||n[0];
+  S.push({sec:k,idx,names:[a,b],two:!!n[1],ch:[CH[a],CH[b]],bass:[CH[a][0],CH[b][0]],
+    mel:m.split(' ').map(t=>t==='-'?'-':t==='.'?0:midiOf(t)),bl:bl.split(' ')});}));return S;}
+// 風車島：3/4 拍（每小節 6 格八分音符），陶笛唱長句、豎琴一直轉
+const WIND={
+ I:[['G','. . . . . .','. . . . . .'],['D','. . . . . .','R - - - 5 -']],
+ A:[['G','B4 - D5 - E5 -','R - - - 5 -'],['D','D5 - - A4 - .','R - - - 5 -'],['Em','B4 - E5 - D5 B4','R - - 5 - .'],['C','G4 - - - . .','R - - - 5 -'],
+    ['G','A4 B4 D5 - G5 -','R - - - 3 -'],['Am','E5 - C5 - A4 -','R - - - 5 -'],['C','G4 - C5 D5 E5 -','R - - 5 - .'],['D7','D5 - - A4 - .','R - - - - .']],
+ B:[['Em','E4 G4 B4 - - .','R - - - 5 -'],['C','C5 B4 G4 - - .','R - - - 5 -'],['G','D4 G4 B4 - A4 G4','R - - - 5 -'],['D','A4 - - F#4 - .','R - - 5 - .'],
+    ['Em','G4 B4 E5 - D5 -','R - - - 5 -'],['Am','C5 - B4 A4 - .','R - - - 5 -'],['C','G4 - E4 - G4 A4','R - - - 3 -'],['D7','F#4 - A4 - C5 -','R - - - 5 -']],
+ C:[['C','E5 C5 - - . .','R - - - 5 -'],['G','D5 B4 - - . .','R - - - 5 -'],['Am','C5 A4 - - E5 -','R - - - 5 -'],['Em','B4 G4 - - . .','R - - - 5 -'],
+    ['C','G5 E5 - - C5 -','R - - - 5 -'],['G','D5 B4 - - G4 -','R - - - 3 -'],['Am','A4 - C5 - E5 -','R - - 5 - .'],['D7','D5 - - C5 A4 -','R - - - 5 -']]
+};
+WIND.A2=WIND.A.slice(0,4).concat([['G','B4 D5 G5 - D5 -','R - - - 5 -'],['Am','E5 - D5 C5 A4 -','R - - - 5 -'],['C','G4 C5 E5 - G5 -','R - - 5 - .'],['D7','D5 - - - - .','R - - - - .']]);
+// 糖果門島：4/4 直拍，玩具鋼琴「問一句、停一下」，C 段一連串往下的三音
+const DOOR={
+ I:[['Eb','. . . . . . . .','. . . . . . . .'],['Bb7','. . . . . . . .','R - . 5 . 8 . .']],
+ A:[['Eb','G4 . Bb4 G4 . . Eb5 .','R - . 5 . . 8 .'],['Bb','D5 - . Bb4 . F4 . .','R - . 5 . 8 . .'],['Cm','G4 . C5 G4 . Eb5 D5 .','R - . 5 . . 8 .'],['Ab','C5 - . . Ab4 . . .','R - . 5 . 8 . .'],
+    ['Fm','F4 Ab4 . C5 . Ab4 . .','R - . 5 . . R .'],['Eb','G4 . . Bb4 Eb5 . Bb4 .','R - . 5 . 3 . .'],['Ab','C5 . Ab4 . Eb5 C5 . .','R - . 5 . . 8 .'],['Bb7','D5 - . F5 . D5 . .','R - . 5 . 8 . .']],
+ B:[['Cm','Eb5 - - D5 C5 - - .','R - - . 5 - - .'],['Gm','Bb4 - - D5 G4 - - .','R - - . 5 - - .'],['Ab','C5 - - Eb5 Ab4 - - .','R - - . 5 - - .'],['Eb','G4 - Bb4 - Eb5 - - .','R - - . 3 - 5 .'],
+    ['Fm','Ab4 - - C5 F5 - - .','R - - . 5 - - .'],['Cm','Eb5 - - D5 C5 - G4 .','R - - . 5 - - .'],['Fm','Ab4 - C5 - F4 - Ab4 .','R - - . 5 - 3 .'],['Bb7','D5 - C5 - Bb4 - Ab4 .','R - - . 5 - 7 .']],
+ C:[['Ab','Eb5 C5 Ab4 . Eb5 C5 Ab4 .','R - . 5 . . 8 .'],['Bb','F5 D5 Bb4 . F5 D5 Bb4 .','R - . 5 . . 8 .'],['Gm','D5 Bb4 G4 . D5 Bb4 G4 .','R - . 5 . . 8 .'],['Cm','Eb5 C5 G4 . . . . .','R - . 5 . . 8 .'],
+    ['Fm','C5 Ab4 F4 . C5 Ab4 F4 .','R - . 5 . . 8 .'],['Eb','Bb4 G4 Eb4 . Bb4 G4 Eb4 .','R - . 5 . . 8 .'],['Ab','C5 Ab4 Eb4 . Eb5 C5 Ab4 .','R - . 5 . . 8 .'],['Bb7','D5 . . . F4 . . .','R - . . . . . .']]
+};
+DOOR.A2=[['Eb','G4 . Bb4 G4 . . Eb5 .','R - . 5 . . 8 .'],['Bb','F5 - . D5 . Bb4 . .','R - . 5 . 8 . .'],['Cm','G4 . C5 G4 . Eb5 D5 .','R - . 5 . . 8 .'],['Ab','Eb5 - . C5 . Ab4 . .','R - . 5 . 8 . .'],
+    ['Fm','Ab4 C5 . F5 . C5 . .','R - . 5 . . R .'],['Eb','Bb4 . . Eb5 G5 . Eb5 .','R - . 5 . 3 . .'],['Ab','Eb5 . C5 . F5 Eb5 . .','R - . 5 . . 8 .'],['Bb7','D5 - . F5 . Bb4 . .','R - . 5 . 8 . .']];
+// 每首歌：拍子、每小節幾格、從第幾小節開始循環、混音匯流排［名字, 音量, 左右, 低通］（第一條＝主旋律，閒置時降到 leadIdle）
+const THEMES={
+ fling:{id:'fling',bpm:BPM,sw:SW,ns:8,song:SONG,loopAt:LOOP_AT,leadIdle:0.5,
+   buses:[['mel',0.8,0.12],['pz',0.26,-0.25],['bass',0.46,0],['br',0.2,0.2],['reed',0.32,-0.12,2400]]},
+ wind:{id:'wind',bpm:88,sw:0.5,ns:6,song:makeSong(WIND,ORDER),loopAt:2,leadIdle:0.36,
+   buses:[['mel',0.58,0.1],['pz',0.3,-0.22],['bass',0.44,0],['br',0.2,0.15],['reed',0.26,-0.15,2200],['bell',0.14,0.3],['air',0.16,-0.25,1800]]},
+ door:{id:'door',bpm:118,sw:0.5,ns:8,song:makeSong(DOOR,ORDER),loopAt:2,leadIdle:0.5,
+   buses:[['mel',0.8,0.12],['pz',0.31,-0.22],['bass',0.5,0],['br',0.2,0.15],['tick',0.22,0.32],['tock',0.22,-0.32],['bell',0.16,0.28]]}
+};
 function ladder(pcs){const L=[];for(let m=60;m<=98;m++)if(pcs.includes(m%12))L.push(m);return L;}
 function nearestIn(L,m){let b=L[0];for(const x of L)if(Math.abs(x-m)<Math.abs(b-m))b=x;return b;}
+// 風車島／糖果門島的配器（純函式：排程和預先算音共用，預先算的音才會剛好是會用到的那些）
+const ivOf=(pcs,n)=>(pcs[n]-pcs[0]+12)%12;
+const bassOf=(pcs,tk)=>{const r=bassMidi(pcs[0]);return tk==='R'?r:tk==='8'?r+12:r+ivOf(pcs,tk==='3'?1:tk==='5'?2:pcs[3]!==undefined?3:2);};   // 低音譜 R／3／5／7／8
+const harpOf=pcs=>{const R=47+((pcs[0]-11+12)%12);return {R,5:R+ivOf(pcs,2),8:R+12,3:R+12+ivOf(pcs,1)};};   // 風車島豎琴：根音在 B2～A#3
+const pairOf=pcs=>{const R=48+pcs[0];return {R5:[R,R+ivOf(pcs,2)],38:[R+ivOf(pcs,1),R+12]};};   // 糖果門島撥弦兩音：根音在 C3～B3
+const doorBell=pcs=>nearestIn(ladder([pcs[2]]),84),doorSpark=(pcs,hi)=>nearestIn(ladder(pcs),hi?88:84);
 
 // ---- 合成：全部產生成 Float32Array，再變成 AudioBuffer 快取 ----
 function noiseGen(seed){let s=(seed>>>0)||1;return ()=>{s^=s<<13;s^=s>>>17;s^=s<<5;s>>>=0;return s/2147483648-1;};}
@@ -585,6 +636,29 @@ function S_whoosh(sr){
     d[i]=y*Math.min(1,t/0.05)*Math.exp(-Math.max(0,t-0.05)/0.07);}
   return fin(d,sr,0.02);
 }
+function S_ocarina(sr,m){   // 風車島的陶笛：正弦為主＋一點二、三次泛音，起音帶一口氣（帶通雜音），0.3 秒後才有顫音
+  const f=mtof(m),n=Math.floor(sr*1.8),d=new Float32Array(n),nz=noiseGen(m*17+3),c=bpCoef(sr,Math.min(sr*0.4,f*2.5),1.2);
+  let ph=0,x1=0,x2=0,y1=0,y2=0;
+  for(let i=0;i<n;i++){const t=i/sr,vib=1+0.004*Math.sin(TAU*5.2*t)*Math.min(1,Math.max(0,(t-0.3)/0.3));ph+=f*vib/sr;
+    const x=nz(),y=c[0]*x+c[1]*x1+c[2]*x2-c[3]*y1-c[4]*y2;x2=x1;x1=x;y2=y1;y1=y;
+    const env=Math.min(1,t/0.035)*(0.8+0.2*Math.exp(-t/0.12))*Math.exp(-t/2.6);
+    d[i]=(Math.sin(TAU*ph)+0.08*Math.sin(2*TAU*ph)+0.03*Math.sin(3*TAU*ph))*env+y*(0.22*Math.exp(-t/0.05)+0.035)*Math.min(1,t/0.01);}
+  return fin(d,sr,0.25);
+}
+function S_toy(sr,m){   // 糖果門島的玩具鋼琴：溫暖的基音＋稍微偏高的上泛音，FM 敲擊頭，0.3 秒左右就收掉（圓、不刺）
+  const f=mtof(m),n=Math.floor(sr*0.7),d=new Float32Array(n),P=[[1,1,0.3],[2.01,0.22,0.14],[4.18,0.07,0.04]];
+  for(let i=0;i<n;i++){const t=i/sr;let v=0;
+    for(const p of P){const fr=f*p[0];if(fr<sr*0.42)v+=p[1]*Math.sin(TAU*fr*t)*Math.exp(-t/p[2]);}
+    v+=0.25*Math.sin(TAU*f*t+1.6*Math.exp(-t/0.012)*Math.sin(TAU*f*3.5*t))*Math.exp(-t/0.03);
+    d[i]=v*Math.min(1,t/0.0015);}
+  return fin(d,sr,0.05);
+}
+function S_block(sr,hi){   // 木魚「滴／答」：兩個很快衰減的共振＋一點敲擊雜音（跟按鈕的陶瓷「喀」不同色，按鈕音效才不會被音樂混掉）
+  const f=hi?1180:820,n=Math.floor(sr*0.12),d=new Float32Array(n),nz=noiseGen(hi?61:67);let lp=0;
+  for(let i=0;i<n;i++){const t=i/sr;let v=Math.sin(TAU*f*t)*Math.exp(-t/0.018)+0.4*Math.sin(TAU*f*2.43*t)*Math.exp(-t/0.008);
+    if(t<0.003){lp+=0.5*(nz()-lp);v+=lp*0.7;}d[i]=v*Math.min(1,t/0.0005);}
+  return fin(d,sr,0.01);
+}
 function impulse(ctx,len){const sr=ctx.sampleRate,n=Math.floor(sr*len),b=ctx.createBuffer(2,n,sr);
   for(let c=0;c<2;c++){const d=b.getChannelData(c),nz=noiseGen(3+c*97);let lp=0;
     for(let i=0;i<n;i++){const t=i/sr;lp+=0.5*(nz()-lp);d[i]=lp*Math.exp(-t/0.085)*Math.min(1,t/0.004);}
@@ -592,11 +666,12 @@ function impulse(ctx,len){const sr=ctx.sampleRate,n=Math.floor(sr*len),b=ctx.cre
   return b;}
 
 // ---- 引擎（可以接即時的 AudioContext，也可以接離線的 OfflineAudioContext 做測試）----
-function Engine(ctx){
+function Engine(ctx,th0){
   const sr=ctx.sampleRate,cache=new Map(),E={ctx};
   const B=(key,fn)=>{let b=cache.get(key);if(!b){const d=fn();b=ctx.createBuffer(1,d.length,sr);b.getChannelData(0).set(d);cache.set(key,b);}return b;};
   const mar=m=>B('m'+m,()=>S_marimba(sr,m)),bell=m=>B('e'+m,()=>S_bell(sr,m)),pz=m=>B('p'+m,()=>S_pizz(sr,m)),
         bs=m=>B('b'+m,()=>S_bass(sr,m)),rd=m=>B('r'+m,()=>S_reed(sr,m)),bo=m=>B('o'+m,()=>S_boing(sr,m)),
+        oc=m=>B('c'+m,()=>S_ocarina(sr,m)),toy=m=>B('y'+m,()=>S_toy(sr,m)),blk=hi=>B(hi?'kh':'kl',()=>S_block(sr,hi)),
         one=(k,fn)=>B(k,()=>fn(sr));
   // 混音：音樂匯流排（可閃避）＋音效匯流排 → 短殘響 → 壓縮器 → 輸出
   const out=ctx.createGain();out.gain.value=1.1;
@@ -611,11 +686,15 @@ function Engine(ctx){
   const mus=ctx.createGain();mus.gain.value=0.7;const duck=ctx.createGain();mus.connect(duck);duck.connect(out);
   const mrv=ctx.createGain();mrv.gain.value=0.25;duck.connect(mrv);mrv.connect(rev);
   const fx=ctx.createGain();fx.gain.value=0.6;fx.connect(out);const frv=ctx.createGain();frv.gain.value=0.15;fx.connect(frv);frv.connect(rev);
-  function bus(g,pan,lp){const n=ctx.createGain();n.gain.value=g;let h=n;
+  function bus(dest,g,pan,lp){const n=ctx.createGain();n.gain.value=g;let h=n;
     if(lp){const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=lp;h.connect(f);h=f;}
     if(pan&&ctx.createStereoPanner){const p=ctx.createStereoPanner();p.pan.value=pan;h.connect(p);h=p;}
-    h.connect(mus);return n;}
-  const bMel=bus(0.8,0.12),bPz=bus(0.26,-0.25),bBass=bus(0.46,0),bBr=bus(0.2,0.2),bReed=bus(0.32,-0.12,2400);
+    h.connect(dest);return n;}
+  // 每首歌一組匯流排（第一次用到才建）→ 那首歌自己的音量 → 音樂匯流排。換歌時舊的那組淡出、新的那組淡入：
+  // 正在響的尾音是被淡掉、不是被剪斷，所以不爆音；音樂開關（mus）和總音量完全沒動
+  const kits={};
+  function kit(id){if(kits[id])return kits[id];const g=ctx.createGain();g.gain.value=0;g.connect(mus);const K={g};
+    THEMES[id].buses.forEach(([nm,v,pan,lp])=>{K[nm]=bus(g,v,pan,lp);});return kits[id]=K;}
 
   // 同時發聲數用「時間窗」算（每個聲音的開始～結束），即時與離線都準；上限 40
   let peak=0,scheduled=0,late=0,skipped=0,bars=0;const counts={},V=[];
@@ -635,51 +714,136 @@ function Engine(ctx){
   let bar=0,slot=0,barStart=0,origin=0,running=false,musicOn=true,sfxOn=true,idle=false,calm=false,reed=false,reedLast=64,melHold=0;
   let seed=7;const rnd=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
   const TL=[];   // 和弦時間線：讓音效知道「現在」是什麼和弦
-  const nextBar=b=>b+1>=SONG.length?LOOP_AT:b+1;
+  // 目前這首歌（換島時換）：拍子、每小節格數、匯流排都跟著歌走
+  let TH=null,SONG=null,NS=8,BEAT=0,SW=0,BAR=0,K=null,pend=null,pendNow=false,switches=0;const SWL=[];
+  const slotOff=k=>Math.floor(k/2)*BEAT+(k%2?SW*BEAT:0);
+  const nextBar=b=>b+1>=SONG.length?TH.loopAt:b+1;
+  function useTheme(id,t){
+    const old=K;TH=THEMES[id];SONG=TH.song;NS=TH.ns;BEAT=60/TH.bpm;SW=TH.sw;BAR=BEAT*NS/2;K=kit(id);reedLast=64;
+    if(!old){K.g.gain.value=1;return;}   // 第一首：直接開（彈彈島的輸出跟以前逐點相同）
+    if(old!==K){old.g.gain.cancelScheduledValues(t);old.g.gain.setTargetAtTime(0,t,0.12);}
+    K.g.gain.cancelScheduledValues(t);K.g.gain.setTargetAtTime(1,t,0.02);
+    K.mel.gain.cancelScheduledValues(t);K.mel.gain.setTargetAtTime(idle?TH.leadIdle:TH.buses[0][1],t,0.05);
+    warmTheme(id);
+  }
+  function switchAt(t){SWL.push({t,from:TH.id,to:pend});if(SWL.length>8)SWL.shift();useTheme(pend,t);pend=null;pendNow=false;bar=0;slot=0;barStart=origin=t;switches++;}   // 新歌從前奏開始
+  useTheme(THEMES[th0]?th0:'fling',0);
   function chordAt(t){let c=CH.C;for(const e of TL){if(e.t<=t+1e-4)c=e.pcs;else break;}return c;}
   function doSlot(b,k,t){
-    const S=SONG[b],h=k<4?0:1;
-    if(k===0||k===4){TL.push({t,pcs:S.ch[h]});if(TL.length>80&&TL[0].t<ctx.currentTime-2)TL.splice(0,TL.length-80);}
+    const S=SONG[b],h=k<NS/2?0:1;
+    if(k===0||k===NS/2){TL.push({t,pcs:S.ch[h]});if(TL.length>80&&TL[0].t<ctx.currentTime-2)TL.splice(0,TL.length-80);}
     if(k===0)bars++;
     if(!musicOn)return;
+    ARR[TH.id](S,b,k,t,h);
+  }
+  // 譜上第三欄的低音（R／3／5／7／8），根音在 E2～D#3；dur＝照譜長度的幾成（0＝讓它自己響完）
+  function bassLine(S,k,t,g,dur){
+    const tk=S.bl[k];if(!tk||tk==='-'||tk==='.')return;
+    const m=bassOf(S.ch[k<NS/2?0:1],tk);
+    let len=1;while(k+len<NS&&S.bl[k+len]==='-')len++;
+    play(bs(m),t,k===0?g:g*0.85,K.bass,1,dur?len*BEAT/2*dur:0);
+  }
+  const ARR={
+  // ---- 彈彈島（跟以前一模一樣，只是匯流排換成這首歌自己的那組）----
+  fling(S,b,k,t,h){
     const intro=S.sec==='I';
     // 主旋律（閒置時只留正拍、比較稀）
     const tok=S.mel[k];
     if(typeof tok==='number'&&tok>0&&t>=melHold&&!((idle||calm)&&k%2)){
       let len=1;while(k+len<8&&S.mel[k+len]==='-')len++;
       const vel=(k%2?0.74:0.9)*(0.94+0.12*rnd());
-      play(mar(tok),t,0.55*vel,bMel);
-      if(len>=4&&!idle&&!calm)play(mar(tok),barStart+slotOff(k+2),0.2*vel,bMel);   // 長音補一下（馬林巴滾奏的意思）
+      play(mar(tok),t,0.55*vel,K.mel);
+      if(len>=4&&!idle&&!calm)play(mar(tok),barStart+slotOff(k+2),0.2*vel,K.mel);   // 長音補一下（馬林巴滾奏的意思）
     }
     // 低音：一、三拍，偶數小節最後補一個半音經過音
-    if(k===0)play(bs(bassMidi(S.bass[0])),t,0.7,bBass);
-    if(k===4)play(bs(bassMidi(S.two?S.bass[1]:S.bass[0]+7)),t,0.6,bBass);
-    if(k===7&&b%2===1&&!calm){const nr=bassMidi(SONG[nextBar(b)].bass[0]);play(bs(nr-1>=40?nr-1:nr+1),t,0.38,bBass);}
+    if(k===0)play(bs(bassMidi(S.bass[0])),t,0.7,K.bass);
+    if(k===4)play(bs(bassMidi(S.two?S.bass[1]:S.bass[0]+7)),t,0.6,K.bass);
+    if(k===7&&b%2===1&&!calm){const nr=bassMidi(SONG[nextBar(b)].bass[0]);play(bs(nr-1>=40?nr-1:nr+1),t,0.38,K.bass);}
     // 撥弦：二、四拍的和弦
     if(k===2||k===6){const pcs=S.ch[h],vo=(pcs.length>3?pcs.slice(1):pcs).map(pc=>55+((pc-7+12)%12)).sort((a,b)=>a-b);
-      vo.forEach((m,i)=>play(pz(m),t+i*0.008,(intro?0.42:0.5)*(0.9+0.2*rnd()),bPz));}
+      vo.forEach((m,i)=>play(pz(m),t+i*0.008,(intro?0.42:0.5)*(0.9+0.2*rnd()),K.pz));}
     // 刷鼓
     if(!calm){
-      if(k===0||k===4)play(one('sw',s=>S_brush(s,true)),t,intro?0.45:0.6,bBr);
-      if(k===2||k===6)play(one('tp',s=>S_brush(s,false)),t,1,bBr);
-      if((k===3||k===7)&&!intro)play(one('tp',s=>S_brush(s,false)),t,0.38,bBr);
+      if(k===0||k===4)play(one('sw',s=>S_brush(s,true)),t,intro?0.45:0.6,K.br);
+      if(k===2||k===6)play(one('tp',s=>S_brush(s,false)),t,1,K.br);
+      if((k===3||k===7)&&!intro)play(one('tp',s=>S_brush(s,false)),t,0.38,K.br);
     }
     // 簧管對位（三顆星都拿到才進來）：選和弦的三音或七音，離上一個音最近的那個
     if(reed&&(k===0||(k===4&&S.two))){
       const pcs=S.ch[h],cand=[pcs[1],pcs[3]!==undefined?pcs[3]:pcs[2]],L=[];
       cand.forEach(pc=>{for(let m=58;m<=72;m++)if(m%12===pc)L.push(m);});
       const m=nearestIn(L,reedLast);reedLast=m;
-      play(rd(m),t,0.55,bReed,1,(S.two?BAR/2:BAR)*0.94);
+      play(rd(m),t,0.55,K.reed,1,(S.two?BAR/2:BAR)*0.94);
     }
+  },
+  // ---- 風車島：3/4 拍華爾滋（6 格）----
+  wind(S,b,k,t,h){
+    const intro=S.sec==='I',i=S.idx,pcs=S.ch[0];
+    // 陶笛：長音照譜吹滿（閒置／地圖上只留正拍）
+    const tok=S.mel[k];
+    if(typeof tok==='number'&&tok>0&&t>=melHold&&!((idle||calm)&&k%2)){
+      let len=1;while(k+len<NS&&S.mel[k+len]==='-')len++;
+      play(oc(tok),t,0.5*(k%2?0.8:0.92)*(0.94+0.12*rnd()),K.mel,1,len*BEAT/2*0.94);
+    }
+    bassLine(S,k,t,0.66,0);
+    // 豎琴分解和弦 R . 5 8 3 .（像風車在轉）；B 段放慢成三個四分音符；C 段前六小節只剩根音、五音；每段最後一小節後半留空（換氣）
+    const P=harpOf(pcs);
+    const pat=S.sec==='B'?'R . 5 . 8 .':S.sec==='C'&&i<6?'R . . . 5 .':i===7?'R . 5 . . .':'R . 5 8 3 .',d=pat.split(' ')[k];
+    if(d!=='.')play(pz(P[d]),t,(intro?0.42:0.5)*(0.9+0.2*rnd()),K.pz);
+    // 鐘琴：每段第 2、6 小節最後一格，豎琴五音的高八度，很輕
+    if(k===5&&(i===1||i===5)&&!intro)play(bell(P[5]+12),t,0.3,K.bell);
+    // 打擊：輕踢鼓在一拍、刷鼓在第二拍後半（每四小節空一次；C 段前六小節不打）；地圖上不打
+    if(!calm&&!(intro&&i===0)){
+      if(k===0)play(one('th',S_thud),t,0.5,K.br);
+      if(k===3&&!intro&&i%4!==3&&!(S.sec==='C'&&i<6))play(one('tp',s=>S_brush(s,false)),t,0.55,K.br);
+    }
+    // 風聲：每段最後一小節（和前奏第二小節）的第二拍，一陣往上的風把音樂帶進下一段
+    if(k===2&&(i===7||(intro&&i===1)))play(one('wh',S_whoosh),t,0.5,K.air,0.5);
+    // 三顆星：簧管在陶笛下面吹和弦的三音或七音（一小節一個長音）
+    if(reed&&k===0){const cand=[pcs[1],pcs[3]!==undefined?pcs[3]:pcs[2]],L=[];
+      cand.forEach(pc=>{for(let m=58;m<=72;m++)if(m%12===pc)L.push(m);});
+      const m=nearestIn(L,reedLast);reedLast=m;play(rd(m),t,0.5,K.reed,1,BAR*0.94);}
+  },
+  // ---- 糖果門島：4/4 直拍，像一台小小的糖果機關 ----
+  door(S,b,k,t,h){
+    const intro=S.sec==='I',i=S.idx,pcs=S.ch[0],end=i===3||i===7;
+    // 玩具鋼琴（閒置／地圖上只留正拍）
+    const tok=S.mel[k];
+    if(typeof tok==='number'&&tok>0&&t>=melHold&&!((idle||calm)&&k%2))play(toy(tok),t,0.5*(k%2?0.78:0.92)*(0.94+0.12*rnd()),K.mel);
+    bassLine(S,k,t,0.7,0.9);   // 短短圓圓的低音
+    // 撥弦兩音碎和弦：[根音+五音] 在反拍、[三音+高八度] 在第三拍；B 段改到二、四拍（機關換個重音）；
+    // 每 4 小節最後一下換成鐘琴；前奏第一小節只有木魚，前奏最後一格留白
+    const F=pairOf(pcs),pat=S.sec==='B'?{2:'R5',6:'38'}:{1:'R5',4:'38',7:'R5'};
+    const c=(end&&k===7)||(intro&&(i===0||k===7))?null:pat[k];
+    if(c)F[c].forEach((m,j)=>play(pz(m),t+j*0.006,0.48*(0.9+0.2*rnd()),K.pz,1,BEAT/2*0.65));
+    if(end&&k===6&&!intro)play(bell(doorBell(pcs)),t,0.32,K.bell);
+    // 打擊：踢鼓（一拍、第四拍輕）、木魚「滴／答」左右兩邊（每小節互換；每段最後一小節停一下＝時鐘停住；C 段後半慢慢拿掉）、
+    // 偶數小節最後一格刷鼓；地圖上不打
+    if(!calm){
+      if(k===0&&!(intro&&i===0))play(one('th',S_thud),t,0.6,K.br);
+      if(k===6&&!intro)play(one('th',S_thud),t,0.35,K.br);
+      const w=(S.sec==='B'?{3:0,7:1}:{2:0,5:1})[k];
+      if(w!==undefined&&i!==7&&!(S.sec==='C'&&(i>=6||(i>=4&&w===1)))){const hi=(w===1)!==(i%2===1);play(blk(hi),t,hi?0.5:0.6,hi?K.tick:K.tock);}
+      if(k===7&&i%2===1&&!intro)play(one('tp',s=>S_brush(s,false)),t,0.5,K.br);
+    }
+    // 三顆星：奇數小節最後兩格，鐘琴兩個往下的高音和弦音（一閃一閃，不是一直響）
+    if(reed&&!intro&&i%2===1&&(k===7||(k===6&&!end)))play(bell(doorSpark(pcs,k===6)),t,0.22,K.bell);
   }
+  };
   function scheduleUntil(limit){
     while(barStart+slotOff(slot)<limit){
+      if(pend&&(pendNow||slot%2===0))switchAt(barStart+slotOff(slot));   // 換島：在下一拍換歌（引擎停著時醒來就換）
       doSlot(bar,slot,barStart+slotOff(slot));
-      if(++slot===8){slot=0;bar=nextBar(bar);barStart+=BAR;}
+      if(++slot===NS){slot=0;bar=nextBar(bar);barStart+=BAR;}
     }
   }
   E.startMusic=at=>{bar=0;slot=0;barStart=origin=at;running=true;};
   E.scheduleUntil=scheduleUntil;
+  // 換島（風車島、糖果門島各有自己的歌）：還沒開始排程就直接換；在跑就等下一拍；引擎停著（now）就在醒來後的第一格換
+  E.theme=(id,now)=>{id=THEMES[id]?id:'fling';
+    if(!running){useTheme(id,ctx.currentTime);pend=null;return;}
+    if(id===TH.id){pend=null;pendNow=false;return;}
+    pend=id;pendNow=!!now;};
   E.realign=()=>{   // 落後（分頁被藏起來、計時器被節流）就跳到下一個小節線，不補放積欠的音
     const now=ctx.currentTime;
     if(barStart+slotOff(slot)<now-0.03){late++;const nb=Math.ceil((now+0.05-barStart)/BAR);
@@ -741,22 +905,37 @@ function Engine(ctx){
     [N.o1,N.o2,N.nb].forEach(x=>{try{x.stop(now+0.2)}catch(e){}});setTimeout(()=>{try{N.g.disconnect()}catch(e){}},300);};
   E.frame=isIdle=>{
     if(stretchN&&!stretchN.quiet&&ctx.currentTime-stretchN.lastT>0.06){stretchN.g.gain.setTargetAtTime(0,ctx.currentTime,0.05);stretchN.quiet=true;}
-    if(isIdle!==idle){idle=isIdle;bMel.gain.setTargetAtTime(idle?0.5:0.8,ctx.currentTime,0.4);}
+    if(isIdle!==idle){idle=isIdle;K.mel.gain.setTargetAtTime(idle?TH.leadIdle:TH.buses[0][1],ctx.currentTime,0.4);}
   };
   E.setMusic=on=>{musicOn=on;mus.gain.setTargetAtTime(on?0.7:0,ctx.currentTime,0.05);};
   E.setSfx=on=>{sfxOn=on;fx.gain.setTargetAtTime(on?0.6:0,ctx.currentTime,0.03);if(!on)E.stretchEnd();};
   E.mood=m=>{calm=m==='calm';};
   E.layer=(n,on)=>{if(n==='reed')reed=!!on;};
   E.setIdle=v=>{idle=v;};
-  E.prewarm=()=>{   // 先把會用到的音分批算好，避免第一次出聲時卡一下
+  // ---- 先把會用到的音分批算好，避免第一次出聲時卡一下（一個排隊佇列；換到還沒算過的歌就把那首的樂器排進去）----
+  const WQ=[],warmed=new Set();let warmOn=false,stepping=false;
+  function step(){if(busy){setTimeout(step,60);return;}const t0=performance.now();   // 群島：跳島動畫中先停（一個音要算 5~40 ms，疊在動畫上會掉格）
+    while(WQ.length&&performance.now()-t0<4)WQ.shift()();if(WQ.length)setTimeout(step,30);else stepping=false;}
+  function warm(jobs){WQ.push(...jobs);if(!stepping){stepping=true;setTimeout(step,60);}}
+  function themeJobs(id){   // 這首歌真的會用到的音（照譜算出來，不多算）；簧管、鐘琴高音區、木魚以外的音效樂器在彈彈島那一批裡
+    if(id==='fling')return [];   // 彈彈島的音全在下面 E.prewarm 那一批（跟以前一樣）
+    const J=new Map(),add=(k,f)=>{if(!cache.has(k)&&!J.has(k))J.set(k,f);};
+    THEMES[id].song.forEach(s=>{const pcs=s.ch[0];
+      s.mel.forEach(x=>{if(x>0)id==='wind'?add('c'+x,()=>oc(x)):add('y'+x,()=>toy(x));});
+      s.bl.forEach(tk=>{if(tk!=='-'&&tk!=='.'){const m=bassOf(pcs,tk);add('b'+m,()=>bs(m));}});
+      if(id==='wind'){const P=harpOf(pcs);[P.R,P[5],P[8],P[3]].forEach(m=>add('p'+m,()=>pz(m)));add('e'+(P[5]+12),()=>bell(P[5]+12));}
+      else{const F=pairOf(pcs);F.R5.concat(F[38]).forEach(m=>add('p'+m,()=>pz(m)));[doorBell(pcs),doorSpark(pcs,true),doorSpark(pcs,false)].forEach(m=>add('e'+m,()=>bell(m)));}});
+    if(id==='door'){add('kh',()=>blk(true));add('kl',()=>blk(false));}
+    return [...J.values()];}
+  function warmTheme(id){if(!warmOn||warmed.has(id))return;warmed.add(id);warm(themeJobs(id));}
+  E.prewarm=()=>{   // 彈彈島＋音效的那一批跟以前一樣；從風車島／糖果門島開始的話，那首歌的樂器排在最前面
+    warmOn=true;warmTheme(TH.id);warmed.add('fling');
     const jobs=[];for(let m=60;m<=96;m++)jobs.push(()=>mar(m));for(let m=40;m<=52;m++)jobs.push(()=>bs(m));for(let m=48;m<=72;m++)jobs.push(()=>pz(m));
     for(let m=58;m<=72;m++)jobs.push(()=>rd(m));for(let m=60;m<=84;m++)jobs.push(()=>bo(m));for(let m=76;m<=96;m++)jobs.push(()=>bell(m));
     jobs.push(()=>one('wh',S_whoosh),()=>one('th',S_thud),()=>one('su',S_suck),()=>one('pl',S_plop),()=>one('po',S_pop),()=>one('bk',S_bonk));
-    let i=0;const step=()=>{if(busy){setTimeout(step,60);return;}const t0=performance.now();   // 群島：跳島動畫中先停（一個音要算 5~40 ms，疊在動畫上會掉格）
-    while(i<jobs.length&&performance.now()-t0<4)jobs[i++]();if(i<jobs.length)setTimeout(step,30);};
-    setTimeout(step,60);
+    warm(jobs);
   };
-  E.stats=()=>({state:ctx.state,active:voicesAt(ctx.currentTime)+(stretchN?3:0),peak,scheduled,late,skipped,bars,counts:{...counts},cached:cache.size,ahead:running?Math.round((barStart+slotOff(slot)-ctx.currentTime)*1000):0,musicOn,sfxOn,idle,reed,calm});
+  E.stats=()=>({state:ctx.state,active:voicesAt(ctx.currentTime)+(stretchN?3:0),peak,scheduled,late,skipped,bars,counts:{...counts},cached:cache.size,ahead:running?Math.round((barStart+slotOff(slot)-ctx.currentTime)*1000):0,musicOn,sfxOn,idle,reed,calm,cachedSec:+[...cache.values()].reduce((a,b)=>a+b.duration,0).toFixed(1),theme:TH.id,pending:pend,switches,switchLog:SWL.slice(),kits:Object.keys(kits),barLen:BAR});
   const mbuf=new Float32Array(1024);
   E.meter=()=>{ana.getFloatTimeDomainData(mbuf);let p=0;for(const v of mbuf)p=Math.max(p,Math.abs(v));return p;};
   E.debug=()=>{const s=E.stats();return `audio ${s.state} voices ${s.active} (peak ${s.peak})\nahead ${s.ahead}ms late ${s.late} skip ${s.skipped}`;};
@@ -764,17 +943,20 @@ function Engine(ctx){
 }
 
 // ---- 對外介面 ----
-let AC=null,E=null,timer=null,musicOn=true,sfxOn=true,held=false,busy=false;
+let AC=null,E=null,timer=null,musicOn=true,sfxOn=true,held=false,busy=false,want='fling';
 const API={
   start(){
     const K=root.AudioContext||root.webkitAudioContext;if(!K)return;
-    if(!AC){AC=new K({latencyHint:'interactive'});E=Engine(AC);E.setMusic(musicOn);E.setSfx(sfxOn);E.startMusic(AC.currentTime+0.15);
+    if(!AC){AC=new K({latencyHint:'interactive'});E=Engine(AC,want);E.setMusic(musicOn);E.setSfx(sfxOn);E.startMusic(AC.currentTime+0.15);
       timer=setInterval(()=>E.tick(),25);E.prewarm();}
     held=false;if(AC.state!=='running')AC.resume();
   },
   // 群島：離開這座島就整個停住（不排程、不耗 CPU）；再 start() 從原處接著（排程器會自己對齊拍子，不補放）
   hold(){held=true;if(AC){if(E)E.stretchEnd();AC.suspend();}},
   get held(){return held;},
+  // 群島：彈系三座島共用這套引擎，hub 在 start() 之前告訴它是哪座島（各島各一首歌；不認得的島用彈彈島的歌）
+  island(id){want=THEMES[id]?id:'fling';if(E)E.theme(want,held||AC.state!=='running');},
+  get theme(){return E?E.stats().theme:want;},
   busy(v){busy=!!v;},
   sfx(n,o){if(E&&sfxOn)E.sfx(n,o);},
   stretch(t,s){if(E&&sfxOn)E.stretch(t,s);},
@@ -787,15 +969,15 @@ const API={
   debug(){return E?E.debug():'audio not started';},
   stats(){return E?E.stats():null;},
   meter(){return E?E.meter():0;},
-  // 離線算一段（測試用）：segs=[{until:秒, idle, reed, calm}]，sfx=[{t,name,o}]
+  // 離線算一段（測試用）：opt.theme＝哪座島的歌；segs=[{until:秒, idle, reed, calm, theme（這段開始時換島，跟即時一樣等下一拍）}]，sfx=[{t,name,o}]
   render(sec,opt){
     opt=opt||{};const sr=opt.sr||44100,K=root.OfflineAudioContext||root.webkitOfflineAudioContext;
-    const oc=new K(2,Math.ceil(sr*sec),sr),e=Engine(oc);e.startMusic(0.05);if(opt.music===false)e.setMusic(false);
-    (opt.segs||[{until:sec}]).forEach(s=>{e.setIdle(!!s.idle);e.layer('reed',!!s.reed);e.mood(s.calm?'calm':'play');e.scheduleUntil(s.until);});
+    const oc=new K(2,Math.ceil(sr*sec),sr),e=Engine(oc,opt.theme);e.startMusic(0.05);if(opt.music===false)e.setMusic(false);
+    (opt.segs||[{until:sec}]).forEach(s=>{e.setIdle(!!s.idle);e.layer('reed',!!s.reed);e.mood(s.calm?'calm':'play');if(s.theme)e.theme(s.theme,false);e.scheduleUntil(s.until);});
     (opt.sfx||[]).forEach(x=>e.sfx(x.name,x.o||{},x.t));
     return oc.startRendering().then(buf=>({buf,stats:e.stats()}));
   },
-  _song:SONG,_bpm:BPM,_swing:SW
+  _song:SONG,_bpm:BPM,_swing:SW,_themes:THEMES
 };
 document.addEventListener('visibilitychange',()=>{
   if(!AC)return;
@@ -2032,7 +2214,7 @@ const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};   // 
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 
 // ---- 版本號（正式版自己的版本，跟 GOO BLASTER 的 v0.9.xx 分開；顯示在標題畫面）----
-const BUILD='0.5.3';
+const BUILD='0.6.0';
 // ---- 文字（做內容的階段只做英文＋繁中；11 種語言是製作計畫第 8 步。預設英文，不自動偵測）----
 const L={
  en:{title:'Jelly Fling',sub:'4 islands · 24 rooms',play:'Play',sound:'Best with sound on 🔊',lang:'中文',
@@ -2100,6 +2282,7 @@ let celeQ=[];   // 慶祝排隊：全破（clear）、開新島（open）
 function sound(id){
   const A=IS[id].AU;
   for(const k of ORDER)if(IS[k].AU!==A&&started[k]&&!IS[k].AU.held)IS[k].AU.hold();
+  if(A.island)A.island(id);   // 彈系三座島共用一套引擎，但各放各的歌（風車島、糖果門島有自己的曲子）
   A.start();for(const k of ORDER)if(IS[k].AU===A)started[k]=true;
 }
 const engines=()=>[...new Set(ORDER.map(k=>IS[k].AU))];

@@ -689,6 +689,72 @@ const overlap=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top
     ok(!!w&&w.limit===5&&w.three[5]>=10&&Math.min(...w.star)>=50,'wind room 5 (w1): every star is reachable for the novice (each star in at least half of the rounds)',JSON.stringify(w&&{limit:w.limit,n5:w.three[5],star:w.star}));
   }
 
+  // 19) 每座島自己的音樂：彈系三座島共用一套引擎，但彈彈島／風車島／糖果門島各放各的歌（圈圈島本來就是另一套）。
+  //     離線部分全部是確定性的（固定種子、離線算圖），不是機率性的驗收。
+  {
+    const p=await open(b,{width:390,height:844});
+    // a) 三首歌的資料、算出來的聲音都不一樣；都有聲音、不碰到軟限幅（< 0.8）；
+    //    彈彈島跟 0.5.1 一模一樣：20 秒（含閒置／三顆星／地圖段落）每 2 秒的 RMS 跟 0.5.1 算出來的一樣（只改一個旋律音就會差 0.0026，這裡容許 0.0003）
+    const FLING051={env:[0.0794,0.0855,0.0879,0.0802,0.1042,0.1144,0.1193,0.1034,0.1088,0.0901],scheduled:136,voicesPeak:10};
+    const a=await p.evaluate(async()=>{const T=JFAUDIO._themes;if(!T)return null;const o={ids:Object.keys(T).join(),flingSame:T.fling.song===JFAUDIO._song,meta:{},r:{}};
+      for(const k of ['fling','wind','door']){const s=T[k].song,A=s.filter(x=>x.sec==='A').map(x=>x.mel.join(' ')).join('|');o.meta[k]={bpm:T[k].bpm,ns:T[k].ns,A};
+        const {buf,stats}=await JFAUDIO.render(12,{theme:k});let pk=0,ss=0;const d=buf.getChannelData(0);for(const v of d){pk=Math.max(pk,Math.abs(v));ss+=v*v;}
+        o.r[k]={peak:+pk.toFixed(3),rms:+Math.sqrt(ss/d.length).toFixed(4),theme:stats.theme,voicesPeak:stats.peak,skipped:stats.skipped};}
+      const {buf,stats}=await JFAUDIO.render(20,{segs:[{until:6},{until:10,idle:true},{until:14,reed:true},{until:20,calm:true}]});
+      const d=buf.getChannelData(0),sr=buf.sampleRate,env=[];for(let w=0;w<10;w++){let ss=0;for(let i=w*2*sr;i<(w+1)*2*sr;i++)ss+=d[i]*d[i];env.push(+Math.sqrt(ss/(2*sr)).toFixed(4));}
+      o.fling20={env,scheduled:stats.scheduled,voicesPeak:stats.peak};return o;}).catch(e=>null);
+    if(!a){ok(false,'island songs exist (JFAUDIO._themes)','no per-island songs in this build');await p.context().close();}else{
+    const M=a.meta,R=a.r;
+    ok(a.ids==='fling,wind,door'&&a.flingSame&&new Set([M.fling.A,M.wind.A,M.door.A]).size===3&&M.wind.ns===6&&M.wind.bpm!==M.fling.bpm&&M.door.bpm!==M.fling.bpm&&M.door.bpm!==M.wind.bpm,
+      'three fling-type islands have three different songs (different notes, tempo; wind is in 3/4)',JSON.stringify({fling:[M.fling.bpm,M.fling.ns],wind:[M.wind.bpm,M.wind.ns],door:[M.door.bpm,M.door.ns]}));
+    ok(['fling','wind','door'].every(k=>R[k].theme===k&&R[k].peak>0.05&&R[k].peak<0.8&&R[k].rms>0.02&&R[k].skipped===0),'each island song renders offline with sound and without touching the limiter',JSON.stringify(R));
+    const F=a.fling20;
+    ok(F.scheduled===FLING051.scheduled&&F.voicesPeak===FLING051.voicesPeak&&F.env.every((v,i)=>Math.abs(v-FLING051.env[i])<=0.0003),'fling island music unchanged (same 20-second fingerprint as 0.5.1)',JSON.stringify(F));
+    // b) 連續換島（彈彈 → 風車 → 糖果門 → 彈彈）：每次都在舊歌的下一拍內換好、同時發聲不會疊成兩份、不跳音
+    const sw=await p.evaluate(async()=>{const req=[8,16,23];const {stats}=await JFAUDIO.render(30,{segs:[{until:8},{until:16,theme:'wind'},{until:23,theme:'door'},{until:30,theme:'fling'}]});
+      const T=JFAUDIO._themes;if(!stats.switchLog)return null;return {n:stats.switches,log:stats.switchLog.map((s,i)=>({from:s.from,to:s.to,wait:+(s.t-req[i]).toFixed(3),beat:+(60/T[s.from].bpm).toFixed(3)})),voicesPeak:stats.peak,skipped:stats.skipped,theme:stats.theme,kits:stats.kits.length};}).catch(e=>null);
+    const single=Math.max(R.fling.voicesPeak,R.wind.voicesPeak,R.door.voicesPeak);
+    ok(!!sw&&sw.n===3&&sw.log.map(s=>s.from+'>'+s.to).join()==='fling>wind,wind>door,door>fling'&&sw.log.every(s=>s.wait>=0&&s.wait<=s.beat+0.001)&&sw.voicesPeak<=single+2&&sw.skipped===0&&sw.theme==='fling'&&sw.kits===3,
+      'switching songs: on the next beat, no doubled voices, nothing skipped',JSON.stringify({...sw,single}));
+    // c) 換歌不爆音：換到糖果門島（新歌第一拍沒有聲音），換歌後 0.5 秒內聽到的只剩舊歌的尾巴。R＝同一首舊歌只排到換歌那一刻（不淡出）。
+    //    剛換的 10 ms 內 A 跟 R 幾乎一樣（沒有被剪斷）、0.35 秒後 A 幾乎沒聲音（真的淡掉）。
+    //    量測工具驗證過：把淡出改成硬切 → early 0.54~0.74；把淡出拿掉 → late 1.0（這兩種都會在這裡變紅）
+    const fd=await p.evaluate(async()=>{const out=[];for(const [from,at] of [['wind',9],['fling',12.2]]){
+      const A=await JFAUDIO.render(at+2,{theme:from,segs:[{until:at},{until:at+2,theme:'door'}]}),t=A.stats.switchLog[0].t;
+      const R=await JFAUDIO.render(at+2,{theme:from,segs:[{until:t}]}),sr=A.buf.sampleRate,i0=Math.round(t*sr);
+      const win=(f,a0,a1)=>{let m=0;for(let c=0;c<2;c++){const x=A.buf.getChannelData(c),y=R.buf.getChannelData(c);for(let i=i0+Math.round(a0*sr);i<i0+Math.round(a1*sr);i++)m=Math.max(m,f(x[i],y[i]));}return m;};
+      const pre=win((x,y)=>Math.abs(x-y),-1,0),eR=win((x,y)=>Math.abs(y),0,0.01),lR=win((x,y)=>Math.abs(y),0.35,0.5);
+      out.push({from,pre:+pre.toExponential(1),eRef:+eR.toFixed(3),early:+(win((x,y)=>Math.abs(x-y),0,0.01)/eR).toFixed(3),lRef:+lR.toFixed(3),late:+(win((x,y)=>Math.abs(x),0.35,0.5)/lR).toFixed(3)});}return out;}).catch(e=>null);
+    ok(!!fd&&fd.every(f=>f.pre<1e-5&&f.eRef>=0.05&&f.lRef>=0.03&&f.early<=0.15&&f.late<=0.25),'switching songs fades the old one out (no cut = no click)',JSON.stringify(fd));
+    await p.context().close();}
+    // d) 真的玩：地圖上在彈彈島＝彈彈島的歌；跳到風車島換風車島的歌、進房間不重來；經過圈圈島（彈系引擎停著）再到糖果門島，醒來就是糖果門島的歌；
+    //    再進彈彈島換回來。音樂開關換歌後還是關著；整段只有一套彈系引擎、不跳音、同時發聲數正常
+    const q=await open(b,{width:412,height:915},'',{unlock:true});
+    await q.click('#bPlay');await toMapReady(q);
+    const l0=await poll(q,()=>JFAUDIO.stats()&&JFAUDIO.stats().state==='running'&&(JFAUDIO.theme||'none'));
+    await hop(q,'wind');const l1=await poll(q,()=>JFAUDIO.stats().theme==='wind'&&JFAUDIO.stats().switches,null,4000);
+    await q.click('#cGo');await poll(q,()=>JI.cur==='wind'&&JF.flow==='play');const l2=await q.evaluate(()=>({theme:JFAUDIO.theme,sw:JFAUDIO.stats().switches}));
+    await q.click('#bMap');await toMapReady(q);await q.click('#bMusic');
+    await hop(q,'loop');await poll(q,()=>JI.audio().loop.state==='running'&&JI.audio().fling.state==='suspended');
+    await hop(q,'door');const l3=await poll(q,()=>{const a=JI.audio(),s=JFAUDIO.stats();return a.fling.state==='running'&&a.loop.state==='suspended'&&s.theme==='door'&&s;},null,4000);
+    await q.click('#bMusic');
+    await q.evaluate(()=>JF.go(0,'fling'));await poll(q,()=>JI.cur==='fling'&&JF.flow==='play');
+    const l4=await poll(q,()=>{const s=JFAUDIO.stats();return s.theme==='fling'&&s;},null,4000);
+    ok(l0==='fling'&&l1===1&&l2.theme==='wind'&&l2.sw===1&&l3&&l3.musicOn===false&&l4&&l4.musicOn===true&&l4.switches===3&&!!l4.switchLog&&
+      l4.switchLog.map(s=>s.from+'>'+s.to).join()==='fling>wind,wind>door,door>fling'&&l4.kits.length===3&&l4.skipped===0&&l4.peak<=20,
+      'live: each fling-type island plays its own song; entering a room keeps it; waking from the loop island switches at once',
+      JSON.stringify({l0,l1,l2,door:l3&&{theme:l3.theme,musicOn:l3.musicOn},fling:l4&&{switches:l4.switches,kits:l4.kits,late:l4.late,skipped:l4.skipped,voicesPeak:l4.peak}}));
+    ok(q._errs.length===0,'no errors while switching island songs',JSON.stringify(q._errs));
+    await q.context().close();
+    // e) 上次站在風車島的玩家：一按開始就是風車島的歌（不是先放彈彈島再換），預先算音先算風車島的樂器（陶笛）
+    const w=await open(b,{width:412,height:915},'',{init:`try{if(!sessionStorage.getItem('ulw')){sessionStorage.setItem('ulw','1');localStorage.setItem('jfgame.hub',JSON.stringify({v:1,at:'wind',opened:0,pick:[],hops:0,cleared:{},unlocked:{wind:1,door:1}}));}}catch(e){}`});
+    await w.click('#bPlay');await toMapReady(w);
+    const w1=await poll(w,()=>{const s=JFAUDIO.stats();return s&&s.state==='running'&&s.cached>=20&&s;},null,8000);
+    ok(!!w1&&w1.theme==='wind'&&w1.switches===0&&w1.kits.join()==='wind'&&w.evaluate&&(await w.evaluate(()=>JI.at))==='wind'&&w._errs.length===0,
+      'starting on the windmill island plays its song from the first note (no fling song first), prewarm runs',JSON.stringify(w1&&{theme:w1.theme,switches:w1.switches,kits:w1.kits,cached:w1.cached,errs:w._errs}));
+    await w.context().close();
+  }
+
   // 10) 效能（CPU 節流 4 倍、dsf 1）：地圖上（浪花＋英雄在四座島之間跳，戴著會轉的螺旋槳帽）；兩種島各畫一次最重的情況
   if(process.env.SKIP_PERF)console.log('SKIP perf (parallel run)');else{
     const p=await open(b,{width:412,height:915},'?dev=1',{unlock:true,init:`try{if(!sessionStorage.getItem('hat')){sessionStorage.setItem('hat','1');const H=JSON.parse(localStorage.getItem('jfgame.hub'));H.got={prop:1};H.seen={prop:1};H.hat='prop';localStorage.setItem('jfgame.hub',JSON.stringify(H));}}catch(e){}`});
