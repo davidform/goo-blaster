@@ -11,7 +11,7 @@ const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};   // 
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 
 // ---- 版本號（正式版自己的版本，跟 GOO BLASTER 的 v0.9.xx 分開；顯示在標題畫面）----
-const BUILD='0.3.0';
+const BUILD='0.4.0';
 // ---- 文字（做內容的階段只做英文＋繁中；11 種語言是製作計畫第 8 步。預設英文，不自動偵測）----
 const L={
  en:{title:'Jelly Fling',sub:'4 islands · 24 rooms',play:'Play',sound:'Best with sound on 🔊',lang:'中文',
@@ -20,7 +20,7 @@ const L={
    howFling:'Pull back anywhere, let go — fling the jelly into the jar',howLoop:'Draw a loop around the gummies to catch them',
    howWind:'Fans blow the jelly around — ride the wind into the jar',howDoor:'Stick to a button: the door of the same color opens',
    lockPill:'🔒 ★ {0}',lockMsg:'Collect {0} more ★ to open this island',lockGo:'Get stars on {0}',opened:'New island!',
-   go:'Play room {0}',cont:'Continue room {0}',again:'Play again from room 1',roomN:'Room {0}',cleared:'Island cleared!',
+   go:'Play room {0}',cont:'Continue room {0}',roomLock:'locked, clear room {0} first',again:'Play again from room 1',roomN:'Room {0}',cleared:'Island cleared!',
    notes:'Playtest notes (kept only on this device) · opened {0} times · first island each time: {1} · hops between islands: {2}',
    road:'Star Road',roadSub:'Every ★ moves you along the road. Looks you reach are yours to keep.',roadNext:'Next look at ★ {0} — {1} more ★',roadAll:'You reached the end of the Star Road!',
    roadBtn:'Star Road, {0} of {1} stars',roadNew:'new look',close:'OK',wearing:'Wearing',tapWear:'Tap to wear',need:'★ {0}',
@@ -32,7 +32,7 @@ const L={
    howFling:'在畫面任何地方往後拉、放手，把果凍彈進果醬罐',howLoop:'畫一個圈把軟糖圈起來抓走',
    howWind:'風扇會把果凍吹著走，順著風把果凍送進果醬罐',howDoor:'黏到開關，同色的門就會打開',
    lockPill:'🔒 ★ {0}',lockMsg:'再拿 {0} 顆 ★ 就能打開這座島',lockGo:'去{0}拿星星',opened:'新的島打開了！',
-   go:'開始第 {0} 間',cont:'繼續第 {0} 間',again:'從第 1 間再玩一次',roomN:'第 {0} 間',cleared:'這座島全破了！',
+   go:'開始第 {0} 間',cont:'繼續第 {0} 間',roomLock:'還沒開，先過第 {0} 間',again:'從第 1 間再玩一次',roomN:'第 {0} 間',cleared:'這座島全破了！',
    notes:'試玩紀錄（只存在這台裝置）：開了 {0} 次 · 每次第一座進的島：{1} · 在島之間跳了 {2} 次',
    road:'星星路',roadSub:'每拿一顆 ★ 就往前走一步。走到的造型永遠是你的。',roadNext:'下一個造型在 ★ {0}，還差 {1} 顆',roadAll:'你走到星星路的終點了！',
    roadBtn:'星星路，{0}／{1} 顆星',roadNew:'有新造型',close:'好',wearing:'戴著',tapWear:'點一下戴上',need:'★ {0}',
@@ -64,6 +64,8 @@ const allWon=id=>{const I=IS[id];for(let i=0;i<I.rooms;i++)if(!I.won(i))return f
 const anyWon=id=>{const I=IS[id];for(let i=0;i<I.rooms;i++)if(I.won(i))return true;return false;};
 const total=()=>ORDER.reduce((a,k)=>a+starsOf(k),0),totalMax=()=>ORDER.reduce((a,k)=>a+maxOf(k),0);
 const locked=id=>!!GATE[id]&&!H.unlocked[id];
+// 房間依序解鎖（0.4.0）：第 1 間一定開；之後每一間要前一間過關才開。自己已經過關的房間永遠開著（舊紀錄跳著過的也照樣能重玩）
+const roomOpen=(id,i)=>{const I=IS[id];return i===0||I.won(i)||I.won(i-1);};
 // 島變大了（③彈彈島 4 間 → ④12 間 → ⑤拆成三座 6 間）：以前插的「全破」旗子，新房間還沒過就收起來，全過了再慶祝一次
 for(const id of ORDER)if(H.cleared[id]&&!allWon(id)){delete H.cleared[id];saveH();}
 // 星星開島：已經玩過的島（舊存檔）直接開著；星星已經夠的也直接開（不補慶祝）
@@ -179,6 +181,10 @@ function card(){
     const n=document.createElement('span');n.textContent=i+1;
     const b=document.createElement('b');b.textContent='★'.repeat(best)+'☆'.repeat(3-best);if(!best)b.className='none';
     btn.append(n,b);if(i===nx)btn.className='nx';if(I.won(i))btn.classList.add('won');
+    if(!roomOpen(at,i)){   // 還沒開的房間：鎖頭；點了搖一下，並讓「下一間」那格跳一下告訴你先玩哪間
+      b.textContent='🔒';b.className='lock';btn.classList.add('lk');btn.setAttribute('aria-disabled','true');
+      btn.setAttribute('aria-label',T('roomN',i+1)+' · '+T('roomLock',i));
+      btn.onclick=()=>nudge(btn);box.append(btn);continue;}
     btn.setAttribute('aria-label',T('roomN',i+1)+' · '+I.name(i)+' · '+T('stars',best,3));
     btn.onclick=()=>enter(at,i,I.won(i));box.append(btn);}
   if(I.flow==='paused'){go.textContent=T('cont',I.room+1);go.onclick=()=>enter(at,'resume');}
@@ -186,6 +192,10 @@ function card(){
   else{go.textContent=T('go',nx+1);go.onclick=()=>enter(at,nx,false);}
   notesText();
 }
+let nudges=0;
+function nudge(btn){nudges++;if(started[at])IS[at].AU.sfx('ui');
+  const nx=$('cRooms').querySelector('.nx');
+  for(const e of [btn,nx])if(e){const k=e===btn?'shake':'hop';e.classList.remove(k);void e.offsetWidth;e.classList.add(k);setTimeout(()=>e.classList.remove(k),600);}}
 function notesText(){
   const firsts=H.pick.map(k=>ORDER.includes(k)?short(k):k).join(LANG==='zh-Hant'?'、':', ')||'—';
   $('notes').textContent=T('notes',H.opened,firsts,H.hops)+'\n'+ORDER.map(k=>T(k)+(LANG==='zh-Hant'?'：':': ')+IS[k].notes()).join('\n');
@@ -404,7 +414,7 @@ function loop(now){
 
 // ---- 測試用的掛鉤（不影響遊戲）----
 window.JI={
-  get flow(){return flow},get at(){return at},get cur(){return cur},get hop(){return hop},get cele(){return celeQ[0]||null},get celeQ(){return celeQ.map(c=>({id:c.id,kind:c.kind,arg:c.arg||''}))},gate:GATE,locked,total,get geo(){return {SPOT,FLAG}},get celeDraw(){return celeDraw},
+  get flow(){return flow},get at(){return at},get cur(){return cur},get hop(){return hop},get cele(){return celeQ[0]||null},get celeQ(){return celeQ.map(c=>({id:c.id,kind:c.kind,arg:c.arg||''}))},gate:GATE,locked,roomOpen,get nudges(){return nudges},total,get geo(){return {SPOT,FLAG}},get celeDraw(){return celeDraw},
   get layout(){return {VW,VH,IR,wide,pos:JSON.parse(JSON.stringify(POS))}},get perf(){return {js:jsAvg,jsMax}},
   perfReset:()=>{PF.js.length=PF.dt.length=0;},
   perfWindow:()=>{const q=(a,f)=>{const b=[...a].sort((x,y)=>x-y);return b[Math.min(b.length-1,Math.floor(b.length*f))]||0;},m=a=>a.reduce((x,y)=>x+y,0)/(a.length||1);

@@ -401,6 +401,25 @@ const MAPCHK=()=>{const J=e=>{const r=e.getBoundingClientRect();return {l:r.left
     await p.context().close();
   }
 
+  // 20) 房間依序解鎖的邊角（0.4.0）：窄螢幕、橫向矮螢幕、兩種語言，鎖頭磚一樣 ≥44 px、不被切、在卡片裡；
+  //     全破的島每一間都開著（「從第 1 間再玩一次」）；只有中間一間沒過（1～4、6 過了）→ 第 5 間是下一間、全部開著
+  for(const [nm,w,h] of [['fold',280,653],['short-wide',740,360]])for(const lang of ['en','zh-Hant']){
+    const p=await open(b,{width:w,height:h},'?lang='+lang,{unlock:true});await p.click('#bPlay');await toMapReady(p);
+    const r=await p.evaluate(()=>{const card=document.getElementById('card').getBoundingClientRect(),bs=[...document.querySelectorAll('#cRooms button')];
+      return {lk:bs.filter(e=>e.classList.contains('lk')).length,min:Math.min(...bs.map(e=>{const q=e.getBoundingClientRect();return Math.min(q.width,q.height);})),
+        clip:bs.some(e=>e.scrollWidth>e.clientWidth+1||e.querySelector('b').scrollWidth>e.querySelector('b').clientWidth+1),
+        inCard:bs.every(e=>{const q=e.getBoundingClientRect();return q.left>=card.left-0.5&&q.right<=card.right+0.5;})};});
+    if(nm==='fold'&&lang==='en')await p.screenshot({path:`${OUT}/rooms-locked-${nm}.png`});
+    ok(r.lk===5&&r.min>=44&&!r.clip&&r.inCard&&p._errs.length===0,`locked room tiles fit ${nm} ${w}x${h} ${lang}`,JSON.stringify(r));
+    await p.context().close();
+  }
+  for(const [nm,save,want,go] of [['all',{r1:3,r2:3,r3:3,r4:3,b1:3,b2:3},'OOOOOO','Play again from room 1'],['gap',{r1:3,r2:2,r3:1,r4:3,b2:3},'OOOONO','Play room 5']]){
+    const p=await open(b,{width:390,height:844},'',{init:flingSave(save)});await p.click('#bPlay');await toMapReady(p);
+    const r=await p.evaluate(()=>({t:[...document.querySelectorAll('#cRooms button')].map(e=>e.classList.contains('lk')?'_':e.classList.contains('nx')?'N':'O').join(''),go:document.getElementById('cGo').textContent}));
+    ok(r.t===want&&r.go===go&&p._errs.length===0,`room order: ${nm}`,JSON.stringify(r));
+    await p.context().close();
+  }
+
   await b.close();
   console.log(`\n${pass} passed, ${fail} failed${fail?' → '+fails.join(' | '):''}`);
   process.exit(fail?1:0);

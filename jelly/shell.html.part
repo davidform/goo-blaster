@@ -95,6 +95,13 @@ body.wide #card{left:auto;top:calc(env(safe-area-inset-top) + 56px);width:min(46
 #cRooms span{font-size:19px;font-weight:900}
 #cRooms b{font-size:11px;color:#c98a00;letter-spacing:0}#cRooms b.none{color:#c9b8d8}
 #cRooms button.nx{border-color:#7a4a00;background:#fff3b0;box-shadow:inset 0 2px #fff,0 3px #8a5500}
+/* 依序解鎖（0.4.0）：還沒開的房間是淡紫色、數字變淡、鎖頭；點了搖一下，「下一間」那格跳一下 */
+#cRooms button.lk{background:#ece4f4;border-color:#8d7ca6;box-shadow:inset 0 2px #ffffff80,0 3px #6d5c86}
+#cRooms button.lk span{color:#8d7ca6}#cRooms b.lock{font-size:12px}
+@keyframes jfShake{0%,100%{transform:none}20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+@keyframes jfHop{0%,100%{transform:none}35%{transform:translateY(-6px) scale(1.06)}70%{transform:translateY(1px)}}
+#cRooms button.shake{animation:jfShake .32s}#cRooms button.hop{animation:jfHop .45s}
+@media (prefers-reduced-motion:reduce){#cRooms button.shake,#cRooms button.hop{animation:none}}
 #cGo{flex:none;order:2}#cRooms{order:3}#notes{order:4}   /* 主要按鈕放在房間清單上面：不用捲就按得到（橫向卡片也一樣）*/
 #notes{font-size:12px;line-height:1.5;color:var(--note);max-width:32em;background:#00000026;border-radius:12px;padding:8px 12px}
 

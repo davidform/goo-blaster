@@ -195,8 +195,10 @@ const overlap=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top
 
   // 4) 地圖＝暫停：島上玩到一半回地圖，卡片變「繼續第 N 間」、按了接著玩（狀態不變）；點房間清單＝重新開始那一間
   //    三座彈系島共用同一套引擎，但各自記得停在哪（彈彈島停在第 1 間、風車島停在第 2 間，互不干擾）
+  //    （0.4.0 起房間依序解鎖：先在紀錄裡把風車島第 1 間記成過關，第 2 間才點得進去）
   {
-    const p=await open(b,{width:390,height:844},'?lang=zh-Hant',{unlock:true});await p.click('#bPlay');await toMapReady(p);
+    const seedW1=`try{if(!sessionStorage.getItem('w1')){sessionStorage.setItem('w1','1');localStorage.setItem('jfgame.fling',JSON.stringify({v:3,plays:1,sec:0,rooms:{r5:{tries:1,wins:1,best:3,fewest:2,replays:0,pops:0}},input:{screen:0,jelly:0,key:0}}));}}catch(e){}`;
+    const p=await open(b,{width:390,height:844},'?lang=zh-Hant',{unlock:true,init:seedW1});await p.click('#bPlay');await toMapReady(p);
     await p.click('#cGo');await poll(p,()=>JI.flow==='isle'&&JF.state&&JF.state.mode==='stuck');
     await p.evaluate(()=>JF.shoot(272,0.9));await waitRest(p);
     const s0=await p.evaluate(()=>({l:JF.state.launches,x:Math.round(JF.state.x),y:Math.round(JF.state.y)}));
@@ -558,6 +560,56 @@ const overlap=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top
     const zc=()=>q.evaluate(()=>{const h=document.getElementById('hStatus');return {t:h.textContent,clip:h.scrollWidth>h.clientWidth+1};});
     const z=[await zc()];await q.screenshot({path:`${OUT}/loop-limit-zh-320.png`});
     ok(z[0].t==='還能圈 4 次 · 🍬 0/12'&&!z[0].clip&&q._errs.length===0,'zh loop counter, not clipped at 320',JSON.stringify(z));
+    await q.context().close();
+  }
+
+  // 16) 房間依序解鎖（0.4.0）：
+  //     a. 新紀錄：四座島都只有第 1 間開著，其他是鎖頭（aria-disabled、讀屏說先過哪一間）
+  //     b. 真的用滑鼠點鎖住的磚、用鍵盤 Enter：不進島、磚搖一下、「下一間」那格跳一下、有聲音
+  //     c. 過第 1 間 → 回地圖第 2 間開了（大按鈕也指向它）、點得進去；結算的「下一間」照常帶到第 2 間
+  //     d. 舊紀錄跳著過（r1、r4 過了）：自己過的跟它的下一間開著（1 2 _ 4 5 _），進度不倒退
+  //     e. 在地圖上切語言：鎖頭的讀屏文字跟著換
+  {
+    const tiles=p=>p.evaluate(()=>[...document.querySelectorAll('#cRooms button')].map(e=>({lk:e.classList.contains('lk'),dis:e.getAttribute('aria-disabled')==='true',b:e.querySelector('b').textContent,nx:e.classList.contains('nx'),label:e.getAttribute('aria-label')})));
+    const pat=t=>t.map(x=>x.lk?'_':x.nx?'N':'O').join('');
+    const p=await open(b,{width:390,height:844},'',{unlock:true});await p.click('#bPlay');await toMapReady(p);
+    const A={};for(const id of ISLES){await hop(p,id);A[id]=await tiles(p);}
+    ok(ISLES.every(id=>pat(A[id])==='N_____'&&A[id].slice(1).every(x=>x.dis&&x.b==='🔒'))&&A.fling[2].label==='Room 3 · locked, clear room 2 first'&&p._errs.length===0,
+      'fresh save: only room 1 of every island is open, the rest are locked',JSON.stringify(Object.fromEntries(ISLES.map(id=>[id,pat(A[id])]))));
+    // b. 真的點（不是 force）：鎖住的磚
+    await hop(p,'fling');
+    const box=await p.locator('#cRooms button').nth(2).boundingBox();const n0=await p.evaluate(()=>JI.nudges);
+    await p.mouse.click(box.x+box.width/2,box.y+box.height/2);
+    const c1=await p.evaluate(()=>({flow:JI.flow,cur:JI.cur,n:JI.nudges,shake:document.querySelector('#cRooms button:nth-child(3)').classList.contains('shake'),hop:document.querySelector('#cRooms button:nth-child(1)').classList.contains('hop')}));
+    await p.focus('#cRooms button:nth-child(4)');await p.keyboard.press('Enter');await p.waitForTimeout(100);
+    const c2=await p.evaluate(()=>({flow:JI.flow,cur:JI.cur,n:JI.nudges}));
+    ok(c1.flow==='map'&&!c1.cur&&c1.n===n0+1&&c1.shake&&c1.hop&&c2.flow==='map'&&!c2.cur&&c2.n===n0+2,'tapping or pressing Enter on a locked room: stays on the map, the tile shakes, the next room hops',JSON.stringify({c1,c2}));
+    // c. 過第 1 間 → 第 2 間開了
+    await p.click('#cGo');await poll(p,()=>JI.cur==='fling'&&JF.key==='r1'&&JF.state.mode==='stuck');const won1=await route(p,'r1');
+    await poll(p,()=>JF.flow==='won'&&!document.getElementById('sheet').classList.contains('hide'),null,5000);await p.click('#bMap');await toMapReady(p);
+    const t1=await tiles(p),go1=await p.textContent('#cGo');
+    await p.click('#cRooms button:nth-child(2)');const in2=await poll(p,()=>JI.cur==='fling'&&JF.key==='r2'&&JF.state.mode==='stuck'&&JF.state.launches===0);
+    ok(!!won1&&pat(t1)==='ON____'&&t1[0].b==='★★★'&&go1==='Play room 2'&&!!in2,'winning room 1 opens room 2, and its tile goes in',JSON.stringify({t:pat(t1),go1}));
+    // 結算的「下一間」：圈圈島第 1 間過關 → 下一間 → 第 2 間
+    await p.click('#bMap');await toMapReady(p);await hop(p,'loop');await p.click('#cGo');await poll(p,()=>JI.cur==='loop'&&GL.room===0&&GL.flow==='play');await p.evaluate(()=>GL.freeze(true));
+    for(let k=0;k<4&&await p.evaluate(()=>GL.state.left>0);k++){
+      const bb=await p.evaluate(([B,K])=>{for(let i=0;i<300;i++){const b=eval(B);if(b&&b.ids.length>=Math.min(K,GL.state.left))return b;GL.advance(0.1);}return eval(B);},[BEST,6]);
+      if(!bb)break;await mouseCircle(p,bb.x,bb.y,bb.R);await poll(p,()=>!GL.drawing);}
+    await p.evaluate(()=>GL.freeze(false));
+    const lw=await poll(p,()=>GL.flow==='won'&&!document.getElementById('sheet').classList.contains('hide'),null,6000);
+    await p.click('#bNext');const ln=await poll(p,()=>GL.room===1&&GL.flow==='play');await p.click('#bMap');await toMapReady(p);const tl=await tiles(p);
+    ok(!!lw&&!!ln&&pat(tl)==='ON____'&&p._errs.length===0,'Next on the result sheet goes to room 2; the map shows it open',JSON.stringify({t:pat(tl)}));
+    await p.context().close();
+    // d. 舊紀錄跳著過
+    const skip=`try{if(!sessionStorage.getItem('sk')){sessionStorage.setItem('sk','1');localStorage.setItem('jfgame.fling',JSON.stringify({v:3,plays:1,sec:0,rooms:{r1:{tries:1,wins:1,best:3,fewest:2,replays:0,pops:0},r4:{tries:1,wins:1,best:2,fewest:3,replays:0,pops:0}},input:{screen:0,jelly:0,key:0}}));}}catch(e){}`;
+    const q=await open(b,{width:390,height:844},'?lang=zh-Hant',{init:skip});await q.click('#bPlay');await toMapReady(q);
+    const td=await tiles(q),god=await q.textContent('#cGo');
+    await q.click('#cRooms button:nth-child(5)');const in5=await poll(q,()=>JI.cur==='fling'&&JF.key==='b1'&&JF.state.mode==='stuck');
+    await q.click('#bMap');await toMapReady(q);
+    // e. 切語言：鎖頭的讀屏文字跟著換
+    const zl=(await tiles(q))[2].label;await q.click('#bLang');await poll(q,()=>document.documentElement.lang==='en');const el=(await tiles(q))[2].label;
+    ok(pat(td)==='ON_OO_'&&td[3].b==='★★☆'&&god==='開始第 2 間'&&!!in5&&zl==='第 3 間 · 還沒開，先過第 2 間'&&el==='Room 3 · locked, clear room 2 first'&&q._errs.length===0,
+      'old save with skipped rooms: own wins and the room after each stay open; labels follow the language',JSON.stringify({t:pat(td),god,zl,el}));
     await q.context().close();
   }
 
