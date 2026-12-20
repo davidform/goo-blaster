@@ -1135,10 +1135,11 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
       const cq=await q.context().newCDPSession(q),mx=await q.evaluate(()=>JI.cam.max);
       const sea=await q.evaluate(()=>{const cv=document.getElementById('cv');for(let y=JI.cam.top+40;y<JI.cam.bottom-40;y+=6)for(const x of [innerWidth/2,innerWidth/2-24,innerWidth/2+24])if(document.elementFromPoint(x,y)===cv)return {x,y};return null;});
       await cq.send('Emulation.setCPUThrottlingRate',{rate:4});await q.evaluate(()=>JI.perfReset());
-      const ys=new Set();let d=0;const t4=Date.now();
-      while(sea&&Date.now()-t4<3500){await q.mouse.move(sea.x,sea.y);await q.mouse.down();for(let i=1;i<=12;i++){await q.mouse.move(sea.x,sea.y+(d%2?1:-1)*i*14);await q.waitForTimeout(16);}await q.mouse.up();await q.waitForTimeout(120);ys.add(Math.round(await q.evaluate(()=>JI.cam.y)));d++;}
+      const ys=[];let d=0;const t4=Date.now();
+      while(sea&&Date.now()-t4<3500){await q.mouse.move(sea.x,sea.y);await q.mouse.down();for(let i=1;i<=12;i++){await q.mouse.move(sea.x,sea.y+(d%2?1:-1)*i*14);await q.waitForTimeout(16);}await q.mouse.up();await q.waitForTimeout(120);ys.push(Math.round(await q.evaluate(()=>JI.cam.y)));d++;}
       const sw=await q.evaluate(()=>JI.perfWindow());await cq.send('Emulation.setCPUThrottlingRate',{rate:1});
-      ok(!!sea&&mx>200&&ys.size>=3&&sw.fps>=30&&sw.jsMean<8,'CPU x4 map, 10 slots, drag scrolling, dsf 1',JSON.stringify({fps:+sw.fps.toFixed(0),jsMean:+sw.jsMean.toFixed(2),jsP95:+sw.jsP95.toFixed(2),frames:sw.frames,max:mx,camYs:ys.size,drags:d}));
+      const span=ys.length?Math.max(...ys)-Math.min(0,...ys):0;   // 真的有捲：拖上去再拖下來，鏡頭走過的範圍（一開始在 0）
+      ok(!!sea&&mx>200&&span>=100&&sw.fps>=30&&sw.jsMean<8,'CPU x4 map, 10 slots, drag scrolling, dsf 1',JSON.stringify({fps:+sw.fps.toFixed(0),jsMean:+sw.jsMean.toFixed(2),jsP95:+sw.jsP95.toFixed(2),frames:sw.frames,max:mx,camYs:ys,span,drags:d}));
       await q.context().close();}
     // 圈圈島：先畫好一條很長的 8 字形（最壞情況）再節流量
     await toMapReady(p);await hop(p,'loop');await p.click('#cGo');await poll(p,()=>JI.cur==='loop'&&GL.flow==='play');
