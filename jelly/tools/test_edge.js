@@ -824,6 +824,60 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
       await p.context().close();await q.context().close();await z.context().close();});
   }
 
+  // 27) 慶祝字不被名牌蓋住（0.9.2）：0.8.0 起「New island!」畫在地圖畫布上，上面那座島的名牌（DOM）疊在畫布上面 → 字被蓋住（0.9.1 量到只看得到 0～20%）
+  //   a. 老玩家（★81、群島紀錄沒有 mapN）第一次看到 6 座島的地圖，慶祝「開新島」× 6 種螢幕：字畫在自己的小畫布 #fx（疊在名牌上面）、
+  //      截圖真的看得到（字的黃色像素 ≥ 85%）、不壓任何名牌、不蓋英雄、整個在畫面內、在頂端按鈕下面、在卡片上面那一段；慶祝完 #fx 收起來
+  //   b. 從餅乾島最後一間過關回地圖：全破慶祝（英雄站在那座島上）＋同時拿到的新帽子，一則一則看：每一則都看得到、在畫面內、不蓋英雄
+  //   c. 慶祝到一半進島：#fx 立刻收起來，不會疊在房間畫面上
+  {
+    const safe=async(name,fn)=>{try{await fn();}catch(e){ok(false,name+' (threw)',String(e&&e.message||e).split('\n')[0].slice(0,240));}finally{for(const c of b.contexts())await c.close().catch(()=>{});}};
+    const FLS=o=>JSON.stringify({v:3,plays:9,sec:900,rooms:Object.fromEntries(Object.entries(o).map(([k,b])=>[k,{tries:2,wins:b?1:0,best:b,fewest:b?2:0,replays:0,pops:0}])),input:{screen:9,jelly:0,key:0}});
+    const all3=ks=>Object.fromEntries(ks.map(k=>[k,3]));
+    const LPS=JSON.stringify({v:1,plays:1,sec:0,rooms:[0,1,2,3,4,5].map(()=>({best:3,wins:1,plays:1})),input:{touch:0,mouse:0,pen:0}});
+    const OLD=k=>({'jfgame.fling':FLS(all3([...SETS.fling,...SETS.wind,...SETS.door,...SETS.cookie])),'jfgame.loop':LPS,
+      'jfgame.hub':JSON.stringify({v:1,at:'cookie',opened:3,pick:[],hops:5,cleared:{fling:1,loop:1,wind:1,door:1,cookie:1},unlocked:{wind:1,door:1,cookie:1}})});
+    // 慶祝字完全不透明、鏡頭停好的那一刻量（t 0.5～1.9 秒）；回傳 null＝還沒到
+    const CELECHK=()=>{const c=JI.cele,d=JI.celeDraw,fx=document.getElementById('fx');if(!c||!d||JI.hop||c.t<0.5||c.t>1.9)return null;
+      if(JI.cam.drag||Math.abs(JI.cam.y-(window.__cy??-1))>0.5){window.__cy=JI.cam.y;return null;}
+      const J=e=>{const r=e.getBoundingClientRect();return {l:r.left,t:r.top,r:r.right,b:r.bottom};},ov=(a,b)=>a.l<b.r&&b.l<a.r&&a.t<b.b&&b.t<a.b;
+      const box={l:d.left-8,r:d.right+8,t:d.top,b:d.top+d.fs*1.2},F=J(fx),inF=F.l<=box.l+1&&F.r>=box.r-1&&F.t<=box.t+1&&F.b>=box.b-1;
+      const pills=[...document.querySelectorAll('.isl-btn .pill')].filter(e=>ov(J(e),box)).map(e=>e.parentElement.dataset.isl);
+      const L=JI.layout,P=L.pos[JI.at],S=JI.geo.SPOT[JI.at],r=Math.max(12,Math.min(30,L.IR*0.26)),hx=P.x+L.IR*S[0],hy=P.y+L.IR*S[1],hero=ov({l:hx-r,r:hx+r,t:hy-r*2.2,b:hy+r},box);
+      const card=document.getElementById('card'),cT=card.classList.contains('hide')||L.wide?innerHeight:J(card).t,top=J(document.getElementById('bRoad')).b;
+      const zFx=+getComputedStyle(fx).zIndex,zIs=+getComputedStyle(document.getElementById('isles')).zIndex;
+      return {id:c.id,kind:c.kind,txt:d.txt,pick:c.spot&&c.spot.pick,fx:F,inF,shown:!fx.classList.contains('hide'),op:+fx.style.opacity,pills,hero,
+        inV:box.l>=0&&box.r<=innerWidth&&box.t>=top&&box.b<=cT,z:zFx>zIs};};
+    // 看得到多少：#fx 畫布上每一個「完全不透明的黃色字心」像素，截圖同一個位置是不是也是黃色（測試用 dsf 1、#fx 擺在整數像素 → 一個畫布像素＝一個畫面像素）
+    const SEEN=async(p,F)=>{const buf=await p.screenshot({clip:{x:F.l,y:F.t,width:F.r-F.l,height:F.b-F.t}});
+      return p.evaluate(async b64=>{const img=new Image();img.src='data:image/png;base64,'+b64;await img.decode();const fx=document.getElementById('fx'),W=fx.width,H=fx.height;
+        if(img.width!==W||img.height!==H)return {want:0,seen:0,size:[img.width,img.height,W,H]};
+        const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(img,0,0);const s=g.getImageData(0,0,W,H).data,f=fx.getContext('2d').getImageData(0,0,W,H).data;
+        const Y=(d,i)=>d[i]>225&&d[i+1]>195&&d[i+2]<150;let want=0,seen=0;for(let i=0;i<f.length;i+=4)if(f[i+3]===255&&Y(f,i)){want++;if(Y(s,i))seen++;}return {want,seen};},buf.toString('base64'));};
+    // a.
+    for(const [nm,w,h] of [['pixel',412,915],['iphone',390,844],['fold',280,653],['tablet',820,1180],['land',915,412],['fhd',1920,1080]])
+      await safe('27a '+nm,async()=>{const p=await open(b,{width:w,height:h},'',{seed:OLD()});await p.click('#bPlay');await toMapReady(p);
+        const m=await poll(p,CELECHK,null,9000);const v=m?await SEEN(p,m.fx):{want:0,seen:0};await p.screenshot({path:`${OUT}/cele-open-${nm}.png`});
+        const gone=await poll(p,()=>!JI.cele&&document.getElementById('fx').classList.contains('hide'),null,6000);
+        const R={...m,fx:undefined,...v,ratio:v.want>=200?+(v.seen/v.want).toFixed(3):0,gone:!!gone};
+        ok(!!m&&m.id==='drift'&&m.kind==='open'&&m.txt==='New island!'&&m.shown&&m.inF&&m.z&&m.op===1&&R.ratio>=0.95&&m.pills.length===0&&!m.hero&&m.inV&&!!gone&&p._errs.length===0,
+          `"New island!" is not hidden by island pills ${nm}: own layer above the pills, ≥95% of the text visible in a screenshot, no pill or hero under it, on screen, layer hidden afterwards`,JSON.stringify(R));});
+    // b.
+    // ★69（彈系 54＋餅乾 15，圈圈島沒玩）→ 過了第 6 間 ★72＝金帽子的門檻：全破＋新帽子兩則慶祝排在一起
+    await safe('27b clear + hat',async()=>{const fl=all3([...SETS.fling,...SETS.wind,...SETS.door,'c1','c2','c3','c4','c5']);
+      const p=await open(b,{width:412,height:915},'',{seed:{'jfgame.fling':FLS(fl),'jfgame.hub':JSON.stringify({v:1,at:'cookie',opened:3,pick:[],hops:5,mapN:6,cleared:{fling:1,loop:1,wind:1,door:1},unlocked:{wind:1,door:1,cookie:1,drift:1},seen:{bow:1,leaf:1,party:1,flower:1,prop:1,crown:1},got:{bow:1,leaf:1,party:1,flower:1,prop:1,crown:1},hat:''})}});
+      await p.click('#bPlay');await toMapReady(p);await p.evaluate(()=>JF.go(5,'cookie'));await poll(p,()=>JF.key==='c6'&&JF.state.mode==='stuck');
+      const won=await flingRoom(p,'c6');await p.click('#bNext');await toMapReady(p);const q=await poll(p,()=>JI.celeQ.length&&JI.celeQ.map(c=>c.id+':'+c.kind).join(),null,4000);
+      const got=[];for(let i=0;i<2;i++){const m=await poll(p,CELECHK,null,6000);if(!m)break;Object.assign(m,await SEEN(p,m.fx));m.ratio=m.want>=200?+(m.seen/m.want).toFixed(3):0;delete m.fx;got.push(m);
+        await p.screenshot({path:`${OUT}/cele-${m.kind}.png`});await poll(p,k=>!JI.cele||JI.cele.kind!==k,m.kind,5000);}
+      ok(!!won&&q==='cookie:clear,cookie:hat'&&got.length===2&&got.every(m=>m.shown&&m.inF&&m.ratio>=0.95&&!m.hero&&m.inV)&&got[0].kind==='clear'&&got[1].kind==='hat'&&p._errs.length===0,
+        'clearing Cookie Island: the "cleared" and "new look" texts are each fully visible, on screen and not over the hero',JSON.stringify({won:!!won,q,got}));});
+    // c.
+    await safe('27c enter island mid-celebration',async()=>{const p=await open(b,{width:412,height:915},'',{seed:OLD()});await p.click('#bPlay');await toMapReady(p);
+      const on=await poll(p,()=>JI.cele&&!document.getElementById('fx').classList.contains('hide'),null,6000);
+      await p.evaluate(()=>JF.go(0,'cookie'));const r=await poll(p,()=>JI.cur==='cookie'&&JF.state.mode==='stuck'&&document.getElementById('fx').classList.contains('hide')&&'hidden',null,5000);
+      ok(!!on&&r==='hidden'&&p._errs.length===0,'entering an island while "New island!" is showing hides the text layer at once',JSON.stringify({on:!!on,r}));});
+  }
+
   await b.close();
   console.log(`\n${pass} passed, ${fail} failed${fail?' → '+fails.join(' | '):''}`);
   process.exit(fail?1:0);
