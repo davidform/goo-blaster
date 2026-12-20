@@ -50,9 +50,9 @@
   ⑤（09，同網址）：4 座島×6 間（彈彈／圈圈／風車★10／糖果門★20，彈系三座共用一套引擎 `SETS`）＋星星路造型（★5～72 固定里程碑，可換戴）；
   彈系存檔改用房間 key（v3，舊存檔照 key 搬）；test_islands 138＋test_edge 43。**等負責人**：從新紀錄玩，回饋長度／鎖島／造型／共用音樂。
 - **正式版《果凍彈彈》（12/18 負責人決定：群島整款＝正式遊戲）**：`jelly/`（.part → `python3 jelly/build.py`；試玩版 proto/ 凍結當參考）。
-  計畫 design/jelly-fling/00-production-plan.md、逐版紀錄 history.md；`const BUILD`（標題畫面顯示）＝**0.9.0**；Summary 用 `jelly 0.x.y: …`；
+  計畫 design/jelly-fling/00-production-plan.md、逐版紀錄 history.md；`const BUILD`（標題畫面顯示）＝**0.9.1**；Summary 用 `jelly 0.x.y: …`；
   存檔 `jfgame.*`（不讀試玩版）；https://davidform.github.io/goo-blaster/jelly/ 。0.2.0＝彈系三座島步數上限（12 間，N＝三星最少＋2，bot<10% 再加；`tools/design.js limit`）；
-  0.3.0＝圈圈島步數上限；0.4.0＝房間依序解鎖；0.5.0＝過關要三顆星（彈系少拿＝重來；N 用 `design.js limit3` K=40 重量；圈圈 N＝三星門檻；舊的一星過關照算）；0.5.1／0.5.2＝風車島第 5 間、第 2 間重擺星星（設計規則寫成測試第 18 節）；0.5.3＝18 間全部有上限（教學房間 K=40 ≥25%；K=12 只有 5～18%，第 1 間要真人試玩）；0.6.0＝風車島、糖果門島各自的歌（音樂組＋Astra；沒人聽過，等負責人）；0.7.0＝第 5 座島餅乾島（酥酥餅乾：站一次就碎；★30 開；地圖五座島）；0.7.1＝餅乾島的歌＋喀滋；0.7.2＝手機上看得到通往餅乾島的跳石路；12/20 效能單獨補跑全綠（地圖 42～45 fps，第 10 節加餅乾島）。0.8.0＝地圖可以上下捲動（10 格資料 `SLOTS`，只畫有的島；手機上島小 10～20%；`?dev=1&slots=10` 測 10 座）。0.8.1＝圈圈引擎支援多座島（`SETS`、存檔 `jfgame.<島>`，玩家看不到改變）。0.9.0＝第 6 座漂漂島（圈型：水道＋漩渦，畫線時整間停住；★40 開；6 座島手機要捲）。**進行中**：0.9.1 漂漂島的歌。⚠ 開新島的慶祝字被名牌蓋住（0.8.0 起）。⚠ 高負載時第 6 節音樂 `late`、第 15 節 out of loops 會紅（0.7.2 同樣紅，A/B 證明非迴歸）。**12/20 起團隊連續做、重大決策才停：`design/jelly-fling/01-team.md`（角色、停下來的條件、待辦）**。現有遊戲照常上線、B 換裝暫停。
+  0.3.0＝圈圈島步數上限；0.4.0＝房間依序解鎖；0.5.0＝過關要三顆星（彈系少拿＝重來；N 用 `design.js limit3` K=40 重量；圈圈 N＝三星門檻；舊的一星過關照算）；0.5.1／0.5.2＝風車島第 5 間、第 2 間重擺星星（設計規則寫成測試第 18 節）；0.5.3＝18 間全部有上限（教學房間 K=40 ≥25%；K=12 只有 5～18%，第 1 間要真人試玩）；0.6.0＝風車島、糖果門島各自的歌（音樂組＋Astra；沒人聽過，等負責人）；0.7.0＝第 5 座島餅乾島（酥酥餅乾：站一次就碎；★30 開；地圖五座島）；0.7.1＝餅乾島的歌＋喀滋；0.7.2＝手機上看得到通往餅乾島的跳石路；12/20 效能單獨補跑全綠（地圖 42～45 fps，第 10 節加餅乾島）。0.8.0＝地圖可以上下捲動（10 格資料 `SLOTS`，只畫有的島；手機上島小 10～20%；`?dev=1&slots=10` 測 10 座）。0.8.1＝圈圈引擎支援多座島（`SETS`、存檔 `jfgame.<島>`，玩家看不到改變）。0.9.0＝第 6 座漂漂島（圈型：水道＋漩渦，畫線時整間停住；★40 開；6 座島手機要捲）。0.9.1＝漂漂島自己的歌＋咕嚕（E 大調 6/8 船歌；預先算音色切成小片，進島不掉幀；沒人聽過，等負責人）。⚠ 開新島的慶祝字被名牌蓋住（0.8.0 起）。⚠ 高負載時第 6 節音樂 `late`、第 15 節 out of loops 會紅（0.7.2 同樣紅，A/B 證明非迴歸）。**12/20 起團隊連續做、重大決策才停：`design/jelly-fling/01-team.md`（角色、停下來的條件、待辦）**。現有遊戲照常上線、B 換裝暫停。
 
 ## 測試套件（2026-12-15 修綠＋補回舊分支測試）
 - 預設套件 **110 支**（101 py＋8 js＋1 效能；含 py_home／adventure／upgrades／garden／settings_jelly）。v0.9.104：110/110；滿載 109/110（py_test9 逾時，單獨重跑綠）。
@@ -71,10 +71,10 @@
   ⚠ butler push 之後要**開遊戲頁按 Run game** 才會解壓（推測 itch 改成按需解壓）；embed-upload 頁不觸發、也不代表玩家看到的版本。
   未做：Devlog、遊戲頁介紹與截圖（要已登入瀏覽器）。詳見 docs-14 最後兩節。
 - OpenAI API（2026-12-15）：GPT-6.3 Astra（`gpt-6.3-astra`）金鑰存在雲端環境 goo-blaster，由 proxy 注入，不在 repo。已實測連通。
-  用途：設計稿、音樂／關卡建議。12/20 起在 **US$4 核准上限內可直接呼叫**（重做合作累計約 US$1.28，估算；12/20 團隊 4 次共 US$0.28），超過上限要先問負責人。
+  用途：設計稿、音樂／關卡建議。12/20 起在 **US$4 核准上限內可直接呼叫**（重做合作累計約 US$1.38，估算；12/20 團隊 5 次共 US$0.38），超過上限要先問負責人。
   第一份：主畫面設計稿 A/B/C 在 `design/home-2026-12-15/`（約 US$1.35）。負責人選 B，v0.9.100 已做進遊戲。
   ⚠ 長請求要用 `"background": true` 再輪詢：代理 5 分鐘會切斷連線（502）。
   金鑰只存在雲端環境 goo-blaster 的設定，不在 repo；流程文件只在舊分支 native/ITCH-PUBLISHING.md。Pixel 10 Pro 卡頓仍未定位（docs-15）；隱私政策 /privacy.html。
 
 ## 本輪 Commit Summary
-- 歷史各筆見 docs-14 與 git log。本輪：`jelly 0.8.0: scrollable map with 10 data-driven island slots`／`jelly 0.8.1: loop engine supports more than one island`／`jelly 0.9.0: Drift Island, the sixth island`／`docs: Jelly Fling 0.9.0 notes and handoff`
+- 歷史各筆見 docs-14 與 git log。本輪：`jelly 0.8.0: scrollable map with 10 data-driven island slots`／`jelly 0.8.1: loop engine supports more than one island`／`jelly 0.9.0: Drift Island, the sixth island`／`jelly 0.9.1: Drift Island gets its own song and a whirlpool gulp`（＋同版效能修正）／`docs: Jelly Fling 0.9.1 notes and handoff`
