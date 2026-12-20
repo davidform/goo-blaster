@@ -711,43 +711,96 @@ const ISLE_GAP=()=>{const L=JI.layout,P=L.pos,ids=Object.keys(P),IR=L.IR;let min
     ok(!!w&&w.limit===5&&w.three[5]>=10&&Math.min(...w.star)>=50,'wind room 5 (w1): every star is reachable for the novice (each star in at least half of the rounds)',JSON.stringify(w&&{limit:w.limit,n5:w.three[5],star:w.star}));
   }
 
-  // 19) 每座島自己的音樂：彈系三座島共用一套引擎，但彈彈島／風車島／糖果門島各放各的歌（圈圈島本來就是另一套）。
+  // 19) 每座島自己的音樂：彈系的島共用一套引擎，但彈彈島／風車島／糖果門島／餅乾島各放各的歌（圈圈島本來就是另一套）。
   //     離線部分全部是確定性的（固定種子、離線算圖），不是機率性的驗收。
+  //     0.7.1：加餅乾島的歌和「喀滋」音效。餅乾島還沒接到地圖上的測試刻意不寫（hub 呼叫 island('cookie') 由 0.7.0 負責），這裡只驗引擎。
   {
     const p=await open(b,{width:390,height:844});
     // a) 三首歌的資料、算出來的聲音都不一樣；都有聲音、不碰到軟限幅（< 0.8）；
     //    彈彈島跟 0.5.1 一模一樣：20 秒（含閒置／三顆星／地圖段落）每 2 秒的 RMS 跟 0.5.1 算出來的一樣（只改一個旋律音就會差 0.0026，這裡容許 0.0003）
+    //    0.7.1：風車島、糖果門島也釘住（跟 0.6.0 算出來的一樣）；餅乾島：音量跟彈彈島差 2 dB 以內（前奏之後 4～36 秒的 RMS）
     const FLING051={env:[0.0794,0.0855,0.0879,0.0802,0.1042,0.1144,0.1193,0.1034,0.1088,0.0901],scheduled:136,voicesPeak:10};
-    const a=await p.evaluate(async()=>{const T=JFAUDIO._themes;if(!T)return null;const o={ids:Object.keys(T).join(),flingSame:T.fling.song===JFAUDIO._song,meta:{},r:{}};
-      for(const k of ['fling','wind','door']){const s=T[k].song,A=s.filter(x=>x.sec==='A').map(x=>x.mel.join(' ')).join('|');o.meta[k]={bpm:T[k].bpm,ns:T[k].ns,A};
-        const {buf,stats}=await JFAUDIO.render(12,{theme:k});let pk=0,ss=0;const d=buf.getChannelData(0);for(const v of d){pk=Math.max(pk,Math.abs(v));ss+=v*v;}
-        o.r[k]={peak:+pk.toFixed(3),rms:+Math.sqrt(ss/d.length).toFixed(4),theme:stats.theme,voicesPeak:stats.peak,skipped:stats.skipped};}
-      const {buf,stats}=await JFAUDIO.render(20,{segs:[{until:6},{until:10,idle:true},{until:14,reed:true},{until:20,calm:true}]});
-      const d=buf.getChannelData(0),sr=buf.sampleRate,env=[];for(let w=0;w<10;w++){let ss=0;for(let i=w*2*sr;i<(w+1)*2*sr;i++)ss+=d[i]*d[i];env.push(+Math.sqrt(ss/(2*sr)).toFixed(4));}
-      o.fling20={env,scheduled:stats.scheduled,voicesPeak:stats.peak};return o;}).catch(e=>null);
+    const FP060={wind:{env:[0.006,0.0719,0.0967,0.0949,0.1132,0.104,0.1145,0.1094,0.0999,0.0897],scheduled:90,voicesPeak:8},
+                 door:{env:[0.0028,0.0776,0.0907,0.0831,0.0962,0.0847,0.0988,0.0874,0.0872,0.0842],scheduled:126,voicesPeak:8}};
+    const a=await p.evaluate(async()=>{const T=JFAUDIO._themes;if(!T)return null;const o={ids:Object.keys(T).join(),flingSame:T.fling.song===JFAUDIO._song,meta:{},r:{},fp:{}};
+      for(const k of Object.keys(T)){const s=T[k].song,A=s.filter(x=>x.sec==='A').map(x=>x.mel.join(' ')).join('|');o.meta[k]={bpm:T[k].bpm,ns:T[k].ns,sw:T[k].sw,A};
+        const long=k==='fling'||k==='cookie',{buf,stats}=await JFAUDIO.render(long?36:12,{theme:k});let pk=0,ss=0,sb=0,nb=0;const d=buf.getChannelData(0),i4=4*buf.sampleRate;
+        for(let i=0;i<d.length;i++){const v=d[i];pk=Math.max(pk,Math.abs(v));ss+=v*v;if(i>=i4){sb+=v*v;nb++;}}
+        o.r[k]={peak:+pk.toFixed(3),rms:+Math.sqrt(ss/d.length).toFixed(4),body:long?+Math.sqrt(sb/nb).toFixed(4):undefined,theme:stats.theme,voicesPeak:stats.peak,skipped:stats.skipped};}
+      for(const k of ['fling','wind','door']){if(!T[k])continue;
+        const {buf,stats}=await JFAUDIO.render(20,{theme:k,segs:[{until:6},{until:10,idle:true},{until:14,reed:true},{until:20,calm:true}]});
+        const d=buf.getChannelData(0),sr=buf.sampleRate,env=[];for(let w=0;w<10;w++){let ss=0;for(let i=w*2*sr;i<(w+1)*2*sr;i++)ss+=d[i]*d[i];env.push(+Math.sqrt(ss/(2*sr)).toFixed(4));}
+        o.fp[k]={env,scheduled:stats.scheduled,voicesPeak:stats.peak};}
+      o.fling20=o.fp.fling;
+      // 餅乾島的閒置／地圖／三顆星規則（跟其他島一樣）：16 秒各算一次，數排了幾個音
+      if(T.cookie){o.ck={};for(const [n,sg] of [['play',{}],['idle',{idle:true}],['calm',{calm:true}],['reed',{reed:true}]]){
+        const {buf,stats}=await JFAUDIO.render(16,{theme:'cookie',segs:[{until:16,...sg}]});let pk=0;for(const v of buf.getChannelData(0))pk=Math.max(pk,Math.abs(v));o.ck[n]={n:stats.scheduled,peak:+pk.toFixed(3)};}}
+      return o;}).catch(e=>null);
     if(!a){ok(false,'island songs exist (JFAUDIO._themes)','no per-island songs in this build');await p.context().close();}else{
-    const M=a.meta,R=a.r;
-    ok(a.ids==='fling,wind,door'&&a.flingSame&&new Set([M.fling.A,M.wind.A,M.door.A]).size===3&&M.wind.ns===6&&M.wind.bpm!==M.fling.bpm&&M.door.bpm!==M.fling.bpm&&M.door.bpm!==M.wind.bpm,
-      'three fling-type islands have three different songs (different notes, tempo; wind is in 3/4)',JSON.stringify({fling:[M.fling.bpm,M.fling.ns],wind:[M.wind.bpm,M.wind.ns],door:[M.door.bpm,M.door.ns]}));
-    ok(['fling','wind','door'].every(k=>R[k].theme===k&&R[k].peak>0.05&&R[k].peak<0.8&&R[k].rms>0.02&&R[k].skipped===0),'each island song renders offline with sound and without touching the limiter',JSON.stringify(R));
+    const M=a.meta,R=a.r,ID=['fling','wind','door','cookie'];
+    ok(a.ids===ID.join()&&a.flingSame&&new Set(ID.map(k=>M[k].A)).size===4&&M.wind.ns===6&&new Set(ID.map(k=>M[k].bpm)).size===4&&M.cookie.sw>M.fling.sw+0.04,
+      'four fling-type islands have four different songs (different notes, tempo; wind is in 3/4; cookie swings harder than fling)',JSON.stringify(Object.fromEntries(ID.filter(k=>M[k]).map(k=>[k,[M[k].bpm,M[k].ns,M[k].sw]]))));
+    ok(ID.every(k=>R[k]&&R[k].theme===k&&R[k].peak>0.05&&R[k].peak<0.8&&R[k].rms>0.02&&R[k].skipped===0),'each island song renders offline with sound and without touching the limiter',JSON.stringify(R));
     const F=a.fling20;
     ok(F.scheduled===FLING051.scheduled&&F.voicesPeak===FLING051.voicesPeak&&F.env.every((v,i)=>Math.abs(v-FLING051.env[i])<=0.0003),'fling island music unchanged (same 20-second fingerprint as 0.5.1)',JSON.stringify(F));
+    const same=k=>{const f=a.fp[k],g=FP060[k];return !!f&&f.scheduled===g.scheduled&&f.voicesPeak===g.voicesPeak&&f.env.every((v,i)=>Math.abs(v-g.env[i])<=0.0003);};
+    ok(same('wind')&&same('door'),'windmill and candy-door music unchanged (same 20-second fingerprints as 0.6.0)',JSON.stringify({wind:a.fp.wind,door:a.fp.door}));
+    const dB=R.cookie&&R.fling?20*Math.log10(R.cookie.body/R.fling.body):NaN,C=a.ck;
+    ok(Math.abs(dB)<=2&&!!C&&C.idle.n<C.play.n&&C.calm.n<C.idle.n&&C.reed.n>=C.play.n+2&&['play','idle','calm','reed'].every(n=>C[n].peak>0.05&&C[n].peak<0.8),
+      'cookie song: as loud as fling (within 2 dB); idle/map thin it out like the other islands; 3 stars add a layer',JSON.stringify({dB:+dB.toFixed(2),cookie:R.cookie&&R.cookie.body,fling:R.fling&&R.fling.body,ck:C}));
     // b) 連續換島（彈彈 → 風車 → 糖果門 → 彈彈）：每次都在舊歌的下一拍內換好、同時發聲不會疊成兩份、不跳音
     const sw=await p.evaluate(async()=>{const req=[8,16,23];const {stats}=await JFAUDIO.render(30,{segs:[{until:8},{until:16,theme:'wind'},{until:23,theme:'door'},{until:30,theme:'fling'}]});
       const T=JFAUDIO._themes;if(!stats.switchLog)return null;return {n:stats.switches,log:stats.switchLog.map((s,i)=>({from:s.from,to:s.to,wait:+(s.t-req[i]).toFixed(3),beat:+(60/T[s.from].bpm).toFixed(3)})),voicesPeak:stats.peak,skipped:stats.skipped,theme:stats.theme,kits:stats.kits.length};}).catch(e=>null);
     const single=Math.max(R.fling.voicesPeak,R.wind.voicesPeak,R.door.voicesPeak);
     ok(!!sw&&sw.n===3&&sw.log.map(s=>s.from+'>'+s.to).join()==='fling>wind,wind>door,door>fling'&&sw.log.every(s=>s.wait>=0&&s.wait<=s.beat+0.001)&&sw.voicesPeak<=single+2&&sw.skipped===0&&sw.theme==='fling'&&sw.kits===3,
       'switching songs: on the next beat, no doubled voices, nothing skipped',JSON.stringify({...sw,single}));
+    const sc=await p.evaluate(async()=>{const req=[8,15];const {stats}=await JFAUDIO.render(20,{segs:[{until:8},{until:15,theme:'cookie'},{until:20,theme:'door'}]});
+      const T=JFAUDIO._themes;if(!stats.switchLog)return null;return {n:stats.switches,log:stats.switchLog.map((s,i)=>({from:s.from,to:s.to,wait:+(s.t-req[i]).toFixed(3),beat:+(60/T[s.from].bpm).toFixed(3)})),voicesPeak:stats.peak,skipped:stats.skipped,theme:stats.theme,kits:stats.kits.join()};}).catch(e=>null);
+    const single4=Math.max(...ID.map(k=>R[k]?R[k].voicesPeak:0));
+    ok(!!sc&&sc.n===2&&sc.log.map(s=>s.from+'>'+s.to).join()==='fling>cookie,cookie>door'&&sc.log.every(s=>s.wait>=0&&s.wait<=s.beat+0.001)&&sc.voicesPeak<=single4+2&&sc.skipped===0&&sc.theme==='door'&&sc.kits==='fling,cookie,door',
+      'switching to and from the cookie song: on the next beat, no doubled voices',JSON.stringify({...sc,single4}));
     // c) 換歌不爆音：換到糖果門島（新歌第一拍沒有聲音），換歌後 0.5 秒內聽到的只剩舊歌的尾巴。R＝同一首舊歌只排到換歌那一刻（不淡出）。
     //    剛換的 10 ms 內 A 跟 R 幾乎一樣（沒有被剪斷）、0.35 秒後 A 幾乎沒聲音（真的淡掉）。
     //    量測工具驗證過：把淡出改成硬切 → early 0.54~0.74；把淡出拿掉 → late 1.0（這兩種都會在這裡變紅）
-    const fd=await p.evaluate(async()=>{const out=[];for(const [from,at] of [['wind',9],['fling',12.2]]){
+    //    0.7.1：餅乾島在 B 段第一小節第二拍換（單簧管長音、電鋼琴殼還在響；A 段每個音都在拍內收掉，舊歌本來就沒有尾巴，量不出淡出）
+    const fd=await p.evaluate(async()=>{const out=[];for(const [from,at] of [['wind',9],['fling',12.2],['cookie',25.1]]){if(!JFAUDIO._themes[from]){out.push({from,missing:true});continue;}
       const A=await JFAUDIO.render(at+2,{theme:from,segs:[{until:at},{until:at+2,theme:'door'}]}),t=A.stats.switchLog[0].t;
       const R=await JFAUDIO.render(at+2,{theme:from,segs:[{until:t}]}),sr=A.buf.sampleRate,i0=Math.round(t*sr);
       const win=(f,a0,a1)=>{let m=0;for(let c=0;c<2;c++){const x=A.buf.getChannelData(c),y=R.buf.getChannelData(c);for(let i=i0+Math.round(a0*sr);i<i0+Math.round(a1*sr);i++)m=Math.max(m,f(x[i],y[i]));}return m;};
       const pre=win((x,y)=>Math.abs(x-y),-1,0),eR=win((x,y)=>Math.abs(y),0,0.01),lR=win((x,y)=>Math.abs(y),0.35,0.5);
       out.push({from,pre:+pre.toExponential(1),eRef:+eR.toFixed(3),early:+(win((x,y)=>Math.abs(x-y),0,0.01)/eR).toFixed(3),lRef:+lR.toFixed(3),late:+(win((x,y)=>Math.abs(x),0.35,0.5)/lR).toFixed(3)});}return out;}).catch(e=>null);
-    ok(!!fd&&fd.every(f=>f.pre<1e-5&&f.eRef>=0.05&&f.lRef>=0.03&&f.early<=0.15&&f.late<=0.25),'switching songs fades the old one out (no cut = no click)',JSON.stringify(fd));
+    ok(!!fd&&fd.length===3&&fd.every(f=>f.pre<1e-5&&f.eRef>=0.05&&f.lRef>=0.03&&f.early<=0.15&&f.late<=0.25),'switching songs fades the old one out, cookie included (no cut = no click)',JSON.stringify(fd));
+    // d0) 「喀滋」（酥酥餅乾碎掉）：音樂關著也算得出來、不爆；跟 啵／黏住／玻璃／按鈕 分得開。
+    //     特徵：八度頻帶能量（對數、去平均）的相似度＋頻譜平坦度（喀滋是雜音顆粒＝平坦；其他四個都是有音高的聲音）。
+    //     量測工具本身：同一個聲音相似度 1.000；把喀滋換成啵 → 相似度 1、平坦度 0.03（會變紅）
+    const cr=await p.evaluate(async()=>{const feat=d=>{const sr=44100,N=16384,re=new Float64Array(N),im=new Float64Array(N);for(let i=0;i<N&&i<d.length;i++)re[i]=d[i]*(0.5-0.5*Math.cos(2*Math.PI*i/N));
+        for(let i=1,j=0;i<N;i++){let bit=N>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]];}}
+        for(let len=2;len<=N;len<<=1){const a=-2*Math.PI/len;for(let i=0;i<N;i+=len)for(let k=0;k<len/2;k++){const c=Math.cos(a*k),s=Math.sin(a*k),xr=re[i+k+len/2]*c-im[i+k+len/2]*s,xi=re[i+k+len/2]*s+im[i+k+len/2]*c;re[i+k+len/2]=re[i+k]-xr;im[i+k+len/2]=im[i+k]-xi;re[i+k]+=xr;im[i+k]+=xi;}}
+        const P=k=>re[k]*re[k]+im[k]*im[k],bands=[];for(let f=125;f<=16000;f*=2){let e=0;for(let k=Math.floor(f/1.414*N/sr);k<Math.floor(f*1.414*N/sr);k++)e+=P(k);bands.push(10*Math.log10(e+1e-12));}
+        let lg=0,ar=0,c=0;for(let k=Math.floor(200*N/sr);k<Math.floor(12000*N/sr);k++){const x=P(k)+1e-12;lg+=Math.log(x);ar+=x;c++;}
+        let pk=0,last=0;for(const x of d)pk=Math.max(pk,Math.abs(x));for(let i=0;i<d.length;i++)if(Math.abs(d[i])>pk*0.0316)last=i;
+        const m=bands.reduce((x,y)=>x+y)/bands.length;return {bands:bands.map(x=>x-m),flat:+(Math.exp(lg/c)/(ar/c)).toFixed(3),peak:+pk.toFixed(3),ms:Math.round((last/sr-0.05)*1000)};};
+      const cos=(x,y)=>{let s=0,a=0,b=0;for(let i=0;i<x.length;i++){s+=x[i]*y[i];a+=x[i]*x[i];b+=y[i]*y[i];}return +(s/Math.sqrt(a*b)).toFixed(3);};
+      const o={};for(const n of ['crumb','pop','stick','glass','button']){const {buf,stats}=await JFAUDIO.render(0.8,{music:false,sfx:[{t:0.05,name:n,o:{spd:500}}]});o[n]={...feat(buf.getChannelData(0)),n:stats.scheduled};}
+      const out={crumb:{flat:o.crumb.flat,peak:o.crumb.peak,ms:o.crumb.ms,n:o.crumb.n},self:cos(o.crumb.bands,o.crumb.bands)};
+      for(const n of ['pop','stick','glass','button'])out[n]={cos:cos(o.crumb.bands,o[n].bands),flat:o[n].flat};return out;}).catch(e=>null);
+    const OTH=['pop','stick','glass','button'];
+    ok(!!cr&&cr.self===1&&cr.crumb.n>=1&&cr.crumb.peak>0.05&&cr.crumb.peak<0.8&&cr.crumb.ms>=60&&cr.crumb.ms<=400&&cr.crumb.flat>=0.2&&OTH.every(n=>cr[n].cos<=0.8&&cr[n].flat<=0.1),
+      'crumb sound renders offline (music off) and is clearly different from pop / stick / glass / button',JSON.stringify(cr));
+    // d1) 喀滋裡那個很小聲的音跟著和弦走（同一個喀滋，三座島前奏和弦不同：彈彈 C→G4、糖果門 Eb→Bb4、餅乾 Fmaj7→C4）；
+    //     四種喀滋輪流（彼此不像）；50 ms 內連續兩下只響一下
+    const cp=await p.evaluate(async()=>{const g=async th=>{const {buf}=await JFAUDIO.render(0.5,{theme:th,music:false,sfx:[{t:0.05,name:'crumb'}]});const d=buf.getChannelData(0);
+        const goe=f=>{let s1=0,s2=0;const w=2*Math.cos(2*Math.PI*f/44100);for(let i=0;i<d.length;i++){const s0=d[i]+w*s1-s2;s2=s1;s1=s0;}return s1*s1+s2*s2-w*s1*s2;};
+        return {G4:goe(392),Bb4:goe(466.16),C4:goe(261.63)};};
+      const o={fling:await g('fling'),door:await g('door'),cookie:await g('cookie')};
+      const {buf}=await JFAUDIO.render(1.2,{music:false,sfx:[0.05,0.35,0.65,0.95].map(t=>({t,name:'crumb'}))});const d=buf.getChannelData(0),S=[0,1,2,3].map(i=>d.slice(Math.round((0.05+0.3*i)*44100),Math.round((0.05+0.3*i)*44100)+8000));
+      o.varCorr=[[0,1],[1,2],[2,3],[0,3],[0,2],[1,3]].map(([x,y])=>{let s=0,a=0,b=0;for(let i=0;i<8000;i++){s+=S[x][i]*S[y][i];a+=S[x][i]**2;b+=S[y][i]**2;}return +(s/Math.sqrt(a*b)).toFixed(3);});
+      const q=await JFAUDIO.render(0.5,{music:false,sfx:[{t:0.05,name:'crumb'},{t:0.08,name:'crumb'}]});o.twoIn30ms=q.stats.scheduled;
+      const q2=await JFAUDIO.render(0.5,{music:false,sfx:[{t:0.05,name:'crumb'},{t:0.2,name:'crumb'}]});o.twoApart=q2.stats.scheduled;return o;}).catch(e=>null);
+    const rr=(x,y)=>x/(y||1e-12);
+    ok(!!cp&&rr(cp.fling.G4,cp.fling.Bb4)>=10&&rr(cp.door.Bb4,cp.door.G4)>=10&&rr(cp.cookie.C4,Math.max(cp.cookie.G4,cp.cookie.Bb4))>=10&&cp.varCorr.every(c=>Math.abs(c)<0.5)&&cp.twoIn30ms>=1&&cp.twoApart===2*cp.twoIn30ms,
+      'crumb follows the current chord, rotates four different crumbles, and two crumbs within 30 ms play once',
+      JSON.stringify(cp&&{fling:rr(cp.fling.G4,cp.fling.Bb4).toFixed(0),door:rr(cp.door.Bb4,cp.door.G4).toFixed(0),cookie:rr(cp.cookie.C4,Math.max(cp.cookie.G4,cp.cookie.Bb4)).toFixed(0),varCorr:cp.varCorr,twoIn30ms:cp.twoIn30ms,twoApart:cp.twoApart}));
     await p.context().close();}
     // d) 真的玩：地圖上在彈彈島＝彈彈島的歌；跳到風車島換風車島的歌、進房間不重來；經過圈圈島（彈系引擎停著）再到糖果門島，醒來就是糖果門島的歌；
     //    再進彈彈島換回來。音樂開關換歌後還是關著；整段只有一套彈系引擎、不跳音、同時發聲數正常

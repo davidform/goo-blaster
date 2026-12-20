@@ -535,9 +535,10 @@ const MAPCHK=()=>{const J=e=>{const r=e.getBoundingClientRect();return {l:r.left
     await p.evaluate(([a,pw])=>JF.shoot(a,pw),ROUTES.r8[0]);await waitRest(p);const d0=await p.evaluate(()=>({l:JF.state.launches,open:JF.state.open}));
     await p.click('#bMap');await toMapReady(p);
     // 跳到餅乾島第 1 間：前兩發（第二發從餅乾上跳走＝碎一塊），回地圖
-    await hop(p,'cookie');await p.evaluate(()=>JF.go(0,'cookie'));await poll(p,()=>JI.cur==='cookie'&&JF.key==='c1'&&JF.state.mode==='stuck');const tc=await theme('fling');
+    await hop(p,'cookie');await p.evaluate(()=>JF.go(0,'cookie'));await poll(p,()=>JI.cur==='cookie'&&JF.key==='c1'&&JF.state.mode==='stuck');const tc=await theme('cookie');const cr0=await p.evaluate(()=>JFAUDIO.stats().counts.crumb||0);
     for(const sh of ROUTES.c1.slice(0,2)){await poll(p,()=>JF.state.mode==='stuck');await p.evaluate(([a,pw])=>JF.shoot(a,pw),sh);await waitRest(p);}
     const k0=await p.evaluate(()=>({l:JF.state.launches,crumb:JF.state.crumb,crumbles:JF.cookie.crumbles,body:document.body.dataset.isl}));
+    const cr1=await poll(p,n=>{const c=JFAUDIO.stats().counts.crumb||0;return c>n&&c;},cr0,3000);   // 0.7.1：碎掉那一下放「喀滋」
     await p.click('#bMap');await toMapReady(p);
     // 跳回糖果門島：繼續第 1 間、糖果門島的歌、接著打完
     await hop(p,'door');const goD=await p.textContent('#cGo');await p.click('#cGo');await poll(p,()=>JI.cur==='door'&&JF.key==='r8'&&JF.state.mode==='stuck');const td=await theme('door');
@@ -546,15 +547,15 @@ const MAPCHK=()=>{const J=e=>{const r=e.getBoundingClientRect();return {l:r.left
     const wonD=await poll(p,()=>JF.flow==='won'&&!document.getElementById('sheet').classList.contains('hide'),null,4000);
     await p.click('#bMap');await toMapReady(p);
     // 再跳回餅乾島：繼續第 1 間，碎掉的還在碎、不再碎一次，打完
-    await hop(p,'cookie');const goC=await p.textContent('#cGo');await p.click('#cGo');await poll(p,()=>JI.cur==='cookie'&&JF.key==='c1'&&JF.state.mode==='stuck');const tc2=await theme('fling');await frames(p,12);
+    await hop(p,'cookie');const goC=await p.textContent('#cGo');await p.click('#cGo');await poll(p,()=>JI.cur==='cookie'&&JF.key==='c1'&&JF.state.mode==='stuck');const tc2=await theme('cookie');await frames(p,12);const cr2=await p.evaluate(()=>JFAUDIO.stats().counts.crumb||0);
     const k1=await p.evaluate(()=>({l:JF.state.launches,crumb:JF.state.crumb,crumbles:JF.cookie.crumbles,frags:JF.cookie.frags,body:document.body.dataset.isl}));
     await poll(p,()=>JF.state.mode==='stuck');await p.evaluate(([a,pw])=>JF.shoot(a,pw),ROUTES.c1[2]);await waitRest(p);
     const wonC=await poll(p,()=>JF.flow==='won'&&!document.getElementById('sheet').classList.contains('hide'),null,4000);const g=await p.evaluate(()=>({got:JF.state.got,l:JF.state.launches}));
     const au=await p.evaluate(()=>{const a=JI.audio();return {cookie:a.cookie.state,door:a.door.state,loop:a.loop.state,cs:a.cookie.started};});
-    ok(d0.l===1&&d0.open===1&&!!tc&&k0.l===2&&k0.crumb>0&&k0.body==='cookie'&&goD==='Continue room 1'&&!!td&&d1.l===1&&d1.open===1&&d1.body==='door'&&!!wonD,
-      'hop door → cookie → door: door room continues where it was, music follows the island (cookie plays the fling song)',JSON.stringify({d0,tc:!!tc,k0,goD,td:!!td,d1,wonD:!!wonD}));
-    ok(goC==='Continue room 1'&&!!tc2&&k1.l===2&&k1.crumb===k0.crumb&&k1.crumbles===k0.crumbles&&k1.frags===0&&k1.body==='cookie'&&!!wonC&&g.got===7&&g.l===3&&au.cookie==='running'&&au.cs&&p._errs.length===0,
-      'back on cookie island: the crumbled cookie is still gone (no second crumble), the room finishes with 3 stars',JSON.stringify({goC,tc2:!!tc2,k1,wonC:!!wonC,g,au}));
+    ok(d0.l===1&&d0.open===1&&!!tc&&!!cr1&&cr1===cr0+1&&k0.l===2&&k0.crumb>0&&k0.body==='cookie'&&goD==='Continue room 1'&&!!td&&d1.l===1&&d1.open===1&&d1.body==='door'&&!!wonD,
+      'hop door → cookie → door: door room continues where it was, music follows the island (cookie plays its own song; one crumble = one crunch sound)',JSON.stringify({d0,tc:!!tc,cr0,cr1,k0,goD,td:!!td,d1,wonD:!!wonD}));
+    ok(goC==='Continue room 1'&&!!tc2&&cr2===cr1&&k1.l===2&&k1.crumb===k0.crumb&&k1.crumbles===k0.crumbles&&k1.frags===0&&k1.body==='cookie'&&!!wonC&&g.got===7&&g.l===3&&au.cookie==='running'&&au.cs&&p._errs.length===0,
+      'back on cookie island: the crumbled cookie is still gone (no second crumble, no second crunch), the room finishes with 3 stars',JSON.stringify({goC,tc2:!!tc2,cr2,k1,wonC:!!wonC,g,au}));
     await p.context().close();
   }
   {

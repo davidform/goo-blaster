@@ -354,7 +354,7 @@ function crumble(bits){
     const horiz=b.w>=b.h,L=horiz?b.w:b.h,T=horiz?b.h:b.w,n=Math.max(4,Math.min(6,Math.round(L/18)));
     for(let i=0;i<n;i++){const u=L*(i+0.5)/n,cxp=horiz?b.x+u:b.x+b.w/2,cyp=horiz?b.y+b.h/2:b.y+u;
       frags.push({x:cxp,y:cyp,w:horiz?L/n*0.92:T*0.95,h:horiz?T*0.95:L/n*0.92,vx:(Math.random()-0.5)*80+(horiz?(u-L/2)*0.8:0),vy:-20-Math.random()*30,a:0,va:(Math.random()-0.5)*8,t:0,chip:i%2===0});}
-    AU.sfx('stick',{spd:260});}   // 「喀滋」：專屬音效之後由音樂組做；這版借黏住的聲音（濾波雜音＋悶悶的一下，聽起來最像碎；'pop' 是果凍破掉＝失敗的聲音）
+    AU.sfx('crumb');}   // 「喀滋」：音樂組的專屬音效（0.7.1；0.7.0 暫借黏住的聲音）
 }
 function fragsDraw(){
   for(const f of frags){const k=f.t/FRAG_T,sc=1-0.55*k,w=f.w*SC*sc,h=f.h*SC*sc;
