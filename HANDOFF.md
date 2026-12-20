@@ -50,9 +50,9 @@
   ⑤（09，同網址）：4 座島×6 間（彈彈／圈圈／風車★10／糖果門★20，彈系三座共用一套引擎 `SETS`）＋星星路造型（★5～72 固定里程碑，可換戴）；
   彈系存檔改用房間 key（v3，舊存檔照 key 搬）；test_islands 138＋test_edge 43。**等負責人**：從新紀錄玩，回饋長度／鎖島／造型／共用音樂。
 - **正式版《果凍彈彈》（12/18 負責人決定：群島整款＝正式遊戲）**：`jelly/`（.part → `python3 jelly/build.py`；試玩版 proto/ 凍結當參考）。
-  計畫 design/jelly-fling/00-production-plan.md、逐版紀錄 history.md；`const BUILD`（標題畫面顯示）＝**0.5.0**；Summary 用 `jelly 0.x.y: …`；
+  計畫 design/jelly-fling/00-production-plan.md、逐版紀錄 history.md；`const BUILD`（標題畫面顯示）＝**0.5.1**；Summary 用 `jelly 0.x.y: …`；
   存檔 `jfgame.*`（不讀試玩版）；https://davidform.github.io/goo-blaster/jelly/ 。0.2.0＝彈系三座島步數上限（12 間，N＝三星最少＋2，bot<10% 再加；`tools/design.js limit`）；
-  0.3.0＝圈圈島步數上限；0.4.0＝房間依序解鎖；0.5.0＝過關要三顆星（彈系少拿＝重來；N 用 `design.js limit3` K=40 重量；圈圈 N＝三星門檻；舊的一星過關照算）。待辦：w1 重擺星星、每島前 2 間仍不限次數。現有遊戲照常上線、B 換裝暫停。
+  0.3.0＝圈圈島步數上限；0.4.0＝房間依序解鎖；0.5.0＝過關要三顆星（彈系少拿＝重來；N 用 `design.js limit3` K=40 重量；圈圈 N＝三星門檻；舊的一星過關照算）；0.5.1＝風車島第 5 間重擺星星（N 12→5，「K=40 N 下 ≥10%」寫成測試第 18 節）。待辦：每島前 2 間仍不限次數。現有遊戲照常上線、B 換裝暫停。
 
 ## 測試套件（2026-12-15 修綠＋補回舊分支測試）
 - 預設套件 **110 支**（101 py＋8 js＋1 效能；含 py_home／adventure／upgrades／garden／settings_jelly）。v0.9.104：110/110；滿載 109/110（py_test9 逾時，單獨重跑綠）。
@@ -77,4 +77,4 @@
   金鑰只存在雲端環境 goo-blaster 的設定，不在 repo；流程文件只在舊分支 native/ITCH-PUBLISHING.md。Pixel 10 Pro 卡頓仍未定位（docs-15）；隱私政策 /privacy.html。
 
 ## 本輪 Commit Summary
-- 歷史各筆見 docs-14 與 git log。本輪：`jelly 0.5.0: clear a room only with all 3 stars`／`docs: Jelly Fling 0.5.0 notes and handoff`
+- 歷史各筆見 docs-14 與 git log。本輪：`jelly 0.5.1: re-place the stars in wind room 5`／`docs: Jelly Fling 0.5.1 notes and handoff`
