@@ -11,7 +11,7 @@ const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};   // 
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 
 // ---- 版本號（正式版自己的版本，跟 GOO BLASTER 的 v0.9.xx 分開；顯示在標題畫面）----
-const BUILD='0.5.2';
+const BUILD='0.5.3';
 // ---- 文字（做內容的階段只做英文＋繁中；11 種語言是製作計畫第 8 步。預設英文，不自動偵測）----
 const L={
  en:{title:'Jelly Fling',sub:'4 islands · 24 rooms',play:'Play',sound:'Best with sound on 🔊',lang:'中文',

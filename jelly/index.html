@@ -199,18 +199,19 @@ function box(x,y,w,h,t,id){const b={x,y,w,h,t:t||'s'};if(id!==undefined)b.id=id;
 function fan(x,y,w,h,dir,s){return {x,y,w,h,dir,s:s||520};}
 const FAN_K=6,FAN_X=3;
 function jar(x,y,w,h){return {x,y,w,h};}
-// limit：這間最多彈幾次（沒寫＝不限）。正式版 0.2.0 起。每座島的前 2 間不限（教新東西的時候不要有壓力）。
+// limit：這間最多彈幾次（沒寫＝不限；引擎還支援，但 0.5.3 起每一間都有）。正式版 0.2.0 起。
+//   0.5.3：每座島前 2 間（教學房間）也有上限，門檻放寬：K=40 的 bot N 下內三星 ≥25%（其他房間 10%）→ r1 4、r2 6、r5 4、r6 4、r8 5、r9 10。
 //   N＝求解器「三星最少幾下」＋2；新手 bot（tools/design.js limit）每一回 N 下內過關的比例不到 10% 就再加 1。
 //   0.5.0 起「三顆星才過關」：改用會撿星星的新手 bot（K=40 node tools/design.js limit3），每一回 N 下內「三星進罐子」不到 10% 就再加 1
 //   （r3 5→13、b1 6→7、b2 4→8、r10 7→8、w3 5→12）。
 //   0.5.1：w1 重擺星星（起點旁 → 風扇通道 → 通道出口的彈牆旁，跟「坐風扇、撞彈牆、掉進罐子」同一條路）：K=40 5 下 12.3%，N 12→5。
 //   每一間都有一條 N 下內拿滿三星的路（tools/test_islands.js 的 ROUTES），測試會在真的頁面上照著彈。
 const ROOMS=[
- { key:'r1', start:[70,454],
+ { key:'r1', limit:4, start:[70,454],
    blocks:[],
    jar:jar(226,392,84,76),
    stars:[[170,318],[236,232],[96,150]] },
- { key:'r2', start:[60,454],
+ { key:'r2', limit:6, start:[60,454],
    blocks:[box(12,250,150,14), box(200,456,148,12,'k')],
    jar:jar(40,176,70,74),
    stars:[[213,228],[241,93],[150,120]] },
@@ -222,12 +223,12 @@ const ROOMS=[
    blocks:[box(12,456,280,12,'k'), box(220,360,70,14), box(124,280,70,14), box(12,196,100,14)],
    jar:jar(28,122,66,74),
    stars:[[244,70],[160,58],[100,80]] },
- { key:'r5', start:[44,454],
+ { key:'r5', limit:4, start:[44,454],
    blocks:[box(172,150,18,318,'b')],
    fans:[fan(64,12,96,446,'u',560)],
    jar:jar(262,392,76,76),
    stars:[[112,300],[112,110],[300,300]] },
- { key:'r6', start:[40,300],
+ { key:'r6', limit:4, start:[40,300],
    blocks:[box(12,314,58,14), box(70,236,214,16,'b'), box(70,456,200,12,'k')],
    fans:[fan(12,252,190,96,'r',470)],
    jar:jar(280,392,60,76),
@@ -237,11 +238,11 @@ const ROOMS=[
    fans:[fan(52,112,96,346,'u',540), fan(12,24,300,88,'r',430)],
    jar:jar(270,328,74,76),
    stars:[[100,250],[240,60],[230,400]] },
- { key:'r8', start:[60,454],
+ { key:'r8', limit:5, start:[60,454],
    blocks:[box(12,140,14,48,'n',0), box(256,376,92,12,'d',0)],
    jar:jar(262,392,80,76),
    stars:[[60,300],[180,110],[300,250]] },
- { key:'r9', start:[40,454],
+ { key:'r9', limit:10, start:[40,454],
    blocks:[box(230,200,14,70), box(230,270,14,198,'d',0), box(230,200,118,14), box(230,190,118,10,'k'), box(70,96,56,14,'n',0)],
    jar:jar(262,392,76,76),
    stars:[[98,170],[160,330],[326,160]] },
@@ -2031,7 +2032,7 @@ const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};   // 
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 
 // ---- 版本號（正式版自己的版本，跟 GOO BLASTER 的 v0.9.xx 分開；顯示在標題畫面）----
-const BUILD='0.5.2';
+const BUILD='0.5.3';
 // ---- 文字（做內容的階段只做英文＋繁中；11 種語言是製作計畫第 8 步。預設英文，不自動偵測）----
 const L={
  en:{title:'Jelly Fling',sub:'4 islands · 24 rooms',play:'Play',sound:'Best with sound on 🔊',lang:'中文',

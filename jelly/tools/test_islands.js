@@ -451,19 +451,18 @@ const overlap=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top
   }
 
   // 14) 步數上限（0.2.0）：
-  //     a. 設計釘住：每座彈系島前 2 間不限；其他 12 間的 N 照表；每間的三星路線（ROUTES，第 2 節真的照著彈過、拿到三星）不超過 N
+  //     a. 設計釘住：18 間的 N 照表（0.5.3 起每座島前 2 間也有上限）；每間的三星路線（ROUTES，第 2 節真的照著彈過、拿到三星）不超過 N
   //     b. 頂端顯示「還能彈 N 次」→「最後一下！」（黃字）→ 用完而且沒過關：「沒有次數了」、彈不出去、有聲音 → 整間重來（不扣星、算一次嘗試）
-  //     c. 剛好用第 N 下過關＝過關（不是用完）；d. 不限的房間照舊「彈了 N 次」、彈幾次都不會重來
+  //     c. 剛好用第 N 下過關＝過關（不是用完）；d. 不限的房間（0.5.3 起沒有房間用，引擎還支援：測試把 r1 暫時改成不限）照舊「彈了 N 次」、彈幾次都不會重來
   //     e. 用完的那一刻回地圖、再進來：一樣會重來，不會卡在「不能彈」；f. 中文字、320 寬頂端不被切
   {
-    const LIM={r3:13,r4:4,b1:7,b2:8,r7:5,w2:5,w1:5,w3:12,d1:6,r10:8,r11:8,r12:5};   // 0.5.0 三顆星才過關：用會撿星星的 bot 重新量過；0.5.1 w1 重擺星星 12→5（history.md）
+    const LIM={r1:4,r2:6,r3:13,r4:4,b1:7,b2:8,r5:4,r6:4,r7:5,w2:5,w1:5,w3:12,r8:5,r9:10,d1:6,r10:8,r11:8,r12:5};   // 0.5.0 三顆星才過關：用會撿星星的 bot 重新量過；0.5.1 w1 12→5；0.5.3 前 2 間也有上限（history.md）
     const p=await open(b,{width:390,height:844},'',{unlock:true});await p.click('#bPlay');await toMapReady(p);
     const d=await p.evaluate(()=>{const o={};for(const r of JFCORE.ROOMS)o[r.key]=r.limit||0;return {lim:o,sets:JF.sets};});
     const bad=[];for(const id of ['fling','wind','door'])d.sets[id].forEach((k,i)=>{const n=d.lim[k];
-      if(i<2&&n)bad.push(k+': first two rooms must be unlimited');
-      if(i>=2&&n!==LIM[k])bad.push(k+': limit '+n+' expected '+LIM[k]);
-      if(i>=2&&!(ROUTES[k].length<=n))bad.push(k+': 3-star route needs '+ROUTES[k].length+' > '+n);});
-    ok(bad.length===0&&Object.keys(d.lim).filter(k=>d.lim[k]).length===12,'step limits: first two rooms free, N as designed, every 3-star route fits in N',JSON.stringify(bad.length?bad:d.lim));
+      if(n!==LIM[k])bad.push(k+': limit '+n+' expected '+LIM[k]);
+      if(!(ROUTES[k].length<=n))bad.push(k+': 3-star route needs '+ROUTES[k].length+' > '+n);});
+    ok(bad.length===0&&Object.keys(d.lim).filter(k=>d.lim[k]).length===18,'step limits: every room has N as designed (teaching rooms too), every 3-star route fits in N',JSON.stringify(bad.length?bad:d.lim));
     const hs=()=>p.evaluate(()=>({t:document.getElementById('hStatus').textContent,last:document.getElementById('hStatus').classList.contains('last')}));
     const cnt=()=>p.evaluate(()=>{const s=ISLANDS.fling.AU.stats();return s?(s.counts.out||0):-1;});
     const tiny=async()=>{await poll(p,()=>JF.state.mode==='stuck'&&!JF.out);const ok1=await p.evaluate(()=>JF.shoot(270,0.12));await waitRest(p);return ok1;};
@@ -487,11 +486,12 @@ const overlap=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top
     const w=await p.evaluate(()=>({launches:JF.state.launches,got:JF.state.got,out:JF.out,best:JF.stats().rooms.r4.best}));
     ok(!!won&&w.launches===4&&w.got===7&&!w.out&&w.best===3,'winning on the last allowed fling is a win, not out of flings',JSON.stringify(w));
     await p.click('#bMap');await toMapReady(p);
-    // d. r1 不限：彈 6 下都不會重來
-    await p.evaluate(()=>JF.go(0,'fling'));await poll(p,()=>JI.cur==='fling'&&JF.key==='r1'&&JF.state.mode==='stuck');
+    // d. 不限的房間：0.5.3 起沒有房間用，引擎還支援 → 暫時把 r1 改成不限再進去（測完改回來）
+    await p.evaluate(()=>{JFCORE.ROOMS.find(r=>r.key==='r1').limit=0;JF.go(0,'fling');});await poll(p,()=>JI.cur==='fling'&&JF.key==='r1'&&JF.state.mode==='stuck');
     for(let i=0;i<6;i++)await tiny();await p.waitForTimeout(400);
     const u=await p.evaluate(()=>({limit:JF.limit,launches:JF.state.launches,out:JF.out,t:document.getElementById('hStatus').textContent}));
-    ok(u.limit===0&&u.launches===6&&!u.out&&u.t==='6 flings','unlimited room: counts up, never starts over',JSON.stringify(u));
+    await p.evaluate(()=>{JFCORE.ROOMS.find(r=>r.key==='r1').limit=4;});
+    ok(u.limit===0&&u.launches===6&&!u.out&&u.t==='6 flings','unlimited room (engine still supports it): counts up, never starts over',JSON.stringify(u));
     // e. 用完的那一刻回地圖、再進來
     await p.click('#bMap');await toMapReady(p);await p.evaluate(()=>JF.go(3,'fling'));await poll(p,()=>JF.key==='r4'&&JF.state.mode==='stuck');
     for(let i=0;i<3;i++)await tiny();await p.evaluate(()=>JF.shoot(270,0.12));await poll(p,()=>JF.out,null,6000);
@@ -623,7 +623,7 @@ const overlap=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top
   }
 
   // 17) 三顆星才過關（0.5.0，彈系島）：
-  //     a. 房間名稱下面的字：不限的房間「3 顆 ★ 都拿到再進果醬罐」、有上限的「3 顆 ★ · 最多彈 N 次」
+  //     a. 房間名稱下面的字：有上限的「3 顆 ★ · 最多彈 N 次」（0.5.3 起每間都有；不限的「3 顆 ★ 都拿到再進果醬罐」只剩少拿星星時的小字）
   //     b. 一顆星都沒拿就進罐子：不算過關（沒有結算、wins 不加、best 不變）、「還差 3 顆 ★！」、有聲音、這 1.3 秒彈不出去（滑鼠、鍵盤）→ 整間重來、嘗試 +1
   //     c. 拿 1 顆／2 顆就進罐子：「還差 2／1 顆 ★！」；d. 有上限的房間也一樣（r4：2 顆 ★ 第 2 下進罐子）
   //     e. 三顆星進罐子照常過關（三星）；f. 進罐子的那一刻回地圖、再進來：可以玩的新房間
@@ -641,7 +641,7 @@ const overlap=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top
     const blk2=await p.evaluate(()=>({launches:JF.state.launches,sheet:!document.getElementById('sheet').classList.contains('hide')})),o1=await outs(),rIn=await R('r1');
     await p.waitForTimeout(400);await p.screenshot({path:`${OUT}/stars-miss.png`});
     const back=await poll(p,()=>!JF.out&&JF.state.mode==='stuck'&&JF.state.launches===0&&JF.state.got===0,null,6000);const r1=await R('r1');
-    ok(g1==='Grab all 3 ★, then the jar'&&!!m0&&m0.msg==='Missing 3 ★!'&&m0.got===0&&m0.mode==='won'&&m0.flow==='play'&&m0.banner===0&&!blk.shot&&blk.launches===1&&blk2.launches===1&&!blk2.sheet
+    ok(g1==='All 3 ★ · up to 4 flings'&&!!m0&&m0.msg==='Missing 3 ★!'&&m0.got===0&&m0.mode==='won'&&m0.flow==='play'&&m0.banner===0&&!blk.shot&&blk.launches===1&&blk2.launches===1&&!blk2.sheet
       &&o1===o0+1&&rIn.wins===0&&!!back&&r1.tries===r0.tries+1&&r1.wins===0&&r1.best===0&&p._errs.length===0,
       'jar without stars: not a win, "Missing 3 ★", no flinging meanwhile, then the room starts over',JSON.stringify({g1,m0,blk,blk2,outs:[o0,o1],r0,r1}));
     // c. 1 顆、2 顆
@@ -678,8 +678,8 @@ const overlap=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top
     const {spawn}=require('child_process');const run=rs=>new Promise(res=>{let o='';const c=spawn('node',[path.join(__dirname,'design.js'),'limit3',...rs.map(String)],{env:{...process.env,K:'40',TR:'2000',PATCH:''}});
       c.stdout.on('data',d=>o+=d);c.on('close',()=>res(o.trim().split('\n').filter(l=>l.startsWith('{')).map(l=>JSON.parse(l))));});
     const parts=await Promise.all([[1,2,3,4,5,6],[7,8,9,10,11,12],[13,14,15,16,17,18]].map(run));const all=parts.flat();
-    const lim=all.filter(r=>r.limit>0),bad=lim.filter(r=>!(r.three[r.limit]>=10));
-    ok(all.length===18&&lim.length===12&&bad.length===0,'design rule: in every limited room a careful novice gets 3 stars within N at least 10% of the time',
+    const TEACH0=['r1','r2','r5','r6','r8','r9'],lim=all.filter(r=>r.limit>0),bad=lim.filter(r=>!(r.three[r.limit]>=(TEACH0.includes(r.key)?25:10)));
+    ok(all.length===18&&lim.length===18&&bad.length===0,'design rule: in every room a careful novice gets 3 stars within N at least 10% of the time (teaching rooms 25%)',
       JSON.stringify({rooms:all.length,limited:lim.map(r=>r.key+':'+r.limit+'='+r.three[r.limit]+'%'),bad:bad.map(r=>r.key)}));
     // 0.5.2：每顆星都要拿得到（0.5.1 的 w1、0.5.2 的 r6 都是「一顆星藏起來」：三星比例給再多下都上不去）。
     //   全部房間每顆星 ≥35% 的回合拿得到；每座島前 2 間（教學房間）≥50%。
