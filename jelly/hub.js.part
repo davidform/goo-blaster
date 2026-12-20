@@ -6,14 +6,14 @@ const IS=window.ISLANDS,ORDER=['fling','loop','wind','door','cookie'];   // 地�
 // 要幾顆星才打開（約為前面已開放星星的 1/3：好好過關、順手拿星就夠，不用三星）。
 //   0.7.0 餅乾島 ★30（製作人指定；0.5.0 起過關一定三星，★30＝三星過 10 間）
 const GATE={wind:10,door:20,cookie:30};
-const BTN={fling:'iFling',loop:'iLoop',wind:'iWind',door:'iDoor',cookie:'iCookie'};
+const BTN={fling:'iFling',loop:'iLoop',wind:'iWind',door:'iDoor',cookie:'iCookie'},PH={};   // PH＝地圖上的佔位島 id → 第幾個（只有 ?dev=1 的 JI.mapSlots 會放，正式畫面永遠是空的）
 const Q=new URLSearchParams(location.search),DEV=Q.has('dev');
 const $=id=>document.getElementById(id);
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};   // 無痕模式／iframe 可能整個擋掉 localStorage
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 
 // ---- 版本號（正式版自己的版本，跟 GOO BLASTER 的 v0.9.xx 分開；顯示在標題畫面）----
-const BUILD='0.7.2';
+const BUILD='0.8.0';
 // ---- 文字（做內容的階段只做英文＋繁中；11 種語言是製作計畫第 8 步。預設英文，不自動偵測）----
 const L={
  en:{title:'Jelly Fling',sub:'5 islands · 30 rooms',play:'Play',sound:'Best with sound on 🔊',lang:'中文',
@@ -67,7 +67,7 @@ const maxOf=id=>IS[id].rooms*3;
 const allWon=id=>{const I=IS[id];for(let i=0;i<I.rooms;i++)if(!I.won(i))return false;return true;};
 const anyWon=id=>{const I=IS[id];for(let i=0;i<I.rooms;i++)if(I.won(i))return true;return false;};
 const total=()=>ORDER.reduce((a,k)=>a+starsOf(k),0),totalMax=()=>ORDER.reduce((a,k)=>a+maxOf(k),0);
-const locked=id=>!!GATE[id]&&!H.unlocked[id];
+const locked=id=>!!GATE[id]&&!H.unlocked[id]||!!PH[id];   // 佔位島永遠是鎖著的樣子
 // 房間依序解鎖（0.4.0）：第 1 間一定開；之後每一間要前一間過關才開。自己已經過關的房間永遠開著（舊紀錄跳著過的也照樣能重玩）
 const roomOpen=(id,i)=>{const I=IS[id];return i===0||I.won(i)||I.won(i-1);};
 // 島變大了（③彈彈島 4 間 → ④12 間 → ⑤拆成三座 6 間）：以前插的「全破」旗子，新房間還沒過就收起來，全過了再慶祝一次
@@ -89,30 +89,85 @@ function sound(id){
 const engines=()=>[...new Set(ORDER.map(k=>IS[k].AU))];
 
 // ---- 版面 ----
-const cv=$('cv'),cx=cv.getContext('2d'),stc=document.createElement('canvas');let staticKey='';
+const cv=$('cv'),cx=cv.getContext('2d'),stc=document.createElement('canvas'),bgc=document.createElement('canvas');let staticKey='';
 let VW=0,VH=0,DPR=1,wide=false,IR=60;const POS={};ORDER.forEach(k=>{POS[k]={x:0,y:0};});
-// 島按鈕（位置、大小由 layout 算）
-for(const id of ORDER){const b=document.createElement('button');b.className='isl-btn';b.id=BTN[id];b.dataset.isl=id;
-  b.innerHTML='<span class="pill"><b></b><i></i></span>';b.onclick=()=>hopTo(id);$('isles').append(b);}
-// 四座島排成 U 字：彈彈（左上）→ 圈圈（右上）→ 風車（右下）→ 糖果門（左下）；前後兩座之間有跳石路。
-// 0.7.0 第 5 座餅乾島放在 U 字中間（跳石路從糖果門島往裡繞進去，像螺旋走到群島中心）；四座往外移一點、島小一點，留出中間的位置
-//   餅乾島的高度 0.42：0.45 時 iPhone（390×844）英文名牌「Cookie Island」壓到糖果門島；0.38 時 Pixel 跟圈圈島太近。22 種螢幕 × 2 語言 × 鎖／開實測 0.42 全過
-const REL={fling:[0.21,0.17],loop:[0.79,0.2],wind:[0.79,0.75],door:[0.21,0.71],cookie:[0.5,0.42]};
+// 0.8.0 地圖可以捲動：島的位置是資料（SLOTS，最多 10 格）——一條左右交錯、往下走的蜿蜒小路。ORDER 裡有幾座島就只用前幾格、只畫那幾座
+//   （還沒做的島不畫、不留空位：不對孩子承諾還沒有的東西）。
+//   每一格 [x, 排]：x＝離地圖中線幾個「半路寬」（−1 最左、+1 最右；一點點左右不齊，看起來像小路不像梯子），排＝第幾排（一排多高由 layout 依島的大小算）。
+//   左右交錯＝每一段跳石路都斜著走、從島的上方進出，不會從掛在島正下方的名牌底下穿過（0.7.2 的教訓）
+const SLOTS=[[-1,0],[1,1],[-0.86,2],[0.94,3],[-1,4],[0.88,5],[-0.94,6],[1,7],[-0.9,8],[0.92,9]];
+let MAP=ORDER.slice();   // 地圖上畫的島（照格子順序）：正式版＝ORDER。?dev=1 的 JI.mapSlots 才會塞假的佔位島（PH，只為了測 10 座島的版面）
+// 島按鈕（位置、大小由 layout 算）。0.8.0 起按鈕放在 #isles 裡（position:absolute），捲動只改 #isles 的 transform：每幀不重排版面
+function makeBtn(id){const b=document.createElement('button');b.className='isl-btn';b.id=BTN[id];b.dataset.isl=id;
+  b.innerHTML='<span class="pill"><b></b><i></i></span>';
+  if(PH[id]){b.dataset.ph='1';b.tabIndex=-1;b.setAttribute('aria-hidden','true');}
+  else{b.onclick=()=>hopTo(id);b.addEventListener('focus',()=>{if(lastKey&&flow==='map'&&!inView(id,camY)){kbdFocus=id;free=false;}});}   // 用鍵盤 Tab 到畫面外的島：鏡頭移過去
+  $('isles').append(b);return b;}
+for(const id of ORDER)makeBtn(id);
 function insets(){const s=getComputedStyle($('sa')),f=v=>parseFloat(v)||0;return {t:f(s.paddingTop),b:f(s.paddingBottom),l:f(s.paddingLeft),r:f(s.paddingRight)};}
+// 一排多高（dy）：同一邊上下兩座島之間要放得下上面那座的名牌（名牌底 ≈ 島心＋IR＋20），名牌不壓到下面那座的沙灘（島心上方 0.86 IR）
+//   top＝第一座島上方要留的（英雄＋帽子＋浪花）；bot＝最後一座島下方要留的（名牌）
+const rowGeo=ir=>({dy:Math.max(ir*1.05,ir*0.93+12),top:ir*1.05,bot:ir+24});
+// 可視區（VIEW，畫面座標）：直向＝頂端列下面到卡片上面（卡片最高 46%）；橫向＝頂端列下面到底、卡片左邊
+let VIEW={t:56,b:400,l:0,r:0},worldH=0,DY=0;
+// 鏡頭（只有上下）：camY＝世界往上捲了多少 px（0＝第一座島在最上面）。島的世界座標＝捲動 0 時的畫面座標
+let camY=0,camR=0,camMax=0,camV=0,free=false,kbdFocus=null,drag=null,eatClick=false,lastKey=false,domCam=null;
 function layout(){
   VW=innerWidth;VH=innerHeight;DPR=Math.min(2,window.devicePixelRatio||1);
   cv.width=Math.round(VW*DPR);cv.height=Math.round(VH*DPR);
   wide=VW>VH*1.15;document.body.classList.toggle('wide',wide);
-  // 地圖可以放島的區域＝卡片蓋不到的地方（直向：卡片在下面，最高 46%；橫向：卡片在右邊）
-  const sa=insets(),top=sa.t+56;hudB=top;let x0,x1,y0,y1;
-  if(wide){const cw=Math.min(VW*0.46,440);x0=sa.l+8;x1=VW-cw-8;y0=top;y1=VH-sa.b-8;}
-  else{x0=sa.l+8;x1=VW-sa.r-8;y0=top;y1=VH*0.54-30;}
-  const w=x1-x0,h=y1-y0;IR=Math.round(Math.max(34,Math.min(120,w*0.18,h*0.17)));   // 0.7.0 五座島：0.2／0.19 → 0.18／0.17（中間那座跟四個角不能碰到）
-  for(const id of ORDER)POS[id]={x:x0+w*REL[id][0],y:y0+h*REL[id][1]};
-  for(const id of ORDER){const b=$(BTN[id]),p=POS[id];
+  const sa=insets(),top=sa.t+56;hudB=top;let x0,x1,y1,old;
+  if(wide){const cw=Math.min(VW*0.46,440);x0=sa.l+8;x1=VW-cw-8;y1=VH-sa.b-8;old=y1-top;}
+  else{x0=sa.l+8;x1=VW-sa.r-8;y1=VH*0.54-6;old=VH*0.54-30-top;}
+  const w=x1-x0,vh=y1-top,N=MAP.length,need=ir=>{const g=rowGeo(ir);return g.top+SLOTS[N-1][1]*g.dy+g.bot;};
+  // 島的大小：先用 0.7.x 的公式（寬的 0.18、地圖區高的 0.17）。全部的島放得下（或縮小最多 20% 就放得下）→ 不捲、一眼看完；
+  //   縮 20% 還放不下 → 用原本的大小、上下捲（10 座島的手機）。島按鈕最小 IR 34（直徑 68 px）
+  const full=Math.round(Math.max(34,Math.min(120,w*0.18,old*0.17)));let ir=full;
+  for(let k=full;k>=Math.max(34,Math.round(full*0.8));k--)if(need(k)<=vh){ir=k;break;}
+  IR=ir;const g=rowGeo(IR);DY=g.dy;worldH=need(IR);camMax=Math.max(0,Math.ceil(worldH-vh));
+  // 左右：島離畫面邊至少 max(1.12 IR, 寬的 20%, 58 px)（名牌短名的一半）；寬螢幕不拉太開（最多 2.2 IR）
+  const hw=Math.min(w/2-Math.max(IR*1.12,w*0.2,58),IR*2.2),mx=x0+w/2,oy=top+Math.max(0,(vh-worldH)/2)+g.top;
+  MAP.forEach((id,k)=>{POS[id]={x:mx+SLOTS[k][0]*hw,y:oy+SLOTS[k][1]*g.dy};});
+  VIEW={t:top,b:y1,l:x0,r:x1};
+  for(const id of MAP){const b=$(BTN[id]),p=POS[id];
     b.style.left=Math.round(p.x)+'px';b.style.top=Math.round(p.y)+'px';b.style.width=b.style.height=IR*2+'px';}
+  drag=null;camSnap();
 }
 addEventListener('resize',()=>{layout();pills();});
+// 一座島「整顆」的範圍（世界座標的上下）：上＝英雄＋帽子＋浪花，下＝名牌
+const boxOf=id=>({t:POS[id].y-IR*1.05,b:POS[id].y+IR+24});
+const clampC=v=>Math.max(0,Math.min(camMax,v));
+const camFor=id=>{if(!POS[id])return camY;const B=boxOf(id);return clampC((B.t+B.b)/2-(VIEW.t+VIEW.b)/2);};   // 把這座島放在可視區正中間
+const inView=(id,c)=>{const B=boxOf(id);return B.t-c>=VIEW.t-1&&B.b-c<=VIEW.b+1;};
+function setDomCam(){camR=Math.round(camY*DPR)/DPR;if(camR!==domCam){domCam=camR;$('isles').style.transform=camR?`translate3d(0,${-camR}px,0)`:'';}}   // 只改 transform：不重排版面
+function camSnap(){free=false;kbdFocus=null;camV=0;camY=hop?camY:camFor(at);setDomCam();}
+// 每幀：拖曳中＝跟著手指（在事件裡就改了）；跳島中＝跟英雄同一條緩動曲線移到目的地；放手後的慣性；其他時候慢慢回到「英雄所在的島」
+//   開新島之類的慶祝：那座島不在畫面裡就先移過去給孩子看，慶祝完再回英雄那裡
+function camStep(dt){
+  if(drag&&drag.on)return;
+  if(hop){const u=Math.min(1,hop.t/HOP_T),e=u<0.5?2*u*u:1-Math.pow(-2*u+2,2)/2;camY=clampC(hop.c0+(camFor(hop.to)-hop.c0)*e);}   // clamp：跳到一半轉向，範圍可能變小
+  else if(free){if(camV){camY=clampC(camY+camV*dt);camV*=Math.exp(-dt*4);if(Math.abs(camV)<15||camY<=0||camY>=camMax)camV=0;}}
+  else{const ce=celeQ[0],home=camFor(kbdFocus||at),tg=ce&&POS[ce.id]&&!inView(ce.id,home)?camFor(ce.id):home;
+    camY+=(tg-camY)*(1-Math.exp(-dt*7));if(Math.abs(tg-camY)<0.25)camY=tg;}
+  setDomCam();
+}
+// ---- 捲動地圖的輸入：手指／滑鼠上下拖、滾輪。移動 10 px 以內都還算「點」（點島不會被拖曳搶走）；拖過的那一下放手不算點島 ----
+//   「不算點」只吃同一下手勢的 click（下一次按下去就清掉）：不用時間窗——第一版用「放手後 400 ms 內的點擊都不算」，滑一下馬上點島會被吃掉（測試抓到）
+const SLOP=10;
+const onMap=e=>flow==='map'&&!roadOpen()&&!!e.target&&(e.target===cv||!!(e.target.closest&&e.target.closest('.isl-btn')));
+addEventListener('pointerdown',e=>{lastKey=false;eatClick=false;if(drag||e.button>0||!onMap(e))return;drag={id:e.pointerId,x0:e.clientX,y0:e.clientY,c0:camY,on:false,t:e.timeStamp,y:e.clientY,v:0};camV=0;},true);
+addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;
+  if(!drag.on){if(camMax<=0||flow!=='map'||Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<SLOP)return;
+    drag.on=true;free=true;kbdFocus=null;drag.y0=e.clientY;drag.c0=camY;drag.t=e.timeStamp;drag.y=e.clientY;return;}
+  const dt=Math.max(1,e.timeStamp-drag.t);drag.v=drag.v*0.4-(e.clientY-drag.y)/dt*1000*0.6;drag.t=e.timeStamp;drag.y=e.clientY;
+  camY=clampC(drag.c0-(e.clientY-drag.y0));setDomCam();},true);
+function endDrag(e,cancel){if(!drag||e.pointerId!==drag.id)return;
+  if(drag.on){eatClick=true;camV=cancel||e.timeStamp-drag.t>90?0:Math.max(-2500,Math.min(2500,drag.v));}drag=null;}
+addEventListener('pointerup',e=>endDrag(e,false),true);addEventListener('pointercancel',e=>endDrag(e,true),true);
+addEventListener('click',e=>{if(eatClick&&e.detail>0&&e.target&&e.target.closest&&e.target.closest('.isl-btn')){eatClick=false;e.stopPropagation();e.preventDefault();}},true);   // detail 0＝鍵盤的 Enter／空白鍵，不吃
+addEventListener('wheel',e=>{if(e.ctrlKey||camMax<=0||!onMap(e))return;
+  camY=clampC(camY+e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?VIEW.b-VIEW.t:1));camV=0;free=true;kbdFocus=null;setDomCam();e.preventDefault();},{passive:false});
+addEventListener('keydown',()=>{lastKey=true;},true);
 
 // ---- 介面文字 ----
 function texts(){
@@ -128,7 +183,9 @@ function texts(){
 }
 function setLang(l){LANG=l;lsSet('jfgame.lang',LANG);texts();}
 function pills(){
-  for(const id of ORDER){const b=$(BTN[id]),lk=locked(id),st=lk?T('lockPill',GATE[id]):T('stars',starsOf(id),maxOf(id));
+  for(const id of MAP){const b=$(BTN[id]);
+    if(PH[id]){b.classList.add('locked');b.querySelector('b').textContent=T('door');b.querySelector('i').textContent=T('lockPill',30+10*PH[id]);continue;}   // 佔位島（dev）：用最長的島名，測最擠的情況
+    const lk=locked(id),st=lk?T('lockPill',GATE[id]):T('stars',starsOf(id),maxOf(id));
     b.classList.toggle('here',id===at);b.classList.toggle('locked',lk);
     b.querySelector('b').textContent=T(id);b.querySelector('i').textContent=st;
     b.setAttribute('aria-label',T(id)+' '+st);}
@@ -137,9 +194,9 @@ function pills(){
 // 名牌擠在一起（窄螢幕＋長的英文島名 Candy Door Island）或跑出畫面 → 名牌改用短名（Candy Door）；全名在卡片上、讀屏也念全名
 function fitPills(){
   if($('isles').classList.contains('hide'))return;
-  const P=ORDER.map(id=>$(BTN[id]).querySelector('.pill')),bad=()=>{const R=P.map(e=>e.getBoundingClientRect());
+  const P=MAP.map(id=>$(BTN[id]).querySelector('.pill')),bad=()=>{const R=P.map(e=>e.getBoundingClientRect());
     for(let i=0;i<R.length;i++){if(R[i].left<0||R[i].right>VW)return true;for(let j=i+1;j<R.length;j++){const a=R[i],c=R[j];if(a.left<c.right-1&&c.left<a.right-1&&a.top<c.bottom-1&&c.top<a.bottom-1)return true;}}return false;};
-  if(bad())ORDER.forEach((id,k)=>{P[k].querySelector('b').textContent=short(id);});
+  if(bad())MAP.forEach((id,k)=>{P[k].querySelector('b').textContent=short(PH[id]?'door':id);});
 }
 function hudMap(){
   $('hRoom').textContent=T('title');
@@ -214,7 +271,7 @@ function setBody(m,isl){const c=document.body.classList;c.remove('title','map','
 function showMap(){
   flow='map';cur=null;setBody('map','sea');
   $('isles').classList.remove('hide');$('card').classList.remove('hide');$('sheet').classList.add('hide');
-  checkUnlocks();pills();hudMap();card();
+  checkUnlocks();pills();hudMap();card();camSnap();   // 打開地圖：英雄所在的島放在可視區中間（0.8.0）
   if(started[at])IS[at].AU.mood('calm');
 }
 function confetti(id){const p=POS[id];
@@ -254,7 +311,7 @@ function hopTo(id){
   if(id===at){bump=1;if(started[at])IS[at].AU.sfx('ui');return;}
   const from=at;at=id;H.at=id;H.hops++;saveH();
   sound(id);IS[id].AU.mood('calm');IS[id].AU.sfx('ui');
-  hop={from,to:id,t:0};flow='hop';busy(true);pills();card();hudMap();
+  hop={from,to:id,t:0,c0:camY};free=false;kbdFocus=null;camV=0;drag=null;flow='hop';busy(true);pills();card();hudMap();   // 鏡頭從現在的位置跟著英雄移到目的地（0.8.0）
 }
 
 // ---- 按鈕 ----
@@ -285,11 +342,12 @@ function lock(c,x,y,r){   // 還沒開的島：中間一個金色鎖頭
   c.fillStyle='#ffd23f';rr(c,x-w/2,y-h*0.35,w,h,r*0.05);c.fill();c.lineWidth=Math.max(1.5,r*0.03);c.stroke();
   c.fillStyle='#7a4a00';c.beginPath();c.arc(x,y-h*0.05,w*0.1,0,7);c.fill();c.fillRect(x-w*0.04,y-h*0.05,w*0.08,h*0.3);}
 function island(c,id,x,y,r){
-  const [s1,s2]=ISEED[id],[top,edge]=ITOP[id];
+  const [s1,s2]=ISEED[id]||[PH[id]*1.7,PH[id]*0.9+2],[top,edge]=ITOP[id]||['#e4e8dc','#9aa38c'];   // 佔位島（dev）：灰綠色、沒有裝飾，直接蓋霧＋鎖頭
   c.fillStyle='rgba(8,40,70,.28)';blob(c,x+r*0.05,y+r*0.2,r*1.04,0.04,s1);c.fill();   // 水裡的影子
   c.fillStyle='rgba(255,255,255,.35)';blob(c,x,y+r*0.04,r*1.1,0.04,s1);c.fill();      // 浪花邊
   c.fillStyle='#ffe3bc';blob(c,x,y,r,0.05,s1);c.fill();c.strokeStyle='#d9a46a';c.lineWidth=Math.max(2,r*0.04);c.stroke();   // 沙灘
   c.fillStyle=top;blob(c,x,y-r*0.06,r*0.8,0.07,s2);c.fill();c.strokeStyle=edge;c.lineWidth=Math.max(1.5,r*0.03);c.stroke();
+  if(PH[id]){c.fillStyle='rgba(28,58,92,.5)';blob(c,x,y,r*1.02,0.05,s1);c.fill();lock(c,x,y,r);return;}
   if(id==='wind'){   // 大風車（左邊留給英雄）＋兩朵小雲
     const px=x+r*0.2,py=y-r*0.06,L=r*0.3;c.strokeStyle='#6b4a2a';c.lineWidth=Math.max(2,r*0.04);c.beginPath();c.moveTo(px,py);c.lineTo(px,py+r*0.42);c.stroke();
     const BC=['#ff8fb5','#ffd23f','#6fd0ff','#9be08a'];
@@ -332,29 +390,25 @@ function island(c,id,x,y,r){
     const [ox,oy,dir]=FLAG[id],fx=x+r*ox,fy=y+r*oy;c.strokeStyle='#6b4a2a';c.lineWidth=Math.max(2,r*0.035);c.beginPath();c.moveTo(fx,fy+r*0.4);c.lineTo(fx,fy-r*0.1);c.stroke();
     c.fillStyle='#ffd23f';c.beginPath();c.moveTo(fx,fy-r*0.1);c.lineTo(fx+dir*r*0.32,fy);c.lineTo(fx,fy+r*0.1);c.closePath();c.fill();c.strokeStyle='#8a5500';c.lineWidth=1.5;c.stroke();}
 }
-// 前後兩座島之間的跳石路（二次曲線往旁邊彎 0.6 個島半徑）。0.7.0 起中間有第 5 座島：往哪邊彎改成「離其他島比較遠的那一邊」
-//   （四座島時 U 字的上、下兩段往中間彎；中間有餅乾島之後會踩到它）。端點附近 1.05 個島半徑內不放石頭
-// 0.7.2 走進餅乾島那一段（糖果門島→餅乾島）固定往行進方向的左手邊（左上）彎 1.2 個島半徑（CURL；正＝右手邊、負＝左手邊）：
-//   餅乾島的名牌掛在島的正下方，舊規則（離其他島遠的那邊、彎 0.6）讓這段的石頭剛好落在名牌底下——
-//   Pixel 7 英文三顆全被「Cookie Island」蓋住、iPhone 390×844 只剩一顆也被蓋住，看不出下一站是餅乾島。
-//   往左上繞（像螺旋走進群島中心）：22 種螢幕 × 2 語言 × 鎖／開每種都 3～7 顆、整顆露出來；名牌再寬 8 px 也還有 2 顆。
-//   彎度只寫死這一段：前三段照舊規則，畫面一顆都沒變
-const CURL={cookie:-1.2};
-function stones(i){const a=POS[ORDER[i]],b=POS[ORDER[i+1]],nx=-(b.y-a.y),ny=b.x-a.x,nl=Math.hypot(nx,ny)||1,others=ORDER.filter((k,j)=>j!==i&&j!==i+1).map(k=>POS[k]);
-  const path=bend=>{const mx=(a.x+b.x)/2+nx/nl*IR*bend,my=(a.y+b.y)/2+ny/nl*IR*bend,P=[];
-    for(let k=1;k<10;k++){const u=k/10,x=(1-u)*(1-u)*a.x+2*u*(1-u)*mx+u*u*b.x,y=(1-u)*(1-u)*a.y+2*u*(1-u)*my+u*u*b.y;
-      if(Math.hypot(x-a.x,y-a.y)<IR*1.05||Math.hypot(x-b.x,y-b.y)<IR*1.05)continue;P.push([x,y]);}return P;};
-  if(CURL[ORDER[i+1]]!=null)return path(CURL[ORDER[i+1]]);
-  const clear=P=>Math.min(1e9,...P.flatMap(([x,y])=>others.map(o=>Math.hypot(x-o.x,y-o.y))));
-  const A=path(i%2?-0.6:0.6),B=path(i%2?0.6:-0.6);return clear(B)>clear(A)+1?B:A;}
-function buildStatic(){
-  stc.width=cv.width;stc.height=cv.height;const c=stc.getContext('2d');c.setTransform(DPR,0,0,DPR,0,0);
-  const g=c.createLinearGradient(0,0,0,VH);g.addColorStop(0,'#58c2dc');g.addColorStop(1,'#1f6596');c.fillStyle=g;c.fillRect(0,0,VW,VH);
-  c.strokeStyle='rgba(255,255,255,.10)';c.lineWidth=2;   // 淡淡的浪紋
-  for(let y=30;y<VH;y+=46)for(let x=((y/46)%2)*40-20;x<VW;x+=80){c.beginPath();c.arc(x,y,14,Math.PI*1.15,Math.PI*1.85);c.stroke();}
-  c.fillStyle='rgba(255,246,225,.75)';   // 前後兩座島之間的跳石路（往外彎一點）
-  for(let i=0;i+1<ORDER.length;i++){const P=stones(i);for(const [x,y] of P){c.beginPath();c.ellipse(x,y,IR*0.1,IR*0.065,0,0,7);c.fill();}}
-  for(const id of ORDER)island(c,id,POS[id].x,POS[id].y,IR);
+// 前後兩座島之間的跳石路（二次曲線往旁邊彎 0.6 個島半徑；端點附近 1.05 個島半徑內不放石頭）。
+// 0.8.0 路改成左右交錯往下走：每一段都往「上」彎（像英雄跳島的弧線）——從上一座島的上半邊出發、從下一座島的上方落地，
+//   兩頭都離開掛在島正下方的名牌（0.7.0 的「往離其他島遠的那邊彎」、0.7.2 的 CURL 是 U 字地圖專用的，拿掉）
+function stones(i){const a=POS[MAP[i]],b=POS[MAP[i+1]];let nx=-(b.y-a.y),ny=b.x-a.x;const nl=Math.hypot(nx,ny)||1;if(ny>0){nx=-nx;ny=-ny;}
+  const mx=(a.x+b.x)/2+nx/nl*IR*0.6,my=(a.y+b.y)/2+ny/nl*IR*0.6,P=[];
+  for(let k=1;k<10;k++){const u=k/10,x=(1-u)*(1-u)*a.x+2*u*(1-u)*mx+u*u*b.x,y=(1-u)*(1-u)*a.y+2*u*(1-u)*my+u*u*b.y;
+    if(Math.hypot(x-a.x,y-a.y)<IR*1.05||Math.hypot(x-b.x,y-b.y)<IR*1.05)continue;P.push([x,y]);}
+  return P;}
+let builds=0;   // 世界圖層重畫了幾次（測試用：捲動時不可以每幀重畫）
+function buildStatic(){builds++;
+  // 世界圖層（stc）＝畫面高＋最多捲多少：浪紋、跳石路、島（捲動時整張一起移）。可以捲的時候海的漸層另外放一張畫面大小的（bgc），不跟著捲
+  const SH=Math.ceil(VH*DPR)+Math.ceil(camMax*DPR)+2;stc.width=cv.width;stc.height=SH;const c=stc.getContext('2d');c.setTransform(DPR,0,0,DPR,0,0);
+  const sea=c2=>{const g=c2.createLinearGradient(0,0,0,VH);g.addColorStop(0,'#58c2dc');g.addColorStop(1,'#1f6596');c2.fillStyle=g;c2.fillRect(0,0,VW,VH);};
+  if(camMax>0){bgc.width=cv.width;bgc.height=cv.height;const b=bgc.getContext('2d');b.setTransform(DPR,0,0,DPR,0,0);sea(b);}else{bgc.width=bgc.height=0;sea(c);}
+  const WH=VH+camMax;c.strokeStyle='rgba(255,255,255,.10)';c.lineWidth=2;   // 淡淡的浪紋
+  for(let y=30;y<WH;y+=46)for(let x=((y/46)%2)*40-20;x<VW;x+=80){c.beginPath();c.arc(x,y,14,Math.PI*1.15,Math.PI*1.85);c.stroke();}
+  c.fillStyle='rgba(255,246,225,.75)';   // 前後兩座島之間的跳石路
+  for(let i=0;i+1<MAP.length;i++){const P=stones(i);for(const [x,y] of P){c.beginPath();c.ellipse(x,y,IR*0.1,IR*0.065,0,0,7);c.fill();}}
+  for(const id of MAP)island(c,id,POS[id].x,POS[id].y,IR);
 }
 const SPOT={fling:[0,-0.12],loop:[-0.56,-0.24],wind:[-0.46,-0.2],door:[0,-0.15],cookie:[-0.08,-0.24]};   // 英雄站的位置：避開島上的裝飾
 function heroAt(id){return {x:POS[id].x+IR*SPOT[id][0],y:POS[id].y+IR*SPOT[id][1]};}
@@ -403,15 +457,18 @@ function hero(c,x,y,r,sq,lx,ly,look,t){
 }
 const HOP_T=0.75;let celeDraw=null,hudB=56;
 function drawMap(t,dt){
-  const key=cv.width+'x'+cv.height+':'+IR+':'+ORDER.map(k=>(H.cleared[k]?1:0)+''+(locked(k)?1:0)).join('');if(key!==staticKey){buildStatic();staticKey=key;}
-  cx.setTransform(1,0,0,1,0,0);cx.drawImage(stc,0,0);cx.setTransform(DPR,0,0,DPR,0,0);
-  for(const id of ORDER){const p=POS[id];   // 岸邊一圈慢慢擴散的浪花；英雄所在的島多一圈亮光
+  if(hop)hop.t+=dt;camStep(dt);   // 先算鏡頭（跳島時鏡頭跟英雄用同一個進度），再畫
+  const key=cv.width+'x'+cv.height+':'+IR+':'+camMax+':'+MAP.map(k=>(H.cleared[k]?1:0)+''+(locked(k)?1:0)).join('')+MAP.join();if(key!==staticKey){buildStatic();staticKey=key;}
+  const cr=Math.round(camR*DPR);cx.setTransform(1,0,0,1,0,0);
+  if(camMax>0){cx.drawImage(bgc,0,0);cx.drawImage(stc,0,cr,cv.width,cv.height,0,0,cv.width,cv.height);}else cx.drawImage(stc,0,0);
+  cx.setTransform(DPR,0,0,DPR,0,-cr);   // 以下用世界座標畫（跟著捲）
+  for(const id of MAP){const p=POS[id];if(p.y-camR>VH+IR*1.5||p.y-camR<-IR*1.5)continue;   // 岸邊一圈慢慢擴散的浪花；英雄所在的島多一圈亮光（畫面外的島不畫）
     for(let k=0;k<2;k++){const u=((t*0.35+k*0.5+(id==='loop'?0.25:0))%1);cx.strokeStyle=`rgba(255,255,255,${0.35*(1-u)})`;cx.lineWidth=2;
       cx.beginPath();cx.ellipse(p.x,p.y+IR*0.04,IR*(1.12+0.22*u),IR*(1.12+0.22*u)*0.86,0,0,7);cx.stroke();}
     
     if(id===at&&flow!=='hop'){cx.strokeStyle=`rgba(255,226,90,${0.55+0.35*Math.sin(t*3)})`;cx.lineWidth=4;cx.beginPath();cx.ellipse(p.x,p.y+IR*0.04,IR*1.08,IR*0.93,0,0,7);cx.stroke();}}
   const r=Math.max(12,Math.min(30,IR*0.26));
-  if(hop){hop.t+=dt;const u=Math.min(1,hop.t/HOP_T),A=heroAt(hop.from),B=heroAt(hop.to),e=u<0.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
+  if(hop){const u=Math.min(1,hop.t/HOP_T),A=heroAt(hop.from),B=heroAt(hop.to),e=u<0.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
     const x=A.x+(B.x-A.x)*e,y=A.y+(B.y-A.y)*e-Math.sin(Math.PI*u)*Math.max(IR*1.2,Math.hypot(B.x-A.x,B.y-A.y)*0.35);
     const sq=u<0.12?0.25*(u/0.12):u>0.88?-0.25*((u-0.88)/0.12):-0.12;
     hero(cx,x,y,r,sq,Math.sign(B.x-A.x),u<0.5?-1:1,H.hat,t);
@@ -419,12 +476,13 @@ function drawMap(t,dt){
   }else{const p=heroAt(at);bump=Math.max(0,bump-dt*3);hero(cx,p.x,p.y-Math.abs(Math.sin(bump*Math.PI))*IR*0.18,r,Math.sin(t*3)*0.04-bump*0.1,0,0.3,H.hat,t);}
   for(const q of parts){q.life-=dt;q.vy+=420*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=0.985;}parts=parts.filter(q=>q.life>0);
   for(const q of parts){cx.globalAlpha=Math.min(1,q.life/q.max*1.5);cx.fillStyle=q.col;cx.save();cx.translate(q.x,q.y);cx.rotate(q.spin+q.life*8);cx.fillRect(-q.r,-q.r*0.6,q.r*2,q.r*1.2);cx.restore();}cx.globalAlpha=1;
+  cx.setTransform(DPR,0,0,DPR,0,0);   // 慶祝字用畫面座標（夾在畫面裡）
   const cele=celeQ[0];
   if(cele){cele.t+=dt;const p=POS[cele.id],k=Math.min(1,cele.t/0.3),f=cele.t>2.2?1-(cele.t-2.2)/0.5:1;
     if(f<=0){celeQ.shift();if(celeQ.length){confetti(celeQ[0].id);cheer();}}
     else{let fs=Math.round(Math.max(20,Math.min(34,IR*0.36)));const txt=cele.kind==='hat'?T('newLook',T(cele.arg)):T(cele.kind==='open'?'opened':'cleared');cx.globalAlpha=f;cx.font=`900 ${fs}px ui-rounded,system-ui,sans-serif`;cx.textAlign='center';cx.textBaseline='middle';
       while(fs>12&&cx.measureText(txt).width>VW-28){fs--;cx.font=`900 ${fs}px ui-rounded,system-ui,sans-serif`;}   // 長的英文（New look: Propeller cap!）在窄螢幕縮字，不跑出畫面
-      const tw=cx.measureText(txt).width/2+8,y=Math.max(hudB+fs*0.7,p.y-IR*1.05-k*10),x=Math.max(tw,Math.min(VW-tw,p.x));celeDraw={txt,fs,left:x-tw+8,right:x+tw-8,top:y-fs*0.6};/* y 不小於 hudB：不鑽到頂端按鈕底下 */cx.lineWidth=6;cx.lineJoin='round';cx.strokeStyle='#7a4a00';cx.strokeText(txt,x,y);cx.fillStyle='#ffe066';cx.fillText(txt,x,y);cx.globalAlpha=1;}}
+      const tw=cx.measureText(txt).width/2+8,y=Math.max(hudB+fs*0.7,p.y-camR-IR*1.05-k*10),x=Math.max(tw,Math.min(VW-tw,p.x));celeDraw={txt,fs,left:x-tw+8,right:x+tw-8,top:y-fs*0.6};/* y 不小於 hudB：不鑽到頂端按鈕底下 */cx.lineWidth=6;cx.lineJoin='round';cx.strokeStyle='#7a4a00';cx.strokeText(txt,x,y);cx.fillStyle='#ffe066';cx.fillText(txt,x,y);cx.globalAlpha=1;}}
 }
 
 // ---- 主迴圈：在島上就交給那座島；其他時候畫地圖 ----
@@ -443,8 +501,13 @@ function loop(now){
 
 // ---- 測試用的掛鉤（不影響遊戲）----
 window.JI={
-  get flow(){return flow},get at(){return at},get cur(){return cur},get hop(){return hop},get cele(){return celeQ[0]||null},get celeQ(){return celeQ.map(c=>({id:c.id,kind:c.kind,arg:c.arg||''}))},gate:GATE,locked,roomOpen,get nudges(){return nudges},total,get geo(){return {SPOT,FLAG}},stones:()=>ORDER.slice(1).map((_,i)=>stones(i)),get celeDraw(){return celeDraw},
-  get layout(){return {VW,VH,IR,wide,pos:JSON.parse(JSON.stringify(POS))}},get perf(){return {js:jsAvg,jsMax}},
+  get flow(){return flow},get at(){return at},get cur(){return cur},get hop(){return hop},get cele(){return celeQ[0]||null},get celeQ(){return celeQ.map(c=>({id:c.id,kind:c.kind,arg:c.arg||''}))},gate:GATE,locked,roomOpen,get nudges(){return nudges},total,get geo(){return {SPOT,FLAG}},get celeDraw(){return celeDraw},
+  // 0.8.0 起地圖會捲：pos／stones 都是「現在的畫面座標」（世界座標減掉捲動量），可以直接拿去 elementFromPoint、點擊
+  stones:()=>MAP.slice(1).map((_,i)=>stones(i).map(([x,y])=>[x,y-camR])),
+  get layout(){const pos={};for(const id of MAP)pos[id]={x:POS[id].x,y:POS[id].y-camR};return {VW,VH,IR,wide,pos,ids:MAP.slice(),dy:DY,view:{...VIEW}}},
+  get cam(){return {y:camY,r:camR,max:camMax,free,drag:!!(drag&&drag.on),worldH,top:VIEW.t,bottom:VIEW.b,focus:kbdFocus,builds}},
+  camTo:v=>{camY=clampC(typeof v==='string'?camFor(v):+v||0);camV=0;free=true;setDomCam();return camR;},   // 測試用：直接捲到某座島（置中）或某個捲動量
+  get perf(){return {js:jsAvg,jsMax}},
   perfReset:()=>{PF.js.length=PF.dt.length=0;},
   perfWindow:()=>{const q=(a,f)=>{const b=[...a].sort((x,y)=>x-y);return b[Math.min(b.length-1,Math.floor(b.length*f))]||0;},m=a=>a.reduce((x,y)=>x+y,0)/(a.length||1);
     return {frames:PF.js.length,fps:1/m(PF.dt),jsMean:m(PF.js),jsP95:q(PF.js,0.95),dtP95:q(PF.dt,0.95)*1000};},
@@ -454,6 +517,17 @@ window.JI={
   islandDone,toMap,hopTo,sheetNote,openRoad,closeRoad,get hat(){return H.hat},get road(){return roadOpen()},
   looks:()=>LOOKS.map(([k,n])=>({k,n,got:!!H.got[k],seen:!!H.seen[k]}))
 };
-if(DEV)$('dev').classList.remove('hide');
-layout();texts();requestAnimationFrame(loop);
+// 只給測試用（?dev=1）：地圖放 n 格（最多 10），真的島從第 first 格開始，其他格放假的佔位島（鎖著、最長的島名），驗 10 座島的版面／捲動。
+//   網址 ?dev=1&slots=10&first=5 也可以（重新整理後還在）。正式畫面（沒有 dev）永遠只有 ORDER 裡的島
+function mapSlots(n,first){
+  n=Math.max(ORDER.length,Math.min(SLOTS.length,n|0));first=Math.max(0,Math.min(n-ORDER.length,first|0));
+  for(const id of MAP)if(PH[id]){$(BTN[id]).remove();delete BTN[id];delete PH[id];delete POS[id];}
+  const m=[];let j=0;
+  for(let k=0;k<n;k++){if(k>=first&&k<first+ORDER.length)m.push(ORDER[k-first]);else{const id='slot'+(k+1);PH[id]=++j;BTN[id]='iSlot'+(k+1);makeBtn(id);m.push(id);}}
+  MAP=m;staticKey='';layout();pills();return {n:MAP.length,ids:MAP.slice()};
+}
+if(DEV){$('dev').classList.remove('hide');JI.mapSlots=mapSlots;}
+layout();
+if(DEV&&Q.has('slots'))mapSlots(+Q.get('slots'),+Q.get('first')||0);
+texts();requestAnimationFrame(loop);
 })();

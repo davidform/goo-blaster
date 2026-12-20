@@ -82,10 +82,46 @@ const ISLE_GAP=()=>{const L=JI.layout,P=L.pos,ids=Object.keys(P),IR=L.IR;let min
   JI.stones().forEach((S,i)=>S.forEach(([x,y])=>ids.forEach((k,j)=>{if(j!==i&&j!==i+1&&Math.hypot(x-P[k].x,y-P[k].y)<IR*1.05)bad.push('stone '+i+'>'+k);})));
   // 0.7.2 每段跳石路至少 2 顆「整顆露出來」：石頭中心＋左右上下四個邊點，elementFromPoint 都要打到地圖畫布
   //   （透明的島按鈕本身不算蓋住；名牌、卡片、HUD 都算）。0.7.1 糖果門島→餅乾島那段在 Pixel 7 英文三顆全在「Cookie Island」名牌底下
+  //   0.8.0 地圖會捲：每一段先捲到正中間再數（捲不動的畫面＝原地數，跟 0.7.2 一樣）
   const cv=document.getElementById('cv'),see=(x,y)=>{const e=document.elementFromPoint(x,y);return e===cv||!!e&&e.classList.contains('isl-btn');};
-  const shown=JI.stones().map(S=>S.filter(([x,y])=>[[0,0],[1,0],[-1,0],[0,1],[0,-1]].every(([dx,dy])=>see(x+dx*IR*0.1,y+dy*IR*0.065))).length);
+  const c0=JI.cam.y,cr0=JI.cam.r,shown=JI.stones().map((S0,i)=>{if(S0.length)JI.camTo(S0.reduce((a,s)=>a+s[1],0)/S0.length+cr0-(JI.cam.top+JI.cam.bottom)/2);
+    return JI.stones()[i].filter(([x,y])=>[[0,0],[1,0],[-1,0],[0,1],[0,-1]].every(([dx,dy])=>see(x+dx*IR*0.1,y+dy*IR*0.065))).length;});
+  JI.camTo(c0);
   shown.forEach((v,i)=>{if(v<2)bad.push('path '+i+' shows '+v+' stone(s)');});
-  return {n:ids.length,minGap:+minGap.toFixed(2),shown:shown.join(),bad};};
+  return {n:ids.length,minGap:+minGap.toFixed(2),shown:shown.join(),cam:JI.cam.max,bad};};
+// 0.8.0 地圖會捲：一座一座捲過去（JI.camTo）再看——
+//   島整顆看得到：島心＋左右上下四點、名牌中心都打到「自己的」按鈕（沒被卡片、頂端按鈕、別座島的名牌蓋住）；島頂不鑽進頂端列、島和名牌不碰到卡片、名牌在畫面內
+//   每段跳石路捲到正中間：至少 2 顆整顆露出（中心＋四個邊點打到地圖畫布；透明的島按鈕不算蓋住），而且沒有任何一顆被名牌蓋到
+//   捲動不影響的：島心距 ≥ 2 個半徑、名牌不壓到別座島的島頂（0.75 個半徑內）、名牌兩兩不重疊、名牌左右不出畫面、石頭不踩到別座島
+const MAPSCAN=()=>{const L0=JI.layout,ids=L0.ids,IR=L0.IR,cam0=JI.cam.y,cv=document.getElementById('cv'),bad=[],W=innerWidth,H=innerHeight;
+  const btn=id=>document.querySelector('.isl-btn[data-isl="'+id+'"]'),card=document.getElementById('card'),cr=card.classList.contains('hide')?null:card.getBoundingClientRect();
+  const ov=(a,b)=>!!b&&a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1;
+  const hudB=Math.max(0,...[...document.querySelectorAll('#hud button')].filter(e=>e.offsetParent).map(e=>e.getBoundingClientRect().bottom));
+  const P=L0.pos;let minGap=1e9;
+  for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){const d=Math.hypot(P[ids[i]].x-P[ids[j]].x,P[ids[i]].y-P[ids[j]].y)/IR;minGap=Math.min(minGap,d);if(d<2)bad.push(ids[i]+'~'+ids[j]);}
+  const R=ids.map(id=>btn(id).querySelector('.pill').getBoundingClientRect());
+  R.forEach((r,i)=>{if(r.left<-0.5||r.right>W+0.5)bad.push('pill out '+ids[i]);
+    for(let j=i+1;j<R.length;j++)if(ov(r,R[j]))bad.push('pills '+ids[i]+'/'+ids[j]);
+    for(const k of ids){if(k===ids[i])continue;const nx=Math.max(r.left,Math.min(r.right,P[k].x)),ny=Math.max(r.top,Math.min(r.bottom,P[k].y));if(Math.hypot(nx-P[k].x,(ny-P[k].y)/0.86)<IR*0.75)bad.push('pill '+ids[i]+'>'+k);}});
+  JI.stones().forEach((S,i)=>S.forEach(([x,y])=>ids.forEach((k,j)=>{if(j!==i&&j!==i+1&&Math.hypot(x-P[k].x,y-P[k].y)<IR*1.05)bad.push('stone '+i+'>'+k);})));
+  for(const id of ids){JI.camTo(id);const p=JI.layout.pos[id],b=btn(id),pr=b.querySelector('.pill').getBoundingClientRect();
+    const hit=(x,y)=>{const e=document.elementFromPoint(x,y);return !!e&&e.closest('.isl-btn')===b;};
+    const pts=[[0,0],[0.8,0],[-0.8,0],[0,0.7],[0,-0.7]].every(([dx,dy])=>hit(p.x+dx*IR,p.y+dy*IR))&&hit((pr.left+pr.right)/2,(pr.top+pr.bottom)/2);
+    const core={left:p.x-IR*0.8,right:p.x+IR*0.8,top:p.y-IR*0.86,bottom:p.y+IR*0.86};
+    const inV=core.top>=hudB-0.5&&core.bottom<=H+0.5&&pr.top>=-0.5&&pr.bottom<=H+0.5&&!ov(pr,cr)&&!ov(core,cr);
+    if(!pts||!inV)bad.push('isle '+id+' not fully visible '+JSON.stringify({pts,inV,cam:Math.round(JI.cam.y)}));}
+  const see=(x,y)=>{const e=document.elementFromPoint(x,y);return e===cv||!!e&&e.classList.contains('isl-btn');};
+  const under=(x,y)=>{const e=document.elementFromPoint(x,y);return !!e&&!!e.closest('.pill');};
+  const shown=[],c0=JI.cam.r,S0=JI.stones();let pillOver=0;
+  S0.forEach((S,i)=>{if(!S.length){shown.push(0);bad.push('path '+i+' has no stones');return;}
+    const wy=S.reduce((a,s)=>a+s[1],0)/S.length+c0;JI.camTo(wy-(JI.cam.top+JI.cam.bottom)/2);const S2=JI.stones()[i];
+    const E=[[0,0],[1,0],[-1,0],[0,1],[0,-1]];
+    const n=S2.filter(([x,y])=>E.every(([dx,dy])=>see(x+dx*IR*0.1,y+dy*IR*0.065))).length;shown.push(n);if(n<2)bad.push('path '+i+' shows '+n);
+    const u=S2.filter(([x,y])=>E.some(([dx,dy])=>under(x+dx*IR*0.1,y+dy*IR*0.065))).length;if(u){pillOver+=u;bad.push('path '+i+': '+u+' stone(s) under a name pill');}});
+  JI.camTo(cam0);
+  return {n:ids.length,IR,max:JI.cam.max,minGap:+minGap.toFixed(2),shown:shown.join(''),pillOver,bad};};
+// 一座島現在整顆在可視區裡嗎（幾何：島頂＋英雄 1.05 個半徑、名牌底下 24 px；畫面座標）
+const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&&p.y-IR*1.05>=c.top-1&&p.y+IR+24<=c.bottom+1;};
 
 (async()=>{
   const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
@@ -127,16 +163,18 @@ const ISLE_GAP=()=>{const L=JI.layout,P=L.pos,ids=Object.keys(P),IR=L.IR;let min
     if(lang==='en')await p.screenshot({path:`${OUT}/title-${nm}.png`});
     await p.click('#bPlay');await toMapReady(p);await p.waitForTimeout(150);
     const m=await p.evaluate(()=>{const R=s=>document.querySelector(s).getBoundingClientRect(),J=x=>({left:x.left,top:x.top,right:x.right,bottom:x.bottom,width:x.width,height:x.height});
-      const card=J(R('#card')),go=J(R('#cGo')),pills=[...document.querySelectorAll('.isl-btn .pill')].map(e=>J(e.getBoundingClientRect())),isl=[...document.querySelectorAll('.isl-btn')].map(e=>J(e.getBoundingClientRect()));
+      // 0.8.0 地圖會捲：名牌／島「在畫面內、不被卡片蓋住」是捲到那座島時量（捲不動的畫面＝原地量）；名牌兩兩不重疊用同一個捲動位置量
+      const c0=JI.cam.y,each=[...document.querySelectorAll('.isl-btn')].map(e=>{JI.camTo(e.dataset.isl);return [J(e.querySelector('.pill').getBoundingClientRect()),J(e.getBoundingClientRect())];});JI.camTo(c0);
+      const card=J(R('#card')),go=J(R('#cGo')),pills=each.map(x=>x[0]),isl=each.map(x=>x[1]),now=[...document.querySelectorAll('.isl-btn .pill')].map(e=>J(e.getBoundingClientRect()));
       const hud=[...document.querySelectorAll('#hud button')].filter(e=>e.offsetParent).map(e=>J(e.getBoundingClientRect())),rb=document.getElementById('bRoad');
-      return {card,go,pills,isl,hud,clip:rb.scrollWidth>rb.clientWidth+1,W:innerWidth,H:innerHeight,IR:JI.layout.IR,rooms:document.querySelectorAll('#cRooms button').length,tile:Math.min(...[...document.querySelectorAll('#cRooms button')].map(e=>{const r=e.getBoundingClientRect();return Math.min(r.width,r.height);})),
+      return {card,go,pills,isl,now,cam:JI.cam.max,hud,clip:rb.scrollWidth>rb.clientWidth+1,W:innerWidth,H:innerHeight,IR:JI.layout.IR,rooms:document.querySelectorAll('#cRooms button').length,tile:Math.min(...[...document.querySelectorAll('#cRooms button')].map(e=>{const r=e.getBoundingClientRect();return Math.min(r.width,r.height);})),
         lk:[...document.querySelectorAll('.isl-btn.locked')].map(e=>e.dataset.isl).join()};});
-    const pairs=[];for(let i=0;i<m.pills.length;i++)for(let j=i+1;j<m.pills.length;j++)pairs.push(!overlap(m.pills[i],m.pills[j]));
+    const pairs=[];for(let i=0;i<m.now.length;i++)for(let j=i+1;j<m.now.length;j++)pairs.push(!overlap(m.now[i],m.now[j]));
     const hudPairs=[];for(let i=0;i<m.hud.length;i++)for(let j=i+1;j<m.hud.length;j++)hudPairs.push(!overlap(m.hud[i],m.hud[j]));
     const mapOK=m.pills.length===5&&m.pills.every(r=>inside(r,m.W,m.H)&&!overlap(r,m.card))&&pairs.every(Boolean)&&m.isl.every(r=>!overlap({left:r.left+r.width*0.2,right:r.right-r.width*0.2,top:r.top+r.height*0.2,bottom:r.bottom-r.height*0.2},m.card))
       &&inside(m.go,m.W,m.H)&&m.go.bottom<=m.card.bottom+0.5&&m.go.height>=44&&m.hud.length===4&&m.hud.every(r=>r.width>=44&&r.height>=44&&inside(r,m.W,m.H))&&hudPairs.every(Boolean)&&!m.clip&&m.rooms===6&&m.tile>=44
       &&m.lk===(lang==='en'?'wind,door,cookie':'');
-    ok(t.min>=44&&t.inside&&t.verOK&&mapOK,`map ${nm} ${lang}`,JSON.stringify({ver:t.ver,verOK:t.verOK,IR:m.IR,go:Math.round(m.go.bottom),card:[Math.round(m.card.top),Math.round(m.card.bottom)],clip:m.clip,rooms:m.rooms,tile:Math.round(m.tile),hud:m.hud.length,locked:m.lk}));
+    ok(t.min>=44&&t.inside&&t.verOK&&mapOK,`map ${nm} ${lang}`,JSON.stringify({ver:t.ver,verOK:t.verOK,IR:m.IR,cam:m.cam,go:Math.round(m.go.bottom),card:[Math.round(m.card.top),Math.round(m.card.bottom)],clip:m.clip,rooms:m.rooms,tile:Math.round(m.tile),hud:m.hud.length,locked:m.lk}));
     const gap=await p.evaluate(ISLE_GAP);
     ok(gap.n===5&&gap.bad.length===0,`map ${nm} ${lang}: five islands, no island / name / stepping stone on top of another island, every stone path shows 2+ stones`,JSON.stringify(gap));
     if(lang==='en'||nm==='pixel')await p.screenshot({path:`${OUT}/map-${lang}-${nm}.png`});
@@ -422,7 +460,7 @@ const ISLE_GAP=()=>{const L=JI.layout,P=L.pos,ids=Object.keys(P),IR=L.IR;let min
     const r0=await p.evaluate(()=>({nw:document.getElementById('bRoad').classList.contains('new'),cele:JI.cele,looks:JI.looks().filter(l=>l.got).map(l=>l.k+(l.seen?'+':'')).join(),hat:JI.hat,label:document.getElementById('bRoad').getAttribute('aria-label')}));
     await p.screenshot({path:`${OUT}/map-road-badge.png`});
     // 地圖上英雄頭頂上方那一塊（不含身體：呼吸會讓頭頂上下動 0.04r）：同一個造型隔一下 vs 換戴小嫩芽
-    const L=await p.evaluate(()=>{const l=JI.layout,g=JI.geo,r=Math.max(12,Math.min(30,l.IR*0.26)),x=l.pos.fling.x+l.IR*g.SPOT.fling[0],y=l.pos.fling.y+l.IR*g.SPOT.fling[1];return {x:x-r,y:y-r*1.9,w:r*2,h:r*0.8};});
+    const L=await p.evaluate(()=>{const l=JI.layout,g=JI.geo,r=Math.max(12,Math.min(30,l.IR*0.26)),x=l.pos.fling.x+l.IR*g.SPOT.fling[0],y=l.pos.fling.y+l.IR*g.SPOT.fling[1];return {x:x-r,y:y-r*1.9,w:r*2,h:r*0.8,r};});
     const a1=await still(p,L);await p.waitForTimeout(350);const a2=await grab(p,L);
     await p.click('#bRoad');await poll(p,()=>JI.road);
     const r1=await p.evaluate(()=>({nw:document.getElementById('bRoad').classList.contains('new'),seen:JI.looks().filter(l=>l.seen).map(l=>l.k).join(),lk:document.querySelectorAll('#rLooks button.lk').length,next:document.getElementById('rNext').textContent}));
@@ -431,8 +469,11 @@ const ISLE_GAP=()=>{const L=JI.layout,P=L.pos,ids=Object.keys(P),IR=L.IR;let min
     await p.click('#rClose');await poll(p,()=>!JI.road);await p.waitForTimeout(150);const a3=await still(p,L);
     ok(r0.nw&&!r0.cele&&r0.looks==='bow,leaf'&&r0.hat===''&&r0.label.includes('有新造型')&&!r1.nw&&r1.seen==='bow,leaf'&&r1.lk===5&&r1.next==='下一個造型在 ★ 20，還差 8 顆'&&r2.hat==='leaf'&&r2.on==='leaf'&&r2.small==='戴著',
       'looks already reached in an old save: badge, no celebration; opening the road clears it; tap to wear',JSON.stringify({r0,r1,r2}));
-    const d0=diff(a1,a2),d1=diff(a1,a3);
-    ok(d1>=60&&d1>=d0*4+20,'the worn look is drawn on the map hero',JSON.stringify({same:d0,withHat:d1}));
+    // 兩個方向都量、取大的（0.8.0）：diff(沒戴, 戴) 只數「帽子內部、離帽子邊 3 列以上」的像素（被容忍範圍侵蝕），帽子一小就掉很多——
+    //   0.8.0 五座島改成左右交錯、島 69 → 62（英雄半徑 17.9 → 16.1），這個方向從 81～84 掉到 49～56（離門檻 60 太近、平行跑會紅）；
+    //   diff(戴, 沒戴) 數的是帽子本身的像素（0.7.2：290；0.8.0：232～239，3 次都穩）。門檻 60 不變
+    const d0=Math.max(diff(a1,a2),diff(a2,a1)),d1=Math.max(diff(a1,a3),diff(a3,a1));
+    ok(d1>=60&&d1>=d0*4+20,'the worn look is drawn on the map hero',JSON.stringify({same:d0,withHat:d1,heroR:+L.r.toFixed(2)}));
     // 島上的果凍也戴著（同一間房、同一個位置：戴 vs 不戴）。先彈一下：第一次的示範手勢會畫在果凍旁邊，要等它消失；地圖＝暫停，回來還在同一個位置
     await p.click('#cGo');await poll(p,()=>JI.cur==='fling'&&JF.state.mode==='stuck');await p.evaluate(()=>JF.shoot(272,0.9));await waitRest(p);await p.waitForTimeout(1200);
     const J=await p.evaluate(()=>{const l=JF.layout,s=JF.state,r=JFCORE.R*l.SC,x=l.RX+s.x*l.SC,y=l.RY+s.y*l.SC;return {x:x-r,y:y-r*1.9,w:r*2,h:r*0.8};});
@@ -931,6 +972,156 @@ const ISLE_GAP=()=>{const L=JI.layout,P=L.pos,ids=Object.keys(P),IR=L.IR;let min
     await p.context().close();
   }
 
+  // 21) 地圖可以捲動（0.8.0）：島的位置是 10 格的資料（左右交錯往下走的小路），只畫 ORDER 裡真的有的島；放不下就上下捲
+  //     a. 5 種螢幕（Pixel 7 dsf 2.625、iPhone、280 寬、平板、橫向）× 英／中 × 全新紀錄（三座鎖著）／全開 × 5 座真島／10 格（?dev=1&slots=10，後 5 格是假的佔位島）：
+  //        每座島捲到它時整顆看得到、每段跳石路置中時 ≥2 顆整顆露出而且沒有被名牌蓋到、名牌不壓別的島（MAPSCAN）；平板 5 座島不捲；打開地圖時英雄的島在可視區
+  //     b. 正式畫面（沒有 dev）：?slots=10 沒有用、只有 5 個島按鈕、沒有 JI.mapSlots
+  //     c. 滑鼠：拖曳會捲、夾在範圍內、滾輪會捲；點島（手抖 3 px）照樣跳島、不算拖；從島上開始拖＝捲、放手不跳島（拖回原位放手也不算點）
+  //     d. 真觸控（CDP）：手指拖會捲；滑完馬上（< 400 ms）點島照樣跳島（第一版用時間窗吃掉拖曳後的點擊，這裡紅過）；從島上開始拖不跳島
+  //     e. 跳島時鏡頭跟著英雄移到目的地（畫面外的島）：每幀往同一個方向、中間有好幾格、落地那一幀已經到位；點到半個露出來的島＝置中
+  //     f. 重新整理後英雄的島在可視區（10 格、英雄在最後一格；正式的 5 座島在 320×568 會捲的畫面）；捲走之後進島再回地圖＝回到英雄的島
+  //     g. 鍵盤 Tab 到畫面外的島＝鏡頭移過去；Enter 跳過去（佔位島不吃 Tab）
+  //     h. 開新島的慶祝：那座島在畫面外 → 鏡頭先移過去給孩子看，慶祝完回英雄的島
+  //     i. 捲動時不重畫世界圖層、島按鈕的 top 不變（只改 #isles 的 transform，不重排版面）
+  {
+    const sum=[];
+    for(const [nm,w,h,o0] of [['pixel7',412,915,{dsf:2.625,touch:true,mobile:true}],['iphone',390,844,{}],['w280',280,653,{}],['tablet',820,1180,{}],['landscape',915,412,{}]])
+      for(const lang of ['en','zh-Hant'])for(const open_ of [false,true])for(const n of [5,10]){
+        const p=await open(b,{width:w,height:h},'?lang='+lang+(n===10?'&dev=1&slots=10':''),{...o0,unlock:open_});
+        await p.click('#bPlay');await toMapReady(p);await p.waitForTimeout(80);
+        const s=await p.evaluate(MAPSCAN);
+        const x=await p.evaluate(INVIEW_ID=>({btn:document.querySelectorAll('.isl-btn').length,ph:document.querySelectorAll('.isl-btn[data-ph]').length,at:JI.at,atIn:(new Function('return '+INVIEW_ID))()('fling'),lk:[...document.querySelectorAll('.isl-btn.locked:not([data-ph])')].map(e=>e.dataset.isl).join()}),INVIEW.toString());
+        const good=s.bad.length===0&&s.n===n&&x.btn===n&&x.ph===n-5&&x.atIn&&x.lk===(open_?'':'wind,door,cookie')&&(nm!=='tablet'||n!==5||s.max===0)&&p._errs.length===0;
+        sum.push(`${nm}/${lang}/${open_?'open':'new'}/${n}: IR ${s.IR} scroll ${s.max}`);
+        ok(good,`0.8.0 map ${nm} ${lang} ${open_?'all open':'fresh'} ${n} slots: every island fully visible when scrolled to, every stone path 2+ whole stones and none under a name, names clear of other islands`,JSON.stringify({...s,...x,e:p._errs.slice(0,2)}));
+        if(lang==='en'&&!open_)await p.screenshot({path:`${OUT}/map080-${nm}-${n}.png`});
+        await p.context().close();
+      }
+    console.log('  sizes: '+sum.filter((_,i)=>i%4===0||i%4===1).join(' · '));
+  }
+  {
+    const p=await open(b,{width:412,height:915},'?slots=10&first=5');await p.click('#bPlay');await toMapReady(p);
+    const r=await p.evaluate(()=>({btn:document.querySelectorAll('.isl-btn').length,ph:document.querySelectorAll('.isl-btn[data-ph]').length,hook:typeof JI.mapSlots,ids:JI.layout.ids.join(),st:JI.stones().length}));
+    const q=await open(b,{width:412,height:915},'?dev=1');await q.click('#bPlay');await toMapReady(q);
+    const r2=await q.evaluate(()=>({btn:document.querySelectorAll('.isl-btn').length,hook:typeof JI.mapSlots,ids:JI.layout.ids.join()}));
+    ok(r.btn===5&&r.ph===0&&r.hook==='undefined'&&r.ids==='fling,loop,wind,door,cookie'&&r.st===4&&r2.btn===5&&r2.hook==='function'&&r2.ids===r.ids&&p._errs.length===0,
+      'release build: only the 5 real islands on the map (no placeholder islands, slots param ignored without dev)',JSON.stringify({r,r2}));
+    await p.context().close();await q.context().close();
+  }
+  {
+    // c. 滑鼠（Pixel 大小、10 格：可以捲 ~420 px）
+    const p=await open(b,{width:412,height:915},'?dev=1&slots=10');await p.click('#bPlay');await toMapReady(p);await p.waitForTimeout(100);
+    const cam=()=>p.evaluate(()=>JI.cam);
+    const sea=await p.evaluate(()=>{const cv=document.getElementById('cv');for(let y=JI.cam.top+40;y<JI.cam.bottom-40;y+=6)for(const x of [innerWidth/2,innerWidth/2-24,innerWidth/2+24])if(document.elementFromPoint(x,y)===cv)return {x,y};return null;});
+    const settle=()=>poll(p,()=>{const c=JI.cam;if(window.__lc===c.y)return true;window.__lc=c.y;return false;},null,4000);
+    const c0=await cam();
+    await p.mouse.move(sea.x,sea.y+120);await p.mouse.down();for(let k=1;k<=11;k++){await p.mouse.move(sea.x,sea.y+120-20*k);}
+    const mid=await cam();await p.waitForTimeout(150);await p.mouse.up();await settle();const c1=await cam();
+    // 夾在範圍內：往上拖很遠＝最底；往下拖很遠＝最頂
+    await p.mouse.move(sea.x,sea.y);await p.mouse.down();for(let k=1;k<=12;k++)await p.mouse.move(sea.x,sea.y-k*200);const top=await cam();await p.waitForTimeout(150);await p.mouse.up();
+    await p.mouse.move(sea.x,sea.y);await p.mouse.down();for(let k=1;k<=12;k++)await p.mouse.move(sea.x,sea.y+k*300);const bot=await cam();await p.waitForTimeout(150);await p.mouse.up();await settle();
+    // 滾輪
+    await p.mouse.move(sea.x,sea.y);await p.mouse.wheel(0,120);const w1=await poll(p,()=>JI.cam.y>0&&JI.cam);await p.mouse.wheel(0,99999);const w2=await poll(p,()=>JI.cam.y>=JI.cam.max&&JI.cam);
+    await p.mouse.wheel(0,-99999);const w3=await poll(p,()=>JI.cam.y===0&&JI.cam);
+    ok(c0.y===0&&c0.max>300&&!!sea&&mid.drag&&Math.abs(mid.y-200)<=2&&c1.y>=mid.y-1&&c1.y<=c1.max&&!c1.drag&&top.y===top.max&&bot.y===0&&!!w1&&Math.abs(w1.y-120)<=1&&!!w2&&w2.y===w2.max&&!!w3&&p._errs.length===0,
+      'mouse drag scrolls the map, clamped at both ends; wheel scrolls',JSON.stringify({c0:c0.y,max:c0.max,sea,mid:{y:mid.y,drag:mid.drag},c1:c1.y,top:top.y,bot:bot.y,w1:w1&&w1.y,w2:w2&&w2.y,w3:w3&&w3.y}));
+    // 點島：手抖 3 px＝點（跳島），不算拖
+    const L=await p.evaluate(()=>JI.layout.pos);
+    await p.mouse.move(L.loop.x,L.loop.y);await p.mouse.down();await p.mouse.move(L.loop.x+3,L.loop.y+2);const d1=await cam();await p.mouse.up();
+    const hop1=await poll(p,()=>JI.flow==='map'&&JI.at==='loop',null,4000);
+    // 從島上開始拖：捲、不跳島；拖回原位放手（同一個按鈕上放開＝瀏覽器會送 click）也不算點
+    const L2=await p.evaluate(()=>JI.layout.pos),c2=await cam();
+    await p.mouse.move(L2.wind.x,L2.wind.y);await p.mouse.down();for(let k=1;k<=8;k++)await p.mouse.move(L2.wind.x,L2.wind.y-10*k);const d2=await cam();
+    for(let k=7;k>=0;k--)await p.mouse.move(L2.wind.x,L2.wind.y-10*k);await p.waitForTimeout(120);await p.mouse.up();await p.waitForTimeout(400);
+    const after=await p.evaluate(()=>({flow:JI.flow,at:JI.at,hops:JI.stats().hops}));
+    await p.mouse.move(L2.wind.x,L2.wind.y);await p.mouse.down();for(let k=1;k<=8;k++)await p.mouse.move(L2.wind.x,L2.wind.y-10*k);await p.mouse.up();await p.waitForTimeout(400);
+    const after2=await p.evaluate(()=>({flow:JI.flow,at:JI.at,hops:JI.stats().hops,cam:JI.cam.y}));
+    ok(!d1.drag&&!!hop1&&d2.drag&&Math.abs((d2.y-c2.y)-70)<=2&&after.flow==='map'&&after.at==='loop'&&after.hops===1&&after2.at==='loop'&&after2.hops===1&&p._errs.length===0,
+      'a tap with a 3 px wobble still hops; a drag that starts on an island scrolls and never hops (even when let go on the same island)',JSON.stringify({d1:d1.drag,hop1:!!hop1,c2:c2.y,d2:{y:d2.y,drag:d2.drag},after,after2}));
+    // i. 捲動時不重畫世界圖層、島按鈕的 top 不變（只改 #isles 的 transform）
+    const s0=await p.evaluate(()=>({b:JI.cam.builds,top:document.getElementById('iFling').style.top,tf:document.getElementById('isles').style.transform}));
+    await p.mouse.move(sea.x,sea.y);for(let k=0;k<6;k++){await p.mouse.wheel(0,k%2?-90:150);await frames(p,3);}
+    const s1=await p.evaluate(()=>({b:JI.cam.builds,top:document.getElementById('iFling').style.top,tf:document.getElementById('isles').style.transform,y:JI.cam.y}));
+    ok(s1.b===s0.b&&s1.top===s0.top&&s1.tf!==s0.tf&&/translate3d/.test(s1.tf)&&p._errs.length===0,'scrolling moves #isles by transform only: no static-layer rebuild, island buttons keep their top',JSON.stringify({s0,s1}));
+    await p.context().close();
+  }
+  {
+    // d. 真觸控（Pixel 7、dsf 2.625、CDP 觸控）
+    const p=await open(b,{width:412,height:915},'?dev=1&slots=10',{dsf:2.625,touch:true,mobile:true});await p.tap('#bPlay');await toMapReady(p);await p.waitForTimeout(100);
+    const cdp=await p.context().newCDPSession(p);const T=(type,pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts});
+    const sea=await p.evaluate(()=>{const cv=document.getElementById('cv');for(let y=JI.cam.top+60;y<JI.cam.bottom-40;y+=6)for(const x of [innerWidth/2,innerWidth/2-24,innerWidth/2+24])if(document.elementFromPoint(x,y)===cv)return {x,y};return null;});
+    await T('touchStart',[{x:sea.x,y:sea.y+100,id:1}]);for(let k=1;k<=10;k++){await T('touchMove',[{x:sea.x,y:sea.y+100-15*k,id:1}]);await p.waitForTimeout(8);}
+    const mid=await p.evaluate(()=>JI.cam);await p.waitForTimeout(120);await T('touchEnd',[]);const tEnd=Date.now();
+    await p.evaluate(()=>JI.camTo(0));const lp=await p.evaluate(()=>JI.layout.pos.loop);await p.touchscreen.tap(lp.x,lp.y);const gap=Date.now()-tEnd;const h=await poll(p,()=>JI.flow==='map'&&JI.at==='loop',null,4000);
+    const wp=await p.evaluate(()=>JI.layout.pos.wind),c3=await p.evaluate(()=>JI.cam.y);
+    await T('touchStart',[{x:wp.x,y:wp.y,id:1}]);for(let k=1;k<=6;k++){await T('touchMove',[{x:wp.x,y:wp.y-12*k,id:1}]);await p.waitForTimeout(8);}await T('touchEnd',[]);await p.waitForTimeout(400);
+    const r=await p.evaluate(()=>({at:JI.at,flow:JI.flow,cam:JI.cam.y}));
+    ok(!!sea&&mid.drag&&mid.y>=105&&mid.y<=136&&!!h&&r.at==='loop'&&r.flow==='map'&&r.cam>c3+40&&p._errs.length===0,'touch: finger drag scrolls the map, a tap right after it still hops, a finger drag from an island does not hop',JSON.stringify({sea,mid:{y:mid.y,drag:mid.drag},tapAfterMs:gap,h:!!h,c3,r}));
+    await p.context().close();
+  }
+  {
+    // e. 跳島時鏡頭跟過去（10 格、真的島在第 6～10 格；英雄在彈彈島＝第 6 格、餅乾島＝第 10 格在畫面外）
+    const p=await open(b,{width:412,height:915},'?dev=1&slots=10&first=5',{unlock:true});await p.click('#bPlay');await toMapReady(p);await p.waitForTimeout(100);
+    const IV=id=>p.evaluate(new Function('id','return ('+INVIEW.toString()+')(id)'),id);
+    const s0=await p.evaluate(()=>({cam:JI.cam.y,max:JI.cam.max,at:JI.at})),f0=await IV('fling'),k0=await IV('cookie');
+    await p.evaluate(()=>{window.__s=[];(function f(){__s.push([JI.hop?JI.hop.t:-1,JI.cam.y]);if(__s.length<400)requestAnimationFrame(f);})();});
+    await p.evaluate(()=>JI.hopTo('cookie'));await poll(p,()=>JI.flow==='map'&&JI.at==='cookie',null,6000);await frames(p,4);
+    const s=await p.evaluate(()=>__s),end=await p.evaluate(()=>JI.cam.y),k1=await IV('cookie');
+    const during=s.filter(x=>x[0]>=0),firstAfter=s.find((x,i)=>x[0]<0&&i>0&&s[i-1][0]>=0);
+    const mono=during.every((x,i)=>i===0||x[1]>=during[i-1][1]-0.01),mids=new Set(during.map(x=>Math.round(x[1])).filter(v=>v>Math.round(s0.cam)+2&&v<Math.round(end)-2)).size;
+    ok(s0.at==='fling'&&s0.cam>0&&f0&&!k0&&k1&&end>s0.cam+100&&mono&&mids>=3&&!!firstAfter&&Math.abs(firstAfter[1]-end)<=1&&p._errs.length===0,
+      'hop to an island off screen: the camera moves with the hero (one direction, in steps, already there on landing)',JSON.stringify({s0,f0,k0,k1,end,frames:during.length,mids,mono,firstAfter}));
+    // 點一座只露出一半的島：照樣跳，落地後在可視區中間
+    //   風車島（第 8 格）：捲到它的島心在可視區底下 12 px，只露出上半
+    await p.evaluate(()=>{const P=JI.layout.pos.wind,c=JI.cam;JI.camTo(c.y+(P.y-(c.bottom-12)));});await frames(p,2);
+    const dp=await p.evaluate(()=>JI.layout.pos.wind);const dIn=await IV('wind');
+    await p.mouse.click(dp.x,dp.y-10);await poll(p,()=>JI.flow==='map'&&JI.at==='wind',null,4000);await frames(p,3);
+    const d1=await IV('wind'),pc=await p.evaluate(()=>{const P=JI.layout.pos.wind,c=JI.cam,IR=JI.layout.IR;return {off:+Math.abs((P.y-IR*1.05+P.y+IR+24)/2-(c.top+c.bottom)/2).toFixed(2),y:c.y,max:c.max};});
+    ok(!dIn&&d1&&pc.off<=1&&pc.y<pc.max&&p._errs.length===0,'tapping a half-visible island hops there and centres it',JSON.stringify({dIn,d1,pc}));
+    await p.context().close();
+  }
+  {
+    // f. 重新整理後英雄的島在可視區
+    const hubAt=at=>JSON.stringify({v:1,at,opened:0,pick:[],hops:0,cleared:{},unlocked:{wind:1,door:1,cookie:1}});
+    const IVs='return ('+INVIEW.toString()+')(id)';
+    for(const [nm,w,h,q] of [['10 slots, hero on slot 10',412,915,'?dev=1&slots=10&first=5'],['5 islands on 320x568 (scrolls)',320,568,'']]){
+      const p=await open(b,{width:w,height:h},q,{seed:{'jfgame.hub':hubAt('cookie')}});await p.click('#bPlay');await toMapReady(p);await frames(p,2);
+      const a=await p.evaluate(new Function('id',IVs),'cookie'),c1=await p.evaluate(()=>JI.cam);
+      await p.reload();await poll(p,()=>!!window.JI);await p.click('#bPlay');await toMapReady(p);await frames(p,2);
+      const a2=await p.evaluate(new Function('id',IVs),'cookie'),c2=await p.evaluate(()=>JI.cam),at2=await p.evaluate(()=>JI.at);
+      // 捲走（拖到最上面）→ 進島 → 回地圖：鏡頭回到英雄的島
+      await p.evaluate(()=>JI.camTo(0));await p.click('#cGo');await poll(p,()=>JI.cur==='cookie');await p.click('#bMap');await toMapReady(p);await frames(p,2);
+      const a3=await p.evaluate(new Function('id',IVs),'cookie'),c3=await p.evaluate(()=>JI.cam.y);
+      ok(a&&a2&&a3&&at2==='cookie'&&c1.max>0&&c1.y>0&&c2.y===c1.y&&c3===c1.y&&p._errs.length===0,`reload: the hero's island is on screen when the map opens (${nm}); scrolled away → island → map comes back to it`,JSON.stringify({a,a2,a3,cam:[c1.y,c2.y,c3],max:c1.max}));
+      await p.context().close();
+    }
+  }
+  {
+    // g. 鍵盤：Tab 到畫面外的島＝鏡頭移過去；Enter 跳過去
+    const p=await open(b,{width:412,height:915},'?dev=1&slots=10&first=5',{unlock:true});await p.click('#bPlay');await toMapReady(p);await p.waitForTimeout(100);
+    const IVs='return ('+INVIEW.toString()+')(id)',seen=[];let act='';
+    for(let k=0;k<24&&act!=='iCookie';k++){await p.keyboard.press('Tab');act=await p.evaluate(()=>document.activeElement&&document.activeElement.id);seen.push(act);
+      if(/^i[A-Z]/.test(act)){const id=await p.evaluate(()=>document.activeElement.dataset.isl);await poll(p,new Function('id',IVs),id,3000);}}
+    const kc=await poll(p,new Function('id',IVs),'cookie',3000),ph=seen.some(x=>/^iSlot/.test(x));
+    await p.keyboard.press('Enter');const hk=await poll(p,()=>JI.flow==='map'&&JI.at==='cookie',null,4000);
+    ok(act==='iCookie'&&!!kc&&!ph&&!!hk&&p._errs.length===0,'keyboard: Tab to an island off screen scrolls it into view, Enter hops there (placeholder islands take no focus)',JSON.stringify({seen,kc:!!kc,hk:!!hk}));
+    await p.context().close();
+  }
+  {
+    // h. 開新島的慶祝：餅乾島（第 5 格）在 Pixel 10 格的畫面外 → 鏡頭先移過去，慶祝完回彈彈島（英雄）
+    //    ★29：彈彈島 5 間（15）＋風車島 4 間（12）＋糖果門島第 1 間 2 星；打彈彈島第 6 間（b2）三星 → ★32：彈彈島全破、餅乾島打開、小花
+    const R29={};for(const k of ['r1','r2','r3','r4','b1','r5','r6','r7','w2'])R29[k]={tries:1,wins:1,best:3,fewest:2,replays:0,pops:0};R29.r8={tries:1,wins:1,best:2,fewest:3,replays:0,pops:0};
+    const p=await open(b,{width:412,height:915},'?dev=1&slots=10',{seed:{'jfgame.fling':JSON.stringify({v:3,plays:1,sec:0,rooms:R29,input:{screen:0,jelly:0,key:0}})}});
+    await p.click('#bPlay');await toMapReady(p);await p.waitForTimeout(100);
+    const IVs='return ('+INVIEW.toString()+')(id)',k0=await p.evaluate(new Function('id',IVs),'cookie'),t0=await p.evaluate(()=>({total:JI.total(),lk:JI.locked('cookie'),cam:JI.cam.y}));
+    await p.evaluate(()=>JF.go(5,'fling'));await poll(p,()=>JF.key==='b2'&&JF.state.mode==='stuck');const won=await route(p,'b2');await p.click('#bNext');
+    const op=await poll(p,()=>JI.flow==='map'&&JI.cele&&JI.cele.kind==='open'&&JI.cele.id==='cookie',null,12000);
+    const seen=await poll(p,new Function('id',IVs+'&&JI.cele&&JI.cele.kind==="open"'),'cookie',3000);
+    await poll(p,()=>!JI.cele,null,16000);const back=await poll(p,()=>JI.cam.y<=0.5&&JI.cam,null,4000);
+    ok(t0.total===29&&t0.lk&&t0.cam===0&&!k0&&!!won&&!!op&&!!seen&&!!back&&p._errs.length===0,'new island opens off screen: the camera goes to show it, then comes back to the hero',JSON.stringify({t0,k0,won:!!won,op:!!op,seen:!!seen,back:back&&back.y}));
+    await p.context().close();
+  }
+
   // 10) 效能（CPU 節流 4 倍、dsf 1）：地圖上（浪花＋英雄在五座島之間跳（0.7.0 起含餅乾島），戴著會轉的螺旋槳帽）；兩種島各畫一次最重的情況
   if(process.env.SKIP_PERF)console.log('SKIP perf (parallel run)');else{
     const p=await open(b,{width:412,height:915},'?dev=1',{unlock:true,init:`try{if(!sessionStorage.getItem('hat')){sessionStorage.setItem('hat','1');const H=JSON.parse(localStorage.getItem('jfgame.hub'));H.got={prop:1};H.seen={prop:1};H.hat='prop';localStorage.setItem('jfgame.hub',JSON.stringify(H));}}catch(e){}`});
@@ -939,6 +1130,16 @@ const ISLE_GAP=()=>{const L=JI.layout,P=L.pos,ids=Object.keys(P),IR=L.IR;let min
     const t0=Date.now();let k=0;while(Date.now()-t0<3500){await p.click(BTN[['loop','wind','door','cookie','fling'][k++%5]]).catch(()=>{});await p.waitForTimeout(450);}
     const w=await p.evaluate(()=>JI.perfWindow());await cdp.send('Emulation.setCPUThrottlingRate',{rate:1});
     ok(w.fps>=30&&w.jsMean<8&&(await p.evaluate(()=>JI.hat))==='prop','CPU x4 map with hops, dsf 1',JSON.stringify({fps:+w.fps.toFixed(0),jsMean:+w.jsMean.toFixed(2),jsP95:+w.jsP95.toFixed(2),frames:w.frames}));
+    // 0.8.0：地圖可以捲動——10 格（?dev=1&slots=10 的佔位島）上下拖曳捲動、放手有慣性（每幀貼世界圖層＋畫面大小的海）
+    {const q=await open(b,{width:412,height:915},'?dev=1&slots=10',{unlock:true});await q.click('#bPlay');await toMapReady(q);
+      const cq=await q.context().newCDPSession(q),mx=await q.evaluate(()=>JI.cam.max);
+      const sea=await q.evaluate(()=>{const cv=document.getElementById('cv');for(let y=JI.cam.top+40;y<JI.cam.bottom-40;y+=6)for(const x of [innerWidth/2,innerWidth/2-24,innerWidth/2+24])if(document.elementFromPoint(x,y)===cv)return {x,y};return null;});
+      await cq.send('Emulation.setCPUThrottlingRate',{rate:4});await q.evaluate(()=>JI.perfReset());
+      const ys=new Set();let d=0;const t4=Date.now();
+      while(sea&&Date.now()-t4<3500){await q.mouse.move(sea.x,sea.y);await q.mouse.down();for(let i=1;i<=12;i++){await q.mouse.move(sea.x,sea.y+(d%2?1:-1)*i*14);await q.waitForTimeout(16);}await q.mouse.up();await q.waitForTimeout(120);ys.add(Math.round(await q.evaluate(()=>JI.cam.y)));d++;}
+      const sw=await q.evaluate(()=>JI.perfWindow());await cq.send('Emulation.setCPUThrottlingRate',{rate:1});
+      ok(!!sea&&mx>200&&ys.size>=3&&sw.fps>=30&&sw.jsMean<8,'CPU x4 map, 10 slots, drag scrolling, dsf 1',JSON.stringify({fps:+sw.fps.toFixed(0),jsMean:+sw.jsMean.toFixed(2),jsP95:+sw.jsP95.toFixed(2),frames:sw.frames,max:mx,camYs:ys.size,drags:d}));
+      await q.context().close();}
     // 圈圈島：先畫好一條很長的 8 字形（最壞情況）再節流量
     await toMapReady(p);await hop(p,'loop');await p.click('#cGo');await poll(p,()=>JI.cur==='loop'&&GL.flow==='play');
     const P=[];for(let i=0;i<=120;i++){const s=i/120*Math.PI*2;P.push(await p.evaluate(([x,y])=>GL.toScreen(x,y),[180+85*Math.sin(s),240+45*Math.sin(2*s)]));}

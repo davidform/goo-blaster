@@ -77,8 +77,11 @@ body.map #hInfo{visibility:hidden}
 .small{font-size:13px;opacity:.85}
 .ov .ver{position:absolute;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));font-size:12px;opacity:.6;max-width:none}
 
-/* ---- 地圖：島是按鈕（位置由 hub 算），下面（橫向在右邊）是這座島的卡片 ---- */
-.isl-btn{position:fixed;z-index:3;padding:0;border:none;background:none;box-shadow:none;border-radius:50%;transform:translate(-50%,-50%)}
+/* ---- 地圖：島是按鈕（位置由 hub 算），下面（橫向在右邊）是這座島的卡片 ----
+   0.8.0 地圖可以上下捲：按鈕放在 #isles 裡，捲動只改 #isles 的 transform（不重排版面）。#isles 在頂端列（z 2）、卡片（z 4）底下：
+   捲到上面去的島不會蓋住頂端按鈕。touch-action:none：從島上開始拖也是捲地圖（不讓瀏覽器搶走這一下）*/
+#isles{position:fixed;left:0;top:0;width:100%;height:0;z-index:1;pointer-events:none}
+.isl-btn{position:absolute;z-index:3;padding:0;border:none;background:none;box-shadow:none;border-radius:50%;transform:translate(-50%,-50%);pointer-events:auto;touch-action:none}
 .isl-btn:active{transform:translate(-50%,-50%) scale(.97);box-shadow:none}
 .isl-btn .pill{position:absolute;left:50%;top:100%;transform:translate(-50%,-55%);white-space:nowrap;display:flex;flex-direction:column;align-items:center;
   background:#fffdf6;border:2px solid var(--edge);border-radius:14px;padding:3px 12px 4px;box-shadow:0 3px var(--sh);color:var(--ink);line-height:1.15}
