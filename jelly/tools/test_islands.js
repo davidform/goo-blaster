@@ -415,8 +415,10 @@ const ISLE_GAP=()=>{const L=JI.layout,P=L.pos,ids=Object.keys(P),IR=L.IR;let min
     await p.context().close();
   }
   {
-    const seed=`try{if(!sessionStorage.getItem('sd')){sessionStorage.setItem('sd','1');localStorage.setItem('jfgame.fling',JSON.stringify({v:3,plays:1,sec:0,rooms:{r1:{best:3,wins:1},r2:{best:3,wins:1},r3:{best:3,wins:1},r4:{best:3,wins:1}},input:{screen:0,jelly:0,key:0}}));}}catch(e){}`;
-    const p=await open(b,{width:412,height:915},'?lang=zh-Hant',{dsf:2,init:seed});await p.click('#bPlay');await toMapReady(p);await p.waitForTimeout(200);
+    // 舊紀錄用 o.seed 放（0.7.2 後）：原本用 init script 在頁面一開始讀 sessionStorage、寫 localStorage，第三輪偶爾整頁看到「空的另一份」localStorage，
+    //   下面「重新整理後還在」會紅（dur:false；0.6.0、0.7.2 各紅過一次，單獨重跑都綠）。見 open() 的 o.seed 說明
+    const seed={'jfgame.fling':JSON.stringify({v:3,plays:1,sec:0,rooms:{r1:{best:3,wins:1},r2:{best:3,wins:1},r3:{best:3,wins:1},r4:{best:3,wins:1}},input:{screen:0,jelly:0,key:0}})};
+    const p=await open(b,{width:412,height:915},'?lang=zh-Hant',{dsf:2,seed});await p.click('#bPlay');await toMapReady(p);await p.waitForTimeout(200);
     const r0=await p.evaluate(()=>({nw:document.getElementById('bRoad').classList.contains('new'),cele:JI.cele,looks:JI.looks().filter(l=>l.got).map(l=>l.k+(l.seen?'+':'')).join(),hat:JI.hat,label:document.getElementById('bRoad').getAttribute('aria-label')}));
     await p.screenshot({path:`${OUT}/map-road-badge.png`});
     // 地圖上英雄頭頂上方那一塊（不含身體：呼吸會讓頭頂上下動 0.04r）：同一個造型隔一下 vs 換戴小嫩芽
