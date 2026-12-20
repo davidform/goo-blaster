@@ -830,6 +830,7 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
   //      截圖真的看得到（字的黃色像素 ≥ 85%）、不壓任何名牌、不蓋英雄、整個在畫面內、在頂端按鈕下面、在卡片上面那一段；慶祝完 #fx 收起來
   //   b. 從餅乾島最後一間過關回地圖：全破慶祝（英雄站在那座島上）＋同時拿到的新帽子，一則一則看：每一則都看得到、在畫面內、不蓋英雄
   //   c. 慶祝到一半進島：#fx 立刻收起來，不會疊在房間畫面上
+  //   d. （0.10.0）0.9.2 的玩家第一次看到 7 座島：只慶祝糖管島、字整個看得到（橫向時鏡頭要先移過去）
   {
     const safe=async(name,fn)=>{try{await fn();}catch(e){ok(false,name+' (threw)',String(e&&e.message||e).split('\n')[0].slice(0,240));}finally{for(const c of b.contexts())await c.close().catch(()=>{});}};
     const FLS=o=>JSON.stringify({v:3,plays:9,sec:900,rooms:Object.fromEntries(Object.entries(o).map(([k,b])=>[k,{tries:2,wins:b?1:0,best:b,fewest:b?2:0,replays:0,pops:0}])),input:{screen:9,jelly:0,key:0}});
@@ -839,7 +840,7 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
       'jfgame.hub':JSON.stringify({v:1,at:'cookie',opened:3,pick:[],hops:5,cleared:{fling:1,loop:1,wind:1,door:1,cookie:1},unlocked:{wind:1,door:1,cookie:1}})});
     // 慶祝字完全不透明、鏡頭停好的那一刻量（t 0.5～1.9 秒）；回傳 null＝還沒到
     const CELECHK=()=>{const c=JI.cele,d=JI.celeDraw,fx=document.getElementById('fx');if(!c||!d||JI.hop||c.t<0.5||c.t>1.9)return null;
-      if(JI.cam.drag||Math.abs(JI.cam.y-(window.__cy??-1))>0.5){window.__cy=JI.cam.y;return null;}
+      if(JI.cam.drag||JI.cam.y!==(window.__cy??-1)){window.__cy=JI.cam.y;return null;}   // 0.10.0：鏡頭要完全停住（它最後 0.25 px 會直接對齊）；舊的「差 0.5 以內」在鏡頭快停時會量到移動中的字（橫向開糖管島：0.83）
       const J=e=>{const r=e.getBoundingClientRect();return {l:r.left,t:r.top,r:r.right,b:r.bottom};},ov=(a,b)=>a.l<b.r&&b.l<a.r&&a.t<b.b&&b.t<a.b;
       const box={l:d.left-8,r:d.right+8,t:d.top,b:d.top+d.fs*1.2},F=J(fx),inF=F.l<=box.l+1&&F.r>=box.r-1&&F.t<=box.t+1&&F.b>=box.b-1;
       const pills=[...document.querySelectorAll('.isl-btn .pill')].filter(e=>ov(J(e),box)).map(e=>e.parentElement.dataset.isl);
@@ -862,6 +863,16 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
         const R={...m,fx:undefined,...v,ratio:v.want>=200?+(v.seen/v.want).toFixed(3):0,gone:!!gone};
         ok(!!m&&m.id==='drift'&&m.kind==='open'&&m.txt==='New island!'&&m.shown&&m.inF&&m.z&&m.op===1&&R.ratio>=0.95&&m.pills.length===0&&!m.hero&&m.inV&&!!gone&&p._errs.length===0,
           `"New island!" is not hidden by island pills ${nm}: own layer above the pills, ≥95% of the text visible in a screenshot, no pill or hero under it, on screen, layer hidden afterwards`,JSON.stringify(R));});
+    // d.（0.10.0）0.9.2 的玩家（群島紀錄 mapN:6、漂漂島已打開）第一次看到 7 座島：只慶祝糖管島；橫向時糖管島在畫面外 → 鏡頭先移過去，字照樣整個看得到
+    const NEW7=()=>{const o=OLD();o['jfgame.hub']=JSON.stringify({...JSON.parse(o['jfgame.hub']),mapN:6,unlocked:{wind:1,door:1,cookie:1,drift:1}});return o;};
+    for(const [nm,w,h] of [['pixel',412,915],['land',915,412]])
+      await safe('27d '+nm,async()=>{const p=await open(b,{width:w,height:h},'',{seed:NEW7()});await p.click('#bPlay');await toMapReady(p);
+        const m=await poll(p,CELECHK,null,9000);const v=m?await SEEN(p,m.fx):{want:0,seen:0};const q=await p.evaluate(()=>JI.celeQ.map(c=>c.id+':'+c.kind).join());
+        const gone=await poll(p,()=>!JI.cele&&document.getElementById('fx').classList.contains('hide'),null,6000);
+        const st=await p.evaluate(()=>({mapN:JSON.parse(localStorage.getItem('jfgame.hub')).mapN,lk:JI.locked('pipe')}));
+        const R={...m,fx:undefined,...v,ratio:v.want>=200?+(v.seen/v.want).toFixed(3):0,q,gone:!!gone,...st};
+        ok(!!m&&m.id==='pipe'&&m.kind==='open'&&q==='pipe:open'&&m.shown&&m.op===1&&R.ratio>=0.95&&m.pills.length===0&&!m.hero&&m.inV&&!!gone&&st.mapN===7&&!st.lk&&p._errs.length===0,
+          `a 0.9.2 player (map of 6 islands seen) gets one "New island!" for Pipe Island only ${nm}: fully visible, no pill or hero under it; the record now says 7 islands`,JSON.stringify(R));});
     // b.
     // ★69（彈系 54＋餅乾 15，圈圈島沒玩）→ 過了第 6 間 ★72＝金帽子的門檻：全破＋新帽子兩則慶祝排在一起
     //   0.10.0：mapN:99＝這份紀錄已經看過所有的島 → ★69 已過的新島（糖管島 ★50）開機時默默打開、不排「開新島」，這一節只看全破＋新帽子
