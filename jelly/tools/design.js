@@ -8,6 +8,7 @@
 const fs=require('fs'),path=require('path');
 const g={};new Function('globalThis','window',fs.readFileSync(path.join(__dirname,'..','fling-core.js.part'),'utf8').replace("typeof window!=='undefined'?window:globalThis",'globalThis'))(g,undefined);
 const C=g.JFCORE;
+if(process.env.PATCH)for(const [rn,o] of Object.entries(JSON.parse(process.env.PATCH)))Object.assign(C.ROOMS[rn-1],o);   // 試擺：PATCH='{"15":{"stars":[[x,y],…]}}'（只改這次量的，不動檔案）
 if(process.env.NOFAN)C.ROOMS.forEach(r=>{r.fans=[];});   // 對照：拿掉風扇，看風扇是不是真的有用
 if(process.env.NOBTN)C.ROOMS.forEach(r=>{r.blocks=r.blocks.filter(b=>b.t!=='d');});   // 對照：門一開始就打開
 const [cmd,...rest]=process.argv.slice(2);
@@ -105,7 +106,7 @@ else if(cmd==='limit3'){
     return {kind:'fly',x:s.x,y:s.y,btn:0,got:s.got};};
   const bits=g=>(g&1)+(g>>1&1)+(g>>2&1);
   for(const rn of rooms(rest)){const room=C.buildRoom(C.ROOMS[rn-1]);let seed=999+rn;const rnd=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
-    const att3=[];let jarEarly=0;
+    const att3=[];let jarEarly=0;const starHit=[0,0,0];
     for(let tr=0;tr<TR;tr++){let st=C.newState(room),fl=0,res3=Infinity,guard=0;
       while(fl<40&&guard++<400){const MODE=rnd()<0.5?'goal':'up',all=st.got===7;
         const base=Math.atan2(st.ny,st.nx),J=room.def.jar,jx=J.x+J.w/2,jy=J.y;let win=null,star=null,starN=0,fallback=null,stickBest=null,bounce=null,any=null,btn=null;
@@ -123,10 +124,10 @@ else if(cmd==='limit3'){
           if(!fallback)fallback=[ax,ay,p];if(!any)any=[ax,ay,p];}
         const r=rnd(),sh=(r<0.85?(win||star):null)||(btn&&r<0.6?btn:null)||(bounce&&r<0.3?bounce:null)||(stickBest&&r<0.85?stickBest.s:null)||fallback||bounce||any;if(!sh)continue;
         fl++;const s=sim(room,st,sh[0],sh[1],sh[2]);
-        if(!s||s.mode==='pop')break;if(s.mode==='won'){if(s.got===7)res3=fl;else jarEarly++;break;}st=s;}
-      att3.push(res3);}
+        if(!s||s.mode==='pop'){st=s||st;break;}if(s.mode==='won'){st=s;if(s.got===7)res3=fl;else jarEarly++;break;}st=s;}
+      for(let i=0;i<3;i++)if(st.got>>i&1)starHit[i]++;att3.push(res3);}
     const S3=n=>+(100*att3.filter(x=>x<=n).length/TR).toFixed(1);
-    const out={room:rn,key:C.ROOMS[rn-1].key,limit:C.ROOMS[rn-1].limit||0,three:{},jarEarly:+(100*jarEarly/TR).toFixed(1)};for(const n of [2,3,4,5,6,7,8,9,10,11,12,13,14,15,20,40])out.three[n]=S3(n);
+    const out={room:rn,key:C.ROOMS[rn-1].key,limit:C.ROOMS[rn-1].limit||0,three:{},jarEarly:+(100*jarEarly/TR).toFixed(1),star:starHit.map(v=>+(100*v/TR).toFixed(1))};for(const n of [2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,40])out.three[n]=S3(n);
     console.log(JSON.stringify(out));}
 }
 else if(cmd==='paths'){

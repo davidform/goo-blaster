@@ -10,7 +10,7 @@ const OUT=process.argv[2]||'/tmp/ji-test';fs.mkdirSync(OUT,{recursive:true});
 const ROUTES={r1:[[272,0.9],[280,0.72]],r2:[[296,0.78],[248,0.66]],r3:[[284,0.72],[252,0.54],[312,0.54]],r4:[[272,0.78],[240,0.66]],
   r5:[[285,0.64],[48,0.48]],r6:[[243,0.6],[201,0.96]],r7:[[288,0.96],[114,0.88],[276,0.64]],r8:[[267,0.84],[294,0.56]],r9:[[273,0.8],[285,0.88],[198,0.96],[54,0.64]],
   r10:[[255,0.96],[141,0.4],[306,0.88],[258,0.52]],r11:[[0,0.12],[282,0.92],[231,0.72],[39,0.32]],r12:[[300,0.68],[237,0.96],[258,0.72]],
-  b1:[[0,0.24],[285,0.8],[183,0.96],[273,0.96]],b2:[[219,0.96],[252,0.44]],w1:[[327,0.84],[267,0.68],[270,0.56]],w2:[[330,0.8],[171,0.36],[300,0.76]],
+  b1:[[0,0.24],[285,0.8],[183,0.96],[273,0.96]],b2:[[219,0.96],[252,0.44]],w1:[[270,0.68],[21,0.68],[312,0.6]],w2:[[330,0.8],[171,0.36],[300,0.76]],
   w3:[[177,0.12],[108,0.64],[300,0.96]],d1:[[0,0.24],[267,0.72],[300,0.64],[195,0.32]]};
 const SETS={fling:['r1','r2','r3','r4','b1','b2'],wind:['r5','r6','r7','w2','w1','w3'],door:['r8','r9','d1','r10','r11','r12']};
 const ISLES=['fling','loop','wind','door'],BTN={fling:'#iFling',loop:'#iLoop',wind:'#iWind',door:'#iDoor'};
@@ -450,7 +450,7 @@ const overlap=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top
   //     c. 剛好用第 N 下過關＝過關（不是用完）；d. 不限的房間照舊「彈了 N 次」、彈幾次都不會重來
   //     e. 用完的那一刻回地圖、再進來：一樣會重來，不會卡在「不能彈」；f. 中文字、320 寬頂端不被切
   {
-    const LIM={r3:13,r4:4,b1:7,b2:8,r7:5,w2:5,w1:12,w3:12,d1:6,r10:8,r11:8,r12:5};   // 0.5.0 三顆星才過關：用會撿星星的 bot 重新量過（history.md）
+    const LIM={r3:13,r4:4,b1:7,b2:8,r7:5,w2:5,w1:5,w3:12,d1:6,r10:8,r11:8,r12:5};   // 0.5.0 三顆星才過關：用會撿星星的 bot 重新量過；0.5.1 w1 重擺星星 12→5（history.md）
     const p=await open(b,{width:390,height:844},'',{unlock:true});await p.click('#bPlay');await toMapReady(p);
     const d=await p.evaluate(()=>{const o={};for(const r of JFCORE.ROOMS)o[r.key]=r.limit||0;return {lim:o,sets:JF.sets};});
     const bad=[];for(const id of ['fling','wind','door'])d.sets[id].forEach((k,i)=>{const n=d.lim[k];
@@ -663,6 +663,20 @@ const overlap=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top
     const t=await q.evaluate(()=>({t:[...document.querySelectorAll('#cRooms button')].map(e=>e.classList.contains('lk')?'_':e.classList.contains('nx')?'N':'O').join(''),b:document.querySelector('#cRooms button b').textContent,go:document.getElementById('cGo').textContent,pill:document.querySelector('#iFling .pill i').textContent}));
     ok(t.t==='ON____'&&t.b==='★☆☆'&&t.go==='Play room 2'&&t.pill==='★ 1/18'&&q._errs.length===0,'old save: a room cleared with 1 star still counts as cleared',JSON.stringify(t));
     await q.context().close();
+  }
+
+  // 18) 步數上限的設計規則（0.5.1）：有上限的每一間，「會撿星星、比較仔細的新手 bot」（tools/design.js limit3，K=40、2000 回、固定種子）
+  //     每一回 N 下內三星進罐子 ≥10%。0.5.0 的 w1 只有 4.5%（星星擺得不好）沒有測試抓到，只是記在文件裡；這一節把規則釘住，
+  //     以後改房間、改物理，哪一間掉到 10% 以下就變紅。不開瀏覽器，結果每次都一樣（不是機率性的驗收）。
+  {
+    const {spawn}=require('child_process');const run=rs=>new Promise(res=>{let o='';const c=spawn('node',[path.join(__dirname,'design.js'),'limit3',...rs.map(String)],{env:{...process.env,K:'40',TR:'2000',PATCH:''}});
+      c.stdout.on('data',d=>o+=d);c.on('close',()=>res(o.trim().split('\n').filter(l=>l.startsWith('{')).map(l=>JSON.parse(l))));});
+    const parts=await Promise.all([[1,2,3,4,5,6],[7,8,9,10,11,12],[13,14,15,16,17,18]].map(run));const all=parts.flat();
+    const lim=all.filter(r=>r.limit>0),bad=lim.filter(r=>!(r.three[r.limit]>=10));
+    ok(all.length===18&&lim.length===12&&bad.length===0,'design rule: in every limited room a careful novice gets 3 stars within N at least 10% of the time',
+      JSON.stringify({rooms:all.length,limited:lim.map(r=>r.key+':'+r.limit+'='+r.three[r.limit]+'%'),bad:bad.map(r=>r.key)}));
+    const w=all.find(r=>r.key==='w1');
+    ok(!!w&&w.limit===5&&w.three[5]>=10&&Math.min(...w.star)>=50,'wind room 5 (w1): every star is reachable for the novice (each star in at least half of the rounds)',JSON.stringify(w&&{limit:w.limit,n5:w.three[5],star:w.star}));
   }
 
   // 10) 效能（CPU 節流 4 倍、dsf 1）：地圖上（浪花＋英雄在四座島之間跳，戴著會轉的螺旋槳帽）；兩種島各畫一次最重的情況
