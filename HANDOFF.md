@@ -50,9 +50,9 @@
   ⑤（09，同網址）：4 座島×6 間（彈彈／圈圈／風車★10／糖果門★20，彈系三座共用一套引擎 `SETS`）＋星星路造型（★5～72 固定里程碑，可換戴）；
   彈系存檔改用房間 key（v3，舊存檔照 key 搬）；test_islands 138＋test_edge 43。**等負責人**：從新紀錄玩，回饋長度／鎖島／造型／共用音樂。
 - **正式版《果凍彈彈》（12/18 負責人決定：群島整款＝正式遊戲）**：`jelly/`（.part → `python3 jelly/build.py`；試玩版 proto/ 凍結當參考）。
-  計畫 design/jelly-fling/00-production-plan.md、逐版紀錄 history.md；`const BUILD`（標題畫面顯示）＝**0.7.1**；Summary 用 `jelly 0.x.y: …`；
+  計畫 design/jelly-fling/00-production-plan.md、逐版紀錄 history.md；`const BUILD`（標題畫面顯示）＝**0.7.2**；Summary 用 `jelly 0.x.y: …`；
   存檔 `jfgame.*`（不讀試玩版）；https://davidform.github.io/goo-blaster/jelly/ 。0.2.0＝彈系三座島步數上限（12 間，N＝三星最少＋2，bot<10% 再加；`tools/design.js limit`）；
-  0.3.0＝圈圈島步數上限；0.4.0＝房間依序解鎖；0.5.0＝過關要三顆星（彈系少拿＝重來；N 用 `design.js limit3` K=40 重量；圈圈 N＝三星門檻；舊的一星過關照算）；0.5.1／0.5.2＝風車島第 5 間、第 2 間重擺星星（設計規則寫成測試第 18 節）；0.5.3＝18 間全部有上限（教學房間 K=40 ≥25%；K=12 只有 5～18%，第 1 間要真人試玩）；0.6.0＝風車島、糖果門島各自的歌（音樂組＋Astra；沒人聽過，等負責人）；0.7.0＝第 5 座島餅乾島（酥酥餅乾：站一次就碎；★30 開；地圖五座島）；0.7.1＝餅乾島的歌＋喀滋。**12/20 起團隊連續做、重大決策才停：`design/jelly-fling/01-team.md`（角色、停下來的條件、待辦）**。現有遊戲照常上線、B 換裝暫停。
+  0.3.0＝圈圈島步數上限；0.4.0＝房間依序解鎖；0.5.0＝過關要三顆星（彈系少拿＝重來；N 用 `design.js limit3` K=40 重量；圈圈 N＝三星門檻；舊的一星過關照算）；0.5.1／0.5.2＝風車島第 5 間、第 2 間重擺星星（設計規則寫成測試第 18 節）；0.5.3＝18 間全部有上限（教學房間 K=40 ≥25%；K=12 只有 5～18%，第 1 間要真人試玩）；0.6.0＝風車島、糖果門島各自的歌（音樂組＋Astra；沒人聽過，等負責人）；0.7.0＝第 5 座島餅乾島（酥酥餅乾：站一次就碎；★30 開；地圖五座島）；0.7.1＝餅乾島的歌＋喀滋；0.7.2＝手機上看得到通往餅乾島的跳石路。**12/20 起團隊連續做、重大決策才停：`design/jelly-fling/01-team.md`（角色、停下來的條件、待辦）**。現有遊戲照常上線、B 換裝暫停。
 
 ## 測試套件（2026-12-15 修綠＋補回舊分支測試）
 - 預設套件 **110 支**（101 py＋8 js＋1 效能；含 py_home／adventure／upgrades／garden／settings_jelly）。v0.9.104：110/110；滿載 109/110（py_test9 逾時，單獨重跑綠）。
@@ -77,4 +77,4 @@
   金鑰只存在雲端環境 goo-blaster 的設定，不在 repo；流程文件只在舊分支 native/ITCH-PUBLISHING.md。Pixel 10 Pro 卡頓仍未定位（docs-15）；隱私政策 /privacy.html。
 
 ## 本輪 Commit Summary
-- 歷史各筆見 docs-14 與 git log。本輪：`jelly 0.7.1: cookie island song and crumb sound`／`docs: Jelly Fling 0.7.1 notes, cookie music spec and handoff`
+- 歷史各筆見 docs-14 與 git log。本輪：`jelly 0.7.2: show the path to cookie island on phones`／`docs: Jelly Fling 0.7.2 notes and handoff`
