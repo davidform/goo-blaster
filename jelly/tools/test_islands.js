@@ -362,6 +362,7 @@ const SETTLE=()=>{const C=GLCORE,d=GL.def;let calm=0;for(let i=0;i<200&&calm<1;i
   //     ③ 這一種不放水（遊戲端的事，已回報製作人）：resume() 之後音訊時鐘先走，ctx.state 要等主執行緒輪到一個工作才變 running；引擎的 tick 看到 state!=='running' 就不排。
   //        主執行緒很塞時這段落差 40～120 ms，比排程器手上剩的量還多 → 跳到下一個小節線（最多 2.1 秒沒音樂）。照樣 FAIL；JSON 裡 stateLag＝state 還寫 suspended 時時鐘已經走了幾 ms
   //        （注入 400 ms 落差驗過：原版 FAIL、stateLag 400；臨時副本把 tick 改成只擋 'closed' 就 PASS）。12 支平行＋燒 CPU（平均負載 18～28）約 3/100 次會碰到
+  //        → 0.11.1 修好了（兩套引擎的 tick 只擋 'closed'），第 31 節用放大的落差確定性地釘住。這一節的規則沒有改：這種 late 再出現就是迴歸
   //     量的工具也驗：包在遊戲 25 ms 排程計時器外面記下每一次 late 增加，記到的總數要等於 stats().late（沒漏記）；回來之後彈系引擎真的又 tick 了 ≥40 次
   {
     const P6=`(()=>{const W=window,si=W.setInterval.bind(W),P=W.__p6={ev:[],probe:[],n:{},lastLate:0,lastT:0};let k=0;
@@ -2306,6 +2307,111 @@ const SETTLE=()=>{const C=GLCORE,d=GL.def;let calm=0;for(let i=0;i<200&&calm<1;i
         if(!r.inV||!r.pillIn||r.pillCard||r.pillPill||!hopped||nm2.t!=='Mirror Island'||!nm2.fit||p._errs.length)bad.push(nm);
         await p.screenshot({path:`${OUT}/mirror-map-${nm}.png`});await p.context().close();}
       ok(bad.length===0,'extreme screens (280 wide, tablet, landscape): scrolled to Mirror Island it is whole on screen (not under the card), its pill is on screen and overlaps no other pill; tapping it lands there and the card name fits',JSON.stringify({rows,bad}));});
+  }
+
+  // 31) 切回來不跳小節（jelly 0.11.1）：resume() 之後音訊時鐘先走，ctx.state 要等主執行緒輪到一個工作才變 running（Chromium 不忙時時鐘也已經先走了一整塊 20 ms）。
+  //     0.10.1 以前兩套引擎的 tick 都寫 `ctx.state!=='running'` 就不排：主執行緒忙時這段落差（12/21 量到 38～119 ms）比排好的量還長 → 時鐘追過排程器 →
+  //     realign 跳到下一個小節線（最多約 2.1 秒沒音樂；第 6 節極端負載約 3/100 次紅、stateLag>0 就是這個）。0.11.1 兩套引擎的 tick 都改成只擋 'closed'
+  //     （hold、分頁藏起來＝suspend：時鐘不走，最多排到「停住那一刻＋LOOK」＝一直在跑時本來就先排好的量，醒來才響）。
+  //     確定性的量法：init script 把落差放大——resume() 之後 state 一直回報 'suspended'，直到音訊時鐘從按 resume() 那一刻又走了 LAG 秒（預設 1 秒，
+  //     比任何一首歌「排好的量」最多 0.53 秒都長；時鐘照走；resume() 的 promise 也等到那時候才 resolve，跟 Chromium 一樣跟 state 變 running 在同一個工作）。
+  //     凍住時的領先量比 LAG 長時（極端負載下停住前剛好 realign 跳到下一個小節線，12/21 極端負載下量到 0.8～2.3 秒），那次的落差自動拉長成「凍住時的領先量＋0.3 秒」：
+  //     不然落差裡根本輪不到下一格，舊的寫法也會過＝這一種情況白跑（沉默的綠）。
+  //     LAG31=秒 可以換落差（邊角測試用；0＝不注入；< 0.3 秒時不要求看到 3 次 tick）。四種情況：
+  //       a. 彈系引擎：圈圈島 → 風車島（醒來＋換歌）　b. 彈系引擎：分頁藏起來 → 回來
+  //       c. 圈圈型引擎：風車島 → 漂漂島（醒來＋換歌）d. 圈圈型引擎：分頁藏起來 → 回來
+  //     每一種都看：
+  //       ① 落差裡（state 還寫 suspended、時鐘已經在走）排程器每一次被叫到，排完的下一格都還領先「這次 tick 開始時的時鐘」≥ 100 ms（LOOK 是 130 ms；
+  //          舊的寫法這段時間不排，領先量一路掉到負的）
+  //       ② 落差裡排程器真的往前排了格子：最後一次 tick 之後的「下一格」比第一次 tick 之前的晚 ≥ 100 ms（一格最短 150 ms；舊的寫法一格都不排，只差 ±1 ms 的捨入）。
+  //          落差裡有輪到一格時才要求（凍住時的下一格在落差結束前 150 ms 以前；落差會自動拉長，所以只要落差裡有 tick 就一定輪得到）。
+  //          排了幾個音（notesInLag）只記錄、不當門檻：那幾格剛好都是休止符時就是 0（LAG 0.4 秒時漂漂島量到過）
+  //       ③ 醒來之後的每一次 late 都要是「計時器真的沒輪到」，不然 FAIL：排程器每次 tick 都排到「時鐘＋130 ms」，所以只有兩次 tick 的空檔比這個長才會晚。
+  //          tick 裡記到的：晚掉的量 ≤ 跟上一次 tick 的空檔 − 80 ms（130 ms 減掉 50 ms 的容許：音訊時鐘一塊約 20 ms 的跳動＋誤差）；
+  //          tick 之外記到的（醒來的 .then(realign)）：跟上一次 tick 的空檔 ≥ 80 ms。記到的 late 總數＝stats().late 的增加量。
+  //          舊的寫法是落差裡 tick 照樣在跑、只是不排 → 12/21 量到空檔 18～268 ms、晚掉 300～1900 ms（看落差多長），晚掉的都比空檔大，差得很遠。
+  //          （第 6 節用「探針停 ≥100 ms」歸因；12/21 第三輪（6 支同時跑＋節流 6 倍）量到探針看不到的空檔：一個 180 ms 的 tick 空檔裡 10 ms 探針最長只停 92 ms
+  //            ——兩段長工作中間探針插得進去、tick 插不進去。所以這一節直接量 tick 本身的空檔；探針停多久留在 info.stalls[].stall 當參考）
+  //       ④ a、c：新歌從醒來後第一個還沒排的格子開始＝沒有跳小節。停住時時鐘凍住，所以那一格在時鐘上的位置＝醒來前的 stats().ahead（±2 ms）
+  //          （③ 有被放行的 late 時不看：那是計時器沒輪到、realign 跳到下一個小節線）
+  //     量的工具也驗：落差真的注入了（state 寫 suspended 的期間時鐘走了 ≥ 這次的落差），而且引擎在落差裡至少被叫到 3 次
+  {
+    const LAG=process.env.LAG31!==undefined?+process.env.LAG31:1;
+    const P31=`(()=>{const W=window,A=W.AudioContext;if(!A)return;const LAG=${LAG},R=W.__p31={on:false,rec:false,ctx:[],eng:{},n:{},log:[],ev:[],tk:[],probe:[],watch:null,lastLate:0};
+      const d=Object.getOwnPropertyDescriptor(BaseAudioContext.prototype,'state'),real=c=>d.get.call(c),api=n=>n==='fl'?W.JFAUDIO:W.GLAUDIO;
+      const inLag=c=>c.__lu!==undefined&&real(c)==='running'&&c.currentTime<c.__lu;
+      Object.defineProperty(A.prototype,'state',{configurable:true,get(){return inLag(this)?'suspended':real(this);}});
+      const rs=A.prototype.resume,ss=A.prototype.suspend;
+      A.prototype.resume=function(){const c=this;if(!R.on||real(c)==='running'||c.__lu!==undefined)return rs.call(c);
+        const s=api(c.__nm)&&api(c.__nm).stats(),fz=s&&s.ahead>0?s.ahead/1000:0;   // 凍住時的領先量（停住時時鐘不走）
+        const e={nm:c.__nm,at:c.currentTime,end:null,lag:LAG>0?Math.max(LAG,fz+0.3):0};c.__lu=e.at+e.lag;c.__e=e;R.log.push(e);
+        return rs.call(c).then(()=>new Promise(r=>{const f=()=>{if(c.__lu===undefined||real(c)==='running'&&c.currentTime>=c.__lu){e.end=c.currentTime;c.__lu=undefined;r();}else setTimeout(f,4);};f();}));};
+      A.prototype.suspend=function(){this.__lu=undefined;if(this.__e&&this.__e.end===null)this.__e.end=this.currentTime;return ss.call(this);};
+      W.AudioContext=class extends A{constructor(...a){super(...a);R.ctx.push(this);}};
+      const si=W.setInterval.bind(W);
+      W.setInterval=function(fn,ms,...r){if(ms!==25||typeof fn!=='function')return si(fn,ms,...r);
+        const used=Object.values(R.eng),nm=['fl','gl'].find(n=>!used.includes(n)&&api(n)&&api(n).stats()),c=R.ctx[R.ctx.length-1];R.eng[used.length]=nm;R.n[nm]=0;if(c)c.__nm=nm;let prev=0;
+        return si(function(){const t=performance.now();R.n[nm]++;
+          if(!R.rec||R.watch!==nm||!c){prev=t;return fn.apply(this,arguments);}
+          const E=api(nm),s0=E.stats(),ct=c.currentTime,e=c.__e,win=!!e&&e.end===null&&ct>e.at+1e-4&&c.state!=='running';
+          if(s0.late>R.lastLate)R.ev.push({t,from:prev||t,d:s0.late-R.lastLate,kind:'between',behind:null});
+          const res=fn.apply(this,arguments),s1=E.stats(),ct1=c.currentTime;
+          if(s1.late>s0.late)R.ev.push({t,from:prev||t,d:s1.late-s0.late,kind:'tick',behind:-s0.ahead});
+          R.tk.push({t:Math.round(t),ms:Math.round(performance.now()-t),ct:+ct.toFixed(4),ct1:+ct1.toFixed(4),win,a0:s0.ahead,a1:s1.ahead,dn:s1.scheduled-s0.scheduled});R.lastLate=s1.late;prev=t;return res;},ms,...r);};
+      let last=performance.now();si(()=>{const t=performance.now();if(t-last>=50)R.probe.push([last,t]);last=t;},10);})();`;
+    const p=await open(b,{width:412,height:915},'?dev=1',{unlock:true,init:P31});
+    const AP={fl:'JFAUDIO',gl:'GLAUDIO'};
+    // 引擎在跑、已經過了開機那一下：至少 tick 過 3 次，而且下一格在 450 ms 內（停住時領先量就凍在這裡）
+    const steady=nm=>poll(p,([nm,A])=>{const R=window.__p31,s=window[A].stats();return R&&R.n[nm]>=3&&s&&s.state==='running'&&s.ahead>=0&&s.ahead<=450&&{ahead:s.ahead};},[nm,AP[nm]],15000);
+    const tabHide=async()=>{await p.evaluate(()=>{Object.defineProperty(document,'hidden',{value:true,configurable:true});document.dispatchEvent(new Event('visibilitychange'));});
+      await poll(p,()=>{const a=JI.audio();return a.fling.state==='suspended'&&a.loop.state==='suspended';},null,3000);};
+    const tabShow=()=>p.evaluate(()=>{Object.defineProperty(document,'hidden',{value:false,configurable:true});document.dispatchEvent(new Event('visibilitychange'));});
+    // 一種情況：nm＝要醒來的引擎；pre＝它在停住或藏起來之前的狀態（steady 的結果）；act＝讓它醒來的動作；sw＝要換到的歌
+    const lagCase=async(nm,pre,act,sw)=>{const A=AP[nm];
+      // 開始量的那一刻：在跑的引擎（b、d）要排在時鐘前面（0～450 ms）。極端負載下 steady() 之後到這裡之間 tick 可能又被餓了幾百 ms、還沒醒來就已經落後（12/21 第三輪量到 −230 ms），
+      //   那不是這一節要量的東西 → 等到一個排在前面的時刻再開始（同一個工作裡檢查＋開始記錄）。停住的引擎（a、c）領先量凍住，照原樣開始
+      const s0=await poll(p,([A,nm])=>{const R=__p31,s=window[A].stats();if(s.state==='running'&&!(s.ahead>=0&&s.ahead<=450))return null;
+        R.watch=nm;R.lastLate=s.late;R.L0=s.late;R.ev=[];R.tk=[];R.log=[];R.on=true;R.rec=true;return {ahead:s.ahead,late:s.late,theme:s.theme,state:s.state};},[A,nm],15000);
+      if(!s0)return {pre:false,pass:false,info:'engine never got ahead of the clock before the case'};
+      await act();
+      const end=await poll(p,nm=>{const R=__p31,e=R.log.find(x=>x.nm===nm);return e&&e.end!==null&&{n:R.n[nm]};},nm,20000);
+      const more=!!end&&!!await poll(p,([nm,n])=>__p31.n[nm]>=n+20,[nm,end.n],20000);   // 落差結束之後再讓它 tick 20 次（舊的寫法在這裡才發現晚了）
+      // 要換歌的（a、c）再等到真的換過去：換歌發生在排程器排到下一格的時候，極端負載下 realign 跳到下一個小節線（下一格 1.4 秒後）時 20 次 tick 還不夠
+      //   （12/21 節流 6 倍量到一次：四次 late 都是 tick 空檔 235～1154 ms、量完時還沒換）。等不到就照樣量、④ FAIL
+      if(more&&sw)await poll(p,([A,sw])=>window[A].stats().theme===sw,[A,sw],20000);
+      const r=await p.evaluate(([A,nm])=>{const R=__p31;R.on=false;R.rec=false;const s=window[A].stats();
+        return {e:R.log.find(x=>x.nm===nm)||null,log:R.log.length,ev:R.ev,tk:R.tk,probe:R.probe,late:s.late,L0:R.L0,theme:s.theme,swl:s.switchLog};},[A,nm]);
+      // 這次 tick 排完之後的下一格（時鐘上的位置＝tick 之後的時鐘＋stats().ahead）領先「tick 開始那一刻的時鐘」多少 ms。
+      //   用 tick 開始的時鐘：tick 裡要當場算一個還沒預先算好的音時（漂漂島剛換歌常見），時鐘會在 tick 裡面走掉幾十 ms，那不是排程器沒排
+      const lead=x=>Math.round(x.a1+(x.ct1-x.ct)*1000);
+      const W=r.tk.filter(x=>x.win),why=r.ev.map(e=>({kind:e.kind,d:e.d,win:Math.round(e.t-e.from),behind:e.behind,stall:Math.round(Math.max(0,...r.probe.map(([a,z])=>Math.min(z,e.t)-Math.max(a,e.from))))}));
+      const bad=why.filter(e=>e.kind==='tick'?!(e.behind<=e.win-80):e.win<80),rec=r.ev.reduce((a,e)=>a+e.d,0),swl=r.swl[r.swl.length-1];
+      const o={pre:!!pre,more,tool:!!r.e&&r.e.end!==null&&r.e.end-r.e.at>=r.e.lag-0.005&&W.length>=(LAG>=0.3?3:0),
+        ahead:W.every(x=>lead(x)>=100),late:bad.length===0&&rec===r.late-r.L0,
+        sw:!sw||!!swl&&swl.to===sw&&r.theme===sw&&!!r.e&&(Math.abs((swl.t-r.e.at)*1000-s0.ahead)<=2||why.length>0&&bad.length===0)};
+      // ② 下一格的位置（音訊時鐘上）：第一次落差 tick 之前＝凍住時排到哪裡（停住時時鐘不走，所以減掉醒來的時鐘＝凍住時的領先量），最後一次之後＝排到哪裡。
+      //    凍住時的下一格在落差結束前 150 ms 以前＝落差裡一定輪得到（平常領先 ≤ 450 ms；停住前剛好被卡住、realign 跳到下一個小節線時會領先到 2 秒多，那時落差已經自動拉長）
+      const S0=W.length?W[0].ct+W[0].a0/1000:null,SK=W.length?W[W.length-1].ct1+W[W.length-1].a1/1000:null;
+      o.due=S0!==null&&!!r.e&&S0-r.e.at<r.e.lag-0.15;o.adv=S0!==null?Math.round((SK-S0)*1000):null;
+      o.pass=o.pre&&o.more&&o.tool&&o.ahead&&(!o.due||o.adv>=100)&&o.late&&o.sw;
+      o.info={before:s0,lag:r.e&&{at:+r.e.at.toFixed(3),injected:Math.round(r.e.lag*1000),clock:r.e.end!==null?Math.round((r.e.end-r.e.at)*1000):null},winTicks:W.length,minLeadInLag:W.length?Math.min(...W.map(lead)):null,minAheadAfterTick:W.length?Math.min(...W.map(x=>x.a1)):null,slowestTickMs:W.length?Math.max(...W.map(x=>x.ms)):null,
+        notesInLag:W.reduce((a,x)=>a+x.dn,0),lateAfter:r.late-r.L0,recorded:rec,stalls:why,switchAt:sw&&swl&&r.e?{to:swl.to,afterWake:Math.round((swl.t-r.e.at)*1000),expected:s0.ahead}:null,theme:r.theme};
+      return o;};
+    await p.click('#bPlay');await toMapReady(p);
+    const f0=await steady('fl');                                    // 彈系引擎（彈彈島）在跑、穩定
+    await hop(p,'loop');const g0=await steady('gl');               // 圈圈型引擎第一次啟動（開機那一下不在這一節的範圍）；彈系引擎停住
+    const A1=await lagCase('fl',f0,()=>hop(p,'wind'),'wind');      // a. 彈系引擎醒來＋換成風車島的歌
+    ok(A1.pass,`fling-type engine waking up (Loop → Windmill island) keeps scheduling while ctx.state still says suspended (at least ${LAG*1000} ms injected): no skipped bar`,JSON.stringify({...A1,info:A1.info}));
+    const f1=await steady('fl');
+    const B1=await lagCase('fl',f1,async()=>{await tabHide();await tabShow();});   // b. 分頁藏起來 → 回來
+    ok(B1.pass,`fling-type engine, tab back in front (at least ${LAG*1000} ms injected): no skipped bar`,JSON.stringify({...B1,info:B1.info}));
+    const C1=await lagCase('gl',g0,()=>hop(p,'drift'),'drift');    // c. 圈圈型引擎醒來＋換成漂漂島的歌
+    ok(C1.pass,`loop-type engine waking up (Windmill → Drift island) keeps scheduling while ctx.state still says suspended (at least ${LAG*1000} ms injected): no skipped bar`,JSON.stringify({...C1,info:C1.info}));
+    const g1=await steady('gl');
+    const D1=await lagCase('gl',g1,async()=>{await tabHide();await tabShow();});   // d. 分頁藏起來 → 回來
+    ok(D1.pass,`loop-type engine, tab back in front (at least ${LAG*1000} ms injected): no skipped bar`,JSON.stringify({...D1,info:D1.info}));
+    ok(p._errs.length===0,'no errors while waking engines with a late ctx.state',JSON.stringify(p._errs));
+    await p.context().close();
   }
 
   // 10) 效能（CPU 節流 4 倍、dsf 1）：地圖上（浪花＋英雄在六座島之間跳（0.9.0 起含漂漂島；地圖會捲，目的地不在畫面裡就先 JI.camTo 過去），戴著會轉的螺旋槳帽）；兩種島各畫一次最重的情況

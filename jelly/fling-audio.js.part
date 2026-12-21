@@ -487,7 +487,10 @@ function Engine(ctx,th0){
     if(barStart+slotOff(slot)<now-0.03){late++;const nb=Math.ceil((now+0.05-barStart)/BAR);
       for(let i=0;i<nb;i++)bar=nextBar(bar);barStart+=nb*BAR;slot=0;}
   };
-  E.tick=()=>{if(!running||ctx.state!=='running')return;E.realign();scheduleUntil(ctx.currentTime+LOOK);};
+  // 0.11.1：只有 AudioContext 關掉（closed）才不排。以前寫 state!=='running'：resume() 之後音訊時鐘先走，state 要等主執行緒輪到一個工作才變 running，
+  //   主執行緒忙時這段落差（量到 40～120 ms）比排好的量還長 → 時鐘追過排程器 → realign 跳到下一個小節線（最多約 2.1 秒沒音樂）。
+  //   停住（hold、分頁藏起來＝suspend）時時鐘不走：最多排到「停住那一刻＋LOOK」＝一直在跑時本來就先排好的量，醒來才響，不會多排
+  E.tick=()=>{if(!running||ctx.state==='closed')return;E.realign();scheduleUntil(ctx.currentTime+LOOK);};
   // ---- 音效 ----
   let climb=0,lastHit=-9,lastColl=-9,collEnds=[],lastBonk=-9,lastWind=-9,lastCrumb=-9,stretchN=null,lastNotch=0;
   const nextBeat=t=>origin+Math.ceil((t-origin)/BEAT)*BEAT;
