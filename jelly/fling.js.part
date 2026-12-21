@@ -44,25 +44,30 @@ const OWN={pipe:1,film:1},OWNKEYS=new Set(Object.keys(OWN).flatMap(id=>SETS[id])
 
 // ---- 試玩紀錄（只存在本機）----
 const SKEY='jfgame.fling';   // 正式版的存檔位置（跟試玩版分開）
-let ST;try{ST=JSON.parse(lsGet(SKEY))}catch(e){}
 const newRoomRec=()=>({tries:0,wins:0,best:0,fewest:0,replays:0,pops:0});
 const okRec=R=>R&&typeof R==='object'&&!Array.isArray(R)&&typeof R.best==='number'&&typeof R.wins==='number';
 // v2（③的 4 間、④的 12 間）是照 r1、r2…的順序排的陣列 → v3 用 key 存。試玩版⑤把房間分到三座島，順序變了，用 key 才不會錯位
 const V2KEYS=['r1','r2','r3','r4','r5','r6','r7','r8','r9','r10','r11','r12'];
+const LEGACY=C.ROOMS.filter(d=>!OWNKEYS.has(d.key));   // 0.10.0：糖管島的房間不放進舊的紀錄
+// 欄位不齊的紀錄（舊版、手改）：缺的數字補 0，不然重玩次數、試玩紀錄會變成 NaN
+const num=(o,fs)=>{for(const f of fs)if(typeof o[f]!=='number'||!isFinite(o[f]))o[f]=0;};
+// 0.15.0 存檔備份碼：讀紀錄的步驟包成 loadFrom(get)（get＝去哪裡讀一個存檔鍵的字）。開機、用備份碼救回進度之後都從 localStorage 讀；
+//   備份碼的確認畫面用「碼裡的字」跑同一套步驟，算碼裡有幾顆星（不碰現在的紀錄）。步驟跟 0.14.0 開機那幾行一樣（只把 lsGet 換成 get；LEGACY、num 是純的，搬到前面）
+function loadFrom(get){
+let ST;try{ST=JSON.parse(get(SKEY))}catch(e){}
 if(ST&&ST.v===2&&Array.isArray(ST.rooms)&&ST.input&&ST.rooms.length<=V2KEYS.length&&ST.rooms.every(okRec)){
   const m={};ST.rooms.forEach((R,i)=>{m[V2KEYS[i]]=R;});ST={v:3,plays:ST.plays||0,sec:ST.sec||0,rooms:m,input:ST.input};}
 if(!ST||ST.v!==3||!ST.rooms||typeof ST.rooms!=='object'||Array.isArray(ST.rooms)||!ST.input||typeof ST.input!=='object')
   ST={v:3,plays:0,sec:0,rooms:{},input:{screen:0,jelly:0,key:0}};
-const LEGACY=C.ROOMS.filter(d=>!OWNKEYS.has(d.key));   // 0.10.0：糖管島的房間不放進舊的紀錄
 for(const d of LEGACY)if(!okRec(ST.rooms[d.key]))ST.rooms[d.key]=newRoomRec();
-// 欄位不齊的紀錄（舊版、手改）：缺的數字補 0，不然重玩次數、試玩紀錄會變成 NaN
-const num=(o,fs)=>{for(const f of fs)if(typeof o[f]!=='number'||!isFinite(o[f]))o[f]=0;};
 for(const d of LEGACY)num(ST.rooms[d.key],['tries','wins','best','fewest','replays','pops']);num(ST.input,['screen','jelly','key']);num(ST,['plays','sec']);
 const LEG=ST,STS={};   // LEG＝舊的共用紀錄；STS[島]＝有自己存檔鍵的島（壞掉、亂填的紀錄：整份換成新的，不影響舊的紀錄）
-for(const id of Object.keys(OWN)){let S;try{S=JSON.parse(lsGet('jfgame.'+id))}catch(e){}
+for(const id of Object.keys(OWN)){let S;try{S=JSON.parse(get('jfgame.'+id))}catch(e){}
   if(!S||S.v!==3||!S.rooms||typeof S.rooms!=='object'||Array.isArray(S.rooms)||!S.input||typeof S.input!=='object')S={v:3,plays:0,sec:0,rooms:{},input:{screen:0,jelly:0,key:0}};
   for(const k of SETS[id]){if(!okRec(S.rooms[k]))S.rooms[k]=newRoomRec();num(S.rooms[k],['tries','wins','best','fewest','replays','pops']);}
   num(S.input,['screen','jelly','key']);num(S,['plays','sec']);STS[id]=S;}
+return {LEG,STS};}
+let {LEG,STS}=loadFrom(lsGet),ST=LEG;
 const SOF=id=>OWN[id]?STS[id]:LEG,KEYOF=id=>OWN[id]?'jfgame.'+id:SKEY;
 // ST＝目前這座島的紀錄（進島時跟 isle 一起換）；REC／saveST 都看它
 const REC=i=>ST.rooms[C.ROOMS[i].key];
@@ -716,6 +721,8 @@ function exit(){   // 離開島：正在玩就暫停（再進來接著玩，記�
   if(flow==='play')paused[isle]={ri,st:{...st},rf:roomFlings};
   flow='idle';active=false;keyAim.on=false;$('sheet').classList.add('hide');
 }
+// 0.15.0 用備份碼救回進度之後（只會在地圖上，引擎沒在玩）：跟開機一樣重新讀紀錄；暫停中的房間是舊進度的，清掉（回島上從卡片指的那一間開始）
+function reloadSaves(){({LEG,STS}=loadFrom(lsGet));ST=SOF(isle);for(const k of Object.keys(paused))delete paused[k];}
 function visit(id){ST.plays++;ST.visits=ST.visits||{};ST.visits[id]=(ST.visits[id]||0)+1;}
 for(const id of Object.keys(SETS)){
   (window.ISLANDS=window.ISLANDS||{})[id]={
@@ -726,7 +733,9 @@ for(const id of Object.keys(SETS)){
     enter(i,replay){delete paused[id];isle=id;ST=SOF(id);active=true;last=performance.now();visit(id);flow='play';loadRoom(gIdx(id,i),!!replay);},
     resume(){const P=paused[id];if(!P)return false;delete paused[id];isle=id;ST=SOF(id);active=true;last=performance.now();visit(id);
       loadRoom(P.ri,false);REC(P.ri).tries--;st=P.st;seenCrumb=st.crumb||0;roomFlings=P.rf;banner=0;flow='play';saveST();hud();return true;},
-    exit,frame,next,again,restart,setLang(l){LANG=l;hud();}
+    exit,frame,next,again,restart,setLang(l){LANG=l;hud();},
+    // 0.15.0 存檔備份碼：peek＝用碼裡的字（get）算這座島每一間的 best／有沒有過關，不碰現在的紀錄；reload＝救回進度之後重新讀一次（整套引擎一起）
+    peek:get=>{const r=loadFrom(get),S=OWN[id]?r.STS[id]:r.LEG;return SETS[id].map(k=>({b:S.rooms[k].best,w:S.rooms[k].wins>0}));},reload:reloadSaves
   };
 }
 // 開發用（0.10.0）：?dev=1&isle=pipe&room=3 直接進那一間（不看星星門檻，hub 的 JI.devEnter）。只開給有自己存檔鍵的新島：舊的四座在 0.9.x 沒有這個入口，不改

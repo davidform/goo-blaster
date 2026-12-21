@@ -64,7 +64,7 @@ const MAPCHK=()=>{const J=e=>{const r=e.getBoundingClientRect();return {l:r.left
     return JI.stones()[i].filter(([x,y])=>[[0,0],[1,0],[-1,0],[0,1],[0,-1]].every(([dx,dy])=>see(x+dx*IR*0.1,y+dy*IR*0.065))).length;});
   JI.camTo(cam0);
   shown.forEach((v,i)=>{if(v<2)gap.push('path '+i+' shows '+v);});
-  return {shown:shown.join(),ok:ids.length===10&&gap.length===0&&pills.length===10&&seen.every(r=>inV(r)&&!ov(r,card))&&pairs&&inV(go)&&go.b<=card.b+0.5&&hud.length===4&&hp&&hud.every(r=>inV(r)&&r.w>=44&&r.h>=44)&&rb.scrollWidth<=rb.clientWidth+1,IR:JI.layout.IR,wide:JI.layout.wide,cam:JI.cam.max,pairs,hp,gap};};
+  return {shown:shown.join(),ok:ids.length===10&&gap.length===0&&pills.length===10&&seen.every(r=>inV(r)&&!ov(r,card))&&pairs&&inV(go)&&go.b<=card.b+0.5&&hud.length===5&&hp&&hud.every(r=>inV(r)&&r.w>=44&&r.h>=44)&&rb.scrollWidth<=rb.clientWidth+1,IR:JI.layout.IR,wide:JI.layout.wide,cam:JI.cam.max,pairs,hp,gap};};
 // 0.8.0 地圖會捲：一座一座捲過去（JI.camTo）再看——
 //   島整顆看得到：島心＋左右上下四點、名牌中心都打到「自己的」按鈕（沒被卡片、頂端按鈕、別座島的名牌蓋住）；島頂不鑽進頂端列、島和名牌不碰到卡片、名牌在畫面內
 //   每段跳石路捲到正中間：至少 2 顆整顆露出（中心＋四個邊點打到地圖畫布；透明的島按鈕不算蓋住），而且沒有任何一顆被名牌蓋到
@@ -1891,6 +1891,174 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
       ok(P.a.fit&&P.l.lk&&P.l.fit&&clean(P.sa)&&clean(P.sl)&&!P.errs&&!D.errs&&devOne(D.sa)&&devOne(D.sl)&&D.a.fit&&D.a.first&&D.a.last&&D.l.lk&&D.l.fit&&D.l.first&&D.l.last,
         `34e ${nm} ${w}x${h} ${lang}: a player's card (Fling Island, and the locked Windmill Island) shows the big button and rooms without scrolling and has no notes; with ?dev=1 the notes are reachable by scrolling the card`,
         J1({player:{a:P.a,l:P.l},dev:{a:D.a,l:D.l}}));});
+  }
+
+  // 35) 存檔備份碼的邊角（jelly 0.15.0；33 留給音樂組）。碼的格式、一般的匯出／匯入、壞碼、取消、剪貼簿退路、版面在 islands 第 40 節；這裡是比較兇的情況。
+  //     存檔都是寫死的（MKS）、大存檔用固定種子的亂數產生器：每次跑輸入都一樣。
+  //     a. localStorage 整個被擋（無痕、iframe）：「複製」「救回」都說「這個瀏覽器不讓遊戲存檔」、沒有錯誤、地圖照樣能用；
+  //        只擋寫（讀得到）：複製照樣給碼（＝獨立編碼器對種下去的存檔做的碼）、救回一開始就說存不了
+  //     b. 寫到一半失敗（空間滿了：寫圈圈島的紀錄時丟 QuotaExceededError／刪多出來的鏡子島紀錄時失敗／寫群島紀錄時失敗）：說「存不進去，進度沒有改變」，
+  //        每個 jfgame.* 跟別的遊戲的鍵都逐位元組放回原樣、地圖不變；拿掉失敗之後再救一次就成功；「取代」連按兩下只救一次、沒有錯誤
+  //     c. 壞掉的紀錄（{broken、null、陣列、字串、群島紀錄亂填）照樣做得出碼、逐位元組救回來；救回來的那台看起來跟「用那份壞紀錄開機」的那台一模一樣
+  //     d. 大存檔（多一個 60 KB 的鍵）：碼做得出來、逐位元組救回來（印碼的長度）；600 KB 的亂字 → 「存檔太大」，沒有碼、沒有錯誤、存檔不變
+  //     e. 舊版的紀錄做成的碼（彈系 v2 陣列、圈圈島只有 3 間、0.8 年代沒有 mapN／造型的群島紀錄；碼上寫 0.9.0 版）：救回之後＝用那份舊紀錄開機
+  //        （★、名牌、卡片、英雄站的島、慶祝排隊、存檔；群島紀錄只差 opened）
+  //     f. 碼裡有 jfgame.lang（別人手做的碼）：不理它——這台存的語言、畫面語言不變；這台沒存語言的，救回之後也沒有
+  //     g. 救回之前在某一間玩到一半回地圖（卡片「繼續第 1 間」）：救回之後玩到一半的那間清掉（卡片沒有「繼續」）；聲音開著 → 換成碼裡英雄站的島的那套引擎
+  //     h. 280×653、740×360 × en／zh（★180 的碼最長）：複製那一步文字框裡是整段碼、框裡捲得到底；面板在複製、貼碼、確認（有黃色提醒）三步都放得下、按得到
+  {
+    const J1=JSON.stringify;
+    const safe=async(name,fn)=>{try{await fn();}catch(e){ok(false,name+' (threw)',String(e&&e.message||e).split('\n')[0].slice(0,240));}finally{for(const c of b.contexts())await c.close().catch(()=>{});}};
+    const B64U='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    const FNV=s=>{let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193);}return (h>>>0).toString(36).toUpperCase().padStart(7,'0');};
+    const LZW=buf=>{const d=new Map();let next=256,w=-1,k=0,acc=0,nb=0,out='';const put=c=>{const n=Math.min(16,32-Math.clz32(255+k++));acc=(acc<<n)|c;nb+=n;while(nb>=6){nb-=6;out+=B64U[(acc>>>nb)&63];}acc&=(1<<nb)-1;};
+      for(const c of buf){if(w<0){w=c;continue;}const key=w*256+c,v=d.get(key);if(v!==undefined)w=v;else{put(w);if(next<65536)d.set(key,next++);w=c;}}if(w>=0)put(w);if(nb>0)out+=B64U[(acc<<(6-nb))&63];return out;};
+    const JFCODE=(m,build)=>{let s='jelly-fling 1 '+(build||BUILD)+'\n';for(const k of Object.keys(m).sort())s+=k.length+','+m[k].length+'\n'+k+m[k];const data=LZW(Buffer.from(s,'utf8'));return 'JF1-'+FNV(data)+'-'+data;};
+    const onlyJF=o=>Object.fromEntries(Object.keys(o).filter(k=>k.startsWith('jfgame.')&&k!=='jfgame.lang').sort().map(k=>[k,o[k]]));
+    const GATES={wind:10,door:20,cookie:30,drift:40,pipe:50,mirror:60,film:70,buddy:80},LKS=[['bow',5],['leaf',12],['party',20],['flower',30],['prop',42],['crown',56],['gold',72]];
+    const FR=(v,i)=>({tries:2+i,wins:v?1:0,best:v,fewest:v?2+i%3:0,replays:i%2,pops:i%3}),LR=(v,i)=>({tries:1+i,wins:v?1:0,best:v,fewest:v?1+i%2:0,replays:0,loops:3+i,empty:i%2,snip:0,spike:i%3?0:1,big:0});
+    const MKS=(best,o)=>{o=o||{};const S={},tot=Object.values(best).flat().reduce((a,v)=>a+v,0),leg={v:3,plays:7,sec:321.5,rooms:{},input:{screen:12,jelly:3,key:1},visits:{fling:4}};
+      for(const id of ['fling','wind','door','cookie'])SETS[id].forEach((k,i)=>{leg.rooms[k]=FR((best[id]||[])[i]||0,i);});S['jfgame.fling']=J1(leg);
+      for(const id of ['pipe','film'])if(best[id]){const r={};SETS[id].forEach((k,i)=>{r[k]=FR(best[id][i]||0,i);});S['jfgame.'+id]=J1({v:3,plays:2,sec:60,rooms:r,input:{screen:4,jelly:0,key:0},visits:{[id]:2}});}
+      for(const id of ['loop','drift','mirror','buddy'])if(best[id])S['jfgame.'+id]=J1({v:1,plays:3,sec:90.25,rooms:[0,1,2,3,4,5].map(i=>LR(best[id][i]||0,i)),input:{touch:5,mouse:2,pen:0}});
+      const unlocked={},got={},cleared={};for(const id in GATES)if(tot>=GATES[id]||(best[id]||[]).some(v=>v>0))unlocked[id]=1;for(const [k,n] of LKS)if(tot>=n)got[k]=1;
+      for(const id in best)if(best[id].length===6&&best[id].every(v=>v>0))cleared[id]=1;
+      S['jfgame.hub']=J1({v:1,at:o.at||'fling',opened:3,pick:['fling'],hops:5,cleared,mapN:10,unlocked,seen:{...got},got,hat:o.hat||''});
+      return Object.assign(S,o.extra||{});};
+    const S1=MKS({fling:[3,3,3,3,3,3],loop:[3,3,2,3,0,0],wind:[3,3,3,0,0,0],door:[3,3,0,0,0,0]},{at:'loop',hat:'party'});
+    const S0=MKS({fling:[3,3,0,0,0,0],mirror:[0,0,0,0,0,0]},{hat:'bow'});
+    const SF=MKS(Object.fromEntries(ISLES.map(id=>[id,[3,3,3,3,3,3]])),{at:'buddy',hat:'gold'});
+    const OTHER={'jellyislands.hub':'{"v":1,"at":"door"}','goo-blaster-save':'{"progress":9,"coins":120}'};
+    const C1=JFCODE(onlyJF(S1)),C0=JFCODE(onlyJF(S0));
+    // 固定種子的亂字（大存檔用）：每次跑都一樣
+    const RND=(n,seed)=>{let x=seed>>>0,s='';const A='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789{}[]":,.-_ ';for(let i=0;i<n;i++){x=(Math.imul(x,1664525)+1013904223)>>>0;s+=A[x%A.length];}return s;};
+    const LS=p=>p.evaluate(()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);o[k]=localStorage.getItem(k);}return o;});
+    const SCREEN=p=>p.evaluate(()=>({rN:document.getElementById('rN').textContent,pills:[...document.querySelectorAll('.isl-btn')].map(e=>e.dataset.isl+':'+e.querySelector('i').textContent+(e.classList.contains('locked')?'L':'')+(e.classList.contains('here')?'H':'')).join('|'),
+      card:document.getElementById('cName').textContent,go:document.getElementById('cGo').textContent,rooms:[...document.querySelectorAll('#cRooms button')].map(e=>e.textContent).join(','),at:JI.at,total:JI.total(),hat:JI.hat,lang:document.documentElement.lang}));
+    const STEP=p=>p.evaluate(()=>({open:JI.backup.open,step:JI.backup.step,msg:JI.backup.msg,txt:document.getElementById('kMsg').textContent,cls:document.getElementById('kMsg').className,ta:!document.getElementById('kCode').classList.contains('hide'),focus:document.activeElement&&document.activeElement.id}));
+    const gear=async p=>{if(!await p.evaluate(()=>JI.backup.open))await p.click('#bSet');return poll(p,()=>JI.backup.open);};
+    const toPaste=async p=>{await p.click('#kRestore');return poll(p,()=>JI.backup.step==='paste');};
+    const check=async(p,code)=>{await p.fill('#kCode',code);await p.click('#kCheck');return poll(p,()=>JI.backup.step==='ask'||JI.backup.step==='paste'&&!!JI.backup.msg,null,10000);};
+    const toAsk=async(p,code)=>{await gear(p);await toPaste(p);await check(p,code);return p.evaluate(()=>JI.backup.step==='ask');};
+    const CLIPOK=`(()=>{const c={writeText:t=>{window.__clip=t;return Promise.resolve();}};try{Object.defineProperty(Navigator.prototype,'clipboard',{configurable:true,get:()=>c});}catch(e){}})()`;
+    const EN35=(()=>{const src=fs.readFileSync(path.join(__dirname,'..','hub.js.part'),'utf8'),m=src.match(/\n en:\{([\s\S]*?)\n 'zh-Hant':/),o={};
+      for(const x of m[1].matchAll(/(\w+):(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)")/g))o[x[1]]=(x[2]!==undefined?x[2]:x[3]).replace(/\\(.)/g,'$1');return o;})();
+
+    await safe('35a storage blocked',async()=>{
+      const p=await open(b,{width:390,height:844},'',{init:"Storage.prototype.getItem=function(){throw new Error('blocked')};Storage.prototype.setItem=function(){throw new Error('blocked')};"});
+      await p.click('#bPlay');await toMapReady(p);await gear(p);
+      await p.click('#kCopy');await poll(p,()=>!!JI.backup.msg);const c=await STEP(p);
+      await p.click('#kRestore');await poll(p,()=>JI.backup.msg==='bkNoStore'&&JI.backup.step==='main');const r=await STEP(p);
+      await p.click('#kClose');await poll(p,()=>!JI.backup.open);const h=await hop(p,'loop');
+      ok(c.step==='main'&&c.msg==='bkNoStore'&&c.txt===EN35.bkNoStore&&c.cls==='err'&&!c.ta&&r.step==='main'&&r.msg==='bkNoStore'&&!r.ta&&!!h&&p._errs.length===0,
+        '35a localStorage fully blocked: both "Copy" and "Get progress back" say this browser does not let the game save (no code box, no errors), and the map still works',J1({c,r,hop:!!h,errs:p._errs.slice(0,2)}));
+      // 只擋寫：碼照樣做得出來（＝種下去的存檔；開機時群島紀錄寫不進去，所以存檔就是種下去的那份）；救回一開始就說存不了
+      const q=await open(b,{width:390,height:844},'',{seed:{...S1,...OTHER},init:`clip;if(/index\\.html$/.test(location.pathname)){Storage.prototype.setItem=function(){throw new DOMException('no','QuotaExceededError')};}`.replace('clip;',CLIPOK+';')});
+      await q.click('#bPlay');await toMapReady(q);await gear(q);await q.click('#kCopy');await poll(q,()=>JI.backup.step==='copy'&&!!JI.backup.msg,null,10000);
+      const qc=await q.evaluate(()=>({msg:JI.backup.msg,code:document.getElementById('kCode').value,clip:window.__clip}));
+      await q.click('#kRestore');await poll(q,()=>JI.backup.msg==='bkNoStore');const qr=await STEP(q);
+      ok(qc.msg==='bkCopied'&&qc.code===JFCODE(onlyJF(S1))&&qc.clip===qc.code&&qr.step==='main'&&qr.cls==='err'&&q._errs.length===0,
+        '35a storage that can be read but not written: the code is still made (= the independent encoder\'s code for the seeded save), and "Get progress back" says at once that saving is blocked',J1({msg:qc.msg,same:qc.code===JFCODE(onlyJF(S1)),qr,errs:q._errs.slice(0,2)}));
+    });
+
+    await safe('35b write fails halfway',async()=>{
+      const FAIL=`(()=>{const S=Storage.prototype,si=S.setItem,ri=S.removeItem;S.setItem=function(k,v){if(window.__fail===k)throw new DOMException('full','QuotaExceededError');return si.call(this,k,v);};
+        S.removeItem=function(k){if(window.__failRm===k)throw new Error('no');return ri.call(this,k);};})()`;
+      const p=await open(b,{width:412,height:915},'',{seed:{...S0,...OTHER},init:FAIL});await p.click('#bPlay');await toMapReady(p);await frames(p,2);
+      const L0=await LS(p),s0=await SCREEN(p),R=[];
+      for(const [nm,set] of [['writing jfgame.loop fails',{__fail:'jfgame.loop'}],['removing the extra jfgame.mirror fails',{__failRm:'jfgame.mirror'}],['writing jfgame.hub fails',{__fail:'jfgame.hub'}]]){
+        const a=await toAsk(p,C1);await p.evaluate(o=>Object.assign(window,o),set);await p.click('#kYes');await poll(p,()=>JI.backup.msg==='bkFail');
+        const s=await STEP(p),L=await LS(p),sc=await SCREEN(p);await p.evaluate(()=>{window.__fail=window.__failRm=null;});
+        R.push({nm,ok:a&&s.step==='main'&&s.txt===EN35.bkFail&&s.cls==='err'&&s.focus==='kRestore'&&J1(L)===J1(L0)&&J1(sc)===J1(s0),diff:Object.keys({...L,...L0}).filter(k=>L[k]!==L0[k]),step:s.step});}
+      ok(R.every(x=>x.ok)&&p._errs.length===0,'35b when saving fails halfway (quota), every jfgame.* key and the other games\' keys are put back byte-for-byte, the map is unchanged, and the panel says nothing was changed',J1({R,errs:p._errs.slice(0,2)}));
+      // 失敗拿掉 → 再救一次就成功；「取代」連按兩下（同一刻）只救一次
+      await toAsk(p,C1);await p.evaluate(()=>{const y=document.getElementById('kYes');y.click();y.click();});await poll(p,()=>JI.backup.step==='done');await frames(p,2);
+      const L1=await LS(p),sc1=await SCREEN(p);
+      ok(J1(onlyJF(L1))===J1(onlyJF(S1))&&Object.keys(OTHER).every(k=>L1[k]===OTHER[k])&&sc1.total===44&&sc1.at==='loop'&&p._errs.length===0,
+        '35b after the failure is gone the same code restores fine (a double tap on "Replace" restores once, no errors)',J1({same:J1(onlyJF(L1))===J1(onlyJF(S1)),total:sc1.total,at:sc1.at,errs:p._errs.slice(0,2)}));
+    });
+
+    await safe('35c corrupted saves',async()=>{
+      const BROKEN={'jfgame.fling':'{broken','jfgame.loop':'null','jfgame.drift':'[1,2,3]','jfgame.pipe':'"text"','jfgame.mirror':'{"v":1,"rooms":"x"}','jfgame.hub':'{"v":1,"at":"nowhere","opened":"x","unlocked":[1],"got":5}'};
+      const a=await open(b,{width:412,height:915},'',{seed:BROKEN});await a.click('#bPlay');await toMapReady(a);await frames(a,2);
+      const A=await LS(a),sa=await SCREEN(a),code=await a.evaluate(()=>JI.backup.make());
+      const q=await open(b,{width:412,height:915},'',{seed:{...S1}});await q.click('#bPlay');await toMapReady(q);
+      const asked=await toAsk(q,code.code||'');await q.click('#kYes');await poll(q,()=>JI.backup.step==='done');await frames(q,2);
+      const B=await LS(q),sb=await SCREEN(q);
+      ok(code.ok&&asked&&J1(onlyJF(B))===J1(onlyJF(A))&&B['jfgame.fling']==='{broken'&&J1(sb)===J1(sa)&&a._errs.length===0&&q._errs.length===0,
+        '35c damaged saves ({broken, null, an array, a string, a messed-up hub record) still make a code, come back byte-for-byte, and the device looks exactly like one that booted with those saves',
+        J1({ok:code.ok,asked,same:J1(onlyJF(B))===J1(onlyJF(A)),sa,sb:sb.rN+' '+sb.at,errs:[...a._errs,...q._errs].slice(0,2)}));
+    });
+
+    await safe('35d huge save',async()=>{
+      const big=RND(60000,7),p=await open(b,{width:412,height:915},'',{seed:{...S1,'jfgame.big':big},init:CLIPOK});await p.click('#bPlay');await toMapReady(p);
+      const A=await LS(p);await gear(p);await p.click('#kCopy');await poll(p,()=>JI.backup.step==='copy'&&!!JI.backup.msg,null,15000);
+      const code=await p.evaluate(()=>document.getElementById('kCode').value),m=await p.evaluate(()=>JI.backup.msg);
+      const q=await open(b,{width:412,height:915},'',{});await q.click('#bPlay');await toMapReady(q);const asked=await toAsk(q,code);await q.click('#kYes');await poll(q,()=>JI.backup.step==='done',null,15000);
+      const B=await LS(q);console.log('INFO 35d code length with a 60 KB key: '+code.length);
+      ok(m==='bkCopied'&&asked&&code===JFCODE(onlyJF(A))&&B['jfgame.big']===big&&J1(onlyJF(B))===J1(onlyJF(A))&&p._errs.length===0&&q._errs.length===0,
+        '35d a save with an extra 60 KB key still makes a code and comes back byte-for-byte',J1({m,asked,len:code.length,errs:[...p._errs,...q._errs].slice(0,2)}));
+      const huge=RND(600000,11),r=await open(b,{width:412,height:915},'',{seed:{...S1,'jfgame.big':huge},init:CLIPOK});await r.click('#bPlay');await toMapReady(r);
+      const R0=await LS(r);await gear(r);await r.click('#kCopy');await poll(r,()=>!!JI.backup.msg,null,20000);const s=await STEP(r),R1=await LS(r);
+      ok(s.step==='main'&&s.msg==='bkBig'&&s.txt===EN35.bkBig&&!s.ta&&J1(R1)===J1(R0)&&r._errs.length===0,'35d a 600 KB key of random letters: "too big for a backup code", no code, the save is unchanged, no errors',J1({s,errs:r._errs.slice(0,2)}));
+    });
+
+    await safe('35e old saves in a code',async()=>{
+      // ★45、沒有 mapN（＝0.9.0 以前、看過 5 座島）：漂漂島（第 6 座、★40）是「新的島」→ 打開地圖時慶祝一次；造型直接拿到、不慶祝
+      const v2=[3,3,3,3,3,3,3,3,3,3,3,3].map((v,i)=>({tries:1+i,wins:v?1:0,best:v,fewest:v?2:0}));
+      const OLD={'jfgame.fling':J1({v:2,plays:4,sec:50,rooms:v2,input:{screen:3,jelly:1,key:0}}),
+        'jfgame.loop':J1({v:1,plays:2,sec:30,rooms:[{tries:2,wins:1,best:3,fewest:1},{tries:1,wins:1,best:3,fewest:1},{tries:1,wins:1,best:3,fewest:2}],input:{touch:2,mouse:0,pen:0}}),
+        'jfgame.hub':J1({v:1,at:'wind',opened:2,pick:['fling'],hops:3,cleared:{},unlocked:{wind:1}})};
+      const x=await open(b,{width:412,height:915},'',{seed:OLD});await x.click('#bPlay');const qx=await poll(x,()=>JI.flow==='map'&&JI.celeQ);const X=await LS(x),sx=await SCREEN(x);
+      const y=await open(b,{width:412,height:915},'',{});await y.click('#bPlay');await toMapReady(y);const asked=await toAsk(y,JFCODE(OLD,'0.9.0'));
+      const qy=await y.evaluate(()=>{document.getElementById('kYes').click();return JI.celeQ;});await poll(y,()=>JI.backup.step==='done');const Y=await LS(y),sy=await SCREEN(y);
+      const hx=JSON.parse(X['jfgame.hub']),hy=JSON.parse(Y['jfgame.hub']);
+      const rest=Object.keys(onlyJF(X)).filter(k=>k!=='jfgame.hub').every(k=>Y[k]===X[k])&&Object.keys(onlyJF(X)).length===Object.keys(onlyJF(Y)).length;
+      ok(asked&&J1(sy)===J1(sx)&&J1(qy)===J1(qx)&&qx.some(c=>c.id==='drift'&&c.kind==='open')&&rest&&J1({...hx,opened:0})===J1({...hy,opened:0})&&x._errs.length===0&&y._errs.length===0,
+        '35e a code made from old saves (fling v2 array, a 3-room Loop record, a hub record without mapN or looks; stamped 0.9.0) restores to exactly what booting those saves gives: stars, name tags, card, hero\'s island, celebration queue (Drift Island opens with a celebration), saves (hub differs only in "opened")',
+        J1({asked,sx,sy:J1(sy)===J1(sx)?'same':sy,qx,qy,rest,hx,hy,errs:[...x._errs,...y._errs].slice(0,2)}));
+    });
+
+    await safe('35f language in a code',async()=>{
+      const code=JFCODE({...onlyJF(S1),'jfgame.lang':'zh-Hant'}),R=[];
+      for(const [nm,seed] of [['this device saved English',{...S0,'jfgame.lang':'en'}],['this device saved no language',{...S0}]]){
+        const p=await open(b,{width:412,height:915},'',{seed});await p.click('#bPlay');await toMapReady(p);const asked=await toAsk(p,code);await p.click('#kYes');await poll(p,()=>JI.backup.step==='done');
+        const L=await LS(p),s=await SCREEN(p);R.push({nm,ok:asked&&L['jfgame.lang']===seed['jfgame.lang']&&s.lang==='en'&&J1(onlyJF(L))===J1(onlyJF(S1))&&p._errs.length===0,lang:L['jfgame.lang']||null,html:s.lang});}
+      ok(R.every(x=>x.ok),'35f a code that carries jfgame.lang (hand-made): the language part is ignored — the saved language and the screen language stay as they were, and none is added',J1(R));
+    });
+
+    await safe('35g paused room and music',async()=>{
+      const p=await open(b,{width:412,height:915},'',{seed:{...S0}});await p.click('#bPlay');await toMapReady(p);
+      await p.click('#cGo');await poll(p,()=>JI.cur==='fling'&&JF.state.mode==='stuck');await p.click('#bMap');await toMapReady(p);
+      const go0=await p.textContent('#cGo'),a0=await poll(p,()=>{const a=JI.audio();return a.fling.started&&a;});
+      const asked=await toAsk(p,C1);await p.click('#kYes');await poll(p,()=>JI.backup.step==='done');
+      const a1=await poll(p,()=>{const a=JI.audio();return a.loop.started&&a.fling.held&&a;},null,6000),go1=await p.textContent('#cGo');
+      await p.click('#kClose');await poll(p,()=>!JI.backup.open);const h=await hop(p,'fling');const go2=await p.textContent('#cGo');
+      ok(/^Continue room \d$/.test(go0)&&!!a0&&asked&&!!a1&&go1==='Play room 5'&&!!h&&!/Continue/.test(go2)&&p._errs.length===0,
+        '35g a room left halfway before restoring is dropped (no "Continue" on any card afterwards), and the music switches to the engine of the island the code puts the hero on',J1({go0,go1,go2,a0:!!a0,a1:a1||null,errs:p._errs.slice(0,2)}));
+    });
+
+    const PANEL35=()=>{const box=document.querySelector('#set .box'),B=box.getBoundingClientRect(),W=innerWidth,H=innerHeight,bad=[];
+      const els=[...box.querySelectorAll('h2,h3,p,button,textarea,.cmp')].filter(e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden');
+      if(B.left<-0.5||B.top<-0.5||B.right>W+0.5||B.bottom>H+0.5)bad.push('box out');if(box.scrollWidth>box.clientWidth+1)bad.push('box scrolls sideways');
+      for(const e of els){const n=e.id||e.tagName;if(e.tagName!=='TEXTAREA'&&e.scrollWidth>e.clientWidth+1)bad.push('clipped '+n);
+        if(e.tagName==='BUTTON'){const r=e.getBoundingClientRect();if(r.width<44||r.height<44)bad.push('small '+n);}
+        e.scrollIntoView({block:'nearest'});const r=e.getBoundingClientRect(),b2=box.getBoundingClientRect();
+        if(r.left<b2.left-0.5||r.right>b2.right+0.5||r.top<b2.top-0.5||r.bottom>b2.bottom+0.5||r.top<-0.5||r.bottom>H+0.5)bad.push('not reachable '+n);}
+      box.scrollTop=0;return {bad,step:document.getElementById('set').dataset.step};};
+    for(const [nm,w,h] of [['w280',280,653],['short',740,360]])for(const lang of ['en','zh-Hant']){
+      await safe(`35h ${nm} ${lang}`,async()=>{
+        const p=await open(b,{width:w,height:h},'?lang='+lang,{seed:{...SF},init:CLIPOK});await p.click('#bPlay');await toMapReady(p);await gear(p);
+        await p.click('#kCopy');await poll(p,()=>JI.backup.step==='copy'&&!!JI.backup.msg,null,10000);
+        const t=await p.evaluate(()=>{const ta=document.getElementById('kCode'),full=JI.backup.make().code;ta.scrollTop=1e9;const end=ta.scrollTop;
+          return {whole:ta.value===full,len:full.length,scrolls:ta.scrollHeight>ta.clientHeight+1,end:Math.abs(end+ta.clientHeight-ta.scrollHeight)<=1,ss:ta.selectionStart};});
+        const P1=await p.evaluate(PANEL35);await toPaste(p);await check(p,'JF1-nope');const P2=await p.evaluate(PANEL35);await check(p,C0);const P3=await p.evaluate(PANEL35);
+        const less=await p.evaluate(()=>!document.getElementById('kLess').classList.contains('hide'));
+        ok(t.whole&&t.scrolls&&t.end&&less&&[P1,P2,P3].map(x=>x.step).join()==='copy,paste,ask'&&[P1,P2,P3].every(x=>!x.bad.length)&&p._errs.length===0,
+          `35h ${nm} ${w}x${h} ${lang}: the copy step's box holds the whole ★180 code (${t.len} letters) and scrolls to its end; copy, paste-with-error and confirm-with-warning all fit and every part is reachable`,
+          J1({t,bad:[P1,P2,P3].map(x=>x.step+':'+x.bad.join(';')),less,errs:p._errs.slice(0,2)}));
+      });
+    }
   }
 
   await b.close();

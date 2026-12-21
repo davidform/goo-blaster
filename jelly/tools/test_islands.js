@@ -237,7 +237,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
     const pairs=[];for(let i=0;i<m.now.length;i++)for(let j=i+1;j<m.now.length;j++)pairs.push(!overlap(m.now[i],m.now[j]));
     const hudPairs=[];for(let i=0;i<m.hud.length;i++)for(let j=i+1;j<m.hud.length;j++)hudPairs.push(!overlap(m.hud[i],m.hud[j]));
     const mapOK=m.pills.length===10&&m.pills.every(r=>inside(r,m.W,m.H)&&!overlap(r,m.card))&&pairs.every(Boolean)&&m.isl.every(r=>!overlap({left:r.left+r.width*0.2,right:r.right-r.width*0.2,top:r.top+r.height*0.2,bottom:r.bottom-r.height*0.2},m.card))
-      &&inside(m.go,m.W,m.H)&&m.go.bottom<=m.card.bottom+0.5&&m.go.height>=44&&m.hud.length===4&&m.hud.every(r=>r.width>=44&&r.height>=44&&inside(r,m.W,m.H))&&hudPairs.every(Boolean)&&!m.clip&&m.rooms===6&&m.tile>=44
+      &&inside(m.go,m.W,m.H)&&m.go.bottom<=m.card.bottom+0.5&&m.go.height>=44&&m.hud.length===5&&m.hud.every(r=>r.width>=44&&r.height>=44&&inside(r,m.W,m.H))&&hudPairs.every(Boolean)&&!m.clip&&m.rooms===6&&m.tile>=44
       &&m.lk===(lang==='en'?'wind,door,cookie,drift,pipe,mirror,film,buddy':'');   // 0.10.0：第 7 座糖管島（★50）；0.11.0：第 8 座鏡子島（★60）；0.12.0：第 9 座果凍膜島（★70）；0.13.0：第 10 座手牽手島（★80）
     ok(t.min>=44&&t.inside&&t.verOK&&mapOK,`map ${nm} ${lang}`,JSON.stringify({ver:t.ver,verOK:t.verOK,IR:m.IR,cam:m.cam,go:Math.round(m.go.bottom),card:[Math.round(m.card.top),Math.round(m.card.bottom)],clip:m.clip,rooms:m.rooms,tile:Math.round(m.tile),hud:m.hud.length,locked:m.lk}));
     const gap=await p.evaluate(ISLE_GAP);
@@ -3524,6 +3524,288 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
         '38c with ?dev=1 the notes read exactly as in 0.13.0 at the same moments (on the locked Windmill Island card in Chinese, at the end in English, after switching to Chinese); no CJK in English',
         JSON.stringify({locked:T.locked&&T.locked.t,en:T.en&&T.en.t,zh:T.zh&&T.zh.t}));
       ok(!one.length&&!!D.st&&D.st.fs==='12px'&&D.st.ws==='pre-line'&&D.aria.length>=2,'38c with ?dev=1 there is exactly one #notes at every step (12 px, one line per island), and it is in the accessibility tree',JSON.stringify({notOne:one,st:D.st,aria:D.aria}));
+    });
+  }
+
+  // 40) 存檔備份碼（jelly 0.15.0；39 留給音樂組）：地圖頂端的齒輪 → 設定面板，裡面只有「複製我的備份碼」「用備份碼救回進度」。
+  //     碼＝所有 jfgame.* 存檔（用前綴列舉；jfgame.lang 不包），格式 JF1-<FNV 7 字>-<LZW＋base64url>（見 hub.js.part）。這一節用一支獨立寫的編碼器（JFCODE）照格式做碼，
+  //     所以格式也一起釘住：遊戲按「複製」給的碼＝JFCODE 對同一份存檔做的碼（一個字都不差）。存檔都是寫死的（MKS），沒有亂數、沒有時間。
+  //     a. 匯出→換一台（另一份進度）→匯入：真的點齒輪／複製／救回／檢查／取代；碼＝剪貼簿＝文字框＝JI.backup.make()；確認畫面的兩行數字對；
+  //        救回之後 jfgame.*（不含 jfgame.lang）逐位元組＝第一台；這台多的 jfgame.mirror 刪掉；jfgame.lang、別的遊戲的鍵（jellyislands.*、goo-*）一個字都沒動；
+  //        地圖（★ 數、每個名牌、卡片、英雄站的島、帽子）馬上＝第一台；重新整理之後還是（存檔只有 opened +1）
+  //     b. 壞碼：改一個字（資料、中間、檢查碼）、少後面 12 字、只有前半、少前面、空白、亂打、GOO BLASTER 的碼、JF2、新版遊戲做的碼、45 萬字、貼兩次、全小寫、
+  //        碼以外的符號、檢查碼對但資料是亂的、資料解得開但不是存檔、存檔裡有 jfgame. 以外的鍵 → 每一個都給對的那句話、停在貼碼那一步、存檔逐位元組不變、沒有錯誤；
+  //        前面多「My code:」、中間插換行和空白、看不見的字 → 認得（再按取消）
+  //     c. 確認前取消＝不變：碼的進度比較少 → 黃色的提醒、焦點先停在「取消」；按取消／Esc／點面板外面 → 存檔和地圖都不變；碼比較多、一樣多 → 沒有提醒
+  //     d. 複製的退路：剪貼簿被拒絕、1.5 秒沒回應、沒有 navigator.clipboard 而且 execCommand 也不行 → 「沒辦法自動複製」＋文字框裡整段碼已經選好；
+  //        沒有 navigator.clipboard 但 execCommand 可以 → 複製好了（按下去那一刻選的正是整段碼）；選取跑掉之後點一下文字框 → 整段又選好
+  //     e. 版面：6 種螢幕 × en／zh-Hant（★180 的紀錄，星星路按鈕最寬）：齒輪 ≥44、在畫面內、不疊；把齒輪拿掉（display:none）星星路／語言／音樂／音效鈕的位置一模一樣（＝沒有搬）；
+  //        齒輪在頂端一排語言鈕左邊；頂端放不下（280 寬兩種語言、390 寬的中文）就在第二排音效鈕正下方、地圖可視區從它下面開始（ROW2）；齒輪不會把別的按鈕擠出畫面；
+  //        面板五個步驟（main／copy＋退路訊息／paste＋錯誤／ask＋提醒／done）：面板在畫面內、沒有橫向捲動、按鈕 ≥44、字沒被切、互不重疊、每一樣捲得到；英文沒有中日韓字
+  //     f. 島裡、標題畫面沒有齒輪；跳島途中按齒輪沒反應；星星路開著打不開設定、設定開著打不開星星路、不能跳島、拖／滾輪不捲地圖；Tab 走不出面板（後面 inert）；Esc 關掉、焦點回到齒輪
+  //     g. 齒輪換排：390 寬英文在頂端、換中文到第二排、換回英文回頂端、轉成 412 寬中文也回頂端；每一步每座島捲到中間都整顆在齒輪下面（MAPSCAN）、英雄的島在可視區、島的大小不變
+  //     h. （整合時補）齒輪放哪一排跟玩家有幾顆星無關：★6、★180 在 330～430 寬每一格同一排（英文 ≤340 寬拿掉皇冠圖示，頂端又放得下＝本來就不是單調的）
+  //     i. （整合時補）0.9.0 的舊紀錄做的碼：確認畫面寫的 ★／開島數＝救回之後地圖上的（星星夠、第一次開地圖才開的島也算進去）
+  {
+    const safe=async(name,fn)=>{try{await fn();}catch(e){ok(false,name+' (threw)',String(e&&e.message||e).split('\n')[0].slice(0,240));}finally{for(const c of b.contexts())await c.close().catch(()=>{});}};
+    const J1=JSON.stringify,CJK=/[\u3000-\u9fff\uff00-\uffef]/;
+    // 獨立的編碼器（照 hub.js.part 寫的格式；不是從遊戲複製來的程式）
+    const B64U='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    const FNV=s=>{let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193);}return (h>>>0).toString(36).toUpperCase().padStart(7,'0');};
+    const LZW=buf=>{const d=new Map();let next=256,w=-1,k=0,acc=0,nb=0,out='';const put=c=>{const n=Math.min(16,32-Math.clz32(255+k++));acc=(acc<<n)|c;nb+=n;while(nb>=6){nb-=6;out+=B64U[(acc>>>nb)&63];}acc&=(1<<nb)-1;};
+      for(const c of buf){if(w<0){w=c;continue;}const key=w*256+c,v=d.get(key);if(v!==undefined)w=v;else{put(w);if(next<65536)d.set(key,next++);w=c;}}if(w>=0)put(w);if(nb>0)out+=B64U[(acc<<(6-nb))&63];return out;};
+    const RAW=s=>{const data=LZW(Buffer.from(s,'utf8'));return 'JF1-'+FNV(data)+'-'+data;};
+    const JFCODE=(m,build)=>{let s='jelly-fling 1 '+(build||BUILD)+'\n';for(const k of Object.keys(m).sort())s+=k.length+','+m[k].length+'\n'+k+m[k];return RAW(s);};
+    const onlyJF=o=>Object.fromEntries(Object.keys(o).filter(k=>k.startsWith('jfgame.')&&k!=='jfgame.lang').sort().map(k=>[k,o[k]]));
+    // 寫死的存檔（「已經安頓好」＝遊戲開機、打開地圖不會再改它：開島、造型、全破旗子、mapN 都跟星星數一致）
+    const GATES={wind:10,door:20,cookie:30,drift:40,pipe:50,mirror:60,film:70,buddy:80},LKS=[['bow',5],['leaf',12],['party',20],['flower',30],['prop',42],['crown',56],['gold',72]];
+    const FR=(v,i)=>({tries:2+i,wins:v?1:0,best:v,fewest:v?2+i%3:0,replays:i%2,pops:i%3}),LR=(v,i)=>({tries:1+i,wins:v?1:0,best:v,fewest:v?1+i%2:0,replays:0,loops:3+i,empty:i%2,snip:0,spike:i%3?0:1,big:0});
+    const MKS=(best,o)=>{o=o||{};const S={},tot=Object.values(best).flat().reduce((a,v)=>a+v,0),leg={v:3,plays:7,sec:321.5,rooms:{},input:{screen:12,jelly:3,key:1},visits:{fling:4}};
+      for(const id of ['fling','wind','door','cookie'])SETS[id].forEach((k,i)=>{leg.rooms[k]=FR((best[id]||[])[i]||0,i);});S['jfgame.fling']=J1(leg);
+      for(const id of ['pipe','film'])if(best[id]){const r={};SETS[id].forEach((k,i)=>{r[k]=FR(best[id][i]||0,i);});S['jfgame.'+id]=J1({v:3,plays:2,sec:60,rooms:r,input:{screen:4,jelly:0,key:0},visits:{[id]:2}});}
+      for(const id of ['loop','drift','mirror','buddy'])if(best[id])S['jfgame.'+id]=J1({v:1,plays:3,sec:90.25,rooms:[0,1,2,3,4,5].map(i=>LR(best[id][i]||0,i)),input:{touch:5,mouse:2,pen:0}});
+      const unlocked={},got={},cleared={};for(const id in GATES)if(tot>=GATES[id]||(best[id]||[]).some(v=>v>0))unlocked[id]=1;for(const [k,n] of LKS)if(tot>=n)got[k]=1;
+      for(const id in best)if(best[id].length===6&&best[id].every(v=>v>0))cleared[id]=1;
+      S['jfgame.hub']=J1({v:1,at:o.at||'fling',opened:3,pick:['fling'],hops:5,cleared,mapN:10,unlocked,seen:{...got},got,hat:o.hat||''});
+      return Object.assign(S,o.extra||{});};
+    const all3=()=>Object.fromEntries(ISLES.map(id=>[id,[3,3,3,3,3,3]]));
+    // S1＝要備份的進度（★44、開 6 座島、站在圈圈島、戴派對帽，外加一個以後的島可能會有的 jfgame.future：中文、emoji、引號、換行、逗號都有）
+    const S1=MKS({fling:[3,3,3,3,3,3],loop:[3,3,2,3,0,0],wind:[3,3,3,0,0,0],door:[3,3,0,0,0,0]},{at:'loop',hat:'party',extra:{'jfgame.future':'ä€😀 "raw" \\n\n12,3\nJF1-x'}});
+    // S0＝另一台（★6、開 2 座島；多一個 S1 沒有的 jfgame.mirror：救回之後要不見）
+    const S0=MKS({fling:[3,3,0,0,0,0],mirror:[0,0,0,0,0,0]},{hat:'bow'});
+    const SF=MKS(all3(),{at:'buddy',hat:'gold'});   // ★180：星星路按鈕的字最長
+    const OTHER={'jellyislands.hub':'{"v":1,"at":"door"}','goo-blaster-save':'{"progress":9,"coins":120}'};
+    const C1=JFCODE(onlyJF(S1)),C0=JFCODE(onlyJF(S0));
+    const LS=p=>p.evaluate(()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);o[k]=localStorage.getItem(k);}return o;});
+    const SCREEN=p=>p.evaluate(()=>({rN:document.getElementById('rN').textContent,pills:[...document.querySelectorAll('.isl-btn')].map(e=>e.dataset.isl+':'+e.querySelector('i').textContent+(e.classList.contains('locked')?'L':'')+(e.classList.contains('here')?'H':'')).join('|'),
+      card:document.getElementById('cName').textContent,go:document.getElementById('cGo').textContent,rooms:[...document.querySelectorAll('#cRooms button')].map(e=>e.textContent).join(','),at:JI.at,total:JI.total(),hat:JI.hat,lang:document.documentElement.lang}));
+    const STEP=p=>p.evaluate(()=>({open:JI.backup.open,step:JI.backup.step,msg:JI.backup.msg,txt:document.getElementById('kMsg').textContent,cls:document.getElementById('kMsg').className}));
+    const gear=async p=>{await p.click('#bSet');return poll(p,()=>JI.backup.open&&JI.backup.step==='main');};
+    const toPaste=async p=>{await p.click('#kRestore');return poll(p,()=>JI.backup.step==='paste');};
+    const check=async(p,code)=>{await p.evaluate(()=>{const s=document.getElementById('kMsg');s.textContent='';});await p.fill('#kCode',code);await p.click('#kCheck');
+      return poll(p,()=>JI.backup.step==='ask'||JI.backup.step==='paste'&&!!document.getElementById('kMsg').textContent,null,10000);};
+    const clip=k=>`(()=>{const c={writeText:t=>{window.__clip=t;return ${k==='ok'?'Promise.resolve()':k==='no'?'Promise.reject(new Error("denied"))':'new Promise(()=>{})'};}};try{Object.defineProperty(Navigator.prototype,'clipboard',{configurable:true,get:()=>c});}catch(e){}})()`;
+    const NOCLIP=ex=>`(()=>{try{Object.defineProperty(Navigator.prototype,'clipboard',{configurable:true,get:()=>undefined});}catch(e){}document.execCommand=function(c){const a=document.activeElement;window.__exec={c,sel:a&&a.value!==undefined?a.value.slice(a.selectionStart,a.selectionEnd):null};return ${ex?'true':'false'};};})()`;
+    const T40=(L,k,...a)=>(L==='zh-Hant'?ZH40:EN40)[k].replace(/\{(\d)\}/g,(m,i)=>a[i]);
+    const HUBSRC=fs.readFileSync(path.join(__dirname,'..','hub.js.part'),'utf8'),pick=re=>{const m=HUBSRC.match(re);return m?m[1]:'';};
+    const DICT=lang=>{const blk=lang==='en'?pick(/\n en:\{([\s\S]*?)\n 'zh-Hant':/):pick(/\n 'zh-Hant':\{([\s\S]*?)\n\};/),o={};
+      for(const m of blk.matchAll(/(\w+):(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)")/g))o[m[1]]=(m[2]!==undefined?m[2]:m[3]).replace(/\\(.)/g,'$1');return o;};
+    const EN40=DICT('en'),ZH40=DICT('zh-Hant');
+    let A1=null;   // a 的第一台存檔（給 c 用）
+
+    await safe('40a export and restore',async()=>{
+      // 第一台：S1＋別的遊戲的鍵；存的語言是中文，但網址指定英文（看語言有沒有被帶走）
+      const p=await open(b,{width:412,height:915},'?lang=en',{seed:{...S1,...OTHER,'jfgame.lang':'zh-Hant'},init:clip('ok')});
+      await p.click('#bPlay');await toMapReady(p);await frames(p,3);
+      const scr1=await SCREEN(p),A=await LS(p);A1=A;
+      const settled=J1(onlyJF(A))===J1(onlyJF({...S1,'jfgame.hub':J1({...JSON.parse(S1['jfgame.hub']),opened:4})}));
+      const g=await gear(p),f0=await p.evaluate(()=>document.activeElement&&document.activeElement.id);
+      await p.click('#kCopy');await poll(p,()=>JI.backup.step==='copy'&&!!JI.backup.msg,null,10000);
+      const c=await p.evaluate(()=>({clip:window.__clip,ta:document.getElementById('kCode').value,ro:document.getElementById('kCode').readOnly,make:JI.backup.make(),msg:JI.backup.msg,txt:document.getElementById('kMsg').textContent}));
+      const code=c.ta;
+      ok(!!g&&f0==='kCopy'&&settled&&c.msg==='bkCopied'&&c.txt===EN40.bkCopied&&code===c.clip&&code===c.make.code&&c.ro&&/^JF1-[0-9A-Z]{7}-[A-Za-z0-9_-]+$/.test(code)&&code===JFCODE(onlyJF(A))&&code!==JFCODE({...onlyJF(A),'jfgame.lang':'zh-Hant'})&&p._errs.length===0,
+        '40a "Copy my backup code": the code on the clipboard = the one in the box = JI.backup.make() = an independent encoder\'s code for every jfgame.* key except jfgame.lang (format pinned)',
+        J1({gear:!!g,focus:f0,settled,msg:c.msg,len:code.length,same:[code===c.clip,code===c.make.code,code===JFCODE(onlyJF(A))],head:code.slice(0,24),errs:p._errs.slice(0,2)}));
+      const pf=await open(b,{width:412,height:915},'?lang=en',{seed:SF});await pf.click('#bPlay');await toMapReady(pf);const fullCode=await pf.evaluate(()=>JI.backup.make().code);
+      console.log('INFO 40a code lengths: '+J1({S1_44stars:code.length,S0_6stars:C0.length,full_180stars:fullCode.length,fresh:JFCODE({'jfgame.hub':'{"v":1,"at":"fling","opened":1,"pick":[],"hops":0,"cleared":{},"mapN":10,"unlocked":{},"seen":{},"got":{},"hat":""}'}).length}));
+      // 第二台：S0＋另一組別的遊戲的鍵；沒有存語言
+      const OTHER2={'jellyislands.hub':'{"v":1,"at":"wind"}','goo-blaster-save':'{"progress":2}'};
+      const q=await open(b,{width:412,height:915},'',{seed:{...S0,...OTHER2}});
+      await q.click('#bPlay');await toMapReady(q);await frames(q,3);const before=await SCREEN(q);
+      await gear(q);await toPaste(q);const f1=await q.evaluate(()=>document.activeElement&&document.activeElement.id);
+      await check(q,code);const ask=await q.evaluate(()=>({step:JI.backup.step,code:document.getElementById('kCodeV').textContent,now:document.getElementById('kNowV').textContent,less:!document.getElementById('kLess').classList.contains('hide'),q:document.getElementById('kQ').textContent,focus:document.activeElement&&document.activeElement.id}));
+      ok(f1==='kCode'&&ask.step==='ask'&&ask.code===T40('en','bkProg',44,6,10)&&ask.now===T40('en','bkProg',6,2,10)&&!ask.less&&ask.q===EN40.bkAsk&&ask.focus==='kNo'&&before.total===6,
+        '40a the confirm screen shows the code\'s progress (★44, 6 of 10 islands) next to this device\'s (★6, 2 of 10), no warning (the code has more), focus waits on Cancel',J1(ask));
+      await q.click('#kYes');await poll(q,()=>JI.backup.step==='done');await frames(q,3);
+      const B=await LS(q),scr2=await SCREEN(q),dn=await STEP(q),iv=await q.evaluate(IV=>new Function('id','return ('+IV+')(id)')(JI.at),INVIEW.toString());
+      const same=J1(onlyJF(B))===J1(onlyJF(A)),keep=Object.keys(OTHER2).every(k=>B[k]===OTHER2[k])&&!('jfgame.lang' in B)&&!('jfgame.mirror' in B)&&Object.keys(B).length===Object.keys(onlyJF(A)).length+2;
+      ok(same&&keep&&dn.msg==='bkDone'&&dn.txt===EN40.bkDone&&dn.cls==='ok',
+        '40a after "Replace my progress": every jfgame.* key is byte-for-byte the first device\'s; the extra jfgame.mirror is gone; jfgame.lang and other games\' keys are untouched',
+        J1({same,keep,keys:Object.keys(B).sort(),msg:dn.msg,diff:Object.keys({...onlyJF(A),...onlyJF(B)}).filter(k=>A[k]!==B[k])}));
+      ok(J1(scr2)===J1(scr1)&&scr2.at==='loop'&&scr2.total===44&&scr2.hat==='party'&&iv&&q._errs.length===0,
+        '40a the map changes at once: ★ count, every island name tag, the card, where the hero stands (Loop Island, in view) and the hat = the first device',J1({now:scr2,want:scr1,inView:iv,errs:q._errs.slice(0,2)}));
+      // 重新整理：先確定瀏覽器那邊收到了（另一頁讀得到新的群島紀錄）再重新整理
+      const r=await q.context().newPage();await r.goto('file://'+path.join(OUT,'blank.html'));const seen=await poll(r,h=>localStorage.getItem('jfgame.hub')===h,A['jfgame.hub'],8000);await r.close();
+      await q.reload();await poll(q,()=>!!window.JI);await q.click('#bPlay');await toMapReady(q);await frames(q,3);
+      const C2=await LS(q),scr3=await SCREEN(q),h3=JSON.parse(C2['jfgame.hub']),hA=JSON.parse(A['jfgame.hub']);
+      const rest=Object.keys(onlyJF(A)).filter(k=>k!=='jfgame.hub').every(k=>C2[k]===A[k])&&J1({...h3,opened:0})===J1({...hA,opened:0})&&h3.opened===hA.opened+1;
+      ok(!!seen&&rest&&J1(scr3)===J1(scr1)&&q._errs.length===0,'40a after reloading the page the restored progress is still there (only the hub\'s "opened" count went up by one, as on every start)',J1({seen:!!seen,rest,scr:scr3.rN,at:scr3.at}));
+    });
+
+    await safe('40b bad codes',async()=>{
+      const p=await open(b,{width:412,height:915},'',{seed:{...S0,...OTHER}});await p.click('#bPlay');await toMapReady(p);
+      const L0=await LS(p),T0=await p.evaluate(()=>JI.total());await gear(p);await toPaste(p);
+      const mut=(s,i)=>s.slice(0,i)+(s[i]==='A'?'B':'A')+s.slice(i+1),fakeData='A'.repeat(300);
+      const BAD=[['one letter changed near the end',mut(C1,C1.length-20),'bkBroken'],['one letter changed in the middle',mut(C1,C1.length>>1),'bkBroken'],['one letter changed in the check code',mut(C1,6),'bkBroken'],
+        ['the last 12 letters missing',C1.slice(0,-12),'bkBroken'],['only the first half',C1.slice(0,C1.length>>1),'bkBroken'],['the first 30 letters missing',C1.slice(30),'bkBad'],
+        ['empty','','bkEmpty'],['only spaces and new lines','  \n\t \n  ','bkEmpty'],['random words','I love jelly 123','bkBad'],['a GOO BLASTER backup code','GOO1-0A1B2C-eyJwcm9ncmVzcyI6MywiY29pbnMiOjEwfQ==','bkOther'],
+        ['a newer code format (JF2)','JF2-'+C1.slice(4),'bkNew'],['a code made by a newer game (0.99.0)',JFCODE(onlyJF(S1),'0.99.0'),'bkNew'],['far too long (450,000 letters)','A'.repeat(450000),'bkLong'],
+        ['the code pasted twice',C1+C1,'bkBroken'],['all lower-case',C1.toLowerCase(),'bkBad'],['symbols outside the code alphabet',C1.slice(0,-5)+'!@#$%','bkBroken'],
+        ['right check code, garbage data','JF1-'+FNV(fakeData)+'-'+fakeData,'bkBroken'],['decodes fine but is not a save',RAW('hello jelly'),'bkBroken'],
+        ['a save with a key outside jfgame.',RAW('jelly-fling 1 '+BUILD+'\n9,1\ngoo.save1X'),'bkBroken']];
+      const res=[];
+      for(const [nm,code,want] of BAD){await check(p,code);const s=await STEP(p),L=await LS(p),t=await p.evaluate(()=>JI.total());
+        res.push({nm,ok:s.step==='paste'&&s.msg===want&&s.txt===EN40[want]&&s.cls==='err'&&J1(L)===J1(L0)&&t===T0,got:s.step==='ask'?'ACCEPTED':s.msg});
+        // 壞碼被收下了（不該發生）：按取消回到貼碼那一步，繼續檢查下一個（才看得到是哪幾個溜過去，不會卡在找不到文字框）
+        if(s.step==='ask'){await p.click('#kNo');await poll(p,()=>JI.backup.step==='main');}if(await p.evaluate(()=>JI.backup.step)!=='paste')await toPaste(p);}
+      const bad=res.filter(x=>!x.ok);
+      ok(!bad.length&&p._errs.length===0,`40b ${BAD.length} kinds of bad code are refused with the right friendly message (damaged / not a Jelly Fling code / empty / another game / newer version / too long), the panel stays on the paste step, the save is byte-for-byte unchanged, no errors`,
+        J1({bad,errs:p._errs.slice(0,2),n:res.length}));
+      const GOOD=[['"My code:" in front, a new line and spaces every 50 letters','My code: '+C1.replace(/(.{50})/g,'$1\n  ')+'  \n'],['invisible zero-width characters and a tab','\u200B'+C1.slice(0,40)+'\uFEFF\t'+C1.slice(40)+'\u2060']];
+      const gres=[];for(const [nm,code] of GOOD){await check(p,code);const s=await STEP(p),v=await p.evaluate(()=>document.getElementById('kCodeV').textContent);gres.push({nm,ok:s.step==='ask'&&v===T40('en','bkProg',44,6,10)});
+        await p.click('#kNo');await poll(p,()=>JI.backup.step==='main');await toPaste(p);}
+      const L1=await LS(p);
+      ok(gres.every(x=>x.ok)&&J1(L1)===J1(L0),'40b a code with extra words in front, line breaks, spaces or invisible characters (as messaging apps do) is still read; Cancel leaves the save unchanged',J1(gres));
+    });
+
+    await safe('40c cancel',async()=>{
+      const p=await open(b,{width:412,height:915},'',{seed:{...S1,...OTHER}});await p.click('#bPlay');await toMapReady(p);await frames(p,3);
+      const L0=await LS(p),s0=await SCREEN(p),R=[];
+      const ask=async code=>{if(!await p.evaluate(()=>JI.backup.open))await gear(p);await toPaste(p);await check(p,code);
+        return p.evaluate(()=>({step:JI.backup.step,code:document.getElementById('kCodeV').textContent,now:document.getElementById('kNowV').textContent,less:!document.getElementById('kLess').classList.contains('hide'),lessTxt:document.getElementById('kLess').textContent,focus:document.activeElement&&document.activeElement.id}));};
+      const a1=await ask(C0);await p.click('#kNo');await poll(p,()=>JI.backup.step==='main');const m1=await STEP(p);
+      R.push({k:'cancel',ok:a1.step==='ask'&&a1.less&&a1.lessTxt===EN40.bkLess&&a1.code===T40('en','bkProg',6,2,10)&&a1.now===T40('en','bkProg',44,6,10)&&a1.focus==='kNo'&&m1.msg==='bkKept'&&m1.txt===EN40.bkKept,a1,m1:m1.msg});
+      const a2=await ask(C0);await p.keyboard.press('Escape');await poll(p,()=>!JI.backup.open);const f2=await p.evaluate(()=>document.activeElement&&document.activeElement.id);R.push({k:'Esc',ok:a2.step==='ask'&&f2==='bSet',f2});
+      const a3=await ask(C0);await p.mouse.click(4,4);await poll(p,()=>!JI.backup.open);R.push({k:'click outside',ok:a3.step==='ask'});
+      const L1=await LS(p),s1=await SCREEN(p);
+      ok(R.every(x=>x.ok)&&J1(L1)===J1(L0)&&J1(s1)===J1(s0)&&p._errs.length===0,'40c a code with LESS progress shows the yellow warning and focus waits on Cancel; Cancel, Esc and a click outside the panel all leave the save and the map exactly as they were',
+        J1({R:R.map(x=>({k:x.k,ok:x.ok})),a1,same:[J1(L1)===J1(L0),J1(s1)===J1(s0)],errs:p._errs.slice(0,2)}));
+      const own=await p.evaluate(()=>JI.backup.make().code),a4=await ask(own),a5=(await p.click('#kNo'),await ask(JFCODE(onlyJF(SF))));await p.click('#kNo');
+      ok(a4.step==='ask'&&!a4.less&&a4.code===a4.now&&a5.step==='ask'&&!a5.less&&a5.code===T40('en','bkProg',180,10,10)&&J1(await LS(p))===J1(L0),'40c the same progress (this device\'s own code) or more progress: no warning',J1({a4,a5}));
+    });
+
+    await safe('40d clipboard fallbacks',async()=>{
+      const R=[];
+      for(const [nm,init,want,selWant] of [['clipboard refuses',clip('no'),'bkManual',true],['clipboard never answers (1.5 s)',clip('hang'),'bkManual',true],
+          ['no navigator.clipboard, execCommand fails',NOCLIP(false),'bkManual',true],['no navigator.clipboard, execCommand copies',NOCLIP(true),'bkCopied',false]]){
+        const p=await open(b,{width:412,height:915},'',{seed:{...S1},init});await p.click('#bPlay');await toMapReady(p);await gear(p);
+        await p.click('#kCopy');await poll(p,()=>JI.backup.step==='copy'&&!!JI.backup.msg,null,12000);
+        const s=await p.evaluate(()=>{const t=document.getElementById('kCode');return {msg:JI.backup.msg,txt:document.getElementById('kMsg').textContent,cls:document.getElementById('kMsg').className,focus:document.activeElement===t,ss:t.selectionStart,se:t.selectionEnd,len:t.value.length,
+          sel:String(getSelection()),vis:!t.classList.contains('hide'),ro:t.readOnly,code:t.value===JI.backup.make().code,exec:window.__exec||null};});
+        const selOK=s.focus&&s.ss===0&&s.se===s.len&&s.len>100;
+        // 選取跑掉了（手機上常見）：點一下文字框 → 整段又選好
+        await p.evaluate(()=>{const t=document.getElementById('kCode');t.setSelectionRange(0,0);t.blur();});await p.click('#kCode');
+        s.re=await p.evaluate(()=>{const t=document.getElementById('kCode');return document.activeElement===t&&t.selectionStart===0&&t.selectionEnd===t.value.length;});
+        R.push({nm,ok:s.msg===want&&s.txt===EN40[want]&&s.vis&&s.ro&&s.code&&(selWant?selOK&&s.cls==='warn':s.cls==='ok')&&s.re&&(!s.exec||s.exec.c==='copy'&&s.exec.sel!==null&&s.exec.sel.length===s.len)&&p._errs.length===0,s:{msg:s.msg,focus:s.focus,ss:s.ss,se:s.se,len:s.len,re:s.re,exec:s.exec&&{c:s.exec.c,sel:s.exec.sel&&s.exec.sel.length}}});
+        await p.context().close();}
+      ok(R.every(x=>x.ok),'40d when the clipboard refuses, never answers, or does not exist (and execCommand fails): "copy it by hand" and the whole code is already selected in the box; with execCommand only: copied (the selection at that moment was the whole code); a tap on the box selects the whole code again',J1(R.map(x=>({nm:x.nm,ok:x.ok,...x.s}))));
+    });
+
+    // e：面板五個步驟的版面（PANEL 在頁面裡跑）
+    const PANEL=()=>{const box=document.querySelector('#set .box'),B=box.getBoundingClientRect(),W=innerWidth,H=innerHeight,bad=[];
+      const els=[...box.querySelectorAll('h2,h3,p,button,textarea,.cmp')].filter(e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden');
+      if(B.left<-0.5||B.top<-0.5||B.right>W+0.5||B.bottom>H+0.5)bad.push('box out');if(box.scrollWidth>box.clientWidth+1)bad.push('box scrolls sideways');
+      for(const e of els){const n=e.id||e.tagName;if(e.tagName!=='TEXTAREA'&&e.scrollWidth>e.clientWidth+1)bad.push('clipped '+n);
+        if(e.tagName==='BUTTON'){const r=e.getBoundingClientRect();if(r.width<44||r.height<44)bad.push('small '+n);}
+        e.scrollIntoView({block:'nearest'});const r=e.getBoundingClientRect(),b2=box.getBoundingClientRect();
+        if(r.left<b2.left-0.5||r.right>b2.right+0.5||r.top<b2.top-0.5||r.bottom>b2.bottom+0.5||r.top<-0.5||r.bottom>H+0.5)bad.push('not reachable '+n);}
+      box.scrollTop=0;const R=els.filter(e=>/BUTTON|TEXTAREA/.test(e.tagName)||/^k(Msg|Less|Q|Why)$/.test(e.id)).map(e=>[e.id,e.getBoundingClientRect()]);
+      for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){const a=R[i][1],c=R[j][1];if(a.left<c.right-1&&c.left<a.right-1&&a.top<c.bottom-1&&c.top<a.bottom-1)bad.push('overlap '+R[i][0]+'/'+R[j][0]);}
+      const txt=box.innerText+' '+[...box.querySelectorAll('[aria-label],[placeholder]')].map(e=>(e.getAttribute('aria-label')||'')+' '+(e.getAttribute('placeholder')||'')).join(' ');
+      return {bad,cjk:/[\u3000-\u9fff\uff00-\uffef]/.test(txt),n:els.length,scroll:box.scrollHeight>box.clientHeight+1,step:document.getElementById('set').dataset.step,box:[Math.round(B.width),Math.round(B.height)]};};
+    const HUDCHK=()=>{const q=id=>document.getElementById(id),J=e=>{const r=e.getBoundingClientRect();return {l:r.left,t:r.top,r:r.right,b:r.bottom,w:r.width,h:r.height};},ids=['bRoad','bSet','bLang','bMusic','bSfx'];
+      const vis=[...document.querySelectorAll('#hud button')].filter(e=>e.offsetParent).map(e=>e.id),R=Object.fromEntries(ids.map(id=>[id,J(q(id))])),g=q('bSet');
+      g.style.display='none';const R2=Object.fromEntries(ids.filter(id=>id!=='bSet').map(id=>[id,J(q(id))]));g.style.display='';
+      const moved=Object.keys(R2).filter(id=>['l','t','r','b'].some(k=>Math.abs(R[id][k]-R2[id][k])>0.5));
+      const ov=(a,c)=>a.l<c.r-1&&c.l<a.r-1&&a.t<c.b-1&&c.t<a.b-1,pairs=[];for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++)if(ov(R[ids[i]],R[ids[j]]))pairs.push(ids[i]+'/'+ids[j]);
+      const inV=r=>r.l>=-0.5&&r.t>=-0.5&&r.r<=innerWidth+0.5&&r.b<=innerHeight+0.5,rb=q('bRoad'),G=R.bSet,S=R.bSfx,L=JI.layout;
+      // 齒輪的位置：頂端一排（跟語言鈕同一排、在它左邊）或第二排（音效鈕正下方、可視區從齒輪下面開始）
+      const row1=!L.hud2&&Math.abs(G.t-R.bLang.t)<0.5&&G.r<=R.bLang.l+0.5,row2=L.hud2&&!L.wide&&G.t>=S.b+2&&G.l<S.r&&S.l<G.r&&L.view.t>=G.b;
+      g.style.display='none';const out0=ids.filter(id=>id!=='bSet'&&!inV(J(q(id))));g.style.display='';
+      return {vis:vis.join(),moved,pairs,small:ids.filter(id=>R[id].w<44||R[id].h<44),out:ids.filter(id=>!inV(R[id])),out0,clip:rb.scrollWidth>rb.clientWidth+1,row1,row2,hud2:L.hud2,label:g.getAttribute('aria-label'),g:R.bSet,vt:L.view.t};};
+    // 齒輪在哪一排（這台容器的字型量的；寫死在這裡＝設計決定，見 history）：280 寬兩種語言、iPhone 寬的中文 → 第二排；其他 → 頂端一排
+    const ROW2={'w280 en':1,'w280 zh-Hant':1,'iphone zh-Hant':1};
+    for(const [nm,w,h] of [['w280',280,653],['iphone',390,844],['pixel7',412,915],['tablet',768,1024],['landscape',844,390],['fhd',1920,1080]])for(const lang of ['en','zh-Hant']){
+      await safe(`40e ${nm} ${lang}`,async()=>{
+        const p=await open(b,{width:w,height:h},'?lang='+lang,{seed:{...SF},init:clip('no')});await p.click('#bPlay');await toMapReady(p);await frames(p,2);
+        const hd=await p.evaluate(HUDCHK);
+        // out：齒輪自己要在畫面內，而且不能把別的按鈕擠出去（out＝out0）。280 寬中文 ★≥10 時音效鈕右邊本來就會超出畫面幾 px（0.14.0 就這樣，不是這一版造成的，另外回報）
+        const hudOK=hd.vis==='bRoad,bSet,bLang,bMusic,bSfx'&&!hd.moved.length&&!hd.pairs.length&&!hd.small.length&&!hd.out.includes('bSet')&&J1(hd.out)===J1(hd.out0)&&!hd.clip&&(ROW2[nm+' '+lang]?hd.row2:hd.row1)&&hd.label===T40(lang,'set');
+        if(hd.out0.length)console.log(`INFO 40e ${nm} ${lang}: already off screen without the gear (0.14.0 too): ${hd.out0.join()}`);
+        const S=[];const shot=async k=>{if(nm==='pixel7'||nm==='w280')await p.screenshot({path:`${OUT}/backup-${nm}-${lang}-${k}.png`});};
+        if(nm==='pixel7'||nm==='w280')await shot('map');
+        await gear(p);S.push(await p.evaluate(PANEL));await shot('main');
+        await p.click('#kCopy');await poll(p,()=>JI.backup.step==='copy'&&!!JI.backup.msg,null,10000);S.push(await p.evaluate(PANEL));await shot('copy');
+        await toPaste(p);await check(p,C1.slice(0,-12));S.push(await p.evaluate(PANEL));await shot('error');
+        await check(p,C0);S.push(await p.evaluate(PANEL));await shot('ask');
+        await p.click('#kYes');await poll(p,()=>JI.backup.step==='done');S.push(await p.evaluate(PANEL));await shot('done');
+        const steps=S.map(s=>s.step).join(),bad=S.filter(s=>s.bad.length).map(s=>s.step+':'+s.bad.join(';')),cjk=S.map(s=>s.cjk);
+        ok(hudOK&&steps==='main,copy,paste,ask,done'&&!bad.length&&(lang==='en'?cjk.every(x=>!x):cjk.every(Boolean))&&p._errs.length===0,
+          `40e ${nm} ${w}x${h} ${lang}: the gear is ≥44 px, on screen, not overlapping, ${ROW2[nm+' '+lang]?'in a second row under the sound button (the map view starts below it)':'in the top row right before the language button'}, and removing it leaves Star Road / language / music / sound exactly where they were; the settings panel fits in all 5 steps (nothing clipped, overlapping or unreachable${lang==='en'?', no CJK':''})`,
+          J1({hud:{moved:hd.moved,pairs:hd.pairs,small:hd.small,out:hd.out,out0:hd.out0,clip:hd.clip,vis:hd.vis,row1:hd.row1,row2:hd.row2,vt:hd.vt,g:[Math.round(hd.g.l),Math.round(hd.g.t),Math.round(hd.g.w)]},steps,bad,cjk,scroll:S.map(s=>s.scroll?1:0).join(''),box:S[3].box,errs:p._errs.slice(0,2)}));
+      });
+    }
+
+    await safe('40f where the gear is',async()=>{
+      const p=await open(b,{width:412,height:915},'',{seed:{...S1}});
+      const g=()=>p.evaluate(()=>{const e=document.getElementById('bSet');return {shown:!!e.offsetParent,disp:getComputedStyle(e).display,open:JI.backup.open};});
+      const title=await g();await p.click('#bPlay');await toMapReady(p);const map=await g();
+      const R={title,map};
+      for(const id of ['fling','loop']){await hop(p,id);await p.click('#cGo');await poll(p,id=>JI.flow==='isle'&&JI.cur===id,id);await frames(p,2);R[id]=await g();
+        R[id+'Open']=await p.evaluate(()=>{JI.openSet();return JI.backup.open;});await p.click('#bMap');await toMapReady(p);}
+      // 跳島途中按齒輪：沒反應
+      R.hop=await p.evaluate(()=>{JI.camTo('wind');JI.hopTo('wind');const f=JI.flow;document.getElementById('bSet').click();return {open:JI.backup.open,flow:f};});await poll(p,()=>JI.flow==='map'&&JI.at==='wind');
+      // 星星路開著：打不開設定；設定開著：打不開星星路、不能跳島、拖／滾輪不捲地圖
+      await p.click('#bRoad');await poll(p,()=>JI.road);R.road=await p.evaluate(()=>{JI.openSet();return JI.backup.open;});await p.click('#rClose');await poll(p,()=>!JI.road);
+      await gear(p);const cam0=await p.evaluate(()=>JI.cam.y);
+      R.block=await p.evaluate(()=>{JI.openRoad();JI.hopTo('fling');return {road:JI.road,flow:JI.flow,at:JI.at};});
+      // 面板外面（遮罩上）滾輪、拖：地圖不捲（拖完放開在遮罩上＝點外面，面板關掉是對的；再打開）
+      await p.mouse.move(200,90);await p.mouse.wheel(0,600);await p.mouse.move(200,140);await p.mouse.down();await p.mouse.move(200,40,{steps:6});await p.mouse.up();await frames(p,4);
+      R.cam=await p.evaluate(c0=>Math.abs(JI.cam.y-c0)<0.5&&JI.cam.max>0,cam0);if(!await p.evaluate(()=>JI.backup.open))await gear(p);
+      const tabs=[];for(let i=0;i<14;i++){await p.keyboard.press('Tab');tabs.push(await p.evaluate(()=>{const a=document.activeElement;return !a||a===document.body?'body':a.closest('#set')?'set':(a.id||a.className||a.tagName);}));}
+      await p.keyboard.press('Escape');await poll(p,()=>!JI.backup.open);R.esc=await p.evaluate(()=>({open:JI.backup.open,focus:document.activeElement&&document.activeElement.id,inert:['hud','isles','card'].some(id=>document.getElementById(id).inert)}));
+      const out=tabs.filter(t=>t!=='set'&&t!=='body');
+      ok(!R.title.shown&&R.map.shown&&!R.fling.shown&&R.fling.disp==='none'&&!R.loop.shown&&!R.flingOpen&&!R.loopOpen&&!R.hop.open&&!R.road&&!R.block.road&&R.block.flow==='map'&&R.block.at==='wind'&&R.cam&&!out.length&&tabs.includes('set')&&!R.esc.open&&R.esc.focus==='bSet'&&!R.esc.inert&&p._errs.length===0,
+        '40f no gear on the title screen or inside an island; pressing it mid-hop does nothing; Star Road and Settings never open together; while Settings is open you cannot hop, drag or wheel the map, and Tab stays in the panel; Esc closes it and focus returns to the gear',
+        J1({R,tabs,errs:p._errs.slice(0,2)}));
+    });
+
+    await safe('40g gear row follows language and screen size',async()=>{
+      // iPhone 寬（390）：英文放頂端一排、換中文（English 鈕比較寬）→ 第二排、可視區往下讓；換回英文 → 回頂端。轉到 412 寬 → 中文也回頂端一排。
+      //   每一步：每座島捲到中間時整顆在齒輪下面（MAPSCAN 用頂端按鈕最低的底當上緣）、英雄站的島在可視區、島的大小不變
+      const p=await open(b,{width:390,height:844},'?lang=en',{seed:{...S1}});await p.click('#bPlay');await toMapReady(p);await frames(p,2);
+      const st=async k=>{const r=await p.evaluate(([MS,IV])=>{const m=new Function('return ('+MS+')()')(),g=document.getElementById('bSet').getBoundingClientRect();
+        return {hud2:JI.layout.hud2,vt:JI.layout.view.t,IR:JI.layout.IR,g:[Math.round(g.left),Math.round(g.top)],bad:m.bad.slice(0,3),iv:new Function('id','return ('+IV+')(id)')(JI.at)};},[MAPSCAN.toString(),INVIEW.toString()]);r.k=k;return r;};
+      const R=[await st('en 390')];
+      await p.click('#bLang');await poll(p,()=>document.documentElement.lang==='zh-Hant');await frames(p,2);R.push(await st('zh 390'));
+      await p.click('#bLang');await poll(p,()=>document.documentElement.lang==='en');await frames(p,2);R.push(await st('en 390 again'));
+      await p.click('#bLang');await poll(p,()=>document.documentElement.lang==='zh-Hant');await p.setViewportSize({width:412,height:915});await poll(p,()=>innerWidth===412);await frames(p,3);R.push(await st('zh 412'));
+      const want=[false,true,false,false];
+      ok(R.every((r,i)=>r.hud2===want[i]&&!r.bad.length&&r.iv&&r.vt===(want[i]?106:56))&&R[0].IR===R[1].IR&&p._errs.length===0,
+        '40g the gear moves to a second row only when the top row has no room (Chinese on a 390-wide phone) and back when it has (English, or a 412-wide screen); the map view starts below the gear, every island centred is fully below it, the hero\'s island stays in view, islands keep their size',
+        J1({R,errs:p._errs.slice(0,2)}));
+    });
+
+    // h、i 是整合時補的（製作人的弄壞表：這兩樣弄壞之後 a～g、edge 第 35 節照樣全綠）
+    await safe('40h gear row does not depend on how many stars you have',async()=>{
+      // 齒輪放哪一排，量的時候星星數用最長的「★ 180/180」（hub.js.part 的 gearRow）：玩家從 ★6 一路玩到 ★180，齒輪不會在某一顆星突然換排。
+      //   resize 事件是下一次畫面更新才發（innerWidth 會先變）：轉完等兩幀才讀，不然讀到的是上一格的排（第一次寫的時候就踩到：同一份程式跑兩次，換排的那一格差 2～4 px）。
+      //   做法：★6 和 ★180 兩份紀錄，同一串螢幕寬（330～430，每 2 px；兩種語言換排的那一格都在裡面）一格一格轉，兩份每一格的排一模一樣；而且這串寬度裡真的有換排（不然這項沒在測東西）
+      const R={};
+      for(const lang of ['en','zh-Hant'])for(const [nm,seed] of [['s6',S0],['s180',SF]]){
+        const p=await open(b,{width:430,height:844},'?lang='+lang,{seed:{...seed}});await p.click('#bPlay');await toMapReady(p);await frames(p,2);
+        const row=[];for(let w=330;w<=430;w+=2){await p.setViewportSize({width:w,height:844});await poll(p,w=>innerWidth===w,w);await frames(p,2);row.push(await p.evaluate(()=>JI.layout.hud2?1:0));}
+        R[lang+' '+nm]={row:row.join(''),rN:await p.evaluate(()=>document.getElementById('rN').textContent),errs:p._errs.slice(0,2)};await p.context().close();}
+      const flips=k=>/01|10/.test(R[k].row);
+      ok(['en','zh-Hant'].every(l=>R[l+' s6'].row===R[l+' s180'].row&&flips(l+' s6'))&&Object.values(R).every(r=>!r.errs.length),
+        '40h the gear\'s row at every width from 330 to 430 px is the same with ★6 and with ★180 (it is measured with the longest star text), in both languages; the sweep does cross the point where it changes row',J1(R));
+    });
+
+    await safe('40i an old save\'s code: the confirm screen\'s numbers = what you get',async()=>{
+      // 0.9.0 以前的紀錄（群島紀錄沒有 mapN＝看過 5 座島）、★72：漂漂島～果凍膜島的星星早就夠了，但還沒開（第一次打開地圖才開、慶祝）。
+      //   確認畫面「碼裡」那一行要算到這幾座（跟開機一樣），所以救回之後打開地圖看到的 ★ 數和開島數＝確認畫面寫的；而且這幾座真的是在地圖上才開的（排了慶祝）
+      const OLD={...MKS({fling:[3,3,3,3,3,3],wind:[3,3,3,3,3,3],door:[3,3,3,3,3,3],cookie:[3,3,3,3,3,3]}),
+        'jfgame.hub':J1({v:1,at:'fling',opened:2,pick:['fling'],hops:1,cleared:{fling:1,wind:1,door:1,cookie:1},unlocked:{wind:1,door:1,cookie:1}})};
+      const code=JFCODE(onlyJF(OLD),'0.9.0');
+      const p=await open(b,{width:412,height:915},'?lang=en',{seed:{...S0}});await p.click('#bPlay');await toMapReady(p);await frames(p,2);
+      await gear(p);await toPaste(p);await check(p,code);
+      const ask=await p.evaluate(()=>({step:JI.backup.step,code:document.getElementById('kCodeV').textContent}));
+      await p.click('#kYes');await poll(p,()=>JI.backup.step==='done');
+      const now=await p.evaluate(()=>JI.backup.now()),q=await p.evaluate(()=>JI.celeQ.filter(c=>c.kind==='open').map(c=>c.id));
+      const want=T40('en','bkProg',72,9,10);
+      ok(ask.step==='ask'&&ask.code===want&&T40('en','bkProg',now.stars,now.open,10)===want&&J1(q)===J1(['drift','pipe','mirror','film'])&&p._errs.length===0,
+        '40i a code from a 0.9.0 save (★72, four islands whose stars are enough but that open on the first map visit): the confirm screen says "★ 72 · 9 of 10 islands open", and after restoring the map has exactly that (the four open with a celebration)',
+        J1({ask,want,now,q,errs:p._errs.slice(0,2)}));
     });
   }
 

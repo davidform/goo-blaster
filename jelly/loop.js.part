@@ -55,8 +55,8 @@ let isle='loop';const paused={};
 // ---- 試玩紀錄（只存在本機）：一座島一個存檔鍵 'jfgame.<島>'——圈圈島還是 'jfgame.loop'，格式完全沒變（rooms＝照島上順序排的陣列）----
 const SKEY=id=>'jfgame.'+id;   // 正式版的存檔位置（跟試玩版分開）
 const newRoomRec=()=>({tries:0,wins:0,best:0,fewest:0,replays:0,loops:0,empty:0,snip:0,spike:0,big:0});
-function loadST(id){
-  const N=SETS[id].length;let ST;try{ST=JSON.parse(lsGet(SKEY(id)))}catch(e){}
+function loadST(id,get){   // 0.15.0：get＝去哪裡讀存檔鍵的字（不給＝localStorage；備份碼的確認畫面給「碼裡的字」）。其他步驟跟 0.14.0 一樣
+  get=get||lsGet;const N=SETS[id].length;let ST;try{ST=JSON.parse(get(SKEY(id)))}catch(e){}
   // 島變大了（③④的 3 間 → ⑤的 6 間）：舊紀錄保留，後面補空的房間
   if(ST&&ST.v===1&&Array.isArray(ST.rooms)&&ST.input&&ST.rooms.length<N&&ST.rooms.length>0&&ST.rooms.every(R=>R&&typeof R==='object'&&typeof R.best==='number'))while(ST.rooms.length<N)ST.rooms.push(newRoomRec());
   if(!ST||ST.v!==1||!Array.isArray(ST.rooms)||ST.rooms.length!==N||!ST.input)
@@ -608,6 +608,8 @@ function exit(){   // 離開島：正在玩就暫停（再進來接著玩，記�
   if(flow==='play')paused[isle]={ri,def,st,acc,loops,banner,anims,parts,winT,outT};else delete paused[isle];
   flow=flow==='play'?'paused':'idle';active=false;$('sheet').classList.add('hide');
 }
+// 0.15.0 用備份碼救回進度之後（只會在地圖上，引擎沒在玩）：跟開機一樣重新讀每座島的紀錄；暫停中的房間是舊進度的，清掉
+function reloadSaves(){for(const id of Object.keys(SETS))STS[id]=loadST(id);ST=STS[isle];for(const k of Object.keys(paused))delete paused[k];}
 for(const id of Object.keys(SETS)){   // 每座圈圈系的島一份介面（跟彈系的島同一個樣子：hub 不用分是哪一種引擎）
   (window.ISLANDS=window.ISLANDS||{})[id]={
     id,AU,keys:SETS[id],get rooms(){return SETS[id].length},
@@ -617,7 +619,9 @@ for(const id of Object.keys(SETS)){   // 每座圈圈系的島一份介面（跟
     enter(i,replay){delete paused[id];isle=id;ST=STS[id];active=true;last=performance.now();ST.plays++;flow='play';loadRoom(i,!!replay);},
     resume(){const P=paused[id];if(!P)return false;delete paused[id];isle=id;ST=STS[id];
       ({ri,def,st,acc,loops,banner,anims,parts,winT,outT}=P);active=true;last=performance.now();flow='play';hud();return true;},
-    exit,frame,next,again,restart,setLang(l){LANG=l;hud();}
+    exit,frame,next,again,restart,setLang(l){LANG=l;hud();},
+    // 0.15.0 存檔備份碼：peek＝用碼裡的字（get）算這座島每一間的 best／有沒有過關，不碰現在的紀錄；reload＝救回進度之後重新讀一次（整套引擎一起）
+    peek:get=>loadST(id,get).rooms.map(R=>({b:R.best,w:R.wins>0})),reload:reloadSaves
   };
 }
 // 開發用（0.9.0）：用 ?dev=1&isle=drift&room=3 直接進那一間（地圖接上之前在手機上試玩用的；放上地圖之後照樣能用、不看星星門檻；沒有 dev 就不理這兩個參數）

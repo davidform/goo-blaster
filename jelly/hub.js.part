@@ -20,7 +20,7 @@ const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};   // 
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 
 // ---- 版本號（正式版自己的版本，跟 GOO BLASTER 的 v0.9.xx 分開；顯示在標題畫面）----
-const BUILD='0.14.0';
+const BUILD='0.15.0';
 // ---- 文字（做內容的階段只做英文＋繁中；11 種語言是製作計畫第 8 步。預設英文，不自動偵測）----
 const L={
  en:{title:'Jelly Fling',sub:'10 islands · 60 rooms',play:'Play',sound:'Best with sound on 🔊',lang:'中文',
@@ -38,7 +38,17 @@ const L={
    road:'Star Road',roadSub:'Every ★ moves you along the road. Looks you reach are yours to keep.',roadNext:'Next look at ★ {0} — {1} more ★',roadAll:'You reached the end of the Star Road!',
    roadBtn:'Star Road, {0} of {1} stars',roadNew:'new look',close:'OK',wearing:'Wearing',tapWear:'Tap to wear',need:'★ {0}',
    newLook:'New look: {0}!',sheetNext:'Star Road: next look in {0} ★',sheetNew:'New look reached! See it on the map',sheetAll:'Star Road: all looks reached',
-   plain:'Plain',bow:'Bow',leaf:'Sprout',party:'Party hat',flower:'Flower',prop:'Propeller cap',crown:'Crown',gold:'Golden jelly'},
+   plain:'Plain',bow:'Bow',leaf:'Sprout',party:'Party hat',flower:'Flower',prop:'Propeller cap',crown:'Crown',gold:'Golden jelly',
+   // 0.15.0 設定（齒輪）＋存檔備份碼
+   set:'Settings',bkTitle:'Backup code',bkWhy:'Your progress is saved only in this browser, and the browser can clear it. Keep a backup code somewhere safe, like a note or a message to yourself. Make a new one after you play more.',
+   bkCopy:'Copy my backup code',bkRestore:'Get progress back from a code',bkPaste:'Paste your backup code here',bkCheck:'Check the code',bkBack:'Back',
+   bkCopied:'Copied! Paste it into a note or a message to yourself.',bkManual:"Couldn't copy it by itself. The code below is selected: touch and hold it, or press Ctrl+C (⌘C on a Mac), to copy it.",
+   bkEmpty:'Paste a backup code first.',bkBad:"That isn't a Jelly Fling backup code.",bkBroken:'This code is damaged or a part is missing. Copy the whole code again.',
+   bkOther:'This code is from a different game.',bkNew:'This code is from a newer version of Jelly Fling. Update the game first.',bkLong:'That is too long to be a backup code.',
+   bkNoStore:"This browser isn't letting the game save, so backup codes don't work here.",bkBig:'Your save is too big for a backup code.',bkMakeFail:"Couldn't make a backup code from this save.",
+   bkFail:"Couldn't save on this device. Nothing was changed.",bkAsk:'Replace your progress with the progress in this code?',bkInCode:'In the code',bkNow:'On this device now',
+   bkProg:'★ {0} · {1} of {2} islands open',bkLess:'The code has less progress than you have now. Some of your progress will be lost.',
+   bkYes:'Replace my progress',bkNo:'Cancel',bkKept:'Nothing was changed.',bkDone:'Done! Your progress is back.'},
  'zh-Hant':{title:'果凍彈彈',sub:'10 座島 · 60 個房間',play:'開始',sound:'建議打開聲音 🔊',lang:'English',
    map:'地圖',restart:'重來這一間',music:'音樂',sfx:'音效',stars:'★ {0}/{1}',
    fling:'彈彈島',loop:'圈圈島',wind:'風車島',door:'糖果門島',cookie:'餅乾島',drift:'漂漂島',pipe:'糖管島',mirror:'鏡子島',film:'果凍膜島',buddy:'手牽手島',sFling:'彈彈',sLoop:'圈圈',sWind:'風車',sDoor:'糖果門',sCookie:'餅乾',sDrift:'漂漂',sPipe:'糖管',sMirror:'鏡子',sFilm:'果凍膜',sBuddy:'手牽手',
@@ -54,21 +64,33 @@ const L={
    road:'星星路',roadSub:'每拿一顆 ★ 就往前走一步。走到的造型永遠是你的。',roadNext:'下一個造型在 ★ {0}，還差 {1} 顆',roadAll:'你走到星星路的終點了！',
    roadBtn:'星星路，{0}／{1} 顆星',roadNew:'有新造型',close:'好',wearing:'戴著',tapWear:'點一下戴上',need:'★ {0}',
    newLook:'新造型：{0}！',sheetNext:'星星路：再 {0} 顆 ★ 就有新造型',sheetNew:'拿到新造型了！回地圖看看',sheetAll:'星星路：造型全拿到了',
-   plain:'原本的樣子',bow:'蝴蝶結',leaf:'小嫩芽',party:'派對帽',flower:'小花',prop:'螺旋槳帽',crown:'皇冠',gold:'金色果凍'}
+   plain:'原本的樣子',bow:'蝴蝶結',leaf:'小嫩芽',party:'派對帽',flower:'小花',prop:'螺旋槳帽',crown:'皇冠',gold:'金色果凍',
+   set:'設定',bkTitle:'備份碼',bkWhy:'進度只存在這個瀏覽器裡，有可能被瀏覽器清掉。把備份碼放在安全的地方，例如記事本，或傳訊息給自己。玩了更多之後，記得再做一個新的。',
+   bkCopy:'複製我的備份碼',bkRestore:'用備份碼救回進度',bkPaste:'把備份碼貼在這裡',bkCheck:'檢查備份碼',bkBack:'返回',
+   bkCopied:'複製好了！貼到記事本，或傳訊息給自己。',bkManual:'沒辦法自動複製。下面的備份碼已經選好了：長按它，或按 Ctrl+C（Mac 按 ⌘C）來複製。',
+   bkEmpty:'請先貼上備份碼。',bkBad:'這不是《果凍彈彈》的備份碼。',bkBroken:'這段備份碼壞掉了，或少了一段。請重新複製整段。',
+   bkOther:'這是別的遊戲的代碼。',bkNew:'這段備份碼來自比較新版的《果凍彈彈》，請先更新遊戲。',bkLong:'太長了，不是備份碼。',
+   bkNoStore:'這個瀏覽器不讓遊戲存檔，所以這裡不能用備份碼。',bkBig:'存檔太大，做不出備份碼。',bkMakeFail:'這份存檔做不出備份碼。',
+   bkFail:'這台裝置存不進去，進度沒有改變。',bkAsk:'要用這段備份碼裡的進度，取代現在的進度嗎？',bkInCode:'備份碼裡',bkNow:'這台裝置現在',
+   bkProg:'★ {0} · 開了 {1}／{2} 座島',bkLess:'備份碼的進度比現在少，現在的一些進度會不見。',
+   bkYes:'取代現在的進度',bkNo:'取消',bkKept:'沒有改變任何東西。',bkDone:'完成！進度救回來了。'}
 };
 let LANG=(Q.get('lang')||lsGet('jfgame.lang')||'en')==='zh-Hant'?'zh-Hant':'en';
 const T=(k,...a)=>(L[LANG][k]||L.en[k]||k).replace(/\{(\d)\}/g,(m,i)=>a[i]);
 
 // ---- 群島的紀錄：英雄站在哪座島、每次打開第一座進的是哪座（「沒人要求時會自己打開哪一個」）----
 const HKEY='jfgame.hub';   // 正式版自己的存檔位置（試玩版③～⑤是 jellyislands.*，不搬：試玩紀錄不帶進正式版）
-let H;try{H=JSON.parse(lsGet(HKEY))}catch(e){}
-if(!H||H.v!==1||!Array.isArray(H.pick)||typeof H.cleared!=='object'||!H.cleared)H={v:1,at:'fling',opened:0,pick:[],hops:0,cleared:{},mapN:ORDER.length};
 const isObj=o=>o&&typeof o==='object'&&!Array.isArray(o);
-if(!isObj(H.unlocked))H.unlocked={};if(!isObj(H.seen))H.seen={};if(!isObj(H.got))H.got={};if(typeof H.hat!=='string')H.hat='';
 // 星星路：固定的里程碑，一開始就全部看得到（不是抽獎、不用錢、不會過期）；走到就永遠是你的
 const LOOKS=[['bow',5],['leaf',12],['party',20],['flower',30],['prop',42],['crown',56],['gold',72]],NEED=Object.fromEntries(LOOKS);
+// 0.15.0 存檔備份碼：把群島紀錄的字變成紀錄的步驟包成 parseH（開機、救回進度之後、備份碼確認畫面算「碼裡開了幾座島」都用同一套）。步驟跟 0.14.0 開機那幾行一樣
+function parseH(raw){let H;try{H=JSON.parse(raw)}catch(e){}
+if(!H||H.v!==1||!Array.isArray(H.pick)||typeof H.cleared!=='object'||!H.cleared)H={v:1,at:'fling',opened:0,pick:[],hops:0,cleared:{},mapN:ORDER.length};
+if(!isObj(H.unlocked))H.unlocked={};if(!isObj(H.seen))H.seen={};if(!isObj(H.got))H.got={};if(typeof H.hat!=='string')H.hat='';
 if(H.hat&&!NEED[H.hat])H.hat='';
 if(!ORDER.includes(H.at))H.at='fling';
+return H;}
+let H=parseH(lsGet(HKEY));
 const saveH=()=>lsSet(HKEY,JSON.stringify(H));
 
 // ---- 狀態 ----
@@ -83,6 +105,8 @@ const total=()=>ORDER.reduce((a,k)=>a+starsOf(k),0),totalMax=()=>ORDER.reduce((a
 const locked=id=>!!GATE[id]&&!H.unlocked[id]||!!PH[id];   // 佔位島永遠是鎖著的樣子
 // 房間依序解鎖（0.4.0）：第 1 間一定開；之後每一間要前一間過關才開。自己已經過關的房間永遠開著（舊紀錄跳著過的也照樣能重玩）
 const roomOpen=(id,i)=>{const I=IS[id];return i===0||I.won(i)||I.won(i-1);};
+// 0.15.0：下面這幾步（跟 0.14.0 開機那幾行一樣）包成 settleH，開機做一次；用備份碼救回進度、引擎重新讀過紀錄之後再做一次（跟重新開機一樣）
+function settleH(){
 // 島變大了（③彈彈島 4 間 → ④12 間 → ⑤拆成三座 6 間）：以前插的「全破」旗子，新房間還沒過就收起來，全過了再慶祝一次
 for(const id of ORDER)if(H.cleared[id]&&!allWon(id)){delete H.cleared[id];saveH();}
 // 星星開島：已經玩過的島（舊存檔）直接開著；星星已經夠的也直接開（不補慶祝）
@@ -93,6 +117,8 @@ for(const id of ORDER)if(locked(id)&&(anyWon(id)||total()>=GATE[id]&&!newIsle(id
 // 舊存檔一打開就已經走到的造型：不補慶祝，星星路按鈕上亮一個小點（還沒看過）
 for(const [k,n] of LOOKS)if(!H.got[k]&&total()>=n){H.got[k]=1;saveH();}
 if(H.hat&&!H.got[H.hat])H.hat='';
+}
+settleH();
 let celeQ=[];   // 慶祝排隊：全破（clear）、開新島（open）
 
 // ---- 聲音：一次只有一座島的引擎在跑；另一座整個停住（不耗 CPU）----
@@ -126,15 +152,17 @@ function insets(){const s=getComputedStyle($('sa')),f=v=>parseFloat(v)||0;return
 const rowGeo=ir=>({dy:Math.max(ir*1.05,ir*0.93+12),top:ir*1.05,bot:ir+24});
 // 可視區（VIEW，畫面座標）：直向＝頂端列下面到卡片上面（卡片最高 46%）；橫向＝頂端列下面到底、卡片左邊
 let VIEW={t:56,b:400,l:0,r:0},worldH=0,DY=0;
+// 0.15.0 齒輪（設定）放第二排？（gearRow 決定；只有直向窄螢幕才會）＝可視區頂端往下讓一排（島的大小不變，只是多捲一點）
+let hud2=false;
 // 鏡頭（只有上下）：camY＝世界往上捲了多少 px（0＝第一座島在最上面）。島的世界座標＝捲動 0 時的畫面座標
 let camY=0,camR=0,camMax=0,camV=0,free=false,kbdFocus=null,drag=null,eatClick=false,lastKey=false,domCam=null;
 function layout(){
   VW=innerWidth;VH=innerHeight;DPR=Math.min(2,window.devicePixelRatio||1);
   cv.width=Math.round(VW*DPR);cv.height=Math.round(VH*DPR);
   wide=VW>VH*1.15;document.body.classList.toggle('wide',wide);
-  const sa=insets(),top=sa.t+56;hudB=top;let x0,x1,y1,old;
+  const sa=insets(),top=sa.t+56+(hud2&&!wide?50:0);hudB=top;let x0,x1,y1,old;
   if(wide){const cw=Math.min(VW*0.46,440);x0=sa.l+8;x1=VW-cw-8;y1=VH-sa.b-8;old=y1-top;}
-  else{x0=sa.l+8;x1=VW-sa.r-8;y1=VH*0.54-6;old=VH*0.54-30-top;}
+  else{x0=sa.l+8;x1=VW-sa.r-8;y1=VH*0.54-6;old=VH*0.54-30-(sa.t+56);}   // old 用頂端一排算（0.15.0：齒輪在第二排時島不縮小）
   const w=x1-x0,vh=y1-top,N=MAP.length,need=ir=>{const g=rowGeo(ir);return g.top+SLOTS[N-1][1]*g.dy+g.bot;};
   // 島的大小：先用 0.7.x 的公式（寬的 0.18、地圖區高的 0.17）。全部的島放得下（或縮小最多 20% 就放得下）→ 不捲、一眼看完；
   //   縮 20% 還放不下 → 用原本的大小、上下捲（10 座島的手機）。島按鈕最小 IR 34（直徑 68 px）
@@ -149,7 +177,17 @@ function layout(){
     b.style.left=Math.round(p.x)+'px';b.style.top=Math.round(p.y)+'px';b.style.width=b.style.height=IR*2+'px';}
   drag=null;camSnap();
 }
-addEventListener('resize',()=>{layout();pills();});
+addEventListener('resize',()=>{layout();pills();gearRow();});
+// 0.15.0 齒輪放哪：頂端那一排放得下（語言／音樂／音效一點都不用動）就放在語言鈕左邊；放不下（直向窄螢幕，中文的 English 鈕比較寬）就放第二排、音效鈕正下方，
+//   可視區往下讓一排。量的時候星星數用最長的（★ 180/180），玩家星星變多時齒輪不會突然換位置；只有換語言、轉螢幕才可能換
+function gearRow(){
+  if(flow!=='map')return;   // 標題畫面頂端列整個藏起來、島裡沒有齒輪：量不到也用不到，回地圖再量
+  const g=$('bSet'),n=$('rN'),t=n.textContent,cl=document.body.classList;
+  cl.remove('hud2');n.textContent=T('stars',totalMax(),totalMax());
+  g.style.display='none';const x0=$('bLang').getBoundingClientRect().left;g.style.display='';const x1=$('bLang').getBoundingClientRect().left;
+  n.textContent=t;const two=!wide&&Math.abs(x1-x0)>0.5;cl.toggle('hud2',two);
+  if(two!==hud2){hud2=two;layout();pills();}
+}
 // 一座島「整顆」的範圍（世界座標的上下）：上＝英雄＋帽子＋浪花，下＝名牌
 const boxOf=id=>({t:POS[id].y-IR*1.05,b:POS[id].y+IR+24});
 const clampC=v=>Math.max(0,Math.min(camMax,v));
@@ -170,7 +208,7 @@ function camStep(dt){
 // ---- 捲動地圖的輸入：手指／滑鼠上下拖、滾輪。移動 10 px 以內都還算「點」（點島不會被拖曳搶走）；拖過的那一下放手不算點島 ----
 //   「不算點」只吃同一下手勢的 click（下一次按下去就清掉）：不用時間窗——第一版用「放手後 400 ms 內的點擊都不算」，滑一下馬上點島會被吃掉（測試抓到）
 const SLOP=10;
-const onMap=e=>flow==='map'&&!roadOpen()&&!!e.target&&(e.target===cv||!!(e.target.closest&&e.target.closest('.isl-btn')));
+const onMap=e=>flow==='map'&&!roadOpen()&&!setOpen()&&!!e.target&&(e.target===cv||!!(e.target.closest&&e.target.closest('.isl-btn')));
 addEventListener('pointerdown',e=>{lastKey=false;eatClick=false;if(drag||e.button>0||!onMap(e))return;drag={id:e.pointerId,x0:e.clientX,y0:e.clientY,c0:camY,on:false,t:e.timeStamp,y:e.clientY,v:0};camV=0;},true);
 addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;
   if(!drag.on){if(camMax<=0||flow!=='map'||Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<SLOP)return;
@@ -193,9 +231,11 @@ function texts(){
   $('bMap').setAttribute('aria-label',T('map'));$('bRestart').setAttribute('aria-label',T('restart'));
   $('bMusic').setAttribute('aria-label',T('music'));$('bSfx').setAttribute('aria-label',T('sfx'));
   $('rTitle').textContent=T('road');$('rSub').textContent=T('roadSub');$('rClose').textContent=T('close');if(roadOpen())road();
+  $('bSet').setAttribute('aria-label',T('set'));kRender();   // 0.15.0 齒輪＋設定面板（開著就跟著換語言）
   document.title=T('title');$('tVer').textContent='v'+BUILD;
   for(const k of ORDER)IS[k].setLang(LANG);
   pills();if(flow==='map'||flow==='hop'){hudMap();card();}
+  gearRow();
 }
 function setLang(l){LANG=l;lsSet('jfgame.lang',LANG);texts();}
 function pills(){
@@ -237,11 +277,148 @@ function road(){
     box.append(btn);}
 }
 function openRoad(){
-  if(flow!=='map'||roadOpen())return;
+  if(flow!=='map'||roadOpen()||setOpen())return;
   for(const [k] of LOOKS)if(H.got[k])H.seen[k]=1;saveH();
   if(started[at])IS[at].AU.sfx('ui');$('road').classList.remove('hide');road();hudMap();$('rClose').focus({preventScroll:true});
 }
 function closeRoad(){if(!roadOpen())return;$('road').classList.add('hide');if(started[at])IS[at].AU.sfx('ui');$('bRoad').focus({preventScroll:true});}
+// ---- 設定（地圖頂端的齒輪，0.15.0）：面板裡現在只有「存檔備份碼」——複製我的備份碼、用備份碼救回進度 ----
+//   為什麼：網頁版的進度只存在 localStorage，瀏覽器可能清掉（GOO BLASTER 的 itch.io 玩家回報過，CLAUDE.md 第 5 節）。讓家長把進度變成一段字存起來，之後貼回來救回。
+//   碼裡有什麼：所有 jfgame.* 存檔（用前綴列舉，不寫死島的清單：以後加島自動涵蓋），每個鍵的字原封不動（救回之後逐位元組一樣）。
+//   不包 jfgame.lang：語言是這台裝置的設定、不是進度；貼碼的人正用他選的語言看畫面，按確認之後突然換語言會嚇一跳。碼裡就算有 jfgame.lang 也不理、不刪現在的。
+//   格式：JF1-<檢查碼 7 字>-<資料>
+//     資料＝「jelly-fling 1 <BUILD>\n」＋每個鍵（排序）「鍵長,值長\n鍵值」→ UTF-8 → LZW（9～16 位元，字典滿 65536 就不再長）→ base64url（A-Z a-z 0-9 - _，不補 =）
+//     JF1 的 1＝格式版本：以後改格式就用 JF2，舊遊戲看到 JF2 會說「請先更新」。碼是比這一版新的遊戲做的（BUILD 比較大）也一樣。
+//     檢查碼＝資料那一段的 FNV-1a 32 位元（36 進位大寫、補到 7 字）。貼錯、少一段、亂打、別的遊戲的碼、超長：在寫進任何東西之前就擋下，給一句好懂的話，不丟例外。
+//   救回＝確認之後「整份換掉」（不是合併）：碼裡沒有的 jfgame.* 鍵會刪掉，所以確認畫面上「碼裡的進度」就是救回之後的進度。先全部寫、讀回來比對，
+//     有一個鍵寫不進去或讀回來不一樣 → 全部改回原本的字，畫面上的進度一點都沒動（不會一半新一半舊）。成功之後引擎和群島紀錄照開機的步驟重新讀一次，地圖馬上換。
+const PFX='jfgame.',NOCODE={'jfgame.lang':1,'jfgame.~probe':1},CODE_MAX=200000,OUT_MAX=1<<22,MAGIC='jelly-fling';
+const B64='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+const lsKeys=()=>{const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(typeof k==='string'&&k.startsWith(PFX)&&!NOCODE[k])ks.push(k);}return ks.sort();};   // localStorage 被擋＝丟例外（呼叫的地方接）
+function snap(){const m={};for(const k of lsKeys())m[k]=localStorage.getItem(k);return m;}
+// 這個瀏覽器讀得到／寫得進 localStorage 嗎（無痕、iframe 可能整個擋、也可能只擋一部分）。寫的試驗用 jfgame.~probe（同一個網域還有別的遊戲，只碰 jfgame.*）：馬上刪掉，也在 NOCODE 裡、不會進備份碼
+const canRead=()=>{try{localStorage.getItem(HKEY);lsKeys();return true;}catch(e){return false;}};
+const canWrite=()=>{try{localStorage.setItem('jfgame.~probe','1');const ok=localStorage.getItem('jfgame.~probe')==='1';localStorage.removeItem('jfgame.~probe');return ok;}catch(e){return false;}};
+const sameMap=(a,b)=>{const x=Object.keys(a).sort(),y=Object.keys(b).sort();return x.length===y.length&&x.every((k,i)=>k===y[i]&&a[k]===b[k]);};
+function fnv(s){let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193);}return (h>>>0).toString(36).toUpperCase().padStart(7,'0');}
+const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++)if(x[i]!==y[i])return x[i]>y[i];return false;};
+// 第 k 個碼（從 0 數）用幾位元：那時字典有 256+k 個（每送出一個碼加一個），最大的碼＝255+k；編碼、解碼用同一條
+const lzwW=k=>Math.min(16,32-Math.clz32(255+k));
+function lzwPack(bytes){const d=new Map();let next=256,w=-1,k=0,acc=0,nb=0,out='';
+  const put=c=>{const n=lzwW(k++);acc=(acc<<n)|c;nb+=n;while(nb>=6){nb-=6;out+=B64[(acc>>>nb)&63];}acc&=(1<<nb)-1;};
+  for(const c of bytes){if(w<0){w=c;continue;}const key=w*256+c,v=d.get(key);if(v!==undefined)w=v;else{put(w);if(next<65536)d.set(key,next++);w=c;}}
+  if(w>=0)put(w);if(nb>0)out+=B64[(acc<<(6-nb))&63];return out;}
+// 解碼：字典用「前一個碼＋最後一個位元組＋長度」存（不存整串，亂打的碼也不會吃爆記憶體）；輸出超過 4 MB、碼不合理、最後多出來的位元不是 0 → null
+function lzwUnpack(s){const P=new Int32Array(65536),F=new Uint8Array(65536),La=new Uint8Array(65536),Ln=new Int32Array(65536);
+  for(let i=0;i<256;i++){P[i]=-1;F[i]=La[i]=i;Ln[i]=1;}
+  let size=256,prev=-1,k=0,acc=0,nb=0,pos=0,buf=new Uint8Array(4096);
+  const emit=c=>{const n=Ln[c];if(pos+n>OUT_MAX)return false;while(pos+n>buf.length){const b2=new Uint8Array(buf.length*2);b2.set(buf);buf=b2;}let q=c;for(let i=pos+n-1;i>=pos;i--){buf[i]=La[q];q=P[q];}pos+=n;return true;};
+  for(let i=0;i<s.length;i++){const v=B64.indexOf(s[i]);if(v<0)return null;acc=(acc<<6)|v;nb+=6;const n=lzwW(k);if(nb<n)continue;
+    nb-=n;const c=(acc>>>nb)&((1<<n)-1);acc&=(1<<nb)-1;k++;
+    if(prev<0){if(c>255||!emit(c))return null;prev=c;continue;}
+    if(c>size||c===size&&size>=65536)return null;
+    if(size<65536){P[size]=prev;F[size]=F[prev];La[size]=c<size?F[c]:F[prev];Ln[size]=Ln[prev]+1;size++;}
+    if(!emit(c))return null;prev=c;}
+  if(nb>=6||acc!==0||prev<0)return null;return buf.subarray(0,pos);}
+function packSaves(m){let s=MAGIC+' 1 '+BUILD+'\n';for(const k of Object.keys(m).sort())s+=k.length+','+m[k].length+'\n'+k+m[k];return s;}
+function unpackSaves(s){const nl=s.indexOf('\n'),h=nl<0?[]:s.slice(0,nl).split(' ');
+  if(h.length!==3||h[0]!==MAGIC||h[1]!=='1'||!/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(h[2]))return null;
+  const m={};let i=nl+1;
+  while(i<s.length){const e=s.indexOf('\n',i),mm=e<0?null:/^(\d{1,7}),(\d{1,8})$/.exec(s.slice(i,e));if(!mm)return null;
+    const a=e+1,kl=+mm[1],vl=+mm[2];if(a+kl+vl>s.length)return null;const k=s.slice(a,a+kl),v=s.slice(a+kl,a+kl+vl);
+    if(!k.startsWith(PFX)||own(m,k))return null;if(!NOCODE[k])m[k]=v;i=a+kl+vl;}
+  return {b:h[2],m};}
+// 讀一段貼上來的字 → {ok:true,m:{鍵:字},b:做碼的版本} 或 {ok:false,err:'bk…'（L 裡的字串 key）}。任何輸入都不丟例外
+function readCode(txt){
+  try{
+    txt=typeof txt==='string'?txt:'';if(txt.length>CODE_MAX*2)return {ok:false,err:'bkLong'};
+    const s=txt.replace(/[\s\u200B-\u200D\u2060\uFEFF]+/g,'');   // 訊息軟體可能插換行、空白、看不見的字
+    if(!s)return {ok:false,err:'bkEmpty'};if(s.length>CODE_MAX)return {ok:false,err:'bkLong'};
+    const at=s.search(/JF\d+-/);if(at<0)return {ok:false,err:/^GOO\d+-/.test(s)?'bkOther':'bkBad'};   // 前面多貼了幾個字（「我的碼：JF1-…」）也找得到
+    const mm=/^JF(\d+)-([0-9A-Z]{7})-([A-Za-z0-9_-]+)$/.exec(s.slice(at)),ver=/^JF(\d+)-/.exec(s.slice(at))[1];
+    if(ver!=='1')return {ok:false,err:+ver>1?'bkNew':'bkBroken'};
+    if(!mm||fnv(mm[3])!==mm[2])return {ok:false,err:'bkBroken'};
+    const bytes=lzwUnpack(mm[3]);if(!bytes)return {ok:false,err:'bkBroken'};
+    const u=unpackSaves(new TextDecoder('utf-8',{fatal:true}).decode(bytes));if(!u)return {ok:false,err:'bkBroken'};
+    if(newer(u.b,BUILD))return {ok:false,err:'bkNew'};
+    return {ok:true,m:u.m,b:u.b};
+  }catch(e){return {ok:false,err:'bkBroken'};}
+}
+// 做碼：給出去的碼一定救得回來（做完馬上用 readCode 讀一次、逐字比對；不一樣就不給）
+function makeCode(){
+  if(!canRead())return {ok:false,err:'bkNoStore'};let m;try{m=snap();}catch(e){return {ok:false,err:'bkNoStore'};}
+  try{const data=lzwPack(new TextEncoder().encode(packSaves(m))),code='JF1-'+fnv(data)+'-'+data;
+    if(code.length>CODE_MAX)return {ok:false,err:'bkBig'};
+    const back=readCode(code);if(!back.ok||!sameMap(back.m,m))return {ok:false,err:'bkMakeFail'};
+    return {ok:true,code};}catch(e){return {ok:false,err:'bkMakeFail'};}
+}
+// 寫進去：全部寫完、讀回來跟碼一模一樣才算成功；否則改回原本的字（回傳 false＝什麼都沒變）
+function writeSaves(m){
+  let before;try{before=snap();}catch(e){return false;}
+  try{for(const k of Object.keys(before))if(!own(m,k))localStorage.removeItem(k);for(const k of Object.keys(m))localStorage.setItem(k,m[k]);if(sameMap(snap(),m))return true;}catch(e){}
+  // 寫到一半失敗（空間滿了、被擋）：一個一個鍵放回原樣（一個放不回去不影響其他的；沒被改到的鍵不重寫）
+  let ks=[];try{ks=lsKeys();}catch(e){}
+  for(const k of ks)if(!own(before,k))try{localStorage.removeItem(k);}catch(e){}
+  for(const k of Object.keys(before))try{if(localStorage.getItem(k)!==before[k])localStorage.setItem(k,before[k]);}catch(e){}
+  return false;
+}
+// 碼裡的進度（★、開了幾座島）：用引擎自己讀紀錄的那一套步驟（peek）讀碼裡的字，不碰現在的紀錄；開島＝打開地圖之後會是開著的（跟 checkUnlocks 同一條）
+function progressOf(m){const get=k=>own(m,k)?m[k]:null,h=parseH(get(HKEY)),R={};let stars=0;
+  for(const id of ORDER){R[id]=IS[id].peek(get);for(const x of R[id])stars+=x.b;}
+  return {stars,open:ORDER.filter(id=>!GATE[id]||!!h.unlocked[id]||R[id].some(x=>x.w)||stars>=GATE[id]).length};}
+const nowProgress=()=>({stars:total(),open:ORDER.filter(id=>!locked(id)).length});
+// 救回之後：引擎、群島紀錄照開機的步驟重新讀（settleH），英雄站到碼裡的島，地圖、星星數、卡片馬上換；聲音開著就換成那座島的歌（跟跳島一樣）
+function reloadAll(){
+  for(const f of new Set(ORDER.map(k=>IS[k].reload)))f();
+  H=parseH(lsGet(HKEY));settleH();at=H.at;celeQ=[];parts=[];
+  if(ORDER.some(k=>started[k]))sound(at);
+  showMap();
+}
+const setOpen=()=>!$('set').classList.contains('hide');
+let kStep='main',kMsg='',kKind='',kRead=null,kTok=0;
+const vis=(id,on)=>$(id).classList.toggle('hide',!on);
+function kRender(){
+  const s=kStep;$('set').dataset.step=s;
+  $('kTitle').textContent=T('set');$('kSub').textContent=T('bkTitle');$('kWhy').textContent=T('bkWhy');
+  $('kCopy').textContent=T('bkCopy');$('kRestore').textContent=T('bkRestore');$('kCheck').textContent=T('bkCheck');$('kBack').textContent=T('bkBack');
+  $('kYes').textContent=T('bkYes');$('kNo').textContent=T('bkNo');$('kClose').textContent=T('close');
+  const ta=$('kCode');ta.setAttribute('aria-label',s==='paste'?T('bkPaste'):T('bkTitle'));ta.placeholder=s==='paste'?T('bkPaste'):'';ta.readOnly=s!=='paste';
+  vis('kMain',s==='main'||s==='copy'||s==='done');vis('kCode',s==='copy'||s==='paste');vis('kPaste',s==='paste');vis('kAsk',s==='ask');vis('kClose',s!=='paste'&&s!=='ask');
+  const msg=$('kMsg');msg.textContent=kMsg?T(kMsg):'';msg.className=kMsg?kKind:'';
+  if(s==='ask'&&kRead){const a=progressOf(kRead.m),n=nowProgress(),N=ORDER.length;
+    $('kQ').textContent=T('bkAsk');$('kCodeL').textContent=T('bkInCode');$('kCodeV').textContent=T('bkProg',a.stars,a.open,N);
+    $('kNowL').textContent=T('bkNow');$('kNowV').textContent=T('bkProg',n.stars,n.open,N);
+    $('kLess').textContent=T('bkLess');vis('kLess',a.stars<n.stars||a.open<n.open);}
+}
+function kGo(step,msg,kind){kStep=step;kMsg=msg||'';kKind=kind||'';kRender();}
+function openSet(){
+  if(flow!=='map'||roadOpen()||setOpen())return;
+  kTok++;kRead=null;$('kCode').value='';kGo('main');
+  if(started[at])IS[at].AU.sfx('ui');$('set').classList.remove('hide');for(const id of ['hud','isles','card'])$(id).inert=true;   // 面板後面的東西 Tab 不到、讀屏不念
+  $('kCopy').focus({preventScroll:true});
+}
+function closeSet(quiet){if(!setOpen())return;kTok++;kRead=null;$('set').classList.add('hide');for(const id of ['hud','isles','card'])$(id).inert=false;
+  if(!quiet){if(started[at])IS[at].AU.sfx('ui');$('bSet').focus({preventScroll:true});}}
+// 複製：先用 navigator.clipboard；沒有（舊瀏覽器、不安全的網址）就用選取＋execCommand('copy')；都不行（被拒絕、iframe 不准、1.5 秒沒回應）→ 文字框裡的碼選好，請人自己複製
+function copyCode(){
+  const r=makeCode();if(!r.ok){kGo('main',r.err,'err');return;}
+  const ta=$('kCode'),tok=++kTok;ta.value=r.code;kGo('copy');
+  const sel=()=>{ta.focus({preventScroll:true});ta.select();try{ta.setSelectionRange(0,ta.value.length);}catch(e){}};
+  const fin=good=>{if(tok!==kTok||!setOpen())return;kTok++;kGo('copy',good?'bkCopied':'bkManual',good?'ok':'warn');if(!good)sel();};
+  let cb=null;try{if(navigator.clipboard&&typeof navigator.clipboard.writeText==='function')cb=navigator.clipboard.writeText(r.code);}catch(e){cb=null;}
+  if(!cb||typeof cb.then!=='function'){sel();let ok=false;try{ok=document.execCommand('copy');}catch(e){}fin(!!ok);return;}
+  const t=setTimeout(()=>fin(false),1500);cb.then(()=>{clearTimeout(t);fin(true);},()=>{clearTimeout(t);fin(false);});
+}
+// 複製那一步：點一下文字框＝整段碼重新選好（手機上選取可能跑掉；長按之前先點一下）
+function kSelAll(){if(kStep!=='copy')return;const ta=$('kCode');try{ta.setSelectionRange(0,ta.value.length);}catch(e){ta.select();}}
+function startRestore(){if(!canRead()||!canWrite()){kGo('main','bkNoStore','err');return;}   // 存不了的瀏覽器：一開始就說，不讓人貼了才發現
+  kTok++;const ta=$('kCode');ta.value='';kGo('paste');ta.focus({preventScroll:true});}
+function checkCode(){const r=readCode($('kCode').value);if(!r.ok){kGo('paste',r.err,'err');return;}kRead=r;kGo('ask');$('kNo').focus({preventScroll:true});}   // 確認畫面先停在「取消」
+function confirmRestore(){if(!kRead)return;const m=kRead.m;kRead=null;
+  if(!writeSaves(m)){kGo('main','bkFail','err');$('kRestore').focus({preventScroll:true});return;}
+  reloadAll();kGo('done','bkDone','ok');$('kClose').focus({preventScroll:true});}
+function cancelRestore(){kRead=null;kGo('main','bkKept','ok');$('kRestore').focus({preventScroll:true});}
 // 結算面板多一行：離下一個造型還差幾顆（拿星星的當下就看得到「再一點點」）
 function sheetNote(){const n=total(),nx=LOOKS.find(([,need])=>n<need),fresh=LOOKS.some(([k,need])=>!H.got[k]&&n>=need);
   $('sRoad').textContent=fresh?'🎁 '+T('sheetNew'):nx?T('sheetNext',nx[1]-n):T('sheetAll');}
@@ -294,7 +471,7 @@ function showMap(){
   flow='map';cur=null;setBody('map','sea');
   $('isles').classList.remove('hide');$('card').classList.remove('hide');$('sheet').classList.add('hide');
   checkUnlocks();if(H.mapN!==ORDER.length){H.mapN=ORDER.length;saveH();}   // 0.9.0：記下這份紀錄看過幾座島（之後新加的島才補慶祝）
-  pills();hudMap();card();camSnap();   // 打開地圖：英雄所在的島放在可視區中間（0.8.0）
+  pills();hudMap();card();gearRow();camSnap();   // 打開地圖：英雄所在的島放在可視區中間（0.8.0）；0.15.0 齒輪放哪一排（可能動到可視區）
   if(started[at])IS[at].AU.mood('calm');
 }
 function confetti(id){const p=POS[id];
@@ -311,6 +488,7 @@ function checkUnlocks(){const n=total();for(const id of ORDER)if(locked(id)&&n>=
 function enter(id,i,replay,force){   // force：只有開發用入口（?dev=1&isle=…，JI.devEnter）會給——設計組在手機上直接進某一間，不看星星門檻
   if(flow!=='map'&&flow!=='isle'&&flow!=='title')return;   // 跳到一半不能進島
   if(locked(id)&&!force)return;
+  closeSet(true);   // 0.15.0：面板只在地圖上開；萬一開著（測試掛鉤直接進島）就先收起來
   if(flow==='isle'&&cur)IS[cur].exit();
   if(flow==='title')$('ovStart').classList.add('hide');
   if(!picked){picked=true;H.pick.push(id);if(H.pick.length>12)H.pick.shift();}
@@ -332,7 +510,7 @@ function islandDone(id){   // 島上最後一間按「完成」
 }
 const busy=v=>{for(const A of engines())A.busy(v);};   // 跳島時所有引擎都先別預先算音
 function hopTo(id){
-  if(flow!=='map'||roadOpen())return;
+  if(flow!=='map'||roadOpen()||setOpen())return;   // 0.15.0：設定面板開著也不跳
   if(id===at){bump=1;if(started[at])IS[at].AU.sfx('ui');return;}
   const from=at;at=id;H.at=id;H.hops++;saveH();
   sound(id);IS[id].AU.mood('calm');IS[id].AU.sfx('ui');
@@ -345,12 +523,16 @@ $('bLangT').onclick=()=>setLang(LANG==='en'?'zh-Hant':'en');
 $('bLang').onclick=()=>{if(started[at])IS[at].AU.sfx('ui');setLang(LANG==='en'?'zh-Hant':'en');};
 $('bMap').onclick=toMap;
 $('bRoad').onclick=openRoad;$('rClose').onclick=closeRoad;$('road').onclick=e=>{if(e.target===$('road'))closeRoad();};
+$('bSet').onclick=openSet;$('kClose').onclick=()=>closeSet();$('set').onclick=e=>{if(e.target===$('set'))closeSet();};   // 0.15.0 設定：點面板外面＝關（確認畫面點外面＝取消，什麼都不變）
+$('kCopy').onclick=copyCode;$('kRestore').onclick=startRestore;$('kCheck').onclick=checkCode;$('kBack').onclick=()=>{kGo('main');$('kRestore').focus({preventScroll:true});};
+$('kCode').addEventListener('click',kSelAll);$('kCode').addEventListener('focus',kSelAll);
+$('kYes').onclick=confirmRestore;$('kNo').onclick=cancelRestore;
 $('bRestart').onclick=()=>{if(flow==='isle')IS[cur].restart();};
 $('bNext').onclick=()=>{if(flow==='isle')IS[cur].next();};
 $('bAgain').onclick=()=>{if(flow==='isle')IS[cur].again();};
 $('bMusic').onclick=()=>{const on=$('bMusic').getAttribute('aria-pressed')!=='true';$('bMusic').setAttribute('aria-pressed',on);for(const A of engines())A.setMusic(on);};
 $('bSfx').onclick=()=>{const on=$('bSfx').getAttribute('aria-pressed')!=='true';$('bSfx').setAttribute('aria-pressed',on);for(const A of engines())A.setSfx(on);};
-addEventListener('keydown',e=>{if(flow==='isle'&&(e.key==='m'||e.key==='M')){toMap();e.preventDefault();}else if(e.key==='Escape'&&roadOpen()){closeRoad();e.preventDefault();}});
+addEventListener('keydown',e=>{if(flow==='isle'&&(e.key==='m'||e.key==='M')){toMap();e.preventDefault();}else if(e.key==='Escape'&&roadOpen()){closeRoad();e.preventDefault();}else if(e.key==='Escape'&&setOpen()){closeSet();e.preventDefault();}});
 
 // ---- 地圖繪圖 ----
 function rr(c,x,y,w,h,r){c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h);}
@@ -635,7 +817,7 @@ window.JI={
   get flow(){return flow},get at(){return at},get cur(){return cur},get hop(){return hop},get cele(){return celeQ[0]||null},get celeQ(){return celeQ.map(c=>({id:c.id,kind:c.kind,arg:c.arg||''}))},gate:GATE,locked,roomOpen,get nudges(){return nudges},total,get geo(){return {SPOT,FLAG}},get celeDraw(){return celeDraw},
   // 0.8.0 起地圖會捲：pos／stones 都是「現在的畫面座標」（世界座標減掉捲動量），可以直接拿去 elementFromPoint、點擊
   stones:()=>MAP.slice(1).map((_,i)=>stones(i).map(([x,y])=>[x,y-camR])),
-  get layout(){const pos={};for(const id of MAP)pos[id]={x:POS[id].x,y:POS[id].y-camR};return {VW,VH,IR,wide,pos,ids:MAP.slice(),dy:DY,view:{...VIEW}}},
+  get layout(){const pos={};for(const id of MAP)pos[id]={x:POS[id].x,y:POS[id].y-camR};return {VW,VH,IR,wide,pos,ids:MAP.slice(),dy:DY,view:{...VIEW},hud2}},
   get cam(){return {y:camY,r:camR,max:camMax,free,drag:!!(drag&&drag.on),worldH,top:VIEW.t,bottom:VIEW.b,focus:kbdFocus,builds}},
   camTo:v=>{camY=clampC(typeof v==='string'?camFor(v):+v||0);camV=0;free=true;setDomCam();return camR;},   // 測試用：直接捲到某座島（置中）或某個捲動量
   get perf(){return {js:jsAvg,jsMax}},
@@ -646,7 +828,10 @@ window.JI={
   audio:()=>Object.fromEntries(ORDER.map(k=>[k,{started:started[k],held:IS[k].AU.held,state:IS[k].AU.stats()?IS[k].AU.stats().state:null}])),
   enter:(id,i)=>{if(flow==='title'){H.opened++;saveH();}if(flow==='hop'){hop=null;flow='map';busy(false);}if(flow==='map'||flow==='title'||flow==='isle')enter(id,i,false);},
   islandDone,toMap,hopTo,sheetNote,openRoad,closeRoad,get hat(){return H.hat},get road(){return roadOpen()},
-  looks:()=>LOOKS.map(([k,n])=>({k,n,got:!!H.got[k],seen:!!H.seen[k]}))
+  looks:()=>LOOKS.map(([k,n])=>({k,n,got:!!H.got[k],seen:!!H.seen[k]})),
+  // 0.15.0 存檔備份碼（測試用）：make＝現在的碼（跟按「複製」拿到的同一個）；read＝讀一段字（不寫進任何東西）；progress＝碼裡／現在的 ★ 與開島數
+  backup:{make:()=>makeCode(),read:t=>{const r=readCode(t);return r.ok?{ok:true,b:r.b,keys:Object.keys(r.m).sort(),m:r.m,progress:progressOf(r.m)}:r;},now:()=>nowProgress(),
+    get open(){return setOpen()},get step(){return kStep},get msg(){return kMsg}},openSet,closeSet
 };
 // 只給測試用（?dev=1）：地圖放 n 格（最多 10），真的島從第 first 格開始，其他格放假的佔位島（鎖著、最長的島名），驗 10 座島的版面／捲動。
 //   網址 ?dev=1&slots=10&first=5 也可以（重新整理後還在）。正式畫面（沒有 dev）永遠只有 ORDER 裡的島
