@@ -3322,7 +3322,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
   //        解決句的第一個音離挪過去的起點正好整數拍（±0.002 拍）
   //     f. 已經開始之後的落後照舊跳到下一個小節線（只有「還一格都沒排」才挪）：a 那一頁排完第一小節之後，主執行緒空轉到落後 ≥ 0.4 秒 →
   //        下一次 tick late＋1、startShift 不變（n 跟 at 都一樣）、排程器又排到時鐘前面
-  //     g. 第一次 tick 沒有晚（落後 ≤ 30 ms）的時候什麼都不變：第一個音就在原本的起點（±1 ms；叫 start 時已經過了的不比時間：開機時第一格的音還沒算好，算完才放，0.12.0 也一樣）、
+  //     g. 第一次 tick 沒有晚（落後 ≤ 29 ms；ahead 是整數 ms，30 可能是 30.4＝引擎會挪，算「不一定」）的時候什麼都不變：第一個音就在原本的起點（±1 ms；叫 start 時已經過了的不比時間：開機時第一格的音還沒算好，算完才放，0.12.0 也一樣）、
   //        late 0、起點不挪（startShift.n＝0、at＝from）。機器很忙、第一次 tick 自己晚了的話就是 a 的情況：late 0、第一個音在原本的起點＋落後量＋0.3 秒以內（記錄是哪一種）
   //     e、f、g 看的是行為：引擎退回 0.12.0 時（沒有 startShift）照樣要過——這三項管的是「修正有沒有副作用」，修正本身由 a～d 釘住
   //     e、f、g 兩套引擎各測一次（整合時補：只測彈系引擎的時候，「圈圈型引擎挪了起點、origin 沒跟著挪」和「圈圈型引擎沒落後也挪」兩種弄壞都抓不到）：
@@ -3405,11 +3405,12 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
     }
     for(const [gi,gA,ET] of [['fling','JFAUDIO','fling-type'],['loop','GLAUDIO','loop-type']]){  // g. 第一次 tick 沒有晚：什麼都不變（兩套引擎各一次）
       const {p,w}=await boot(gi,gA,false);const S=w&&w.s,t=w&&w.tk1;let F=null;
-      if(S&&t){const behind=-t.a0,onTime=behind<=30,from=t.ct0+t.a0/1000,x=w.st.length?w.st.reduce((m,y)=>y.w<m.w?y:m):null,
+      if(S&&t){const behind=-t.a0,onTime=behind<=29,   // 12/21 第三輪：behind 是 stats().ahead 四捨五入到整數 ms，30＝真的 29.5～30.5；引擎的門檻是 >30.0 就挪 → 30 算「不一定」，走下面那條（挪不挪都可以，只看 late 0、第一個音在 tick 之後 0.3 秒內）
+        from=t.ct0+t.a0/1000,x=w.st.length?w.st.reduce((m,y)=>y.w<m.w?y:m):null,
           first=x?Math.round((x.w-from)*1e4)/10:null,clamped=!!x&&x.w-x.ct<=0.001;   // 第一個音離原本的起點幾 ms；clamped＝叫 start 時已經過了（第一格的音開機時還沒算好、當場算／記著等算完才放，時間就是當下）
         F={behind,onTime,late:S.late,shift:S.shift,firstNoteMs:first,clamped,
           pass:S.late===0&&first!==null&&(onTime?(Math.abs(first)<=1||clamped)&&(!S.shift||S.shift.n===0&&S.shift.at===S.shift.from):first<=behind+300)};}   // 機器很忙、第一次 tick 自己晚了：第一個音在 tick 之後 0.3 秒內（沒有跳小節）
-      ok(!!F&&F.pass,`37g (${ET}) when the first tick is on time (≤30 ms behind) nothing changes: the start point does not move (a busy machine whose first tick is late takes the 37a path)`,JSON.stringify(F));
+      ok(!!F&&F.pass,`37g (${ET}) when the first tick is on time (≤29 ms behind, rounded) nothing changes: the start point does not move (a busy machine whose first tick is late takes the 37a path)`,JSON.stringify(F));
       ok(p._errs.length===0,`37g (${ET}) no errors`,JSON.stringify(p._errs));
       await p.context().close();
     }
