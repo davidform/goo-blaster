@@ -9,7 +9,7 @@
      獨立單一檔案、完全離線、不連任何網路。原始碼是同資料夾的 *.part，用 build.py 合成；不要直接改這個 index.html。
      製作計畫：design/jelly-fling/00-production-plan.md；每一版的紀錄：design/jelly-fling/history.md -->
 <style>
-/* 九套配色：海（標題、地圖）、彈彈島（紫粉）、圈圈島（青綠）、風車島（天藍）、糖果門島（焦糖橘）、餅乾島（奶油黃＋金黃，0.7.0）、漂漂島（靛藍，0.9.0）、糖管島（青蘋果綠，0.10.0）、鏡子島（莓果粉，0.11.0）。整個介面都讀這些變數，換島就換色 */
+/* 十套配色：海（標題、地圖）、彈彈島（紫粉）、圈圈島（青綠）、風車島（天藍）、糖果門島（焦糖橘）、餅乾島（奶油黃＋金黃，0.7.0）、漂漂島（靛藍，0.9.0）、糖管島（青蘋果綠，0.10.0）、鏡子島（莓果粉，0.11.0）、果凍膜島（萊姆黃綠，0.12.0）。整個介面都讀這些變數，換島就換色 */
 :root,[data-isl=sea]{--ink:#173a5c;--edge:#1d4f7a;--plum:#123a5e;--b1:#f2f9ff;--b2:#dceefe;--b3:#e8f4ff;--sh:#1b4a73;--off:#a8c4dc;--offi:#d3e3f0;
   --soff:#4a6f92;--txt:#e8f6ff;--stk:#163f66;--stk2:#0c2640;--hs:#0b2238;--sh1:rgba(24,64,104,.96);--sh2:rgba(14,40,68,.98);--note:#d6eaf8}
 [data-isl=fling]{--ink:#3a1f52;--edge:#512966;--plum:#2a1846;--b1:#fff4ff;--b2:#f8e1ff;--b3:#faeaff;--sh:#582673;--off:#cbb7e0;--offi:#e6dcf2;
@@ -28,6 +28,8 @@
   --soff:#5a8f4e;--txt:#effce6;--stk:#1f5a22;--stk2:#103a14;--hs:#08240c;--sh1:rgba(30,96,40,.96);--sh2:rgba(16,62,24,.98);--note:#d8f2cc}
 [data-isl=mirror]{--ink:#4d1233;--edge:#9a2c64;--plum:#4a1030;--b1:#fff3f8;--b2:#ffdcea;--b3:#ffe9f2;--sh:#9a2c64;--off:#e3b3c9;--offi:#f3dbe6;
   --soff:#a8577e;--txt:#fff0f6;--stk:#7a1e4c;--stk2:#4a1030;--hs:#2c0819;--sh1:rgba(140,34,88,.96);--sh2:rgba(92,20,56,.98);--note:#f7d6e5}
+[data-isl=film]{--ink:#2f3a06;--edge:#6b7f12;--plum:#2c3606;--b1:#fbfde9;--b2:#eef6c4;--b3:#f5fad8;--sh:#647a10;--off:#d2dca0;--offi:#e9efcd;
+  --soff:#8a9a3e;--txt:#fbffe6;--stk:#4a5a08;--stk2:#2c3606;--hs:#1a2003;--sh1:rgba(86,104,14,.96);--sh2:rgba(56,68,8,.98);--note:#eef4cc}
 html,body{margin:0;height:100%;background:var(--plum);overflow:hidden;touch-action:none;overscroll-behavior:none;
   -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
   font-family:ui-rounded,'Arial Rounded MT Bold','Segoe UI Rounded',system-ui,-apple-system,'Noto Sans TC','PingFang TC',sans-serif}
@@ -208,6 +210,7 @@ const W0=360,H0=480,WALL=12,R=14,G=1100,VMAX=1000,DT=1/240,MAXFLY=8;
 // 方塊種類：s 黏牆（奶油糖）、b 棉花糖（會彈）、k 糖晶刺、g 玻璃（果醬罐，不黏、微彈）
 //   群島第二批（第 5 間起）：n 開關（會黏；黏上去＝打開同一組 id 的門）、d 糖果門（關著時跟奶油糖一樣會黏，打開就消失）
 //   第 5 座島（餅乾島）：c 酥酥餅乾（跟奶油糖一樣會黏，但只能站一次：從它上面彈走的那一下它就碎掉、不再擋路；buildRoom 依出現順序給編號 ci）
+//   第 9 座島（果凍膜島，0.12.0）：m 果凍膜（只讓你往一個方向穿過去；反方向撞到出口那一面就黏住。見下面的 film）
 function box(x,y,w,h,t,id){const b={x,y,w,h,t:t||'s'};if(id!==undefined)b.id=id;return b;}
 // 風扇：吹的範圍（矩形）＋方向 u 上／l 左／r 右＋風速。在範圍裡，順風方向的速度被帶向風速（gravity 照算）
 function fan(x,y,w,h,dir,s){return {x,y,w,h,dir,s:s||520};}
@@ -227,6 +230,14 @@ const DIRV={u:[0,-1],d:[0,1],l:[-1,0],r:[1,0]},PIPE_W=48,PIPE_D=20,PIPE_HS=20,PI
 function pipe(ix,iy,idir,ox,oy,odir,via){return {ix,iy,idir,ox,oy,odir,via:via||[]};}
 function mouthBox(x,y,dir){const [nx,ny]=DIRV[dir];   // 開口那一面在 (x,y)，管身往開口的反方向長 PIPE_D
   return ny?box(x-PIPE_W/2,ny<0?y:y-PIPE_D,PIPE_W,PIPE_D,'p'):box(nx<0?x:x-PIPE_D,y-PIPE_W/2,PIPE_D,PIPE_W,'p');}
+// 第 9 座島（果凍膜島，0.12.0）：果凍膜。一片薄薄的膜（方塊種類 'm'），只讓果凍「往一個方向」穿過去：
+//   film(x,y,w,h, 可以往哪邊穿 u/d/l/r)。往那個方向飛（速度在那個方向的分量 >0）＝直接穿過去（沒有減速、不改方向、沒有事件）；
+//   反方向（或平行）撞上去＝跟奶油糖一樣黏住，但只有「出口那一面」（穿過去之後出來的那一面）接得住你：
+//   圓心要在出口面的外側（離膜那一面的距離 ≥0）才算撞到；圓心還在膜裡面或另一邊（例如往上穿到一半就掉下來）＝不擋，照原路掉回去。
+//   所以：從下往上穿過一片 'u' 膜，落下來會黏在膜的上面（站得住）；同一片膜，從上面往下撞＝黏住、穿不過去。
+//   沒有狀態（不記住誰穿過了、不會用完）、沒有亂數、沒有計時：只看「這一步往哪裡飛、圓心在哪一邊」→ 規劃題，不用抓時機。
+//   舊房間沒有 'm'：step 裡那一行永遠不成立——物理、亂數、狀態欄位都跟 0.11.1 一樣。
+function film(x,y,w,h,dir){return {x,y,w,h,t:'m',dir};}
 // limit：這間最多彈幾次（沒寫＝不限；引擎還支援，但 0.5.3 起每一間都有）。正式版 0.2.0 起。
 //   0.5.3：每座島前 2 間（教學房間）也有上限，門檻放寬：K=40 的 bot N 下內三星 ≥25%（其他房間 10%）→ r1 4、r2 6、r5 4、r6 4、r8 5、r9 10。
 //   N＝求解器「三星最少幾下」＋2；新手 bot（tools/design.js limit）每一回 N 下內過關的比例不到 10% 就再加 1。
@@ -310,6 +321,13 @@ const ROOMS=[
  { key:'p4', limit:5, start:[40,454], blocks:[box(110,12,16,456),box(126,456,136,12,'k')], fans:[fan(180,12,80,444,'u',560)], pipes:[pipe(80,448,'u',146,380,'r',[[80,474],[118,474],[118,380]])], jar:jar(262,392,76,76), stars:[[60,330],[220,110],[300,240]] },
  { key:'p5', limit:6, start:[46,454], blocks:[box(200,12,16,150),box(200,162,16,306),box(216,150,132,12,'d',0),box(334,96,14,48,'n',0),box(100,330,100,30)], pipes:[pipe(130,330,'u',236,60,'r',[[130,350],[208,350],[208,60]])], jar:jar(262,392,76,76), stars:[[60,200],[290,60],[240,290]] },
  { key:'p6', limit:5, start:[46,454], blocks:[box(110,12,16,456),box(236,12,16,456),box(126,456,110,12,'k'),box(126,330,70,14,'c')], pipes:[pipe(90,330,'l',146,190,'r',[[118,330],[118,190]]),pipe(216,190,'l',272,120,'r',[[244,190],[244,120]])], jar:jar(268,392,72,76), stars:[[60,180],[186,200],[318,230]] },
+ // 0.12.0 果凍膜島＝第 31～36 間（bot 的種子是 999＋房間號，位置不能換）。film(x,y,w,h,可以往哪邊穿)：往那邊飛就穿過去，反過來撞＝黏在出口那一面
+ { key:'f1', limit:4, start:[46,454], blocks:[film(12,300,238,10,'u'), box(262,300,86,10), box(110,456,238,12,'k')], jar:jar(268,224,76,76), stars:[[80,390],[130,240],[200,250]] },
+ { key:'f2', limit:5, start:[46,454], blocks:[film(168,12,10,456,'r'), box(178,456,170,12,'k'), box(334,252,14,204,'b'), box(240,240,108,12)], jar:jar(254,164,76,76), stars:[[120,390],[262,350],[215,280]] },
+ { key:'f3', limit:5, start:[46,454], blocks:[box(130,400,120,12), box(238,250,12,150), film(130,250,10,150,'r'), film(130,240,120,10,'u'), box(100,456,160,12,'k')], jar:jar(268,392,72,76), stars:[[180,320],[210,370],[190,180]] },
+ { key:'f4', limit:4, start:[318,454], blocks:[film(12,200,148,10,'u'), box(160,12,14,198), box(110,456,180,12,'k')], fans:[fan(24,210,74,246,'u',560)], jar:jar(98,124,56,76), stars:[[60,330],[60,90],[240,300]] },
+ { key:'f5', limit:6, start:[46,454], blocks:[film(12,150,118,10,'u'), film(130,12,10,148,'r'), box(12,60,14,48,'n',0), box(256,380,92,12,'d',0), box(100,456,156,12,'k')], jar:jar(262,392,76,76), stars:[[70,250],[70,90],[220,200]] },
+ { key:'f6', limit:5, start:[46,454], blocks:[film(175,245,10,223,'r'), film(185,235,163,10,'u'), film(175,12,10,223,'l'), box(12,235,163,10), box(175,235,10,10), box(185,456,163,12,'k'), box(18,147,88,12,'d',0), box(334,245,14,211,'b'), box(334,150,14,60,'n',0)], jar:jar(24,159,76,76), stars:[[260,400],[280,130],[110,100]] },
 ];
 function walls(){return [box(0,0,W0,WALL),box(0,H0-WALL,W0,WALL),box(0,0,WALL,H0),box(W0-WALL,0,WALL,H0)];}
 function jarParts(j){return [box(j.x,j.y,6,j.h,'g'),box(j.x+j.w-6,j.y,6,j.h,'g'),box(j.x,j.y+j.h-6,j.w,6,'g')];}
@@ -384,12 +402,14 @@ function step(st,room,ev){
   for(const b of room.solid){
     if(b.t==='d'&&(st.open>>b.id&1))continue;   // 打開的門不擋
     if(b.t==='c'&&(st.crumb>>b.ci&1))continue;   // 碎掉的餅乾不擋
+    if(b.t==='m'){const v=DIRV[b.dir];if(st.vx*v[0]+st.vy*v[1]>0)continue;   // 果凍膜（0.12.0）：往它讓你穿的方向飛＝穿過去
+      const fx=v[0]>0?b.x+b.w:b.x,fy=v[1]>0?b.y+b.h:b.y;if((st.x-fx)*v[0]+(st.y-fy)*v[1]<0)continue;}   // 反方向：只有出口那一面接得住（圓心要在那一面外側）
     const h=hit(st.x,st.y,b,b.t==='k'?R-3:R);if(!h)continue;
     if(b.t==='k'){st.mode='pop';ev&&ev.push({e:'pop',x:st.x,y:st.y});return;}
     st.x+=h.nx*h.pen;st.y+=h.ny*h.pen;
     const vn=st.vx*h.nx+st.vy*h.ny;if(vn>=0)continue;
-    const spd=Math.hypot(st.vx,st.vy);   // 會黏的：奶油糖 s、糖果門 d、開關 n、酥酥餅乾 c、糖果管的管口外殼 p（0.10.0）
-    if(b.t==='s'||b.t==='d'||b.t==='n'||b.t==='c'||b.t==='p'){st.vx=st.vy=0;st.mode='stuck';st.nx=h.nx;st.ny=h.ny;st.fan=-1;st.on=b.t==='c'?b.ci:-1;
+    const spd=Math.hypot(st.vx,st.vy);   // 會黏的：奶油糖 s、糖果門 d、開關 n、酥酥餅乾 c、糖果管的管口外殼 p（0.10.0）、果凍膜的出口面 m（0.12.0）
+    if(b.t==='s'||b.t==='d'||b.t==='n'||b.t==='c'||b.t==='p'||b.t==='m'){st.vx=st.vy=0;st.mode='stuck';st.nx=h.nx;st.ny=h.ny;st.fan=-1;st.on=b.t==='c'?b.ci:-1;
       const press=b.t==='n'&&!(st.open>>b.id&1);if(press)st.open|=1<<b.id;
       ev&&ev.push({e:'stick',x:st.x,y:st.y,nx:h.nx,ny:h.ny,spd,btn:press?b.id+1:0});if(press&&ev)ev.push({e:'button',id:b.id,x:st.x,y:st.y});return;}
     if(b.t==='b'){
@@ -423,7 +443,7 @@ function preview(st,room,ax,ay,power,bounces){
   }
   return {pts,end,blocked:false,bouncePts,split};
 }
-root.JFCORE={W0,H0,WALL,R,G,VMAX,DT,MAXFLY,ROOMS,buildRoom,newState,launch,launchBlocked,step,preview,box,fan,jar,pipe,DIRV,PIPE_W,PIPE_D,PIPE_HS,PIPE_V};
+root.JFCORE={W0,H0,WALL,R,G,VMAX,DT,MAXFLY,ROOMS,buildRoom,newState,launch,launchBlocked,step,preview,box,fan,jar,pipe,film,DIRV,PIPE_W,PIPE_D,PIPE_HS,PIPE_V};
 })(typeof window!=='undefined'?window:globalThis);
 </script>
 <script id="loop-core">
@@ -1787,6 +1807,7 @@ const L={
    b1:'Climb',b2:'Pinball',w1:'Wind tunnel',w2:'Wind wall',w3:'Windmill',d1:'Two keys',
    c1:'Cookie steps',c2:'Cookie door',c3:'Cookie lid',c4:'Secret button',c5:'Wind lift',c6:'Up and down',
    p1:'Into the pipe',p2:'Fast in, fast out',p3:'Pipe and boing',p4:'Out into the wind',p5:'Secret pipe',p6:'Two pipes',
+   f1:'Up through',f2:'Sticky side',f3:'In and out',f4:'Ride the wind up',f5:'Button room',f6:'All the way round',
    flings:'{0} flings',fling1:'1 fling',left:'{0} flings left',left1:'Last fling!',max:'Up to {0} flings',out:'Out of flings!',outSub:'Back to the start',goal:'Grab all 3 ★, then the jar',goalMax:'All 3 ★ · up to {0} flings',miss:'Missing {0} ★!',missSub:'Grab all 3 ★, then the jar',win:'Plop!',next:'Next',again:'Try again',last:'Finish',
    endT:'All rooms done!',endS:'Can you clear a room with fewer flings, or grab every star?',roomN:'Room {0}',
    restartAll:'Play from room 1',hints:'hint ring shown in room {0}',restart:'Restart room',music:'Music',sfx:'Sound effects',
@@ -1797,6 +1818,7 @@ const L={
    b1:'爬上去',b2:'彈珠台',w1:'風洞',w2:'風牆',w3:'大風車',d1:'兩把鑰匙',
    c1:'餅乾跳石',c2:'餅乾門',c3:'餅乾蓋子',c4:'祕密開關',c5:'風的電梯',c6:'上去再下來',
    p1:'鑽進管子',p2:'快進快出',p3:'出管子彈彈',p4:'一出來就有風',p5:'祕密管道',p6:'兩根管子',
+   f1:'往上穿過去',f2:'黏黏的那一面',f3:'進去再出來',f4:'坐風上樓',f5:'開關小房間',f6:'繞一大圈',
    flings:'彈了 {0} 次',fling1:'彈了 1 次',left:'還能彈 {0} 次',left1:'最後一下！',max:'最多彈 {0} 次',out:'沒有次數了！',outSub:'從頭再來一次',goal:'3 顆 ★ 都拿到再進果醬罐',goalMax:'3 顆 ★ · 最多彈 {0} 次',miss:'還差 {0} 顆 ★！',missSub:'3 顆 ★ 都拿到再進果醬罐',win:'噗通！',next:'下一間',again:'再玩一次',last:'完成',
    endT:'都過了！',endS:'可以用更少次過關，或把星星全部拿到嗎？',roomN:'第 {0} 間',
    restartAll:'從第 1 間重玩',hints:'第 {0} 間出現過提示光圈',restart:'重來這一間',music:'音樂',sfx:'音效',
@@ -1806,10 +1828,10 @@ const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};   // 
 let LANG='en';   // 語言由 hub 統一決定（setLang）
 const T=(k,...a)=>(L[LANG][k]||L.en[k]||k).replace(/\{(\d)\}/g,(m,i)=>a[i]);
 
-// ---- 彈系的島（試玩版⑤三座；0.7.0 加第 5 座餅乾島；0.10.0 加第 7 座糖管島）：同一個引擎，一次只在一座島上（歌由 hub 照島換）----
-const SETS={fling:['r1','r2','r3','r4','b1','b2'],wind:['r5','r6','r7','w2','w1','w3'],door:['r8','r9','d1','r10','r11','r12'],cookie:['c1','c2','c3','c4','c5','c6'],pipe:['p1','p2','p3','p4','p5','p6']};
-// 0.10.0 起新的彈系島自己一個存檔鍵 'jfgame.<島>'（跟圈圈引擎一樣）；舊的四座照舊共用 'jfgame.fling'，裡面只放舊的 24 間（格式、內容一個字都不變）
-const OWN={pipe:1},OWNKEYS=new Set(Object.keys(OWN).flatMap(id=>SETS[id]));
+// ---- 彈系的島（試玩版⑤三座；0.7.0 加第 5 座餅乾島；0.10.0 加第 7 座糖管島；0.12.0 加第 9 座果凍膜島）：同一個引擎，一次只在一座島上（歌由 hub 照島換）----
+const SETS={fling:['r1','r2','r3','r4','b1','b2'],wind:['r5','r6','r7','w2','w1','w3'],door:['r8','r9','d1','r10','r11','r12'],cookie:['c1','c2','c3','c4','c5','c6'],pipe:['p1','p2','p3','p4','p5','p6'],film:['f1','f2','f3','f4','f5','f6']};
+// 0.10.0 起新的彈系島自己一個存檔鍵 'jfgame.<島>'（跟圈圈引擎一樣）；舊的四座照舊共用 'jfgame.fling'，裡面只放舊的 24 間（格式、內容一個字都不變）。0.12.0 果凍膜島＝'jfgame.film'（糖管島的 'jfgame.pipe' 也一個字都不變）
+const OWN={pipe:1,film:1},OWNKEYS=new Set(Object.keys(OWN).flatMap(id=>SETS[id]));
 
 // ---- 試玩紀錄（只存在本機）----
 const SKEY='jfgame.fling';   // 正式版的存檔位置（跟試玩版分開）
@@ -1876,7 +1898,9 @@ const HINT={r1:{x:268,y:428,r:50},r2:{x:334,y:247,r:30},r3:{x:335,y:340,r:42},r4
   // 餅乾島（0.7.0，關卡設計組的建議）：第 1～3 間圈第一塊要站的餅乾、第 4 間圈餅乾牆的右邊、第 5、6 間圈上升風
   c1:{x:145,y:352,r:40},c2:{x:190,y:330,r:36},c3:{x:304,y:372,r:40},c4:{x:139,y:120,r:34},c5:{x:107,y:300,r:44},c6:{x:56,y:330,r:44},
   // 糖管島（0.10.0）：每一間都圈第一個入口（第 6 間是第 1 根）
-  p1:{x:136,y:390,r:36},p2:{x:84,y:436,r:34},p3:{x:104,y:300,r:36},p4:{x:80,y:436,r:34},p5:{x:130,y:318,r:34},p6:{x:74,y:330,r:36}},HINT_AFTER=5;
+  p1:{x:136,y:390,r:36},p2:{x:84,y:436,r:34},p3:{x:104,y:300,r:36},p4:{x:80,y:436,r:34},p5:{x:130,y:318,r:34},p6:{x:74,y:330,r:36},
+  // 果凍膜島（0.12.0）：第 1 間圈膜（從下面穿上去、落在上面）、第 2／6 間圈右牆的棉花糖（穿過去、彈回來被膜接住）、第 3 間圈入口那片膜、第 4 間圈風、第 5 間圈開關
+  f1:{x:130,y:290,r:40},f2:{x:341,y:350,r:36},f3:{x:135,y:325,r:36},f4:{x:61,y:400,r:40},f5:{x:19,y:84,r:30},f6:{x:341,y:350,r:36}},HINT_AFTER=5;
 let roomFlings=0,outT=-1,outWhy='out';
 // 酥酥餅乾（0.7.0）：seenCrumb＝上一幀已經畫成碎掉的餅乾（位元）；每幀跟 st.crumb 比，哪一位由 0 變 1 就在那塊做碎塊（核心在彈走的那一下就把它記成碎掉）
 let seenCrumb=0,frags=[],ckLand={},crumbles=0;
@@ -1889,6 +1913,7 @@ function loadRoom(i,isReplay){
   if(i!==ri||isReplay)roomFlings=0;
   ri=i;room=C.buildRoom(C.ROOMS[i]);st=C.newState(room);roomClock=0;popT=-1;winT=-1;outT=-1;outWhy='out';banner=1.6;parts=[];marsh.clear();openT={};
   seenCrumb=0;frags=[];ckLand={};   // 重來＝所有餅乾回來
+  films=room.solid.filter(b=>b.t==='m');inFilm.clear();ripples=[];fDraw.pass=0;   // 果凍膜（0.12.0）
   squash={w:0,v:0,nx:0,ny:-1};pull=null;
   AU.layer('reed',false);
   const R=REC(i);R.tries++;if(isReplay)R.replays++;saveST();
@@ -2198,6 +2223,50 @@ function pipeFlow(p,now){   // 管身上往出口流的小箭頭（＞）
     cx.globalAlpha=0.9*e;cx.beginPath();cx.moveTo(wx(x-tx*2.6-ty*3),wy(y-ty*2.6+tx*3));cx.lineTo(wx(x+tx*1.6),wy(y+ty*1.6));cx.lineTo(wx(x-tx*2.6+ty*3),wy(y-ty*2.6-tx*3));cx.stroke();pDraw.flow++;}
   cx.restore();
 }
+// ---- 果凍膜（第 9 座島，0.12.0）----
+// 一片半透明、帶一點彩虹光的薄膜（像肥皂泡的膜），只讓果凍往一個方向穿過去（核心 'm'）：
+//   膜上一排粗粗的白色箭頭（深紫描邊）＝可以往哪邊穿，箭頭輕輕往那個方向推一下再回來；
+//   出口那一面（穿過去之後出來的那一面；反方向撞上去會黏在這一面）＝一條深一點的紫藍色邊＋一排往外鼓的小黏珠＝「這一面黏黏的」（Astra：要看得出哪一面會黏）。
+//   外形避開：奶油糖（不透明的棕色）、棉花糖（粉紅＋白點）、糖果門（橘／紫斜條紋＋鎖頭；打開的門只剩虛線框——膜是實心的半透明片）、餅乾（奶油黃＋巧克力豆）、
+//   糖果管（綠／藍＋環紋＋杯口）、風扇（整區淡藍＋格柵）。顏色是粉→淡紫→淡青的彩虹光，場上沒有別的東西是這種顏色。
+//   果凍穿過去的那一刻：膜在穿過的地方起一圈漣漪、亮一下，輕輕「叮」一聲（借 ui 的木琴音，跟著和弦走）。漣漪只是畫面，核心不知道（不影響物理）。
+const FM={a:'rgba(255,205,236,.7)',b:'rgba(214,196,255,.7)',c:'rgba(186,236,255,.7)',line:'rgba(84,70,190,.6)',face:'#4b3fb8',bead:'#6f63e0',beadHi:'rgba(255,255,255,.75)',dark:'#2e2478'};
+const fDraw={n:0,arrow:0,face:0,ripple:0,pass:0};   // 測試用：這一幀畫了幾片膜、幾個箭頭、幾條黏黏的出口邊、幾圈漣漪；pass＝這一間總共穿過幾次（進房間歸零）
+const RIP_T=0.45;let films=[],ripples=[];const inFilm=new Set();
+// 果凍在飛、往膜讓你穿的方向走、圓跟膜重疊 → 穿過去的那一刻（這片膜上一步還沒重疊）做一圈漣漪＋叮
+function filmPass(){
+  if(st.mode!=='fly'||st.pipe>=0){inFilm.clear();return;}
+  for(const b of films){const v=C.DIRV[b.dir],nx=Math.max(b.x,Math.min(st.x,b.x+b.w)),ny=Math.max(b.y,Math.min(st.y,b.y+b.h)),over=(st.x-nx)**2+(st.y-ny)**2<C.R*C.R;
+    if(over&&st.vx*v[0]+st.vy*v[1]>0){if(!inFilm.has(b)){inFilm.add(b);fDraw.pass++;ripples.push({b,x:nx,y:ny,t:0});
+      burst(nx,ny,6,'#d8ccff',110,0.35,0);burst(nx,ny,4,'#fff',90,0.3,0);AU.sfx('ui');}}
+    else if(!over)inFilm.delete(b);}
+}
+function filmDraw(b,now){
+  const x=wx(b.x),y=wy(b.y),w=b.w*SC,h=b.h*SC,horiz=b.w>=b.h,v=C.DIRV[b.dir],L=horiz?b.w:b.h,r=Math.min(4*SC,w/2,h/2);
+  const g=horiz?cx.createLinearGradient(x,0,x+w,0):cx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,FM.a);g.addColorStop(0.5,FM.b);g.addColorStop(1,FM.c);
+  cx.save();cx.fillStyle=g;rr(x,y,w,h,r);cx.fill();cx.strokeStyle=FM.line;cx.lineWidth=Math.max(1,1.2*SC);cx.stroke();
+  cx.strokeStyle='rgba(255,255,255,.7)';cx.lineWidth=Math.max(1,1.4*SC);cx.beginPath();   // 一道亮光（沿著膜的長邊）
+  if(horiz){cx.moveTo(x+6*SC,y+h*0.32);cx.lineTo(x+w-6*SC,y+h*0.32);}else{cx.moveTo(x+w*0.32,y+6*SC);cx.lineTo(x+w*0.32,y+h-6*SC);}cx.stroke();
+  // 出口那一面：深紫藍的邊＋往外鼓的小黏珠
+  const fx0=v[0]>0?x+w:x,fy0=v[1]>0?y+h:y;cx.strokeStyle=FM.face;cx.lineWidth=Math.max(2,3*SC);cx.lineCap='round';cx.beginPath();
+  if(v[1]){cx.moveTo(x+2*SC,fy0);cx.lineTo(x+w-2*SC,fy0);}else{cx.moveTo(fx0,y+2*SC);cx.lineTo(fx0,y+h-2*SC);}cx.stroke();
+  const nb=Math.max(2,Math.round(L/16));
+  for(let i=0;i<nb;i++){const u=(i+0.5)/nb,px=v[1]?x+w*u:fx0+v[0]*1.6*SC,py=v[1]?fy0+v[1]*1.6*SC:y+h*u,br=Math.max(1.6,2.4*SC);
+    cx.fillStyle=FM.bead;cx.beginPath();cx.arc(px,py,br,0,7);cx.fill();cx.fillStyle=FM.beadHi;cx.beginPath();cx.arc(px-br*0.3,py-br*0.3,br*0.35,0,7);cx.fill();}
+  fDraw.face++;
+  // 箭頭（＞）：沿著膜每 30 單位一個，指向可以穿的那一邊，輕輕往那邊推
+  const na=Math.max(1,Math.round(L/30)),bob=Math.sin(now*3.2+b.x*0.05+b.y*0.03)*1.4,tx=-v[1],ty=v[0];
+  cx.lineJoin='round';cx.lineCap='round';
+  for(let i=0;i<na;i++){const u=(i+0.5)/na,c0x=(horiz?b.x+b.w*u:b.x+b.w/2)+v[0]*bob,c0y=(horiz?b.y+b.h/2:b.y+b.h*u)+v[1]*bob;
+    const pts=[[c0x-v[0]*3.2+tx*5.5,c0y-v[1]*3.2+ty*5.5],[c0x+v[0]*3.6,c0y+v[1]*3.6],[c0x-v[0]*3.2-tx*5.5,c0y-v[1]*3.2-ty*5.5]];
+    for(const [col,lw] of [[FM.dark,4.6],['#fff',2.6]]){cx.strokeStyle=col;cx.lineWidth=Math.max(lw*0.6,lw*SC);cx.beginPath();pts.forEach((q,k)=>k?cx.lineTo(wx(q[0]),wy(q[1])):cx.moveTo(wx(q[0]),wy(q[1])));cx.stroke();}
+    fDraw.arrow++;}
+  // 漣漪：穿過去的那一點往兩邊擴散的白弧，膜也亮一下
+  for(const q of ripples){if(q.b!==b)continue;const k=q.t/RIP_T,a=1-k,rad=(5+22*k)*SC;
+    cx.globalAlpha=0.55*a;cx.fillStyle='#fff';rr(x,y,w,h,r);cx.fill();cx.globalAlpha=a;
+    cx.strokeStyle='#fff';cx.lineWidth=Math.max(1.5,2.2*SC);cx.beginPath();cx.ellipse(wx(q.x),wy(q.y),horiz?rad:rad*0.5,horiz?rad*0.5:rad,0,0,7);cx.stroke();cx.globalAlpha=1;fDraw.ripple++;}
+  cx.restore();fDraw.n++;
+}
 // 風扇：風吹的範圍淡淡的藍色（靜態層），出風口是牆上的格柵；氣流線每幀畫
 function fanZone(f){
   const T0=C.WALL,x0=f.dir==='r'?T0:f.x,y0=f.y,x1=f.dir==='l'?C.W0-T0:f.x+f.w,y1=f.dir==='u'?C.H0-T0:f.y+f.h;
@@ -2351,7 +2420,7 @@ function frame(now){   // hub 的主迴圈只呼叫目前這座島的 frame
   if(flow==='play'||flow==='won'){
     ST.sec+=dt;roomClock+=dt;banner=Math.max(0,banner-dt);
     const p0=performance.now();
-    if(st.mode==='fly'){acc+=dt;const ev=[];while(acc>=C.DT){C.step(st,room,ev);acc-=C.DT;if(st.mode!=='fly')break;}if(st.mode!=='fly')acc=0;ev.forEach(onEvent);}
+    if(st.mode==='fly'){acc+=dt;const ev=[];while(acc>=C.DT){C.step(st,room,ev);acc-=C.DT;if(films.length)filmPass();if(st.mode!=='fly')break;}if(st.mode!=='fly'){acc=0;inFilm.clear();}ev.forEach(onEvent);}
     physMs=performance.now()-p0;
     if(st.crumb!==seenCrumb){const nb=st.crumb&~seenCrumb;seenCrumb=st.crumb;if(nb)crumble(nb);}   // 這一幀有餅乾碎掉（彈走的那一下）
     if(popT>=0){popT+=dt;if(popT>0.45)resetRoom();}
@@ -2361,6 +2430,7 @@ function frame(now){   // hub 的主迴圈只呼叫目前這座島的 frame
     squash.v+=(-260*squash.w-12*squash.v)*dt;squash.w+=squash.v*dt;squash.w=Math.max(-0.35,Math.min(0.45,squash.w));
   }
   for(const k in openT)openT[k]+=dt;
+  if(ripples.length){for(const q of ripples)q.t+=dt;ripples=ripples.filter(q=>q.t<RIP_T);}
   for(const k in ckLand)ckLand[k]+=dt;
   for(const f of frags){f.t+=dt;f.vy+=1500*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.a+=f.va*dt;if(f.t>=FRAG_T)burst(f.x,f.y,2,f.chip?CK.chip:CK.rim,50,0.35,500);}
   frags=frags.filter(f=>f.t<FRAG_T);
@@ -2374,7 +2444,7 @@ function frame(now){   // hub 的主迴圈只呼叫目前這座島的 frame
 function buildStatic(){
   stc.width=cv.width;stc.height=cv.height;cx=stc.getContext('2d');dotsPattern=null;
   cx.setTransform(DPR,0,0,DPR,0,0);
-  const BG={fling:['#5b34a0','#2a1846'],wind:['#3f7fcf','#1b3a6e'],door:['#b5602a','#4a2210'],cookie:['#d9a52e','#5e420a'],pipe:['#3f9a4c','#123d1b']}[isle];   // 糖管島（0.10.0）：青蘋果綠   // 餅乾島：金黃（糖果門島是焦糖橘）   // 每座島的房間外面換顏色
+  const BG={fling:['#5b34a0','#2a1846'],wind:['#3f7fcf','#1b3a6e'],door:['#b5602a','#4a2210'],cookie:['#d9a52e','#5e420a'],pipe:['#3f9a4c','#123d1b'],film:['#8aa526','#2c3606']}[isle];   // 果凍膜島（0.12.0）：萊姆綠（地圖上九座島的色相裡最大的空檔）   // 糖管島（0.10.0）：青蘋果綠   // 餅乾島：金黃（糖果門島是焦糖橘）   // 每座島的房間外面換顏色
   const bg=cx.createLinearGradient(0,0,0,VH);bg.addColorStop(0,BG[0]);bg.addColorStop(1,BG[1]);cx.fillStyle=bg;cx.fillRect(0,0,VW,VH);
   cx.save();cx.fillStyle='rgba(20,8,40,.35)';rr(wx(0)+2,wy(0)+6,C.W0*SC,C.H0*SC,14*SC);cx.fill();cx.restore();
   roomBg();
@@ -2394,7 +2464,8 @@ function draw(t){
   room.fans.forEach((f,i)=>fanAir(f,i,t));
   pDraw.arrow=pDraw.flow=pDraw.ride=pDraw.pv=0;room.pipes.forEach(q=>{pipeFlow(q,t);pipeArrow(q,'in',t);pipeArrow(q,'out',t);});
   ckDraw.n=ckDraw.cracked=ckDraw.aim=ckDraw.ghost=ckDraw.frags=0;
-  room.solid.forEach(b=>{if(b.t==='b')marshmallow(b,t);else if(b.t==='d')door(b);else if(b.t==='n')button(b,t);else if(b.t==='c')cookie(b,t);});
+  fDraw.n=fDraw.arrow=fDraw.face=fDraw.ripple=0;   // 果凍膜（0.12.0）：每幀畫（箭頭會動、穿過去有漣漪）
+  room.solid.forEach(b=>{if(b.t==='b')marshmallow(b,t);else if(b.t==='d')door(b);else if(b.t==='n')button(b,t);else if(b.t==='c')cookie(b,t);else if(b.t==='m')filmDraw(b,t);});
   fragsDraw();
   jarBack(room.def.jar);
   room.stars.forEach((s,i)=>star(s,i,t));
@@ -2420,7 +2491,7 @@ window.JF={
   get flow(){return flow},get hint(){return roomFlings>=HINT_AFTER},get limit(){return LIM()},get out(){return outT>=0},get outWhy(){return outT>=0?outWhy:''},get outMsg(){return outT>=0?(outWhy==='stars'?T('miss',3-GOT()):T('out')):''},get goalText(){return LIM()?T('goalMax',LIM()):T('goal')},get fit(){return {...fit}},get banner(){return banner},get perf(){return {js:jsAvg,jsMax}},
   perfReset:()=>{PF.js.length=PF.prev.length=PF.dt.length=0;},
   perfWindow:()=>{const q=(a,f)=>{const b=[...a].sort((x,y)=>x-y);return b[Math.min(b.length-1,Math.floor(b.length*f))]||0;},m=a=>a.reduce((x,y)=>x+y,0)/(a.length||1);
-    return {frames:PF.js.length,fps:1/m(PF.dt),jsMean:m(PF.js),jsP95:q(PF.js,0.95),prevMean:m(PF.prev),dtP95:q(PF.dt,0.95)*1000};},get lastShot(){return lastShot},get cookie(){return {...ckDraw,crumbles,frags:frags.length,seen:seenCrumb}},get pipe(){return {...pDraw,n:room?room.pipes.length:0}},get room(){return localIdx()},get isle(){return isle},get key(){return C.ROOMS[ri].key},get state(){return st},get layout(){return {VW,VH,SC,RX,RY,DRAG:dragStart(),maxPull:maxPull()}},
+    return {frames:PF.js.length,fps:1/m(PF.dt),jsMean:m(PF.js),jsP95:q(PF.js,0.95),prevMean:m(PF.prev),dtP95:q(PF.dt,0.95)*1000};},get lastShot(){return lastShot},get cookie(){return {...ckDraw,crumbles,frags:frags.length,seen:seenCrumb}},get pipe(){return {...pDraw,n:room?room.pipes.length:0}},get film(){return {...fDraw,films:films.length,ripples:ripples.length,inside:inFilm.size}},get room(){return localIdx()},get isle(){return isle},get key(){return C.ROOMS[ri].key},get state(){return st},get layout(){return {VW,VH,SC,RX,RY,DRAG:dragStart(),maxPull:maxPull()}},
   stats:id=>JSON.parse(JSON.stringify(id?SOF(id):LEG)),   // 不給島＝舊的共用紀錄 jfgame.fling（跟 0.9.x 一樣）；給島＝那座島的紀錄（0.10.0）
   shoot:(deg,p)=>{const r=deg*Math.PI/180;return fling({ax:Math.cos(r),ay:Math.sin(r),p,blocked:C.launchBlocked(st,Math.cos(r),Math.sin(r))},'key');},
   pullFor:(deg,p)=>{const max=maxPull(),d=10+(p-0.12)/0.88*(max-10),r=deg*Math.PI/180;return {dx:-Math.cos(r)*d,dy:-Math.sin(r)*d};},
@@ -3019,30 +3090,33 @@ layout();
 // 每座島（fling.js.part／loop.js.part）只管自己房間裡的事；這裡決定現在在哪、誰吃輸入、誰出聲。
 (function(){
 'use strict';
-const IS=window.ISLANDS,ORDER=['fling','loop','wind','door','cookie','drift','pipe','mirror'];   // 地圖上的順序（跳石路照這個順序連）。0.9.0 第 6 座漂漂島（圈圈型）；0.10.0 第 7 座糖管島（彈系）；0.11.0 第 8 座鏡子島（圈圈型）
+const IS=window.ISLANDS,ORDER=['fling','loop','wind','door','cookie','drift','pipe','mirror','film'];   // 地圖上的順序（跳石路照這個順序連）。0.9.0 第 6 座漂漂島（圈圈型）；0.10.0 第 7 座糖管島（彈系）；0.11.0 第 8 座鏡子島（圈圈型）；0.12.0 第 9 座果凍膜島（彈系）
 // 要幾顆星才打開（約為前面已開放星星的 1/3：好好過關、順手拿星就夠，不用三星）。
-//   0.7.0 餅乾島 ★30（製作人指定；0.5.0 起過關一定三星，★30＝三星過 10 間）；0.9.0 漂漂島 ★40（同一個規則往下走：10／20／30／40）；0.10.0 糖管島 ★50；0.11.0 鏡子島 ★60
-const GATE={wind:10,door:20,cookie:30,drift:40,pipe:50,mirror:60};
-const BTN={fling:'iFling',loop:'iLoop',wind:'iWind',door:'iDoor',cookie:'iCookie',drift:'iDrift',pipe:'iPipe',mirror:'iMirror'},PH={};
+//   0.7.0 餅乾島 ★30（製作人指定；0.5.0 起過關一定三星，★30＝三星過 10 間）；0.9.0 漂漂島 ★40（同一個規則往下走：10／20／30／40）；0.10.0 糖管島 ★50；0.11.0 鏡子島 ★60；0.12.0 果凍膜島 ★70
+const GATE={wind:10,door:20,cookie:30,drift:40,pipe:50,mirror:60,film:70};
+const BTN={fling:'iFling',loop:'iLoop',wind:'iWind',door:'iDoor',cookie:'iCookie',drift:'iDrift',pipe:'iPipe',mirror:'iMirror',film:'iFilm'},PH={};
 // 0.10.0：糖管島這一版還沒有自己的歌，借糖果門島的（玩具鋼琴＋木魚「滴、答」像機關在動；一樣是彈系的規劃題）。之後有自己的歌就把這一行拿掉
 // 0.11.0：鏡子島（圈圈型）也還沒有自己的歌，借圈圈島的（手鼓＋拇指琴，拇指琴叮叮的像玻璃；一樣是靜靜想好再畫的圈圈題。漂漂島的船歌是水的歌，不合）
-const SONG={pipe:'door',mirror:'loop'};   // PH＝地圖上的佔位島 id → 第幾個（只有 ?dev=1 的 JI.mapSlots 會放，正式畫面永遠是空的）
+// 0.12.0：果凍膜島（彈系）也還沒有自己的歌，借風車島的（6/8 慢慢搖＋豎琴和小鈴，軟軟、透透的，像穿過一層果凍膜；第 4 間也有風扇）。
+//   不借糖果門島的：糖果門島、糖管島已經兩座島同一首，再借就三座；不借彈彈島的：第一座島、聽最多次
+const SONG={pipe:'door',mirror:'loop',film:'wind'};   // PH＝地圖上的佔位島 id → 第幾個（只有 ?dev=1 的 JI.mapSlots 會放，正式畫面永遠是空的）
 const Q=new URLSearchParams(location.search),DEV=Q.has('dev');
 const $=id=>document.getElementById(id);
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};   // 無痕模式／iframe 可能整個擋掉 localStorage
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 
 // ---- 版本號（正式版自己的版本，跟 GOO BLASTER 的 v0.9.xx 分開；顯示在標題畫面）----
-const BUILD='0.11.2';
+const BUILD='0.12.0';
 // ---- 文字（做內容的階段只做英文＋繁中；11 種語言是製作計畫第 8 步。預設英文，不自動偵測）----
 const L={
- en:{title:'Jelly Fling',sub:'8 islands · 48 rooms',play:'Play',sound:'Best with sound on 🔊',lang:'中文',
+ en:{title:'Jelly Fling',sub:'9 islands · 54 rooms',play:'Play',sound:'Best with sound on 🔊',lang:'中文',
    map:'Map',restart:'Restart room',music:'Music',sfx:'Sound effects',stars:'★ {0}/{1}',
-   fling:'Fling Island',loop:'Loop Island',wind:'Windmill Island',door:'Candy Door Island',cookie:'Cookie Island',drift:'Drift Island',pipe:'Pipe Island',mirror:'Mirror Island',sFling:'Fling',sLoop:'Loop',sWind:'Windmill',sDoor:'Candy Door',sCookie:'Cookie',sDrift:'Drift',sPipe:'Pipe',sMirror:'Mirror',
+   fling:'Fling Island',loop:'Loop Island',wind:'Windmill Island',door:'Candy Door Island',cookie:'Cookie Island',drift:'Drift Island',pipe:'Pipe Island',mirror:'Mirror Island',film:'Jelly Film Island',sFling:'Fling',sLoop:'Loop',sWind:'Windmill',sDoor:'Candy Door',sCookie:'Cookie',sDrift:'Drift',sPipe:'Pipe',sMirror:'Mirror',sFilm:'Jelly Film',
    howFling:'Pull back anywhere, let go — fling the jelly into the jar',howLoop:'Draw a loop around the gummies to catch them',
    howWind:'Fans blow the jelly around — ride the wind into the jar',howDoor:'Stick to a button: the door of the same color opens',
    howCookie:'Cookies hold you only once: jump off and they crumble away',howDrift:'Watch where the water goes, then loop the gummies',
    howPipe:'Fling into a pipe: you shoot out the other end just as fast',howMirror:'The mirror copies your loop: catch gummies on both sides at once',
+   howFilm:'Fly through jelly film one way — the other side is sticky',
    lockPill:'🔒 ★ {0}',lockMsg:'Collect {0} more ★ to open this island',lockGo:'Get stars on {0}',opened:'New island!',
    go:'Play room {0}',cont:'Continue room {0}',roomLock:'locked, clear room {0} first',again:'Play again from room 1',roomN:'Room {0}',cleared:'Island cleared!',
    notes:'Playtest notes (kept only on this device) · opened {0} times · first island each time: {1} · hops between islands: {2}',
@@ -3050,13 +3124,14 @@ const L={
    roadBtn:'Star Road, {0} of {1} stars',roadNew:'new look',close:'OK',wearing:'Wearing',tapWear:'Tap to wear',need:'★ {0}',
    newLook:'New look: {0}!',sheetNext:'Star Road: next look in {0} ★',sheetNew:'New look reached! See it on the map',sheetAll:'Star Road: all looks reached',
    plain:'Plain',bow:'Bow',leaf:'Sprout',party:'Party hat',flower:'Flower',prop:'Propeller cap',crown:'Crown',gold:'Golden jelly'},
- 'zh-Hant':{title:'果凍彈彈',sub:'8 座島 · 48 個房間',play:'開始',sound:'建議打開聲音 🔊',lang:'English',
+ 'zh-Hant':{title:'果凍彈彈',sub:'9 座島 · 54 個房間',play:'開始',sound:'建議打開聲音 🔊',lang:'English',
    map:'地圖',restart:'重來這一間',music:'音樂',sfx:'音效',stars:'★ {0}/{1}',
-   fling:'彈彈島',loop:'圈圈島',wind:'風車島',door:'糖果門島',cookie:'餅乾島',drift:'漂漂島',pipe:'糖管島',mirror:'鏡子島',sFling:'彈彈',sLoop:'圈圈',sWind:'風車',sDoor:'糖果門',sCookie:'餅乾',sDrift:'漂漂',sPipe:'糖管',sMirror:'鏡子',
+   fling:'彈彈島',loop:'圈圈島',wind:'風車島',door:'糖果門島',cookie:'餅乾島',drift:'漂漂島',pipe:'糖管島',mirror:'鏡子島',film:'果凍膜島',sFling:'彈彈',sLoop:'圈圈',sWind:'風車',sDoor:'糖果門',sCookie:'餅乾',sDrift:'漂漂',sPipe:'糖管',sMirror:'鏡子',sFilm:'果凍膜',
    howFling:'在畫面任何地方往後拉、放手，把果凍彈進果醬罐',howLoop:'畫一個圈把軟糖圈起來抓走',
    howWind:'風扇會把果凍吹著走，順著風把果凍送進果醬罐',howDoor:'黏到開關，同色的門就會打開',
    howCookie:'餅乾只能站一次：從上面跳走，它就碎掉了',howDrift:'看水往哪裡流，再把軟糖圈起來',
    howPipe:'把果凍彈進管子：從另一頭出來，速度一樣快',howMirror:'鏡子會照出一樣的圈：兩邊的軟糖一起抓',
+   howFilm:'果凍膜只讓你從一邊穿過去；從另一邊撞上去會黏住',
    lockPill:'🔒 ★ {0}',lockMsg:'再拿 {0} 顆 ★ 就能打開這座島',lockGo:'去{0}拿星星',opened:'新的島打開了！',
    go:'開始第 {0} 間',cont:'繼續第 {0} 間',roomLock:'還沒開，先過第 {0} 間',again:'從第 1 間再玩一次',roomN:'第 {0} 間',cleared:'這座島全破了！',
    notes:'試玩紀錄（只存在這台裝置）：開了 {0} 次 · 每次第一座進的島：{1} · 在島之間跳了 {2} 次',
@@ -3108,7 +3183,7 @@ let celeQ=[];   // 慶祝排隊：全破（clear）、開新島（open）
 function sound(id){
   const A=IS[id].AU;
   for(const k of ORDER)if(IS[k].AU!==A&&started[k]&&!IS[k].AU.held)IS[k].AU.hold();
-  if(A.island)A.island(SONG[id]||id);   // 彈系的島共用一套引擎，但各放各的歌（風車島、糖果門島、餅乾島各有自己的曲子；不認得的島放彈彈島的；糖管島借糖果門島的、鏡子島借圈圈島的，見 SONG）
+  if(A.island)A.island(SONG[id]||id);   // 彈系的島共用一套引擎，但各放各的歌（風車島、糖果門島、餅乾島各有自己的曲子；不認得的島放彈彈島的；糖管島借糖果門島的、鏡子島借圈圈島的、果凍膜島借風車島的，見 SONG）
   A.start();for(const k of ORDER)if(IS[k].AU===A)started[k]=true;
 }
 const engines=()=>[...new Set(ORDER.map(k=>IS[k].AU))];
@@ -3363,8 +3438,8 @@ function blob(c,x,y,r,wob,seed){   // 圓圓的島形：半徑隨角度起伏一
 function gummyDot(c,x,y,r,col,dark){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill();c.strokeStyle=dark;c.lineWidth=Math.max(1,r*0.18);c.stroke();
   c.fillStyle='#fff';c.beginPath();c.arc(x-r*0.32,y-r*0.1,r*0.22,0,7);c.arc(x+r*0.32,y-r*0.1,r*0.22,0,7);c.fill();
   c.fillStyle=dark;c.beginPath();c.arc(x-r*0.3,y-r*0.06,r*0.1,0,7);c.arc(x+r*0.34,y-r*0.06,r*0.1,0,7);c.fill();}
-const FLAG={fling:[-0.7,-0.5,1],loop:[0.62,-0.55,-1],wind:[0.62,-0.5,-1],door:[-0.7,-0.5,1],cookie:[0.64,-0.42,-1],drift:[0.64,-0.5,-1],pipe:[0.5,0.02,1],mirror:[0.6,-0.35,1]};   // 最小的島（IR 34）英雄落地彈起來也碰不到   // 旗桿位置（×島半徑）、旗面方向
-const ISEED={fling:[1,2],loop:[4,5],wind:[7,3],door:[2.5,6],cookie:[5.5,1.5],drift:[3.2,0.7],pipe:[6.3,4.1],mirror:[2.1,5.3]},ITOP={fling:['#ffd0e5','#d77aa6'],loop:['#bdf0dc','#4fb39a'],wind:['#d3ecff','#5a9fd6'],door:['#ffe0c2','#e08a3a'],cookie:['#f2c860','#b27424'],drift:['#c9cdf6','#5560b8'],pipe:['#d4f2c0','#5fa84a'],mirror:['#f1e4f4','#b07aa8']};   // 鏡子島（0.11.0）：銀白帶一點粉紫的島頂（跟彈彈島的粉紅、漂漂島的淡紫分開）   // 餅乾島：烤得金黃的頂＋深一點的烤色邊（糖果門島是淺桃色＋橘）；漂漂島：淡靛藍＋靛藍邊（0.9.0，跟風車島的天藍分開）
+const FLAG={fling:[-0.7,-0.5,1],loop:[0.62,-0.55,-1],wind:[0.62,-0.5,-1],door:[-0.7,-0.5,1],cookie:[0.64,-0.42,-1],drift:[0.64,-0.5,-1],pipe:[0.5,0.02,1],mirror:[0.6,-0.35,1],film:[0.66,-0.5,-1]};   // 最小的島（IR 34）英雄落地彈起來也碰不到   // 旗桿位置（×島半徑）、旗面方向
+const ISEED={fling:[1,2],loop:[4,5],wind:[7,3],door:[2.5,6],cookie:[5.5,1.5],drift:[3.2,0.7],pipe:[6.3,4.1],mirror:[2.1,5.3],film:[4.7,2.9]},ITOP={fling:['#ffd0e5','#d77aa6'],loop:['#bdf0dc','#4fb39a'],wind:['#d3ecff','#5a9fd6'],door:['#ffe0c2','#e08a3a'],cookie:['#f2c860','#b27424'],drift:['#c9cdf6','#5560b8'],pipe:['#d4f2c0','#5fa84a'],mirror:['#f1e4f4','#b07aa8'],film:['#edf48f','#93a91c']};   // 果凍膜島（0.12.0）：萊姆黃綠的島頂（比糖管島的淡綠黃很多、比餅乾島的金黃綠）   // 鏡子島（0.11.0）：銀白帶一點粉紫的島頂（跟彈彈島的粉紅、漂漂島的淡紫分開）   // 餅乾島：烤得金黃的頂＋深一點的烤色邊（糖果門島是淺桃色＋橘）；漂漂島：淡靛藍＋靛藍邊（0.9.0，跟風車島的天藍分開）
 function lock(c,x,y,r){   // 還沒開的島：中間一個金色鎖頭
   const w=r*0.36,h=r*0.3;c.strokeStyle='#7a4a00';c.lineWidth=Math.max(3,r*0.08);c.beginPath();c.arc(x,y-h*0.35,w*0.32,Math.PI,0);c.stroke();
   c.fillStyle='#ffd23f';rr(c,x-w/2,y-h*0.35,w,h,r*0.05);c.fill();c.lineWidth=Math.max(1.5,r*0.03);c.stroke();
@@ -3456,6 +3531,24 @@ function island(c,id,x,y,r){
     c.fillStyle='#ffd23f';c.beginPath();c.arc(mx0,my0-ry*1.22,r*0.045,0,7);c.fill();c.strokeStyle='#8a5500';c.lineWidth=Math.max(1,r*0.02);c.stroke();   // 鏡框頂的糖球
     gummyDot(c,x-r*0.1,y+r*0.2,r*0.09,'#ff6b8b','#9c2142');   // 照鏡子的軟糖
     c.save();c.globalAlpha=0.5;gummyDot(c,x+r*0.5,y+r*0.2,r*0.09,'#ff6b8b','#9c2142');c.restore();   // 鏡子另一邊的倒影
+  }else if(id==='film'){   // 果凍膜島（0.12.0）：兩根糖果柱子中間撐著一片會變色的果凍膜（粉紅→淡紫→水藍），膜上兩個白色往上的箭頭；
+    //   上面那一面是黏黏的（深紫的粗邊＋一排小水珠，跟房間裡同一個樣子）；一顆果凍剛從下面穿上來（膜上一圈漣漪＋底下兩條速度線）
+    //   跟鏡子島（立著的橢圓鏡子）、糖管島（綠色彎管）、風車島（風車）一眼分得開；英雄站左上（SPOT），旗子插右上（FLAG）
+    const fx0=x-r*0.42,fx1=x+r*0.56,fy0=y+r*0.06,fh=r*0.17;
+    c.fillStyle='#ffb36b';c.strokeStyle='#8a4a14';c.lineWidth=Math.max(1.2,r*0.025);   // 兩根糖果柱子（橘色，頂上一顆粉紅糖球；不用鏡子島鏡框的粉紅）
+    for(const px of [fx0-r*0.04,fx1+r*0.04]){rr(c,px-r*0.04,fy0-r*0.06,r*0.08,r*0.36,r*0.035);c.fill();c.stroke();c.beginPath();c.arc(px,fy0-r*0.09,r*0.06,0,7);c.fillStyle='#ff6fa8';c.fill();c.stroke();c.fillStyle='#ffb36b';}
+    const g=c.createLinearGradient(fx0,0,fx1,0);g.addColorStop(0,'#ffb3d6');g.addColorStop(0.5,'#c9b6ff');g.addColorStop(1,'#8fe6f0');
+    c.fillStyle=g;rr(c,fx0,fy0,fx1-fx0,fh,fh*0.3);c.fill();
+    c.strokeStyle='rgba(255,255,255,.8)';c.lineWidth=Math.max(1,r*0.02);c.beginPath();c.moveTo(fx0+r*0.04,fy0+fh*0.7);c.lineTo(fx1-r*0.04,fy0+fh*0.7);c.stroke();   // 亮光
+    c.strokeStyle='#4b3fb8';c.lineWidth=Math.max(2,r*0.04);c.lineCap='round';c.beginPath();c.moveTo(fx0,fy0);c.lineTo(fx1,fy0);c.stroke();   // 黏黏的那一面（上面）
+    c.fillStyle='#6f63e0';for(let k=0;k<7;k++){c.beginPath();c.arc(fx0+(k+0.5)*(fx1-fx0)/7,fy0+r*0.04,r*0.026,0,7);c.fill();}
+    c.strokeStyle='#fff';c.lineJoin='round';   // 白色往上的箭頭（深色邊，淺色膜上也看得到）
+    for(const ax of [fx0+r*0.15,fx1-r*0.15]){for(const [col,lw] of [['#2e2478',Math.max(2.8,r*0.065)],['#fff',Math.max(1.5,r*0.035)]]){c.strokeStyle=col;c.lineWidth=lw;
+      c.beginPath();c.moveTo(ax-r*0.075,fy0+fh*0.82);c.lineTo(ax,fy0+fh*0.3);c.lineTo(ax+r*0.075,fy0+fh*0.82);c.stroke();}}
+    const jx=x+r*0.14;c.strokeStyle='rgba(255,255,255,.95)';c.lineWidth=Math.max(1.4,r*0.03);   // 穿過去的地方：一圈漣漪
+    c.beginPath();c.ellipse(jx,fy0+fh*0.5,r*0.16,fh*0.72,0,0,7);c.stroke();
+    for(const dx of [-0.05,0.05]){c.beginPath();c.moveTo(jx+r*dx,fy0+fh+r*0.04);c.lineTo(jx+r*dx,fy0+fh+r*0.15);c.stroke();}   // 底下兩條速度線（從下面上來）
+    c.lineCap='butt';c.lineJoin='miter';gummyDot(c,jx,fy0-r*0.2,r*0.11,'#3fd6c2','#0d5c56');   // 剛穿上來的果凍
   }else{   // 虛線圈＋軟糖
     c.save();c.strokeStyle='#2f9e8f';c.lineWidth=Math.max(2,r*0.05);c.setLineDash([r*0.09,r*0.06]);c.beginPath();c.ellipse(x+r*0.05,y-r*0.08,r*0.45,r*0.33,0,0,7);c.stroke();c.restore();
     const HU=['#ff6b8b','#ffcf3f','#a67bff','#72d65a','#4fc3f7'],D=['#9c2142','#9a6a00','#5b34b0','#2f7a1f','#1a6d99'];
@@ -3487,7 +3580,7 @@ function buildStatic(){builds++;
   for(let i=0;i+1<MAP.length;i++){const P=stones(i);for(const [x,y] of P){c.beginPath();c.ellipse(x,y,IR*0.1,IR*0.065,0,0,7);c.fill();}}
   for(const id of MAP)island(c,id,POS[id].x,POS[id].y,IR);
 }
-const SPOT={fling:[0,-0.12],loop:[-0.56,-0.24],wind:[-0.46,-0.2],door:[0,-0.15],cookie:[-0.08,-0.24],drift:[-0.42,-0.3],pipe:[-0.3,-0.3],mirror:[-0.42,-0.3]};   // 英雄站的位置：避開島上的裝飾
+const SPOT={fling:[0,-0.12],loop:[-0.56,-0.24],wind:[-0.46,-0.2],door:[0,-0.15],cookie:[-0.08,-0.24],drift:[-0.42,-0.3],pipe:[-0.3,-0.3],mirror:[-0.42,-0.3],film:[-0.44,-0.34]};   // 英雄站的位置：避開島上的裝飾
 function heroAt(id){return {x:POS[id].x+IR*SPOT[id][0],y:POS[id].y+IR*SPOT[id][1]};}
 // ---- 造型：帽子畫在頭頂（跟著臉、不跟著身體變形）；金色果凍換身體的顏色。彈彈島上的果凍也用這一套 ----
 const BODY={'':['#9ff5e8','#3fd6c2','#22b3a0','#0d5c56'],gold:['#fff7c9','#ffd23f','#e9a800','#7a5200']};

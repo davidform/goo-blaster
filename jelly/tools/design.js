@@ -5,6 +5,7 @@
 //   node tools/design.js limit [房間…]        步數上限用：新手 bot 每「一回」（從頭開始到過關或掉刺）N 下內過關／三星過關的比例
 //   node tools/design.js limit3 [房間…]       三顆星才過關（0.5.0）用：會撿星星的新手 bot，每一回 N 下內三星進罐子的比例
 // 環境變數：ANG（角度步長，預設 3）、PSTEP（力道步長 0.04）、DEPTH（最多幾下，預設 4）、K、TR（bot 候選數／次數）
+//   對照組：NOFAN、NOBTN、NOCRUMB、NOPIPE（0.10.0）、NOFILM（0.12.0：果凍膜變奶油糖）
 const fs=require('fs'),path=require('path');
 const g={};new Function('globalThis','window',fs.readFileSync(path.join(__dirname,'..','fling-core.js.part'),'utf8').replace("typeof window!=='undefined'?window:globalThis",'globalThis'))(g,undefined);
 const C=g.JFCORE;
@@ -12,6 +13,7 @@ if(process.env.PATCH)for(const [rn,o] of Object.entries(JSON.parse(process.env.P
 if(process.env.NOFAN)C.ROOMS.forEach(r=>{r.fans=[];});   // 對照：拿掉風扇，看風扇是不是真的有用
 if(process.env.NOBTN)C.ROOMS.forEach(r=>{r.blocks=r.blocks.filter(b=>b.t!=='d');});   // 對照：門一開始就打開
 if(process.env.NOCRUMB)C.ROOMS.forEach(r=>{r.blocks.forEach(b=>{if(b.t==='c')b.t='s';});});   // 對照：酥酥餅乾不會碎（當成奶油糖），看「碎掉」是不是真的有用
+if(process.env.NOFILM)C.ROOMS.forEach(r=>{r.blocks=r.blocks.map(b=>b.t==='m'?{x:b.x,y:b.y,w:b.w,h:b.h,t:'s'}:b);});   // 對照（0.12.0）：果凍膜變成普通的奶油糖（兩邊都黏、穿不過去），看「穿過去」是不是真的有用
 if(process.env.NOPIPE)C.ROOMS.forEach(r=>{if(!r.pipes||!r.pipes.length)return;const t=C.buildRoom(r);r.blocks=[...r.blocks,...t.pipes.flatMap(p=>[{...p.inBox,t:'s'},{...p.outBox,t:'s'}])];r.pipes=[];});   // 對照（0.10.0）：糖果管不通（管口變成奶油糖），看管子是不是真的有用
 const [cmd,...rest]=process.argv.slice(2);
 function sim(room,st0,ax,ay,p,trace){const s={...st0};if(!C.launch(s,ax,ay,p))return null;let n=0;const pts=trace?[[s.x,s.y]]:null;

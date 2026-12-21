@@ -5,6 +5,7 @@ const W0=360,H0=480,WALL=12,R=14,G=1100,VMAX=1000,DT=1/240,MAXFLY=8;
 // 方塊種類：s 黏牆（奶油糖）、b 棉花糖（會彈）、k 糖晶刺、g 玻璃（果醬罐，不黏、微彈）
 //   群島第二批（第 5 間起）：n 開關（會黏；黏上去＝打開同一組 id 的門）、d 糖果門（關著時跟奶油糖一樣會黏，打開就消失）
 //   第 5 座島（餅乾島）：c 酥酥餅乾（跟奶油糖一樣會黏，但只能站一次：從它上面彈走的那一下它就碎掉、不再擋路；buildRoom 依出現順序給編號 ci）
+//   第 9 座島（果凍膜島，0.12.0）：m 果凍膜（只讓你往一個方向穿過去；反方向撞到出口那一面就黏住。見下面的 film）
 function box(x,y,w,h,t,id){const b={x,y,w,h,t:t||'s'};if(id!==undefined)b.id=id;return b;}
 // 風扇：吹的範圍（矩形）＋方向 u 上／l 左／r 右＋風速。在範圍裡，順風方向的速度被帶向風速（gravity 照算）
 function fan(x,y,w,h,dir,s){return {x,y,w,h,dir,s:s||520};}
@@ -24,6 +25,14 @@ const DIRV={u:[0,-1],d:[0,1],l:[-1,0],r:[1,0]},PIPE_W=48,PIPE_D=20,PIPE_HS=20,PI
 function pipe(ix,iy,idir,ox,oy,odir,via){return {ix,iy,idir,ox,oy,odir,via:via||[]};}
 function mouthBox(x,y,dir){const [nx,ny]=DIRV[dir];   // 開口那一面在 (x,y)，管身往開口的反方向長 PIPE_D
   return ny?box(x-PIPE_W/2,ny<0?y:y-PIPE_D,PIPE_W,PIPE_D,'p'):box(nx<0?x:x-PIPE_D,y-PIPE_W/2,PIPE_D,PIPE_W,'p');}
+// 第 9 座島（果凍膜島，0.12.0）：果凍膜。一片薄薄的膜（方塊種類 'm'），只讓果凍「往一個方向」穿過去：
+//   film(x,y,w,h, 可以往哪邊穿 u/d/l/r)。往那個方向飛（速度在那個方向的分量 >0）＝直接穿過去（沒有減速、不改方向、沒有事件）；
+//   反方向（或平行）撞上去＝跟奶油糖一樣黏住，但只有「出口那一面」（穿過去之後出來的那一面）接得住你：
+//   圓心要在出口面的外側（離膜那一面的距離 ≥0）才算撞到；圓心還在膜裡面或另一邊（例如往上穿到一半就掉下來）＝不擋，照原路掉回去。
+//   所以：從下往上穿過一片 'u' 膜，落下來會黏在膜的上面（站得住）；同一片膜，從上面往下撞＝黏住、穿不過去。
+//   沒有狀態（不記住誰穿過了、不會用完）、沒有亂數、沒有計時：只看「這一步往哪裡飛、圓心在哪一邊」→ 規劃題，不用抓時機。
+//   舊房間沒有 'm'：step 裡那一行永遠不成立——物理、亂數、狀態欄位都跟 0.11.1 一樣。
+function film(x,y,w,h,dir){return {x,y,w,h,t:'m',dir};}
 // limit：這間最多彈幾次（沒寫＝不限；引擎還支援，但 0.5.3 起每一間都有）。正式版 0.2.0 起。
 //   0.5.3：每座島前 2 間（教學房間）也有上限，門檻放寬：K=40 的 bot N 下內三星 ≥25%（其他房間 10%）→ r1 4、r2 6、r5 4、r6 4、r8 5、r9 10。
 //   N＝求解器「三星最少幾下」＋2；新手 bot（tools/design.js limit）每一回 N 下內過關的比例不到 10% 就再加 1。
@@ -107,6 +116,13 @@ const ROOMS=[
  { key:'p4', limit:5, start:[40,454], blocks:[box(110,12,16,456),box(126,456,136,12,'k')], fans:[fan(180,12,80,444,'u',560)], pipes:[pipe(80,448,'u',146,380,'r',[[80,474],[118,474],[118,380]])], jar:jar(262,392,76,76), stars:[[60,330],[220,110],[300,240]] },
  { key:'p5', limit:6, start:[46,454], blocks:[box(200,12,16,150),box(200,162,16,306),box(216,150,132,12,'d',0),box(334,96,14,48,'n',0),box(100,330,100,30)], pipes:[pipe(130,330,'u',236,60,'r',[[130,350],[208,350],[208,60]])], jar:jar(262,392,76,76), stars:[[60,200],[290,60],[240,290]] },
  { key:'p6', limit:5, start:[46,454], blocks:[box(110,12,16,456),box(236,12,16,456),box(126,456,110,12,'k'),box(126,330,70,14,'c')], pipes:[pipe(90,330,'l',146,190,'r',[[118,330],[118,190]]),pipe(216,190,'l',272,120,'r',[[244,190],[244,120]])], jar:jar(268,392,72,76), stars:[[60,180],[186,200],[318,230]] },
+ // 0.12.0 果凍膜島＝第 31～36 間（bot 的種子是 999＋房間號，位置不能換）。film(x,y,w,h,可以往哪邊穿)：往那邊飛就穿過去，反過來撞＝黏在出口那一面
+ { key:'f1', limit:4, start:[46,454], blocks:[film(12,300,238,10,'u'), box(262,300,86,10), box(110,456,238,12,'k')], jar:jar(268,224,76,76), stars:[[80,390],[130,240],[200,250]] },
+ { key:'f2', limit:5, start:[46,454], blocks:[film(168,12,10,456,'r'), box(178,456,170,12,'k'), box(334,252,14,204,'b'), box(240,240,108,12)], jar:jar(254,164,76,76), stars:[[120,390],[262,350],[215,280]] },
+ { key:'f3', limit:5, start:[46,454], blocks:[box(130,400,120,12), box(238,250,12,150), film(130,250,10,150,'r'), film(130,240,120,10,'u'), box(100,456,160,12,'k')], jar:jar(268,392,72,76), stars:[[180,320],[210,370],[190,180]] },
+ { key:'f4', limit:4, start:[318,454], blocks:[film(12,200,148,10,'u'), box(160,12,14,198), box(110,456,180,12,'k')], fans:[fan(24,210,74,246,'u',560)], jar:jar(98,124,56,76), stars:[[60,330],[60,90],[240,300]] },
+ { key:'f5', limit:6, start:[46,454], blocks:[film(12,150,118,10,'u'), film(130,12,10,148,'r'), box(12,60,14,48,'n',0), box(256,380,92,12,'d',0), box(100,456,156,12,'k')], jar:jar(262,392,76,76), stars:[[70,250],[70,90],[220,200]] },
+ { key:'f6', limit:5, start:[46,454], blocks:[film(175,245,10,223,'r'), film(185,235,163,10,'u'), film(175,12,10,223,'l'), box(12,235,163,10), box(175,235,10,10), box(185,456,163,12,'k'), box(18,147,88,12,'d',0), box(334,245,14,211,'b'), box(334,150,14,60,'n',0)], jar:jar(24,159,76,76), stars:[[260,400],[280,130],[110,100]] },
 ];
 function walls(){return [box(0,0,W0,WALL),box(0,H0-WALL,W0,WALL),box(0,0,WALL,H0),box(W0-WALL,0,WALL,H0)];}
 function jarParts(j){return [box(j.x,j.y,6,j.h,'g'),box(j.x+j.w-6,j.y,6,j.h,'g'),box(j.x,j.y+j.h-6,j.w,6,'g')];}
@@ -181,12 +197,14 @@ function step(st,room,ev){
   for(const b of room.solid){
     if(b.t==='d'&&(st.open>>b.id&1))continue;   // 打開的門不擋
     if(b.t==='c'&&(st.crumb>>b.ci&1))continue;   // 碎掉的餅乾不擋
+    if(b.t==='m'){const v=DIRV[b.dir];if(st.vx*v[0]+st.vy*v[1]>0)continue;   // 果凍膜（0.12.0）：往它讓你穿的方向飛＝穿過去
+      const fx=v[0]>0?b.x+b.w:b.x,fy=v[1]>0?b.y+b.h:b.y;if((st.x-fx)*v[0]+(st.y-fy)*v[1]<0)continue;}   // 反方向：只有出口那一面接得住（圓心要在那一面外側）
     const h=hit(st.x,st.y,b,b.t==='k'?R-3:R);if(!h)continue;
     if(b.t==='k'){st.mode='pop';ev&&ev.push({e:'pop',x:st.x,y:st.y});return;}
     st.x+=h.nx*h.pen;st.y+=h.ny*h.pen;
     const vn=st.vx*h.nx+st.vy*h.ny;if(vn>=0)continue;
-    const spd=Math.hypot(st.vx,st.vy);   // 會黏的：奶油糖 s、糖果門 d、開關 n、酥酥餅乾 c、糖果管的管口外殼 p（0.10.0）
-    if(b.t==='s'||b.t==='d'||b.t==='n'||b.t==='c'||b.t==='p'){st.vx=st.vy=0;st.mode='stuck';st.nx=h.nx;st.ny=h.ny;st.fan=-1;st.on=b.t==='c'?b.ci:-1;
+    const spd=Math.hypot(st.vx,st.vy);   // 會黏的：奶油糖 s、糖果門 d、開關 n、酥酥餅乾 c、糖果管的管口外殼 p（0.10.0）、果凍膜的出口面 m（0.12.0）
+    if(b.t==='s'||b.t==='d'||b.t==='n'||b.t==='c'||b.t==='p'||b.t==='m'){st.vx=st.vy=0;st.mode='stuck';st.nx=h.nx;st.ny=h.ny;st.fan=-1;st.on=b.t==='c'?b.ci:-1;
       const press=b.t==='n'&&!(st.open>>b.id&1);if(press)st.open|=1<<b.id;
       ev&&ev.push({e:'stick',x:st.x,y:st.y,nx:h.nx,ny:h.ny,spd,btn:press?b.id+1:0});if(press&&ev)ev.push({e:'button',id:b.id,x:st.x,y:st.y});return;}
     if(b.t==='b'){
@@ -220,5 +238,5 @@ function preview(st,room,ax,ay,power,bounces){
   }
   return {pts,end,blocked:false,bouncePts,split};
 }
-root.JFCORE={W0,H0,WALL,R,G,VMAX,DT,MAXFLY,ROOMS,buildRoom,newState,launch,launchBlocked,step,preview,box,fan,jar,pipe,DIRV,PIPE_W,PIPE_D,PIPE_HS,PIPE_V};
+root.JFCORE={W0,H0,WALL,R,G,VMAX,DT,MAXFLY,ROOMS,buildRoom,newState,launch,launchBlocked,step,preview,box,fan,jar,pipe,film,DIRV,PIPE_W,PIPE_D,PIPE_HS,PIPE_V};
 })(typeof window!=='undefined'?window:globalThis);

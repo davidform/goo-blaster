@@ -1,5 +1,5 @@
 # 把彈彈島的房間＋軌跡畫成 PNG：python3 tools/plot.py 房間 'JSON 發射序列' out.png
-# （跟 proto/jelly-fling/tools/plot.py 一樣，多畫風扇、開關、糖果門）
+# （跟 proto/jelly-fling/tools/plot.py 一樣，多畫風扇、開關、糖果門；0.12.0 多畫果凍膜）
 import json,subprocess,sys,os
 from PIL import Image,ImageDraw
 here=os.path.dirname(os.path.abspath(__file__))
@@ -9,7 +9,7 @@ for f in d['fans']:
     g.rectangle([f['x']*S,f['y']*S,(f['x']+f['w'])*S,(f['y']+f['h'])*S],fill=(214,240,255),outline=(120,170,220))
     cx,cy=(f['x']+f['w']/2)*S,(f['y']+f['h']/2)*S;dx,dy={'u':(0,-1),'r':(1,0),'l':(-1,0)}[f['dir']]
     g.line([cx-dx*30,cy-dy*30,cx+dx*30,cy+dy*30],fill=(60,120,200),width=4);g.text((cx+dx*34,cy+dy*34),'>' if dx>0 else '<' if dx<0 else '^',fill=(60,120,200))
-col={'s':(232,196,140),'b':(255,150,200),'k':(120,170,230),'g':(200,220,230),'n':(255,120,60),'d':(230,90,120),'c':(250,226,170),'p':(140,210,90)}
+col={'m':(205,235,255),'s':(232,196,140),'b':(255,150,200),'k':(120,170,230),'g':(200,220,230),'n':(255,120,60),'d':(230,90,120),'c':(250,226,170),'p':(140,210,90)}
 # 糖果管（0.10.0）：管身畫成淡綠的粗線（入口 IN、出口 OUT 的字寫在管口上）
 for p in d.get('pipes',[]):
     g.line([(x*S,y*S) for x,y in p['pts']],fill=(200,235,180),width=14)
@@ -28,6 +28,13 @@ for b in d['solid']:
                 cx=x0+13+k*26
                 if cx<x1-6:g.ellipse([cx-4,(y0+y1)/2-4,cx+4,(y0+y1)/2+4],fill=(110,70,40))
         g.text((x0+3,y0+2),'C'+str(b['ci']),fill=(90,50,10))
+        continue
+    if b['t']=='m':
+        # 果凍膜（0.12.0）：淡藍白的膜＋寫上可以往哪邊穿（出口那一面畫粗線）
+        x0,y0,x1,y1=b['x']*S,b['y']*S,(b['x']+b['w'])*S,(b['y']+b['h'])*S
+        g.rectangle([x0,y0,x1,y1],fill=col['m'],outline=(80,140,200),width=2)
+        e={'u':[x0,y0,x1,y0],'d':[x0,y1,x1,y1],'l':[x0,y0,x0,y1],'r':[x1,y0,x1,y1]}[b['dir']]
+        g.line(e,fill=(30,90,160),width=5);g.text((x0+3,y0+2),'FILM '+{'u':'^','d':'v','l':'<','r':'>'}[b['dir']],fill=(0,50,110))
         continue
     g.rectangle([b['x']*S,b['y']*S,(b['x']+b['w'])*S,(b['y']+b['h'])*S],fill=col[b['t']],outline=(90,60,40))
     if b['t'] in 'nd':g.text((b['x']*S+3,b['y']*S+2),('BTN' if b['t']=='n' else 'DOOR')+str(b.get('id','')),fill=(40,0,0))
