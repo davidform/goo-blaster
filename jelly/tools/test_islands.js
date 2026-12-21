@@ -353,10 +353,32 @@ const SETTLE=()=>{const C=GLCORE,d=GL.def;let calm=0;for(let i=0;i<200&&calm<1;i
   }
 
   // 6) 聲音：一次只有一套引擎在跑（彈系三座島共用一套）；音樂／音效開關全部一起；切到背景都停、回來只有目前那套繼續
+  //   「切換之後音樂跟得上拍子」2026-12-20 改（測試：高負載下不再假紅）。以前看引擎從按「開始」起累計的 stats().late===0，高負載時會算進兩種跟切換無關的「晚」：
+  //     ① 開機那一下（12 支平行 24 次裡 22 次）：按「開始」才建 AudioContext、音樂排在 0.15 秒後，同一下還要當場算 ui 音、畫地圖，主執行緒 >180 ms 才輪到第一次 tick
+  //        → 從「切換之前」才開始數；開機那一下照樣印在 JSON（startLate）。CPU 節流 4～6 倍單獨跑也會發生＝遊戲端的事，已回報製作人，不在這一項的範圍
+  //     ② 切換之後主執行緒整條被卡住 ≥160 ms（同批 24 次裡 1 次，卡 196 ms）。所以同一頁另外放一個獨立的 10 ms 探針計時器量主執行緒：
+  //        排程器晚掉的那段時間裡，探針也停了 ≥100 ms，而且排程器晚掉的量（behind＝那一次 tick 前 -stats().ahead）不超過探針停的時間＋30 ms
+  //        ＝ 晚多少都是機器沒給 CPU 造成的，不算排程器的錯；探針一直在跑、或晚掉的量比卡住的時間還多 ＝ 真的 bug（停住時音訊時鐘沒停、計時器沒接上…）→ FAIL
+  //     ③ 這一種不放水（遊戲端的事，已回報製作人）：resume() 之後音訊時鐘先走，ctx.state 要等主執行緒輪到一個工作才變 running；引擎的 tick 看到 state!=='running' 就不排。
+  //        主執行緒很塞時這段落差 40～120 ms，比排程器手上剩的量還多 → 跳到下一個小節線（最多 2.1 秒沒音樂）。照樣 FAIL；JSON 裡 stateLag＝state 還寫 suspended 時時鐘已經走了幾 ms
+  //        （注入 400 ms 落差驗過：原版 FAIL、stateLag 400；臨時副本把 tick 改成只擋 'closed' 就 PASS）。12 支平行＋燒 CPU（平均負載 18～28）約 3/100 次會碰到
+  //     量的工具也驗：包在遊戲 25 ms 排程計時器外面記下每一次 late 增加，記到的總數要等於 stats().late（沒漏記）；回來之後彈系引擎真的又 tick 了 ≥40 次
   {
-    const p=await open(b,{width:412,height:915},'?dev=1',{unlock:true});
+    const P6=`(()=>{const W=window,si=W.setInterval.bind(W),P=W.__p6={ev:[],probe:[],n:{},lastLate:0,lastT:0};let k=0;
+      const st=()=>{const A=W.JFAUDIO;return A&&A.stats();};
+      W.setInterval=function(fn,ms,...r){if(ms!==25||typeof fn!=='function')return si(fn,ms,...r);const id=k++;let prev=0,b0=null,b1=null;P.n[id]=0;
+        return si(function(){const t=performance.now(),s0=st(),l0=s0?s0.late:0;
+          let lag=0;if(s0&&s0.state!=='running'){if(b0===null)b0=s0.ahead;b1=s0.ahead;}else if(b0!==null){lag=Math.round(b0-b1);b0=b1=null;}
+          if(l0>P.lastLate)P.ev.push({t,from:P.lastT,d:l0-P.lastLate,kind:'between',behind:null,lag});
+          const res=fn.apply(this,arguments),s1=st(),l1=s1?s1.late:0;if(l1>l0)P.ev.push({t,from:prev||t,d:l1-l0,kind:'tick',behind:-s0.ahead,lag});
+          P.lastLate=l1;P.lastT=t;prev=t;P.n[id]++;return res;},ms,...r);};
+      let last=performance.now();si(()=>{const t=performance.now();if(t-last>=50)P.probe.push([last,t]);last=t;},10);})();`;
+    const p=await open(b,{width:412,height:915},'?dev=1',{unlock:true,init:P6});
     const a0=await p.evaluate(()=>JI.audio());
     await p.click('#bPlay');await toMapReady(p);const a1=await poll(p,()=>{const a=JI.audio();return a.fling.state==='running'&&a;});
+    // 切換之前：彈系引擎（這時唯一的排程計時器）至少 tick 過 3 次＝開機那一下已經過去；而且排程器在正常往前排（下一格在 450 ms 內：ahead ≤ 450）。
+    //   開機那一下晚了的話，引擎會跳到下一個小節線（最多 2.2 秒後才有下一格）；在那段空檔裡切換，「停住時時鐘沒停」這種 bug 會被空檔蓋掉、量不到（弄壞版實測過）
+    const t0=await poll(p,()=>{const P=window.__p6,ids=P?Object.keys(P.n):[],s=JFAUDIO.stats();return ids.length&&ids.every(i=>P.n[i]>=3)&&s&&s.ahead<=450&&{T:performance.now(),late:s.late,ids,ahead:s.ahead};},null,15000);
     await p.click('#iLoop');const mid=await p.evaluate(()=>JI.audio());await poll(p,()=>JI.flow==='map');
     const a2=await poll(p,()=>{const a=JI.audio();return a.loop.state==='running'&&a.fling.state==='suspended'&&a;});
     ok(!a0.fling.started&&!a0.loop.started&&a1&&!a1.loop.started&&mid.fling.held&&a2,'one engine at a time (title → map → hop)',JSON.stringify({a1,a2}));
@@ -375,8 +397,16 @@ const SETTLE=()=>{const C=GLCORE,d=GL.def;let calm=0;for(let i=0;i<200&&calm<1;i
     const v=await poll(p,()=>{const a=JI.audio();return a.fling.state==='running'&&a;},null,3000);await p.waitForTimeout(400);
     const v2=await p.evaluate(()=>JI.audio());
     ok(h&&v&&v2.loop.state==='suspended','hidden tab: both stop; back: only the current island resumes',JSON.stringify(v2));
-    await p.waitForTimeout(1500);const s=await p.evaluate(()=>JFAUDIO.stats());
-    ok(s.late===0&&s.skipped===0&&s.bars>=1,'fling music keeps time after switching',JSON.stringify({late:s.late,skip:s.skipped,voicesPeak:s.peak,bars:s.bars}));   // stats().peak 是同時發聲數，不是音量
+    // 回來之後讓音樂走一段：至少 1.5 秒，而且彈系引擎又 tick 了 ≥40 次（CPU 忙時 1.5 秒可能沒幾次 tick）
+    const fid=t0?t0.ids:[],nv=await p.evaluate(F=>F.reduce((a,i)=>a+__p6.n[i],0),fid);await p.waitForTimeout(1500);
+    const ticked=await poll(p,([F,n])=>F.length&&F.reduce((a,i)=>a+__p6.n[i],0)>=n+40,[fid,nv],15000);
+    const s=await p.evaluate(()=>JFAUDIO.stats()),pr=await p.evaluate(()=>window.__p6&&{ev:__p6.ev,probe:__p6.probe});
+    const ev=pr?pr.ev:[],after=t0?ev.filter(e=>e.t>=t0.T):[];
+    // 每一次「切換之後的 late」：排程器上一次被叫到 → 晚掉的這一次之間，探針最長停了多久（跟那段時間重疊的部分）
+    const why=after.map(e=>({kind:e.kind,d:e.d,win:Math.round(e.t-e.from),behind:e.behind,stateLag:e.lag,stall:Math.round(Math.max(0,...pr.probe.map(([a,z])=>Math.min(z,e.t)-Math.max(a,e.from))))}));
+    const bad=why.filter(e=>e.stall<100||e.behind!==null&&e.behind>e.stall+30),seen=ev.reduce((a,e)=>a+e.d,0);
+    ok(!!t0&&!!ticked&&seen===s.late&&bad.length===0&&s.skipped===0&&s.bars>=1,'fling music keeps time after switching',
+      JSON.stringify({startLate:t0&&t0.late,aheadAtSwitch:t0&&t0.ahead,lateAfter:t0?s.late-t0.late:null,stalls:why,recorded:seen,late:s.late,skip:s.skipped,voicesPeak:s.peak,bars:s.bars,ticked:!!ticked}));   // stats().peak 是同時發聲數，不是音量
     // 圈圈島 → 風車島：彈系的引擎醒來（風車島跟彈彈島同一套）、圈圈島的停
     await p.click('#bMap');await toMapReady(p);await hop(p,'loop');await poll(p,()=>JI.audio().loop.state==='running');
     await hop(p,'wind');const wa=await poll(p,()=>{const a=JI.audio();return a.wind.state==='running'&&a.loop.state==='suspended'&&a;},null,3000);
@@ -627,18 +657,28 @@ const SETTLE=()=>{const C=GLCORE,d=GL.def;let calm=0;for(let i=0;i<200&&calm<1;i
     const outs=()=>p.evaluate(()=>{const s=ISLANDS.loop.AU.stats();return s?(s.counts.out||0):-1;});
     const empty=async()=>{const e=await p.evaluate(EMPTY);const n0=await p.evaluate(()=>GL.loops);await mouseCircle(p,e.x,e.y,e.R);await poll(p,()=>!GL.drawing);return {m:Math.round(e.m),n0,n1:await p.evaluate(()=>GL.loops),why:await p.evaluate(()=>GL.lastLoop&&GL.lastLoop.why)};};
     const enter=async i=>{await p.evaluate(i=>GL.go(i),i);await poll(p,i=>JI.cur==='loop'&&GL.room===i&&GL.flow==='play',i);await p.evaluate(()=>GL.freeze(true));};
+    // 「用完」之後 1.3 秒（遊戲時間）整間重來。2026-12-20 改（測試：高負載下不再假紅）：以前用完之後測試還要讀三次狀態、找空位、用真的滑鼠畫一整圈（36 步）
+    //   才量「畫不出新的線」，CPU 忙時這一串（牆鐘）超過 1.3 秒遊戲時間 → 量到的是已經重來的房間（12 支平行 12/12 紅，都是 blocked.loops 0）。
+    //   現在畫最後一圈之前先把遊戲的時鐘停住：攔下 requestAnimationFrame（遊戲主迴圈每一幀最後會再要下一幀，被攔下就不再前進）；
+    //   滑鼠事件照常處理，而且「用完」「畫不出新的線」「有聲音」都是事件處理裡同步決定的，不靠時間。量完再放開，「之後整間重來」照樣真的跑時間量。
+    //   停住有沒有生效也驗：量「畫不出新的線」的那一刻還在「用完」（blocked.out）
+    const hold=async()=>{await p.evaluate(()=>{if(window.__hold)return;const raf=window.requestAnimationFrame,Q=[];window.__hold={raf,Q};window.requestAnimationFrame=f=>{Q.push(f);return 0;};});
+      return poll(p,()=>window.__hold.Q.length>0);};   // 已經排好的那一幀跑完、下一幀被攔下＝停住了
+    const step=n=>p.evaluate(n=>new Promise(r=>{const H=window.__hold;let k=0;const go=()=>H.raf.call(window,ts=>{H.Q.splice(0).forEach(f=>f(ts));if(++k<n)go();else r(k);});go();}),n);   // 停住時只讓遊戲走 n 幀（每幀最多 0.1 秒遊戲時間）
+    const release=()=>p.evaluate(()=>{const H=window.__hold;if(!H)return;window.requestAnimationFrame=H.raf;delete window.__hold;H.raf.call(window,ts=>H.Q.splice(0).forEach(f=>f(ts)));});
     // b. r4（第 4 間，N＝2、12 隻）
     await enter(3);
     const tries0=await p.evaluate(()=>GL.stats().rooms[3].tries),o0=await outs();
     const seen=[await H()],E=[];for(let i=0;i<1;i++){E.push(await empty());seen.push(await H());}
+    const held=await hold();
     E.push(await empty());const out=await poll(p,()=>GL.out,null,3000);
     const during=await p.evaluate(()=>({banner:GL.banner,loops:GL.loops}));const hsOut=await H(),o1=await outs();
-    const e2=await p.evaluate(EMPTY);await mouseCircle(p,e2.x,e2.y,e2.R);const blocked=await p.evaluate(()=>({loops:GL.loops,drawing:GL.drawing,line:!!GL.line}));
-    await p.screenshot({path:`${OUT}/loop-limit-out.png`});
-    const back=await poll(p,()=>!GL.out&&GL.loops===0&&GL.state.left===12,null,6000);
+    const e2=await p.evaluate(EMPTY);await mouseCircle(p,e2.x,e2.y,e2.R);const blocked=await p.evaluate(()=>({loops:GL.loops,drawing:GL.drawing,line:!!GL.line,out:GL.out}));
+    await step(3);await p.screenshot({path:`${OUT}/loop-limit-out.png`});await release();   // 走 3 幀（≤0.3 秒）讓「沒有次數了」畫出來再截圖
+    const back=await poll(p,()=>!GL.out&&GL.loops===0&&GL.state.left===12,null,20000);
     const after=await p.evaluate(()=>({tries:GL.stats().rooms[3].tries,best:GL.stats().rooms[3].best,flow:GL.flow})),hsBack=await H();
     ok(E.every(e=>e.why==='empty'&&e.n1===e.n0+1&&e.m>4)&&seen.map(x=>x.t).join('|')==='2 loops left · 🍬 0/12|Last loop! · 🍬 0/12'
-      &&!seen[0].last&&seen[1].last&&!!out&&during.banner===0&&during.loops===2&&hsOut.t==='0 loops left · 🍬 0/12'&&o1===o0+1&&blocked.loops===2&&!blocked.drawing&&!blocked.line
+      &&!seen[0].last&&seen[1].last&&!!held&&!!out&&during.banner===0&&during.loops===2&&hsOut.t==='0 loops left · 🍬 0/12'&&o1===o0+1&&blocked.out&&blocked.loops===2&&!blocked.drawing&&!blocked.line
       &&!!back&&after.tries===tries0+1&&after.best===0&&after.flow==='play'&&hsBack.t==='2 loops left · 🍬 0/12'&&!hsBack.last&&p._errs.length===0,
       'out of loops: counter, last loop in yellow, no new line, sound, then the room starts over',JSON.stringify({E,seen,during,hsOut,outs:[o0,o1],blocked,after,hsBack}));
     // c. 空圈 1 次，再等 12 隻全部聚在一起、第 2 圈（最後一圈）一次抓完 → 過關（三星），不是用完
@@ -651,15 +691,16 @@ const SETTLE=()=>{const C=GLCORE,d=GL.def;let calm=0;for(let i=0;i<200&&calm<1;i
     ok(!!all&&!!won&&w.loops===2&&w.left===0&&!w.out&&w.stars===3,'catching the last gummies on the last allowed loop is a 3-star win',JSON.stringify(w));
     await p.click('#bMap');await toMapReady(p);
     // d. 第 1 間也有上限（0.5.0）：2 圈，空圈 2 次就用完
-    await enter(0);const u0=await H();await empty();await empty();const uo=await poll(p,()=>GL.out,null,3000);
-    const u=await p.evaluate(()=>({limit:GL.limit,loops:GL.loops,out:GL.out}));
+    await enter(0);const u0=await H();await empty();await hold();await empty();const uo=await poll(p,()=>GL.out,null,3000);   // 同 b：用完之後讀狀態時時鐘停著
+    const u=await p.evaluate(()=>({limit:GL.limit,loops:GL.loops,out:GL.out}));await release();
     ok(u.limit===2&&u.loops===2&&!!uo&&u0.t==='2 loops left · 🍬 0/6','room 1 has a limit too (2 loops)',JSON.stringify({u0,u}));
-    await poll(p,()=>!GL.out&&GL.loops===0,null,6000);
+    await poll(p,()=>!GL.out&&GL.loops===0,null,20000);
     // e. 用完的那一刻回地圖、再進來（圈圈島是整個暫停，不是快照）
-    await p.click('#bMap');await toMapReady(p);await enter(3);for(let i=0;i<2;i++)await empty();await poll(p,()=>GL.out,null,3000);
-    await p.click('#bMap');await toMapReady(p);await p.click('#cGo');await poll(p,()=>JI.cur==='loop'&&GL.flow==='play');
-    const e1=await poll(p,()=>!GL.out&&GL.loops===0&&GL.state.left===12,null,6000);await p.evaluate(()=>GL.freeze(true));const e3=await empty();
-    ok(!!e1&&e3.n1===1&&e3.why==='empty','leaving during out of loops: comes back to a fresh room that can be played',JSON.stringify(e3));
+    //   以前 CPU 忙時「用完」可能在按地圖之前就結束了（就不是「用完的那一刻」離開，這項會白白通過）→ 同 b 時鐘停著按地圖，並記下按的那一刻還在「用完」
+    await p.click('#bMap');await toMapReady(p);await enter(3);await empty();await hold();await empty();await poll(p,()=>GL.out,null,3000);
+    const leftOut=await p.evaluate(()=>GL.out);await p.click('#bMap');await toMapReady(p);await release();await p.click('#cGo');await poll(p,()=>JI.cur==='loop'&&GL.flow==='play');
+    const e1=await poll(p,()=>!GL.out&&GL.loops===0&&GL.state.left===12,null,20000);await p.evaluate(()=>GL.freeze(true));const e3=await empty();
+    ok(leftOut&&!!e1&&e3.n1===1&&e3.why==='empty','leaving during out of loops: comes back to a fresh room that can be played',JSON.stringify({leftOut,...e3}));
     await p.context().close();
     // f. 中文、320 寬：頂端的字不被切
     const q=await open(b,{width:320,height:568},'?lang=zh-Hant',{unlock:true});await q.click('#bPlay');await toMapReady(q);

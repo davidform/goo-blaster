@@ -233,20 +233,26 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
   }
 
   // 12) 跳島動畫中不預先算音（一個音 5~40 ms，疊在動畫上會掉格；同批 A/B：CPU×4 跳島 38~40 → 47 fps）；落地後接著算
-  //     背景音樂排到的音還是會當場算（音樂不能等），所以比的是「有暫停」vs「把暫停拿掉」同一段時間多算了幾個
+  //     背景音樂排到的音還是會當場算（音樂不能等），所以比的是「有暫停」vs「把暫停拿掉」同一段時間
+  //     2026-12-20 改成數「片」不數「音」（測試：高負載下不再假紅）：以前比「跳島中多算了幾個音」（沒暫停那份要 ≥ 有暫停＋5），
+  //       但沒暫停那份算得出幾個音要看 CPU 有多少空——12 支同時跑（負載 13～15）只剩 0～4 個、落地後固定等 1.2 秒也只多 2～6 個 → 同批 12/12 假紅；有暫停那份「當場算 ≤3 個」也跟牆鐘有關（跳島越慢，音樂走越多格）。
+  //       現在每一幀記 stats().warm 的 slices（預先算音每算一片 +1；busy 時 step 一開頭就 return，不 +1）與 demand（音樂／音效當場算一個音 +1）：
+  //       有暫停＝整段跳島 0 片（確定性的，跟機器快慢無關）、這段時間新算好的音全部是當場算的（cached 增加數＝demand 增加數）；
+  //       把暫停拿掉的那份 ≥ 1 片＝證明這把尺看得到「跳島中在切片」（看不到就整項 FAIL，不會變成假綠）。
+  //       落地後：輪詢到又切了 ≥ 5 片、多算好 > 5 個音（以前固定等 1.2 秒）
   {
     const grow=async off=>{const p=await open(b,{width:412,height:915});
       if(off)await p.evaluate(()=>{ISLANDS.fling.AU.busy=()=>{};ISLANDS.loop.AU.busy=()=>{};});
       await p.click('#bPlay');await toMapReady(p);
-      // 每一幀在頁面裡記下（跳島進度, 已算好的音數）——不用固定毫秒取樣，平行跑掉幀也量得準
-      await p.evaluate(()=>{window.__s=[];(function f(){const h=JI.hop,a=GLAUDIO.stats();__s.push([h?h.t:-1,a?a.cached:-1]);if(__s.length<2000)requestAnimationFrame(f);})();});
-      await p.click('#iLoop');await toMapReady(p);const land=await p.evaluate(()=>GLAUDIO.stats().cached);
-      await p.waitForTimeout(1200);const c3=await p.evaluate(()=>GLAUDIO.stats().cached);
+      // 每一幀在頁面裡記下（跳島進度, 已算好的音數, 預先算音的片數, 當場算的音數）——不用固定毫秒取樣，平行跑掉幀也量得準
+      await p.evaluate(()=>{window.__s=[];(function f(){const h=JI.hop,a=GLAUDIO.stats();__s.push([h?h.t:-1,a?a.cached:-1,a?a.warm.slices:-1,a?a.warm.demand:-1]);if(__s.length<4000)requestAnimationFrame(f);})();});
+      await p.click('#iLoop');await toMapReady(p);const land=await p.evaluate(()=>{const a=GLAUDIO.stats();return {c:a.cached,s:a.warm.slices};});
+      const resumed=await poll(p,L=>{const a=GLAUDIO.stats();return a.warm.slices>=L.s+5&&a.cached-L.c>5&&{slices:a.warm.slices-L.s,cached:a.cached-L.c};},land,20000);
       const s=await p.evaluate(()=>__s);await p.context().close();
-      const a=s.find(x=>x[0]>=0.1),z=[...s].reverse().find(x=>x[0]>=0&&x[0]<=0.65);
-      return {mid:a&&z?z[1]-a[1]:null,span:a&&z?+(z[0]-a[0]).toFixed(2):0,after:c3-land};};
+      const H=s.filter(x=>x[0]>=0),a=H[0],z=H[H.length-1];
+      return {span:a&&z?+(z[0]-a[0]).toFixed(2):0,frames:H.length,slices:a&&z?z[2]-a[2]:null,cached:a&&z?z[1]-a[1]:null,demand:a&&z?z[3]-a[3]:null,after:resumed||null};};
     const on=await grow(false),off=await grow(true);
-    ok(on.span>=0.4&&off.span>=0.4&&on.mid<=3&&off.mid>=on.mid+5&&on.after>5,'audio prewarm waits during a hop, resumes after landing',JSON.stringify({paused:on,unpaused:off}));
+    ok(on.span>=0.4&&off.span>=0.4&&on.slices===0&&on.cached===on.demand&&off.slices>=1&&!!on.after,'audio prewarm waits during a hop, resumes after landing',JSON.stringify({paused:on,unpaused:off}));
   }
 
   // 13) 全破的旗子不可以插在英雄站的位置（第一版圈圈島的旗桿從英雄頭後面冒出來；只有全破之後才看得到，所以測試沒抓到）
