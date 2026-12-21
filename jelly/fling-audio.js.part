@@ -11,6 +11,7 @@
 (function(root){
 'use strict';
 const BPM=112,BEAT=60/BPM,SW=0.58,BAR=BEAT*4,LOOK=0.13;   // 彈彈島的拍子（引擎裡實際用的是目前那首歌的 TH.bpm／TH.sw）
+const START_LEAD=0.12;   // 0.12.1：開機的第一次 tick 晚到起點之後時，第一小節改從「那一刻＋這麼多秒」開始（比 LOOK 短＝同一次 tick 就排到第一格；跟不忙時第一格的領先量差不多）
 const mtof=m=>440*Math.pow(2,(m-69)/12);
 const TAU=6.283185307179586;
 // 和弦（音級，根音在前）
@@ -329,6 +330,8 @@ function Engine(ctx,th0){
   }
   // ---- 編曲排程（看前 130 ms，用 AudioContext 的時鐘，不靠畫面更新）----
   let bar=0,slot=0,barStart=0,origin=0,running=false,musicOn=true,sfxOn=true,idle=false,calm=false,reed=false,reedLast=64,melHold=0;
+  // 0.12.1：atStart＝startMusic 之後還一格都沒排（第一小節第一格還在等）。shiftN／shiftMs＝因此把起點往後挪了幾次、總共幾 ms（stats().startShift）
+  let atStart=false,shiftN=0,shiftMs=0,startFrom=0,startAt=0;
   let seed=7;const rnd=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
   const TL=[];   // 和弦時間線：讓音效知道「現在」是什麼和弦
   // 目前這首歌（換島時換）：拍子、每小節格數、匯流排都跟著歌走
@@ -476,12 +479,13 @@ function Engine(ctx,th0){
   };
   function scheduleUntil(limit){
     while(barStart+slotOff(slot)<limit){
+      atStart=false;   // 0.12.1：第一格排出去了，之後落後就照舊跳到下一個小節線
       if(pend&&(pendNow||slot%2===0))switchAt(barStart+slotOff(slot));   // 換島：在下一拍換歌（引擎停著時醒來就換）
       doSlot(bar,slot,barStart+slotOff(slot));
       if(++slot===NS){slot=0;bar=nextBar(bar);barStart+=BAR;}
     }
   }
-  E.startMusic=at=>{bar=0;slot=0;barStart=origin=at;running=true;};
+  E.startMusic=at=>{bar=0;slot=0;barStart=origin=startFrom=startAt=at;running=true;atStart=true;};
   E.scheduleUntil=scheduleUntil;
   // 換島（風車島、糖果門島、餅乾島各有自己的歌）：還沒開始排程就直接換；在跑就等下一拍；引擎停著（now）就在醒來後的第一格換
   E.theme=(id,now)=>{id=THEMES[id]?id:'fling';
@@ -491,6 +495,9 @@ function Engine(ctx,th0){
     if(warmOn&&Object.prototype.hasOwnProperty.call(THEMES,id)){UJ.unshift(...themeJobs(id,true));kick();}};   // 0.11.2：新歌第一格要用的音改走急件（見 drain 上面）；最新要求的排最前面（不是自己的歌名＝不排，跟 warmTheme 一樣不多一種當掉的方式）
   E.realign=()=>{   // 落後（分頁被藏起來、計時器被節流）就跳到下一個小節線，不補放積欠的音
     const now=ctx.currentTime;
+    // 0.12.1：還一格都沒排就落後了（開機那一下：按「開始」的同一個工作裡還要建引擎之後的 ui 音、畫地圖，接著畫面先畫，CPU 很慢時第一次 tick 晚到起點之後 39～201 ms）
+    //   → 不跳小節：整首的起點挪到「現在＋START_LEAD」，從第一小節第一格開始（以前跳到下一個小節線＝前奏整個沒了、2.1～2.5 秒沒音樂）。不算 late（沒有跳掉任何一格）
+    if(atStart&&barStart+slotOff(slot)<now-0.03){const t=now+START_LEAD;shiftN++;shiftMs+=(t-barStart)*1000;barStart=origin=startAt=t;return;}
     if(barStart+slotOff(slot)<now-0.03){late++;const nb=Math.ceil((now+0.05-barStart)/BAR);
       for(let i=0;i<nb;i++)bar=nextBar(bar);barStart+=nb*BAR;slot=0;}
   };
@@ -643,7 +650,7 @@ function Engine(ctx,th0){
     warm(jobs);
   };
   E.warmReset=()=>{Object.assign(WS,{slices:0,maxN:0,maxMs:0,demand:0,demandN:0,demandMs:0,defer:0,urg:0,uSlices:0,uMaxN:0,uMaxMs:0,forced:0,lateN:0,lateMs:0,burst:0});};   // 測試：從現在開始重新記
-  E.stats=()=>({state:ctx.state,active:voicesAt(ctx.currentTime)+(stretchN?3:0),peak,scheduled,late,skipped,bars,counts:{...counts},cached:cache.size,ahead:running?Math.round((barStart+slotOff(slot)-ctx.currentTime)*1000):0,musicOn,sfxOn,idle,reed,calm,cachedSec:+[...cache.values()].reduce((a,b)=>a+b.duration,0).toFixed(1),theme:TH.id,pending:pend,switches,switchLog:SWL.slice(),kits:Object.keys(kits),barLen:BAR,warm:{...WS,left:WQ.length,pq:PQ.length,uj:UJ.length,rate:Math.round(RATE)}});
+  E.stats=()=>({state:ctx.state,active:voicesAt(ctx.currentTime)+(stretchN?3:0),peak,scheduled,late,skipped,bars,counts:{...counts},cached:cache.size,ahead:running?Math.round((barStart+slotOff(slot)-ctx.currentTime)*1000):0,musicOn,sfxOn,idle,reed,calm,cachedSec:+[...cache.values()].reduce((a,b)=>a+b.duration,0).toFixed(1),theme:TH.id,pending:pend,switches,switchLog:SWL.slice(),kits:Object.keys(kits),barLen:BAR,startShift:{n:shiftN,ms:Math.round(shiftMs),from:startFrom,at:startAt},warm:{...WS,left:WQ.length,pq:PQ.length,uj:UJ.length,rate:Math.round(RATE)}});
   const mbuf=new Float32Array(1024);
   E.meter=()=>{ana.getFloatTimeDomainData(mbuf);let p=0;for(const v of mbuf)p=Math.max(p,Math.abs(v));return p;};
   E.debug=()=>{const s=E.stats();return `audio ${s.state} voices ${s.active} (peak ${s.peak})\nahead ${s.ahead}ms late ${s.late} skip ${s.skipped}`;};

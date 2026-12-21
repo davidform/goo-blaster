@@ -396,6 +396,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
   //   「切換之後音樂跟得上拍子」2026-12-20 改（測試：高負載下不再假紅）。以前看引擎從按「開始」起累計的 stats().late===0，高負載時會算進兩種跟切換無關的「晚」：
   //     ① 開機那一下（12 支平行 24 次裡 22 次）：按「開始」才建 AudioContext、音樂排在 0.15 秒後，同一下還要當場算 ui 音、畫地圖，主執行緒 >180 ms 才輪到第一次 tick
   //        → 從「切換之前」才開始數；開機那一下照樣印在 JSON（startLate）。CPU 節流 4～6 倍單獨跑也會發生＝遊戲端的事，已回報製作人，不在這一項的範圍
+  //        → 0.12.1 修好了（還一格都沒排就落後時，起點整首往後挪、不跳小節；不算 late，所以 startLate 會是 0），第 37 節用放大的落差確定性地釘住。這一節的規則沒有改
   //     ② 切換之後主執行緒整條被卡住 ≥160 ms（同批 24 次裡 1 次，卡 196 ms）。所以同一頁另外放一個獨立的 10 ms 探針計時器量主執行緒：
   //        排程器晚掉的那段時間裡，探針也停了 ≥100 ms，而且排程器晚掉的量（behind＝那一次 tick 前 -stats().ahead）不超過探針停的時間＋30 ms
   //        ＝ 晚多少都是機器沒給 CPU 造成的，不算排程器的錯；探針一直在跑、或晚掉的量比卡住的時間還多 ＝ 真的 bug（停住時音訊時鐘沒停、計時器沒接上…）→ FAIL
@@ -2901,6 +2902,116 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       JSON.stringify({idle,at,W:W&&{defer:W.defer,forced:W.forced,burst:W.burst,urg:W.urg,uSlices:W.uSlices,lateN:W.lateN,lateMs:+(W.lateMs||0).toFixed(1),demand:W.demand,demandN:W.demandN,demandMs:+(W.demandMs||0).toFixed(1),rate:W.rate},
         held:w&&w.held,maxPerTask:w&&w.maxd,marked:w&&w.sumd,tool,cpu,late:w&&w.late,errs:p._errs}));
     await p.context().close();
+  }
+
+  // 37) 開機的第一小節不會被跳掉（jelly 0.12.1；35、36 留給第 10 座島）。
+  //     以前：按「開始」才建 AudioContext、startMusic(那一刻＋0.15 秒)；同一個點擊工作接著當場算 ui 音、畫地圖，結束後畫面先畫一兩幀，CPU 很慢時第一次排程 tick
+  //       晚到起點之後（12/21 trace：節流 4～6 倍＋負載 8～14，第一次 tick 落後起點 39～201 ms；門檻 30 ms）→ realign 把它當成「落後」、跳到下一個小節線
+  //       ＝ 前奏第一小節整個沒了、2.1～2.5 秒沒音樂（01-team 第 16 條：節流 4 倍＋負載 8 2/4、6 倍 4/4）。兩套引擎同一行、同一個問題。
+  //     現在：還一格都沒排就落後的話，整首的起點挪到「那一刻＋0.12 秒」（stats().startShift），從第一小節第一格開始；不算 late。之後的落後照舊跳到下一個小節線。
+  //     確定性的量法：把「點擊工作剩下的部分」放大——包住 API.start（引擎第一次建起來的那一次），回來之後在同一個工作裡空轉到音訊時鐘超過起點 LAG
+  //       （預設 0.4 秒，LAG37=秒 可以換；比門檻 30 ms 大很多）→ 第一次 tick 一定晚到起點之後 ≥ LAG，不靠機器忙不忙。
+  //     a. 彈系引擎在彈彈島冷開機　b. 圈圈型引擎在圈圈島冷開機　c. 彈系引擎在餅乾島冷開機（第一格四個音都還沒算，走 0.11.2 的「記著等」）　d. 圈圈型引擎在漂漂島冷開機
+  //     每一種看：
+  //       ① 量的工具：第一次 tick 開始時已經落後起點 ≥ LAG − 5 ms（真的注入了）
+  //       ② 沒有跳小節：排完第一小節（第二小節第一格也排了、記著等的音都放了）之前 late 都是 0；起點只挪一次（startShift.n＝1），挪到「第一次 tick 的時鐘＋100～200 ms」
+  //       ③ 第一小節就是前奏的第一小節：從挪過去的起點開始的那一小節，排程 tick／急件工作放的音（離起點的位移到 0.1 ms、取樣數）跟離線算圖（render：不經過 tick）的
+  //          第一小節一模一樣；叫 start 時已經晚了的音（start 的時間＝當下的音訊時鐘）只比取樣數、不比時間——CPU 沒滿時不能有
+  //     e. 對齊拍子的音效跟著挪過去的起點走（引擎裡 origin 跟 barStart 一起挪）：a 那一頁放一次過關的 jar（兩拍的解決句對齊「下一拍」），
+  //        解決句的第一個音離挪過去的起點正好整數拍（±0.002 拍）
+  //     f. 已經開始之後的落後照舊跳到下一個小節線（只有「還一格都沒排」才挪）：a 那一頁排完第一小節之後，主執行緒空轉到落後 ≥ 0.4 秒 →
+  //        下一次 tick late＋1、startShift 不變（n 跟 at 都一樣）、排程器又排到時鐘前面
+  //     g. 第一次 tick 沒有晚（落後 ≤ 30 ms）的時候什麼都不變：第一個音就在原本的起點（±1 ms；叫 start 時已經過了的不比時間：開機時第一格的音還沒算好，算完才放，0.12.0 也一樣）、
+  //        late 0、起點不挪（startShift.n＝0、at＝from）。機器很忙、第一次 tick 自己晚了的話就是 a 的情況：late 0、第一個音在原本的起點＋落後量＋0.3 秒以內（記錄是哪一種）
+  //     e、f、g 看的是行為：引擎退回 0.12.0 時（沒有 startShift）照樣要過——這三項管的是「修正有沒有副作用」，修正本身由 a～d 釘住
+  //     e、f、g 兩套引擎各測一次（整合時補：只測彈系引擎的時候，「圈圈型引擎挪了起點、origin 沒跟著挪」和「圈圈型引擎沒落後也挪」兩種弄壞都抓不到）：
+  //       彈系＝a 那一頁、過關的 jar；圈圈型＝b 那一頁、全部抓到的 catch（一拍手鼓過門＋下一拍解決句，過門的第一個音對齊拍子；圈圈島對齊四分音符）
+  {
+    const LAG=process.env.LAG37!==undefined?+process.env.LAG37:0.4;
+    const P37=`(()=>{const W=window,A=W.AudioContext;if(!A)return;const R=W.__p37={ctx:[],tk:[],st:[],mode:null,spin:null};const api=n=>n==='fl'?W.JFAUDIO:W.GLAUDIO;
+      W.AudioContext=class extends A{constructor(...a){super(...a);R.ctx.push(this);}};
+      const os=AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start=function(w,...a){try{if(this.buffer)R.st.push({w:w||0,n:this.buffer.length,ct:this.context.currentTime,off:this.context instanceof OfflineAudioContext,mode:R.mode});}catch(e){}return os.call(this,w,...a);};
+      const MC=W.MessageChannel;if(MC)W.MessageChannel=class extends MC{constructor(){super();const pt=this.port1,d=Object.getOwnPropertyDescriptor(MessagePort.prototype,'onmessage');let h=null;
+        Object.defineProperty(pt,'onmessage',{configurable:true,get(){return h;},set(f){h=f;d.set.call(pt,function(e){const m=R.mode;R.mode='lane';try{return f.call(this,e);}finally{R.mode=m;}});}});}};
+      const si=W.setInterval.bind(W),used=[];
+      W.setInterval=function(fn,ms,...r){if(ms!==25||typeof fn!=='function')return si(fn,ms,...r);
+        const nm=['fl','gl'].find(n=>!used.includes(n)&&api(n)&&api(n).stats()),c=R.ctx[R.ctx.length-1];used.push(nm);let n=0;
+        return si(function(){const E=api(nm),s0=E.stats(),ct0=c?c.currentTime:null;const m=R.mode;R.mode='tick';let res;try{res=fn.apply(this,arguments);}finally{R.mode=m;}
+          const s1=E.stats(),sh=s=>s.startShift?s.startShift.n:null;
+          if(R.tk.length<4000)R.tk.push({nm,n:n++,t:performance.now(),ct0,ct1:c?c.currentTime:null,a0:s0.ahead,a1:s1.ahead,l0:s0.late,l1:s1.late,sh0:sh(s0),sh1:sh(s1)});return res;},ms,...r);};})();`;
+    const HUB_AT=isle=>JSON.stringify({...JSON.parse(HUB_OPEN),at:isle});
+    const NM={JFAUDIO:'fl',GLAUDIO:'gl'};
+    // 冷開機一次：isle＝英雄所在的島（存檔的 at），A＝那座島的引擎，spin＝要不要把點擊工作放大
+    const boot=async(isle,A,spin)=>{
+      const p=await open(b,{width:412,height:915},'',{seed:{'jfgame.hub':HUB_AT(isle)},init:P37});
+      await poll(p,()=>JI.flow==='title');
+      if(spin)await p.evaluate(([A,LAG])=>{const API=window[A],o=API.start;API.start=function(...a){const first=!API.stats();const r=o.apply(this,a);const s=API.stats();
+        if(first&&s){const t0=performance.now();let x=s;while(x.ahead>-LAG*1000&&performance.now()-t0<8000)x=API.stats();window.__p37.spin={ms:Math.round(performance.now()-t0),ahead:x.ahead};}return r;};},[A,LAG]);
+      const c0=PRE_CPU();
+      await p.click('#bPlay');await toMapReady(p);
+      // 排完第一小節：第二小節的第一格也排了（bars ≥ 2），彈系引擎記著等的音也都放了（pq 0；圈圈型引擎沒有 pq）
+      const w=await poll(p,([A,nm])=>{const s=window[A].stats();if(!(s&&s.bars>=2&&!(s.warm&&s.warm.pq)))return null;const R=window.__p37;
+        return {s:{late:s.late,bars:s.bars,shift:s.startShift||null,BAR:s.barLen,theme:s.theme,idle:!!s.idle,calm:!!s.calm,reed:!!s.reed,musicOn:s.musicOn},
+          tk1:R.tk.find(x=>x.nm===nm)||null,st:R.st.filter(x=>!x.off&&(x.mode==='tick'||x.mode==='lane')),spin:R.spin};},[A,NM[A]],30000);
+      const cpu=PRE_BUSY(c0,PRE_CPU());
+      return {p,w,cpu};};
+    // ③：挪過去的起點開始的那一小節 vs 離線算圖的第一小節（render 的起點是 0.05 秒）
+    const firstBar=async(p,A,w)=>{const S=w.s,at=S.shift?S.shift.at:null;
+      const off=await p.evaluate(async([A,S])=>{const R=window.__p37,n0=R.st.length,sec=0.05+S.BAR+0.3;
+        await window[A].render(sec,{theme:S.theme,segs:[{until:sec,idle:S.idle,reed:S.reed,calm:S.calm}]});return R.st.slice(n0).filter(x=>x.off);},[A,S]);
+      const want=off.filter(x=>x.w>=0.05-0.001&&x.w<0.05+S.BAR-0.001).map(x=>({dt:Math.round((x.w-0.05)*1e4)/10,n:x.n})).sort((a,b)=>a.dt-b.dt||a.n-b.n);
+      const got=at===null?[]:w.st.filter(x=>x.w>=at-0.001&&x.w<at+S.BAR-0.001).map(x=>({dt:Math.round((x.w-at)*1e4)/10,n:x.n,late:x.w-x.ct<=0.001})).sort((a,b)=>a.dt-b.dt||a.n-b.n);
+      const bag=want.map(x=>x.dt+':'+x.n);let match=got.filter(x=>!x.late).every(x=>{const i=bag.indexOf(x.dt+':'+x.n);if(i<0)return false;bag.splice(i,1);return true;});
+      const nb=bag.map(k=>+k.split(':')[1]);match=match&&got.filter(x=>x.late).every(x=>{const i=nb.indexOf(x.n);if(i<0)return false;nb.splice(i,1);return true;});
+      const from=w.tk1?w.tk1.ct0+w.tk1.a0/1000:null,mus=w.st.map(x=>x.w),first=mus.length?Math.min(...mus):null;
+      return {want:want.length,got:got.length,late:got.filter(x=>x.late).length,same:want.length>=2&&got.length===want.length&&match,
+        firstNoteAfterStartMs:first!==null&&from!==null?Math.round((first-from)*1000):null,diff:got.length!==want.length||!match?{want:want.slice(0,12),got:got.slice(0,12)}:undefined};};
+    const judge=(w,fb,cpu)=>{const S=w&&w.s,t=w&&w.tk1;if(!S||!t)return {pass:false,info:{w:!!w,tk1:!!t}};
+      const tool=t.a0<=-(LAG*1000-5)&&!!w.spin&&w.spin.ahead<=-(LAG*1000-5);
+      const lead=S.shift&&t.ct0!==null?Math.round((S.shift.at-t.ct0)*1000):null,noSkip=S.late===0&&!!S.shift&&S.shift.n===1&&lead!==null&&lead>=100&&lead<=200;
+      const notes=fb.same&&(fb.late===0||cpu.busy);
+      return {pass:tool&&noSkip&&notes,info:{tool,noSkip,notes,firstTickBehind:-t.a0,spin:w.spin,late:S.late,shift:S.shift&&{n:S.shift.n,ms:S.shift.ms},leadAfterFirstTick:lead,theme:S.theme,bar:+S.BAR.toFixed(3),firstBar:fb,cpu}};};
+    const CASES=[['a','fling','JFAUDIO','fling-type engine, cold boot on Fling Island'],['b','loop','GLAUDIO','loop-type engine, cold boot on Loop Island'],
+                 ['c','cookie','JFAUDIO','fling-type engine, cold boot on Cookie Island (first beat waits for its notes)'],['d','drift','GLAUDIO','loop-type engine, cold boot on Drift Island']];
+    for(const [k,isle,A,name] of CASES){
+      const {p,w,cpu}=await boot(isle,A,true);let fb={same:false};if(w)fb=await firstBar(p,A,w);const J=judge(w,fb,cpu);
+      ok(J.pass,`37${k} ${name}: the first scheduler tick comes ${LAG*1000} ms after the music's start point, yet the first bar is not skipped (start moves once, first bar = offline render's first bar)`,JSON.stringify(J.info));
+      if(k==='a'||k==='b'){const FL=A==='JFAUDIO',ET=FL?'fling-type':'loop-type';
+        // e. 對齊拍子的音效跟著挪過去的起點走
+        let G=null;
+        if(w&&w.tk1){const from=w.tk1.ct0+w.tk1.a0/1000;   // 原本的起點（第一次 tick 之前還一格都沒排：下一格＝起點；ahead 是整數 ms → ±0.5 ms）
+          G=await p.evaluate(([A,FL])=>{const R=window.__p37,n0=R.st.length,s=window[A].stats(),ct=R.ctx[0].currentTime;
+            if(FL)window[A].sfx('jar',{stars:1});else window[A].sfx('catch',{n:1,left:0,stars:1});   // 圈圈型：當下的咕嚕、拇指琴都在 ct+0.1 之前；過門第一個音＝下一拍－一拍 ≥ ct+0.1
+            const xs=R.st.slice(n0).filter(x=>!x.off&&x.mode===null&&x.w>=ct+(FL?0.18:0.1)-0.002),r=xs.length?Math.min(...xs.map(x=>x.w)):null;
+            return {r,shift:s.startShift||null,BEAT:s.beatLen||s.barLen/4,n:xs.length,theme:s.theme};},[A,FL]);
+          const at=G.shift?G.shift.at:from,tol=G.shift?0.002:0.003;   // 舊引擎沒有 startShift：起點沒挪，用推回去的原本起點
+          G.beats=G.r!==null?+((G.r-at)/G.BEAT).toFixed(4):null;G.beatsFromOld=G.r!==null?+((G.r-from)/G.BEAT).toFixed(4):null;
+          G.pass=G.theme===(FL?'fling':'loop')&&G.n>=4&&G.beats!==null&&Math.abs(G.beats-Math.round(G.beats))<=tol;}
+        ok(!!G&&G.pass,`37e (${ET}) beat-aligned sound effects follow the moved start point (the ${FL?'win jingle':'all-caught fill'} lands a whole number of beats after it)`,JSON.stringify(G));
+        // f. 已經開始之後的落後照舊跳小節
+        let E=null;
+        if(w){const sp=await p.evaluate(A=>{const API=window[A],t0=performance.now();let s=API.stats();const N0=window.__p37.tk.length;
+            while(s.ahead>-400&&performance.now()-t0<8000)s=API.stats();return {ahead:s.ahead,late:s.late,shift:s.startShift,N0};},A);
+          const t=await poll(p,([nm,N0])=>window.__p37.tk.slice(N0).find(x=>x.nm===nm)||null,[NM[A],sp.N0],10000);
+          const s=await p.evaluate(A=>window[A].stats().startShift||null,A);
+          E={spunTo:sp.ahead,tick:t&&{behind:-t.a0,late:t.l1-t.l0,aheadAfter:t.a1,shiftN:t.sh1},shiftBefore:sp.shift,shiftAfter:s,
+            pass:sp.ahead<=-395&&!!t&&t.l1===t.l0+1&&t.a1>=0&&(!sp.shift||t.sh1===sp.shift.n&&!!s&&s.n===sp.shift.n&&s.at===sp.shift.at)};}   // 舊引擎沒有 startShift：只看照舊跳小節
+        ok(!!E&&E.pass,`37f (${ET}) once the first bar has started, falling behind still jumps to the next bar line as before (late +1, start point unchanged)`,JSON.stringify(E));
+      }
+      ok(p._errs.length===0,`37${k} no errors`,JSON.stringify(p._errs));
+      await p.context().close();
+    }
+    for(const [gi,gA,ET] of [['fling','JFAUDIO','fling-type'],['loop','GLAUDIO','loop-type']]){  // g. 第一次 tick 沒有晚：什麼都不變（兩套引擎各一次）
+      const {p,w}=await boot(gi,gA,false);const S=w&&w.s,t=w&&w.tk1;let F=null;
+      if(S&&t){const behind=-t.a0,onTime=behind<=30,from=t.ct0+t.a0/1000,x=w.st.length?w.st.reduce((m,y)=>y.w<m.w?y:m):null,
+          first=x?Math.round((x.w-from)*1e4)/10:null,clamped=!!x&&x.w-x.ct<=0.001;   // 第一個音離原本的起點幾 ms；clamped＝叫 start 時已經過了（第一格的音開機時還沒算好、當場算／記著等算完才放，時間就是當下）
+        F={behind,onTime,late:S.late,shift:S.shift,firstNoteMs:first,clamped,
+          pass:S.late===0&&first!==null&&(onTime?(Math.abs(first)<=1||clamped)&&(!S.shift||S.shift.n===0&&S.shift.at===S.shift.from):first<=behind+300)};}   // 機器很忙、第一次 tick 自己晚了：第一個音在 tick 之後 0.3 秒內（沒有跳小節）
+      ok(!!F&&F.pass,`37g (${ET}) when the first tick is on time (≤30 ms behind) nothing changes: the start point does not move (a busy machine whose first tick is late takes the 37a path)`,JSON.stringify(F));
+      ok(p._errs.length===0,`37g (${ET}) no errors`,JSON.stringify(p._errs));
+      await p.context().close();
+    }
   }
 
   // 10) 效能（CPU 節流 4 倍、dsf 1）：地圖上（浪花＋英雄在六座島之間跳（0.9.0 起含漂漂島；地圖會捲，目的地不在畫面裡就先 JI.camTo 過去），戴著會轉的螺旋槳帽）；兩種島各畫一次最重的情況
