@@ -372,10 +372,11 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
   }
 
   // 16b) 欄位不齊的舊紀錄（彈彈島只有 best／wins；圈圈島有房間是 null、input 是數字）：不當機、試玩紀錄不出現 NaN、重玩次數照常累加
+  //      0.14.0：試玩紀錄只在開發模式顯示 → 這一頁加 &dev=1 才讀得到 #notes（期望沒改；一般玩家看不到紀錄由 islands 第 38 節、edge 第 34 節管）
   {
     const fl=JSON.stringify({v:3,rooms:{r1:{best:3,wins:1},r2:{best:1,wins:1}},input:{}});
     const lp=JSON.stringify({v:1,rooms:[{best:2},null,{best:1,wins:1},{best:0},{best:0},{best:0}],input:5});
-    const p=await open(b,{width:390,height:844},'?lang=zh-Hant',{init:`try{if(!sessionStorage.getItem('m')){sessionStorage.setItem('m','1');localStorage.setItem('jfgame.fling',${JSON.stringify(fl)});localStorage.setItem('jfgame.loop',${JSON.stringify(lp)});}}catch(e){}`});
+    const p=await open(b,{width:390,height:844},'?lang=zh-Hant&dev=1',{init:`try{if(!sessionStorage.getItem('m')){sessionStorage.setItem('m','1');localStorage.setItem('jfgame.fling',${JSON.stringify(fl)});localStorage.setItem('jfgame.loop',${JSON.stringify(lp)});}}catch(e){}`});
     await p.click('#bPlay');await toMapReady(p);
     await p.evaluate(()=>JF.go(0,'fling'));await poll(p,()=>JI.cur==='fling'&&JF.key==='r1'&&JF.state.mode==='stuck');
     const won=await flingRoom(p,'r1');await p.click('#bAgain');const rep=await poll(p,()=>JF.stats().rooms.r1.replays===1&&JF.state.mode==='stuck');
@@ -1807,6 +1808,89 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
       await q.click('#cGo');await poll(q,()=>JI.flow==='map'&&JI.at==='fling',null,5000);const h2=await q.evaluate(()=>({at:JI.at,flow:JI.flow}));
       ok(r.at==='buddy'&&r.lk&&r.card&&r.isl==='buddy'&&r.go==='Get stars on Fling Island'&&!r.cele&&v&&c1.cur===null&&c1.flow==='map'&&c1.buddy===null&&h2.at==='fling'&&q._errs.length===0,
         'hero standing on a still-locked Buddy Island (★0 save): camera on it, locked card, entering is refused (nothing saved), the big button hops to Fling Island',J1({r,v,c1,h2}));});
+  }
+
+  // 34) 試玩紀錄移到開發面板的邊角（jelly 0.14.0；33 留給音樂組）。「看不到」的定義同 islands 第 38 節：沒有 #notes 這個元素，body 的文字節點和屬性
+  //     （script／style 裡的字典不算）都沒有試玩紀錄的字。
+  //     a. dev 參數的寫法：跟左上角 fps 小框 #dev 同一個開關（URLSearchParams.has('dev')：大小寫有分、值不管）——?dev=1、?dev、?dev=0、?dev=、?x=1&dev=1、
+  //        ?lang=zh-Hant&dev=1 → 有紀錄、小框在；?DEV=1、?Dev=1、?devx=1、?dev_=1、?x=dev、#dev=1（在 hash 裡）→ 沒有紀錄、小框不在
+  //     b. 慶祝排隊中（0.12.x 的老玩家 ★90、mapN 9：一開地圖先慶祝手牽手島）：一般玩家慶祝前、中、後都沒有紀錄；dev 一直剛好一個 #notes，字是這份紀錄的數字
+  //     c. 開機就站在鎖著的手牽手島（★0 的紀錄 at:'buddy'）：一般玩家卡片鎖著、沒有紀錄；dev 卡片鎖著、紀錄在、是這份紀錄的數字
+  //     d. 一連串操作（跳島途中、轉橫向再轉回、星星路打開／關上、進島再回來、切語言 10 次）：一般玩家每一步都沒有；dev 每一步剛好一個 #notes、字跟著語言（最後是英文、沒有中日韓字）
+  //     e. 280 寬、740×360 × en／zh（全新紀錄：彈彈島卡片、鎖著的風車島卡片）：一般玩家的大按鈕和房間（鎖著的卡片只有大按鈕）不用捲就整個看得到；
+  //        dev 的紀錄在最下面，捲到它看得到第一行、捲到底看得到底
+  {
+    const safe=async(name,fn)=>{try{await fn();}catch(e){ok(false,name+' (threw)',String(e&&e.message||e).split('\n')[0].slice(0,240));}finally{for(const c of b.contexts())await c.close().catch(()=>{});}};
+    const J1=JSON.stringify,MARK=['Playtest notes','試玩紀錄','replays of cleared rooms','過關後重玩','hops between islands','在島之間跳了'];
+    const SEEN=M=>{const o={el:document.querySelectorAll('#notes').length,txt:[],attr:[],t:(document.getElementById('notes')||{}).textContent||'',dev:!document.getElementById('dev').classList.contains('hide')};
+      const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);for(let n;(n=w.nextNode());){const pe=n.parentElement;if(pe&&pe.closest('script,style'))continue;if(M.some(m=>n.nodeValue.includes(m)))o.txt.push(n.nodeValue.slice(0,40));}
+      for(const e of document.body.querySelectorAll('*'))for(const a of e.attributes)if(M.some(m=>a.value.includes(m)))o.attr.push((e.id||e.tagName)+'@'+a.name);
+      return o;};
+    const clean=s=>!!s&&s.el===0&&!s.txt.length&&!s.attr.length,devOne=s=>!!s&&s.el===1;
+    const look=p=>p.evaluate(SEEN,MARK);
+    const LPS=a=>JSON.stringify({v:1,plays:2,sec:40,rooms:a.map(b=>({tries:1,wins:b?1:0,best:b,fewest:b?2:0,replays:0,loops:2,empty:0,snip:0,spike:0,big:0})),input:{touch:0,mouse:2,pen:0}});
+    const FLS=o=>JSON.stringify({v:3,plays:40,sec:3600,rooms:Object.fromEntries(Object.entries(o).map(([k,b])=>[k,{tries:2,wins:b?1:0,best:b,fewest:b?2:0,replays:0,pops:0}])),input:{screen:30,jelly:2,key:0}});
+    const all3=ks=>Object.fromEntries(ks.map(k=>[k,3])),LOOKS_ALL={bow:1,leaf:1,party:1,flower:1,prop:1,crown:1,gold:1};
+    const FL72=FLS(all3([...SETS.fling,...SETS.wind,...SETS.door,...SETS.cookie]));
+    const HUB9=()=>JSON.stringify({v:1,at:'fling',opened:30,pick:['fling'],hops:12,cleared:{fling:1,loop:1,wind:1,door:1,cookie:1},unlocked:{wind:1,door:1,cookie:1,drift:1,pipe:1,mirror:1,film:1},seen:LOOKS_ALL,got:LOOKS_ALL,hat:'crown',mapN:9});   // 0.12.x 的老玩家（跟第 32g 節同一份）
+    // a.
+    await safe('34a dev switch',async()=>{const rows=[];
+      for(const [q,want] of [['?dev=1',1],['?dev',1],['?dev=0',1],['?dev=',1],['?x=1&dev=1',1],['?lang=zh-Hant&dev=1',1],['?DEV=1',0],['?Dev=1',0],['?devx=1',0],['?dev_=1',0],['?x=dev',0],['#dev=1',0]]){
+        const p=await open(b,{width:390,height:844},q);await p.click('#bPlay');await toMapReady(p);await frames(p,2);const s=await look(p);
+        rows.push({q,want,el:s.el,dev:s.dev,ok:(want?devOne(s)&&s.dev&&s.t.length>100:clean(s)&&!s.dev)&&p._errs.length===0});await p.context().close();}
+      ok(rows.every(r=>r.ok),'34a the notes follow the same switch as the fps box: ?dev=1, ?dev, ?dev=0, ?dev=, ?x=1&dev=1, ?lang=zh-Hant&dev=1 show them; ?DEV=1, ?Dev=1, ?devx=1, ?dev_=1, ?x=dev, #dev=1 do not',J1(rows.filter(r=>!r.ok).length?rows:rows.map(r=>r.q+':'+r.el)));});
+    // b.
+    await safe('34b celebration',async()=>{const R={};
+      for(const [k,q] of [['player',''],['dev','?dev=1']]){const p=await open(b,{width:412,height:915},q,{seed:{'jfgame.fling':FL72,'jfgame.loop':LPS([3,3,3,3,3,3]),'jfgame.hub':HUB9()}});
+        await p.click('#bPlay');await toMapReady(p);const s0=await look(p),q0=await p.evaluate(()=>JI.celeQ.map(c=>c.id+':'+c.kind).join());
+        const on=await poll(p,()=>JI.cele&&JI.cele.id==='buddy'&&JI.cele.t>0.6&&!document.getElementById('fx').classList.contains('hide'),null,8000);const s1=await look(p);
+        const gone=await poll(p,()=>!JI.cele&&document.getElementById('fx').classList.contains('hide'),null,10000);await frames(p,2);const s2=await look(p);
+        R[k]={q0,on:!!on,gone:!!gone,s:[s0,s1,s2],errs:p._errs.length};await p.context().close();}
+      const P=R.player,D=R.dev,hd='Playtest notes (kept only on this device) · opened 31 times · first island each time: Fling · hops between islands: 12';
+      ok(P.q0==='buddy:open'&&P.on&&P.gone&&P.s.every(clean)&&!P.errs,'34b a player never sees the notes before, during or after the "New island!" celebration (0.12.x save, ★90)',J1({...P,s:P.s.map(x=>({el:x.el,txt:x.txt,attr:x.attr}))}));
+      ok(D.q0==='buddy:open'&&D.on&&D.gone&&D.s.every(s=>devOne(s)&&s.t.split('\n')[0]===hd)&&!D.errs,'34b with ?dev=1 there is exactly one #notes before, during and after the celebration, with this save\'s numbers',J1({...D,s:D.s.map(x=>({el:x.el,head:x.t.split('\n')[0]}))}));});
+    // c.
+    await safe('34c locked hero',async()=>{const R={};
+      for(const [k,q] of [['player',''],['dev','?dev=1']]){const p=await open(b,{width:412,height:915},q,{seed:{'jfgame.hub':JSON.stringify({v:1,at:'buddy',opened:2,pick:['fling'],hops:1,cleared:{},mapN:10})}});
+        await p.click('#bPlay');await toMapReady(p);await frames(p,3);
+        R[k]={card:await p.evaluate(()=>({lk:document.getElementById('card').classList.contains('locked'),isl:document.getElementById('card').dataset.isl,go:document.getElementById('cGo').textContent})),s:await look(p),errs:p._errs.length};await p.context().close();}
+      const P=R.player,D=R.dev,hd='Playtest notes (kept only on this device) · opened 3 times · first island each time: Fling · hops between islands: 1';
+      ok(P.card.lk&&P.card.isl==='buddy'&&P.card.go==='Get stars on Fling Island'&&clean(P.s)&&!P.errs&&D.card.lk&&D.card.isl==='buddy'&&devOne(D.s)&&D.s.t.split('\n')[0]===hd&&D.s.t.split('\n').length===1+ISLES.length&&!D.errs,
+        '34c booting onto a locked island (Buddy Island, ★0): a player\'s locked card has no notes; with ?dev=1 the locked card has them, with this save\'s numbers',J1({P:{...P.card,el:P.s.el,txt:P.s.txt},D:{...D.card,el:D.s.el,head:D.s.t.split('\n')[0]}}));});
+    // d.
+    await safe('34d many steps',async()=>{const R={};
+      for(const [k,q] of [['player',''],['dev','?dev=1']]){const p=await open(b,{width:412,height:915},q,{unlock:true});const S=[];const L=async n=>{S.push([n,await look(p)]);};
+        await p.click('#bPlay');await toMapReady(p);await L('map');
+        await hop(p,'wind');await p.evaluate(()=>JI.camTo('loop'));
+        S.push(['hop',await p.evaluate(([src,M])=>{document.getElementById('iLoop').click();const f=JI.flow,s=new Function('return ('+src+')')()(M);s.f=f;return s;},[SEEN.toString(),MARK])]);   // 點下去的同一個工作裡量＝一定在跳島途中
+        await poll(p,()=>JI.flow==='map'&&JI.at==='loop',null,5000);await L('landed');
+        await p.setViewportSize({width:915,height:412});await frames(p,3);await L('landscape');await p.setViewportSize({width:412,height:915});await frames(p,3);await L('portrait');
+        await p.click('#bRoad');await poll(p,()=>JI.road);await L('road');await p.click('#rClose');await poll(p,()=>!JI.road);await L('roadClosed');
+        await p.click('#cGo');await poll(p,()=>JI.cur==='loop'&&GL.flow==='play');await L('isle');await p.click('#bMap');await toMapReady(p);await L('back');
+        for(let i=0;i<10;i++){await p.click('#bLang');await frames(p,1);await L('lang'+i);}
+        R[k]={S,errs:p._errs.length,lang:await p.evaluate(()=>document.documentElement.lang)};await p.context().close();}
+      const cjk=/[\u3000-\u9fff\uff00-\uffef]/,P=R.player,D=R.dev,last=D.S[D.S.length-1][1];
+      const pb=P.S.filter(([,s])=>!clean(s)).map(([n])=>n),db=D.S.filter(([,s])=>!devOne(s)).map(([n])=>n);
+      const zhOK=D.S.filter(([n])=>/^lang\d$/.test(n)).every(([n,s])=>+n.slice(4)%2===0?s.t.startsWith('試玩紀錄'):s.t.startsWith('Playtest notes'));
+      ok(P.S.length===19&&P.S[1][1].f==='hop'&&!pb.length&&!P.errs,'34d a player never sees the notes: mid-hop, landscape and back, Star Road open/closed, in a room and back, 10 language switches',J1({bad:pb,steps:P.S.map(([n])=>n).join()}));
+      ok(D.S.length===19&&D.S[1][1].f==='hop'&&!db.length&&zhOK&&D.lang==='en'&&last.t.startsWith('Playtest notes')&&!cjk.test(last.t)&&!D.errs,'34d with ?dev=1 there is exactly one #notes at every one of those steps, and it follows the language (back to English: no CJK)',J1({bad:db,zhOK,lang:D.lang,head:last.t.split('\n')[0]}));});
+    // e.
+    const CARD=()=>{const c=document.getElementById('card'),R=c.getBoundingClientRect(),ct=R.top+c.clientTop,cb=ct+c.clientHeight;
+      const inC=q=>q.top>=ct-0.5&&q.bottom<=cb+0.5&&q.left>=R.left-0.5&&q.right<=R.right+0.5&&q.top>=-0.5&&q.bottom<=innerHeight+0.5&&q.left>=-0.5&&q.right<=innerWidth+0.5;
+      c.scrollTop=0;const lk=c.classList.contains('locked'),gr=document.getElementById('cGo').getBoundingClientRect(),tr=lk?[]:[...document.querySelectorAll('#cRooms button')].map(e=>e.getBoundingClientRect());
+      const o={lk,h:Math.round(R.height),fit:inC(gr)&&gr.height>=44&&(lk||tr.length===6&&tr.every(inC)&&Math.min(...tr.map(q=>Math.min(q.width,q.height)))>=44)};
+      const n=document.getElementById('notes');if(n){c.scrollTop=n.getBoundingClientRect().top-ct;const a=n.getBoundingClientRect();o.first=a.top>=ct-0.5&&a.top+18<=cb+0.5;
+        c.scrollTop=c.scrollHeight;const z=n.getBoundingClientRect();o.last=z.bottom<=cb+0.5&&z.bottom>=ct;c.scrollTop=0;}
+      return o;};
+    for(const [nm,w,h] of [['fold',280,653],['short-wide',740,360]])for(const lang of ['en','zh-Hant'])await safe(`34e ${nm} ${lang}`,async()=>{const R={};
+      for(const [k,q] of [['player',''],['dev','&dev=1']]){const p=await open(b,{width:w,height:h},'?lang='+lang+q);await p.click('#bPlay');await toMapReady(p);await frames(p,2);
+        const a=await p.evaluate(CARD),sa=await look(p);await hop(p,'wind');await frames(p,2);const l=await p.evaluate(CARD),sl=await look(p);
+        if(nm==='fold'&&k==='player')await p.screenshot({path:`${OUT}/notes34-${nm}-${lang}-locked.png`});
+        R[k]={a,l,sa,sl,errs:p._errs.length};await p.context().close();}
+      const P=R.player,D=R.dev;
+      ok(P.a.fit&&P.l.lk&&P.l.fit&&clean(P.sa)&&clean(P.sl)&&!P.errs&&!D.errs&&devOne(D.sa)&&devOne(D.sl)&&D.a.fit&&D.a.first&&D.a.last&&D.l.lk&&D.l.fit&&D.l.first&&D.l.last,
+        `34e ${nm} ${w}x${h} ${lang}: a player's card (Fling Island, and the locked Windmill Island) shows the big button and rooms without scrolling and has no notes; with ?dev=1 the notes are reachable by scrolling the card`,
+        J1({player:{a:P.a,l:P.l},dev:{a:D.a,l:D.l}}));});
   }
 
   await b.close();

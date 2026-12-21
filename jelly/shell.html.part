@@ -119,6 +119,7 @@ body.wide #card{left:auto;top:calc(env(safe-area-inset-top) + 56px);width:min(46
 #cRooms button.shake{animation:jfShake .32s}#cRooms button.hop{animation:jfHop .45s}
 @media (prefers-reduced-motion:reduce){#cRooms button.shake,#cRooms button.hop{animation:none}}
 #cGo{flex:none;order:2}#cRooms{order:3}#notes{order:4}   /* 主要按鈕放在房間清單上面：不用捲就按得到（橫向卡片也一樣）*/
+/* 試玩紀錄：0.14.0 起只有開發模式（?dev=1）才由 hub.js 放進卡片最下面；一般玩家的卡片上沒有這個元素 */
 #notes{font-size:12px;line-height:1.5;color:var(--note);max-width:32em;background:#00000026;border-radius:12px;padding:8px 12px}
 
 /* ---- 過關面板（兩座島共用）---- */
@@ -184,7 +185,6 @@ body.wide #road .box{width:min(780px,100%)}body.wide #rLooks{grid-template-colum
   <p id="cHow"></p>
   <div id="cRooms"></div>
   <button id="cGo" class="primary big"></button>
-  <div id="notes"></div>
 </div>
 <div id="sheet" class="hide">
   <h2 id="sTitle"></h2>

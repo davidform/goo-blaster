@@ -119,6 +119,7 @@ body.wide #card{left:auto;top:calc(env(safe-area-inset-top) + 56px);width:min(46
 #cRooms button.shake{animation:jfShake .32s}#cRooms button.hop{animation:jfHop .45s}
 @media (prefers-reduced-motion:reduce){#cRooms button.shake,#cRooms button.hop{animation:none}}
 #cGo{flex:none;order:2}#cRooms{order:3}#notes{order:4}   /* 主要按鈕放在房間清單上面：不用捲就按得到（橫向卡片也一樣）*/
+/* 試玩紀錄：0.14.0 起只有開發模式（?dev=1）才由 hub.js 放進卡片最下面；一般玩家的卡片上沒有這個元素 */
 #notes{font-size:12px;line-height:1.5;color:var(--note);max-width:32em;background:#00000026;border-radius:12px;padding:8px 12px}
 
 /* ---- 過關面板（兩座島共用）---- */
@@ -184,7 +185,6 @@ body.wide #road .box{width:min(780px,100%)}body.wide #rLooks{grid-template-colum
   <p id="cHow"></p>
   <div id="cRooms"></div>
   <button id="cGo" class="primary big"></button>
-  <div id="notes"></div>
 </div>
 <div id="sheet" class="hide">
   <h2 id="sTitle"></h2>
@@ -3209,7 +3209,7 @@ const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};   // 
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 
 // ---- 版本號（正式版自己的版本，跟 GOO BLASTER 的 v0.9.xx 分開；顯示在標題畫面）----
-const BUILD='0.13.0';
+const BUILD='0.14.0';
 // ---- 文字（做內容的階段只做英文＋繁中；11 種語言是製作計畫第 8 步。預設英文，不自動偵測）----
 const L={
  en:{title:'Jelly Fling',sub:'10 islands · 60 rooms',play:'Play',sound:'Best with sound on 🔊',lang:'中文',
@@ -3465,10 +3465,16 @@ let nudges=0;
 function nudge(btn){nudges++;if(started[at])IS[at].AU.sfx('ui');
   const nx=$('cRooms').querySelector('.nx');
   for(const e of [btn,nx])if(e){const k=e===btn?'shake':'hop';e.classList.remove(k);void e.offsetWidth;e.classList.add(k);setTimeout(()=>e.classList.remove(k),600);}}
+// 試玩紀錄（給負責人和團隊看試玩用）：0.14.0 起只在開發模式顯示（?dev=1；跟左上角 fps 小框 #dev 同一個開關 DEV），正式版的小朋友看不到。
+//   一般玩家：卡片上根本沒有 #notes 這個元素（不佔版面、讀屏讀不到、DOM 裡沒有紀錄文字），notesText() 連字都不算。
+//   紀錄照記（H.opened／pick／hops、每座島自己的 stats），存檔格式一個欄位都沒變。
+//   開發模式：卡片最下面那一塊跟 0.13.0 一模一樣（同一個位置、同一個樣式、同一段文字）——所以是開機時才把元素放進卡片，不寫在 HTML 裡
+if(DEV){const n=document.createElement('div');n.id='notes';$('card').append(n);}
 function notesText(){
+  const el=$('notes');if(!el)return;
   const firsts=H.pick.map(k=>ORDER.includes(k)?short(k):k).join(LANG==='zh-Hant'?'、':', ')||'—';
-  $('notes').textContent=T('notes',H.opened,firsts,H.hops)+'\n'+ORDER.map(k=>T(k)+(LANG==='zh-Hant'?'：':': ')+IS[k].notes()).join('\n');
-  $('notes').style.whiteSpace='pre-line';
+  el.textContent=T('notes',H.opened,firsts,H.hops)+'\n'+ORDER.map(k=>T(k)+(LANG==='zh-Hant'?'：':': ')+IS[k].notes()).join('\n');
+  el.style.whiteSpace='pre-line';
 }
 
 // ---- 流程 ----
