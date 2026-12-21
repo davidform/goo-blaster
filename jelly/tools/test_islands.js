@@ -150,14 +150,20 @@ const SETTLE=()=>{const C=GLCORE,d=GL.def;let calm=0;for(let i=0;i<200&&calm<1;i
 
 // 預先算音「每一片、每一次當場算 ≤ 50 ms」的量法（2026-12-21 測試：高負載下不再假紅，第二批；第 24h、28 節共用）。為什麼這樣量見第 24h 節的說明。
 //   PRE_MARK(p,'GLAUDIO'|'JFAUDIO',[會當場算的 API])：包住 25 ms 排程計時器和那幾個 API，呼叫完 warm.demand 有增加就 console.timeStamp 做記號（開機前裝：計時器是引擎 start() 時才建）
+//     0.11.2：也包住 MessagePort 的 onmessage（彈系引擎的急件工作用 MessageChannel，快來不及時會在那裡當場算——不包的話記號會記到下一個 tick 上，
+//       長的那個工作就逃過 PRE_JUDGE）。setTimeout 不包：預先算音的 step 是 setTimeout 叫的，包了 tracing 裡的 FunctionCall 就變成包的那層、認不出 step（試過，tool 變 false）；
+//       step 不會當場算（不呼叫 B）。每一個包住的工作當場算了幾個音，最大值記在 PRE_MAXD（第 34 節用），全部加起來＝PRE_SUMD
 //   要量的那一段：warmReset 之後馬上 PRE_ON(名字)（同一個 evaluate），量完的那一刻 PRE_OFF()（跟讀 stats 同一個 evaluate）——記號、片數、當場算的次數就是同一段時間
 //   PRE_TRACE(tracing, 名字)：tracing 裡那套引擎的 step（用「在 index.html 的第幾行」認；兩套引擎的 step 同名）＋每個記號所在的 RunTask 的 牆鐘 dur／CPU 時間 tdur
 //   PRE_JUDGE(t, [引擎數的 warm…], PRE_BUSY(…))：每一片 dur ≤ 50 或 tdur ≤ 50；每一個有當場算的工作 dur ≤ 50 或 tdur ≤ 50，或者合成沒變慢（maxN ≥ 16384）而且「只算一個音」「被搶走一半以上」「整台機器 CPU 滿了」三者之一；量的工具也驗
 async function PRE_MARK(p,name,api){await p.evaluate(([name,api])=>{const W=window,si=W.setInterval,A=W[name];let d0=0,on=false;
-  const mark=()=>{const s=A.stats();if(on&&s&&s.warm&&s.warm.demand>d0){console.timeStamp('pre:demand '+(s.warm.demand-d0));d0=s.warm.demand;}};
-  W.setInterval=function(fn,ms,...r){if(ms===25&&typeof fn==='function')return si.call(W,function(){try{return fn.apply(this,arguments);}finally{mark();}},ms,...r);return si.call(W,fn,ms,...r);};
+  const mark=()=>{if(!on)return;const s=A.stats();if(s&&s.warm&&s.warm.demand>d0){const d=s.warm.demand-d0;console.timeStamp('pre:demand '+d);d0=s.warm.demand;W.PRE_SUMD+=d;if(d>W.PRE_MAXD)W.PRE_MAXD=d;}};
+  const wrap=fn=>function(){try{return fn.apply(this,arguments);}finally{mark();}};
+  W.setInterval=function(fn,ms,...r){if(ms===25&&typeof fn==='function')return si.call(W,wrap(fn),ms,...r);return si.call(W,fn,ms,...r);};
+  const om=Object.getOwnPropertyDescriptor(MessagePort.prototype,'onmessage');
+  Object.defineProperty(MessagePort.prototype,'onmessage',{configurable:true,enumerable:om.enumerable,get(){return om.get.call(this);},set(f){om.set.call(this,typeof f==='function'?wrap(f):f);}});
   for(const k of api){const o=A[k];A[k]=function(){try{return o.apply(this,arguments);}finally{mark();}};}
-  W.PRE_ON=()=>{const s=A.stats();d0=s&&s.warm?s.warm.demand:0;on=true;console.timeStamp('pre:start');};W.PRE_OFF=()=>{mark();on=false;console.timeStamp('pre:stop');};},[name,api]);}
+  W.PRE_ON=()=>{const s=A.stats();d0=s&&s.warm?s.warm.demand:0;W.PRE_MAXD=0;W.PRE_SUMD=0;on=true;console.timeStamp('pre:start');};W.PRE_OFF=()=>{mark();on=false;console.timeStamp('pre:stop');};},[name,api]);}
 function PRE_TRACE(tr,name){if(!tr||!tr.traceEvents)return {err:tr&&tr.err||'no trace'};const E=tr.traceEvents,msg=e=>e.name==='TimeStamp'&&e.args&&e.args.data?e.args.data.message:'';
   const L=fs.readFileSync(path.resolve(__dirname,'..','index.html'),'utf8').split('\n'),g=L.findIndex(s=>s.includes('root.'+name+'='));let a=g,line=0;while(a>0&&!L[a].includes('(function(root){'))a--;
   for(let i=a;i<g;i++)if(L[i].includes('function step(){'))line=i+1;   // tracing 的行號從 1 算
@@ -2004,6 +2010,8 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
   //          fling-audio.js.part 從 0.10.1 起沒改過）：「≤ 50 ms」改成看 tracing——每一片牆鐘或 CPU ≤ 50 ms；當場算的那個工作牆鐘或 CPU ≤ 50 ms，
   //          或合成沒變慢（三首歌裡最快的一片算滿 16384 個取樣）而且「只當場算一個音」「被搶走一半以上」「整台機器 CPU 滿了」三者之一。另加每次當場算 ≤ 131072 個取樣（彈系最長的音 2.2 秒）。maxMs／demandMs 照樣印在 JSON
   //     c. 一要求換島就開始算新歌的音（確定性：JF.go 回來的那一刻，還沒換歌，佇列裡就已經有那首歌的音）
+  //     0.11.2：音樂要用、還沒算好的音改由急件工作（MessageChannel）分片算，快來不及才在那裡當場算完——PRE_MARK 也包住急件工作，所以那種當場算一樣受 b 的檢查；
+  //       急件的紀錄（urg／defer／forced／uMaxN…）只印在 JSON，門檻在第 34 節
   {
     const FP092={fling:'138:3e236ad5',wind:'92:d8225a',door:'128:1702ccb1',cookie:'151:aff6a125',sfx:'51:5f507812'};   // 0.9.2 算出來的（排了幾個音:雜湊）
     const p=await open(b,{width:412,height:915},'?dev=1',{unlock:true});
@@ -2038,7 +2046,8 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
         Q[id]={theme:at.theme,pending:at.pending,queued:at.queued};
         const w=await poll(q,id=>{const s=JFAUDIO.stats();if(!(JI.cur===id&&JF.flow==='play'&&s.theme===id&&s.warm.left===0))return null;PRE_OFF();return {...s.warm,cached:s.cached,late:s.late,skipped:s.skipped};},id,180000);   // 等多久不是門檻（同第 24h）
         const lt=await q.evaluate(T=>window.__LT.filter(x=>x[0]>=T).map(x=>[Math.round(x[0]-T),Math.round(x[1])]),at.T);
-        R[id]=w&&{slices:w.slices,maxN:w.maxN,maxMs:+w.maxMs.toFixed(1),demand:w.demand,demandN:w.demandN,demandMs:+w.demandMs.toFixed(1),left:w.left,cached:w.cached,longtasks:lt};
+        R[id]=w&&{slices:w.slices,maxN:w.maxN,maxMs:+w.maxMs.toFixed(1),demand:w.demand,demandN:w.demandN,demandMs:+w.demandMs.toFixed(1),left:w.left,cached:w.cached,longtasks:lt,
+          urgent:w.urg===undefined?null:{urg:w.urg,defer:w.defer,forced:w.forced,uSlices:w.uSlices,uMaxN:w.uMaxN,lateN:w.lateN}};
         await q.evaluate(()=>JI.toMap());await poll(q,()=>JI.flow==='map');}
       c1=PRE_CPU();tr=await PRE_TRACE_OFF(b,te);
       await cdp.send('Emulation.setCPUThrottlingRate',{rate:1});}
@@ -2485,6 +2494,88 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
     const D1=await lagCase('gl',g1,async()=>{await tabHide();await tabShow();});   // d. 分頁藏起來 → 回來
     ok(D1.pass,`loop-type engine, tab back in front (at least ${LAG*1000} ms injected): no skipped bar`,JSON.stringify({...D1,info:D1.info}));
     ok(p._errs.length===0,'no errors while waking engines with a late ctx.state',JSON.stringify(p._errs));
+    await p.context().close();
+  }
+
+  // 34) 換歌那一拍要的好幾個音，不在同一個工作裡一口氣當場算完（jelly 0.11.2；32、33 留給第 9 座島）。
+  //     以前：換到餅乾島，前奏第一格要四個音（低音 b41＋電鋼琴 h57 h60 h64）。預先算音雖然一要求就排、排最前面，但一片 3 ms、片與片空 8 ms、跳島中先停，
+  //       下一拍之前常常算不完 → 25 ms 排程計時器在同一個工作裡當場一口氣算完（測試組 12/21 第 28 節 trace：節流 4 倍 CPU 53～73 ms）。
+  //       引擎的 demandMs 是「一個音」的最大值，所以第 28 節舊的量法看不到「同一個工作好幾個音」。
+  //     現在：要求換島那一刻，新歌第一格的音放進急件清單（warm.uj）；排程器碰到還沒算好的音先記著（warm.defer），照原本的時間等急件工作一片一片算好再放，
+  //       快來不及才當場算（warm.forced）——一個工作最多當場算一個音（warm.burst＝一個 tick／急件工作當場算的最多幾個）。
+  //     量的是引擎自己數的東西（跟機器快慢無關）、a～d 不節流：
+  //     a. 要求的那一刻（JF.go 回來、還沒換歌）：餅乾島第一格還沒算好的三個電鋼琴音已經在急件清單（uj＝3；低音 b41 在開機那一批裡，已經算好）
+  //     b. 預先算音暫停（JFAUDIO.busy(true)，跟跳島中一樣）到換過去之後第 2 小節的第一格也排了：換歌那一拍、第 2 小節第一格（兩個新的電鋼琴音 h67 h70）都要用還沒算好的音——
+  //        每一個工作（25 ms 排程計時器、急件工作、音效）最多當場算一個音（PRE_MARK 包住每一個工作數 warm.demand 的增加，舊版也量得到；引擎自己數的 burst ≤ 1）——這兩條什麼情況都要過；
+  //        排程器真的把音記著等（defer ≥ 2）、急件每片 ≤ 16384＋1024 個取樣（當場算的那個音不算在片裡）、沒有音晚放（lateN 0）、沒有「快來不及只好當場算」（forced 0：
+  //        這裡不節流，急件工作幾十 ms 就算完三個音，離下一拍再近也來得及）——整台機器 CPU 滿了（閒置 < 25%，同第 24h／28 節的 PRE_BUSY）時 lateN、forced 只記錄
+  //        （照估計的速度快來不及就當場算，是保險、不是 bug；那時一個工作也只當場算一個，就是 e 釘住的）
+  //        量的工具也驗：包住的工作記到的當場算加起來＝引擎數的 demand（沒漏掉別條路）
+  //     c. 換歌那一拍放的音跟以前一樣：switchLog 的換歌時間 T 開始的正好是四個音——長度 floor(sr×0.95)（低音）＋floor(sr×1.1)×3（電鋼琴），
+  //        時間 T、T、T+0.005、T+0.010（AudioBufferSourceNode.start 的參數）；叫 start 的那一刻音訊時鐘還沒走到那個時間（沒有晚放；CPU 滿了只記錄）
+  {
+    const STARTS=`window.__ST=[];window.__STon=false;(()=>{const os=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(w,...a){try{if(window.__STon&&this.buffer)window.__ST.push([w,this.buffer.length,this.buffer.sampleRate,this.context.currentTime]);}catch(e){}return os.call(this,w,...a);};})();`;
+    const p=await open(b,{width:412,height:915},'?dev=1',{unlock:true,init:STARTS});
+    await PRE_MARK(p,'JFAUDIO',['sfx','stretch']);   // 開機前裝（25 ms 計時器、急件的 MessageChannel 都是開始之後才建）
+    await p.click('#bPlay');await toMapReady(p);
+    const idle=await poll(p,()=>{const s=JFAUDIO.stats();return s&&s.warm&&s.warm.left===0&&{theme:s.theme,uj:s.warm.uj};},null,90000);   // 開機那一批先算完
+    const c0=PRE_CPU();
+    const at=await p.evaluate(()=>{JFAUDIO.busy(true);JFAUDIO.warmReset();PRE_ON();window.__STon=true;const b0=JFAUDIO.stats().bars;JF.go(0,'cookie');const s=JFAUDIO.stats();
+      return {b0,theme:s.theme,pending:s.pending,uj:s.warm.uj,left:s.warm.left};});
+    // 等：換到餅乾島、之後又排了兩個小節線（第 1、2 小節的第一格），PQ 跟急件清單都清空（上限 30 秒，等多久不是門檻）
+    const w=await poll(p,b0=>{const s=JFAUDIO.stats(),L=s.switchLog,e=L[L.length-1];if(!(e&&e.to==='cookie'&&s.theme==='cookie'&&s.bars>=b0+2&&!s.warm.pq&&!s.warm.uj))return null;   // 舊版沒有 pq／uj（undefined）＝不用等
+      PRE_OFF();window.__STon=false;JFAUDIO.busy(false);return {T:e.t,warm:s.warm,late:s.late,skipped:s.skipped,maxd:window.PRE_MAXD,sumd:window.PRE_SUMD,st:window.__ST.slice()};},at.b0,30000);
+    const c1=PRE_CPU(),cpu=PRE_BUSY(c0,c1);
+    if(!w)await p.evaluate(()=>{window.__STon=false;JFAUDIO.busy(false);});
+    ok(!!idle&&at.theme!=='cookie'&&at.pending==='cookie'&&at.uj===3,'the moment Cookie Island is asked for, the three not-yet-rendered notes of its first beat are already in the urgent list (before the song switches on the next beat)',JSON.stringify({idle,at}));
+    const W=w&&w.warm,tool=!!w&&w.sumd===W.demand,clean=!!W&&W.lateN===0&&W.forced===0;
+    ok(!!W&&W.defer>=2&&W.uSlices>0&&W.uMaxN>0&&W.uMaxN<=16384+1024&&w.maxd<=1&&W.burst<=1&&tool&&(clean||cpu.busy),
+      'switching songs while pre-rendering is paused: no task renders more than one note on demand; notes not ready wait in order and are rendered in short urgent slices (≤16384+1024 samples), none starts late or has to be rendered on demand (CPU not full)',
+      JSON.stringify({W:W&&{defer:W.defer,urg:W.urg,uSlices:W.uSlices,uMaxN:W.uMaxN,uMaxMs:+(W.uMaxMs||0).toFixed(1),forced:W.forced,lateN:W.lateN,lateMs:+(W.lateMs||0).toFixed(1),burst:W.burst,demand:W.demand,demandN:W.demandN,rate:W.rate,slices:W.slices},
+        maxPerTask:w&&w.maxd,marked:w&&w.sumd,tool,clean,cpu,late:w&&w.late,skipped:w&&w.skipped}));
+    let F=null;
+    if(w){const T=w.T,sr=(w.st[0]||[0,0,44100])[2],X=w.st.filter(x=>x[0]>=T-0.001&&x[0]<=T+0.02).map(x=>({dt:Math.round((x[0]-T)*1e4)/10,n:x[1],early:+((x[0]-x[3])*1000).toFixed(1)})).sort((a,b)=>a.dt-b.dt||a.n-b.n);
+      const want=[{dt:0,n:Math.floor(sr*0.95)},{dt:0,n:Math.floor(sr*1.1)},{dt:5,n:Math.floor(sr*1.1)},{dt:10,n:Math.floor(sr*1.1)}].sort((a,b)=>a.dt-b.dt||a.n-b.n);
+      F={sr,got:X,want,same:X.length===4&&X.every((x,i)=>x.dt===want[i].dt&&x.n===want[i].n),onTime:X.every(x=>x.early>=0)};}
+    ok(!!F&&F.same&&(F.onTime||cpu.busy),'the first beat after the switch is the same four notes at the same times as before (bass at T, electric piano at T, T+5 ms, T+10 ms), each started before its time (CPU not full)',JSON.stringify({F,cpu}));
+    //     f.（製作人整合 0.11.2 時補）記著等過的音，照原本的時間放：第 2 小節第一格（h67 h70，b 的情況下一定是記著等、急件算好才放）跟離線算圖（render：不經過 tick、不會等）
+    //        的同一格一模一樣（離小節線的位移到 0.1 ms、取樣數）。叫 start 時已經晚了的音（start 的時間＝當下的音訊時鐘）只數個數、不比時間——CPU 沒滿時不能有。
+    //        為什麼要這一項：c 只看換歌那一拍，急件常常在換歌前就算好，那幾個音根本沒經過「記著等」。整合時把「等過的音晚 30 ms 放」弄壞，c 兩次只抓到一次。
+    let G=null;
+    if(w){const L=await p.evaluate(async()=>{const s=JFAUDIO.stats(),BAR=s.barLen,m={idle:!!s.idle,reed:!!s.reed,calm:!!s.calm};window.__ST=[];window.__STon=true;
+        try{await JFAUDIO.render(0.05+BAR+0.6,{theme:'cookie',segs:[{until:0.05+BAR+0.6,...m}]});}finally{window.__STon=false;}return {BAR,m,st:window.__ST.slice()};});
+      const pick=(S,t0)=>S.filter(x=>x[0]>=t0-0.001&&x[0]<=t0+0.02).map(x=>({dt:Math.round((x[0]-t0)*1e4)/10,n:x[1],late:Math.abs(x[0]-x[3])<0.001})).sort((a,b)=>a.dt-b.dt||a.n-b.n);
+      const o0=Math.min(...L.st.map(x=>x[0])),want=pick(L.st,o0+L.BAR).map(({dt,n})=>({dt,n})),got=pick(w.st,w.T+L.BAR),bag=want.map(x=>x.dt+':'+x.n);
+      const match=got.filter(x=>!x.late).every(x=>{const i=bag.indexOf(x.dt+':'+x.n);if(i<0)return false;bag.splice(i,1);return true;});
+      G={BAR:L.BAR,mode:L.m,want,got,late:got.filter(x=>x.late).length,same:want.length>=2&&got.length===want.length&&match};}
+    ok(!!G&&G.same&&(G.late===0||cpu.busy),'notes that had to wait for their render still start at their original times: the second bar\'s first beat matches an offline render exactly (none late, CPU not full)',JSON.stringify({G,cpu}));
+    ok(p._errs.length===0,'no errors while switching songs with pre-rendering paused',JSON.stringify(p._errs));
+    await p.context().close();
+  }
+  //     e. 最壞的情況（決定性）：急件工作一直輪不到（把引擎 MessageChannel 的訊息先扣著＝主執行緒被別的工作佔住、要求完馬上就換歌），預先算音也停著（busy）
+  //        → 換歌那一拍、第 2 小節第一格要的音全部只能「快來不及才當場算」。開機那一批算完才節流 4 倍：引擎估的合成速度是沒節流時量的，
+  //        當場算一個音實際花的時間比估的長 → 算完一個，下一個一定也快來不及——以前的做法（同一個工作把快來不及的全算完）在這裡一定會一個工作算兩個以上（0.11.2 初版量到 3 個、66 ms）。
+  //        要過：真的走了當場算（forced ≥ 2）、每個工作最多一個（引擎的 burst ≤ 1、PRE_MARK 每個工作數到的 ≤ 1）、量的工具對得上、沒有錯誤。
+  //        這一段不看準不準時：急件工作被扣著，一個 tick（25 ms 一次）只算一個，後面的音可能晚放——正常情況急件工作會緊接著算（b、c 看準時）
+  {
+    const HOLD=`window.__HOLDPM=false;window.__PMQ=[];(()=>{const op=MessagePort.prototype.postMessage;MessagePort.prototype.postMessage=function(...a){if(window.__HOLDPM){window.__PMQ.push([this,a]);return;}return op.apply(this,a);};
+      window.__PMFLUSH=()=>{window.__HOLDPM=false;const q=window.__PMQ.splice(0);q.forEach(([pt,a])=>op.apply(pt,a));return q.length;};})();`;
+    const p=await open(b,{width:412,height:915},'?dev=1',{unlock:true,init:HOLD});
+    await PRE_MARK(p,'JFAUDIO',['sfx','stretch']);
+    await p.click('#bPlay');await toMapReady(p);
+    const idle=await poll(p,()=>{const s=JFAUDIO.stats();return s&&s.warm&&s.warm.left===0&&{theme:s.theme,rate:s.warm.rate};},null,90000);
+    const cdp=await p.context().newCDPSession(p);await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});const c0=PRE_CPU();
+    const at=await p.evaluate(()=>{JFAUDIO.busy(true);JFAUDIO.warmReset();PRE_ON();window.__HOLDPM=true;const b0=JFAUDIO.stats().bars;JF.go(0,'cookie');const s=JFAUDIO.stats();
+      return {b0,theme:s.theme,pending:s.pending,uj:s.warm.uj};});
+    const w=await poll(p,b0=>{const s=JFAUDIO.stats(),L=s.switchLog,e=L[L.length-1];if(!(e&&e.to==='cookie'&&s.theme==='cookie'&&s.bars>=b0+2&&!s.warm.pq))return null;   // 舊版沒有 pq＝不用等
+      PRE_OFF();const held=window.__PMQ.length;window.__PMFLUSH();JFAUDIO.busy(false);return {warm:s.warm,held,late:s.late,maxd:window.PRE_MAXD,sumd:window.PRE_SUMD};},at.b0,60000);
+    await cdp.send('Emulation.setCPUThrottlingRate',{rate:1});const cpu=PRE_BUSY(c0,PRE_CPU());
+    if(!w)await p.evaluate(()=>{window.__PMFLUSH();JFAUDIO.busy(false);});
+    const W=w&&w.warm,tool=!!w&&w.sumd===W.demand;
+    ok(!!idle&&at.pending==='cookie'&&!!W&&W.forced>=2&&W.burst<=1&&w.maxd<=1&&tool&&p._errs.length===0,
+      'worst case (urgent work never gets a turn, pre-rendering paused, CPU throttled 4×): the notes the switch needs are rendered on demand, but never more than one per task',
+      JSON.stringify({idle,at,W:W&&{defer:W.defer,forced:W.forced,burst:W.burst,urg:W.urg,uSlices:W.uSlices,lateN:W.lateN,lateMs:+(W.lateMs||0).toFixed(1),demand:W.demand,demandN:W.demandN,demandMs:+(W.demandMs||0).toFixed(1),rate:W.rate},
+        held:w&&w.held,maxPerTask:w&&w.maxd,marked:w&&w.sumd,tool,cpu,late:w&&w.late,errs:p._errs}));
     await p.context().close();
   }
 

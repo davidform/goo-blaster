@@ -263,23 +263,25 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
     //      有暫停：跳島第一幀佇列裡就有東西（left>0；pending 只記錄——排程器可能在第一幀之前就換過去了），整段跳島 0 片、這段時間新算好的音全是當場算的（cached 增加數＝demand 增加數）；
     //        落地那一刻佇列還有東西（看得到「接著算」），之後輪詢到又切了 ≥5 片、多算好 >5 個音，或佇列清空（上限 20 秒）。
     //      把彈系的暫停拿掉的那份（JFAUDIO.busy 換成空函式）跳島中 ≥1 片＝這把尺看得到「跳島中在切片」；看不到就整項 FAIL，不會變成假綠
+    //    0.11.2：音樂要用、還沒算好的音改由急件工作分片算（warm.urg＝急件算好的音數；跳島中照樣會算，因為下一拍就要響——以前是當場一口氣算），
+    //      所以「這段時間新算好的音」＝當場算的（demand）＋急件算好的（urg）；預先算音（slices）照樣 0 片。舊版沒有 urg＝0
     {
       const growF=async off=>{const p=await open(b,{width:412,height:915},'',{seed:{'jfgame.hub':HUB_OPEN}});
         if(off)await p.evaluate(()=>{JFAUDIO.busy=()=>{};});
         await p.click('#bPlay');await toMapReady(p);
         const idle=await poll(p,()=>{const s=JFAUDIO.stats();return s&&s.warm&&s.warm.left===0&&{theme:s.theme,cached:s.cached,slices:s.warm.slices};},null,90000);   // 開機那一批先算完（不節流）
         await p.evaluate(IV=>{if(!new Function('id','return ('+IV+')(id)')('wind'))JI.camTo('wind');},INVIEW.toString());
-        await p.evaluate(()=>{window.__f=[];(function f(){const h=JI.hop,a=JFAUDIO.stats();__f.push([h?h.t:-1,a?a.cached:-1,a?a.warm.slices:-1,a?a.warm.demand:-1,a?a.warm.left:-1,a&&a.pending||'']);if(__f.length<4000)requestAnimationFrame(f);})();});
+        await p.evaluate(()=>{window.__f=[];(function f(){const h=JI.hop,a=JFAUDIO.stats();__f.push([h?h.t:-1,a?a.cached:-1,a?a.warm.slices:-1,a?a.warm.demand:-1,a?a.warm.left:-1,a&&a.pending||'',a?a.warm.urg||0:-1]);if(__f.length<4000)requestAnimationFrame(f);})();});
         await p.click('#iWind');await toMapReady(p);const land=await p.evaluate(()=>{const a=JFAUDIO.stats();return {at:JI.at,c:a.cached,s:a.warm.slices,left:a.warm.left};});
         // 落地後：又切片了（≥5 片、多算好 >5 個音；佇列先清空也算——風車島這次只排 16 個左右，CPU 忙時跳島越久、當場算掉的越多）
         const resumed=await poll(p,L=>{const a=JFAUDIO.stats();return a.warm.slices>L.s&&(a.warm.left===0||a.warm.slices>=L.s+5&&a.cached-L.c>5)&&{slices:a.warm.slices-L.s,cached:a.cached-L.c,left:a.warm.left};},land,20000);
         const s=await p.evaluate(()=>__f),errs=p._errs.slice();await p.context().close();
         const H=s.filter(x=>x[0]>=0),a=H[0],z=H[H.length-1];
         return {idle:!!idle&&idle.theme==='fling',at:land.at,landLeft:land.left,span:a&&z?+(z[0]-a[0]).toFixed(2):0,frames:H.length,queued:a?a[4]:null,pending:a?a[5]:null,
-          slices:a&&z?z[2]-a[2]:null,cached:a&&z?z[1]-a[1]:null,demand:a&&z?z[3]-a[3]:null,after:resumed||null,errs};};
+          slices:a&&z?z[2]-a[2]:null,cached:a&&z?z[1]-a[1]:null,demand:a&&z?z[3]-a[3]:null,urg:a&&z?z[6]-a[6]:null,after:resumed||null,errs};};
       const on=await growF(false),off=await growF(true);
       ok(on.idle&&off.idle&&on.at==='wind'&&off.at==='wind'&&on.span>=0.4&&off.span>=0.4&&on.queued>0&&
-        on.slices===0&&on.cached===on.demand&&off.slices>=1&&on.landLeft>0&&!!on.after&&on.errs.length===0&&off.errs.length===0,
+        on.slices===0&&on.cached===on.demand+on.urg&&off.slices>=1&&on.landLeft>0&&!!on.after&&on.errs.length===0&&off.errs.length===0,
         'fling engine: hopping to an island whose song is not rendered yet queues it at once, but slices nothing during the hop; resumes after landing',JSON.stringify({paused:on,unpaused:off}));
     }
   }

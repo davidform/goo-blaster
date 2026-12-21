@@ -867,8 +867,12 @@ function Engine(ctx,th0){
   const run=G=>{let r;do r=adv(G);while(!r.done);return r.value;};
   const gen=fn=>({g:fn(),n:0});
   const put=(key,d)=>{const b=ctx.createBuffer(1,d.length,sr);b.getChannelData(0).set(d);cache.set(key,b);return b;};
-  const WS={slices:0,maxN:0,maxMs:0,demand:0,demandN:0,demandMs:0,left:0};   // 預先算音的紀錄（stats().warm）
-  const B=(key,fn)=>{let b=cache.get(key);if(!b){const g=GEN.get(key)||gen(fn);GEN.delete(key);const s0=SYN,a0=performance.now();b=put(key,run(g));
+  const WS={slices:0,maxN:0,maxMs:0,demand:0,demandN:0,demandMs:0,left:0,   // 預先算音的紀錄（stats().warm）
+    defer:0,urg:0,uSlices:0,uMaxN:0,uMaxMs:0,forced:0,lateN:0,lateMs:0,burst:0};   // 0.11.2 急件的紀錄（見下面 drain 上面的說明）
+  // 0.11.2：LIVE＝現在是即時的 tick 在排程（離線算圖 render() 直接呼叫 scheduleUntil，LIVE 一直是 false，照舊當場算）。
+  //   LIVE 時還沒算好的音不當場算，B 先交回「工作」（lazy），play 把它照順序記進 PQ，之後由急件工作一片一片算（見 drain）
+  let LIVE=false,bN=0;const PQ=[];   // bN：這個工作（tick／急件工作）當場算了幾個音（WS.burst 記最大值；急件規定一個工作最多一個）
+  const B=(key,fn)=>{let b=cache.get(key);if(!b){if(LIVE)return {lazy:1,key,fn};const g=GEN.get(key)||gen(fn);GEN.delete(key);const s0=SYN,a0=performance.now();b=put(key,run(g));bN++;
     if(warmOn){const ms=performance.now()-a0;WS.demand++;if(SYN-s0>WS.demandN)WS.demandN=SYN-s0;if(ms>WS.demandMs)WS.demandMs=ms;}}return b;};
   // 每種音色一個「工作」＝[快取的名字, 產生 generator 的函式]；現在要用的時候 B(...工作)，預先算音時排進 WQ（名字跟 0.9.2 以前一模一樣）
   const jm=m=>['m'+m,()=>S_marimba(sr,m)],je=m=>['e'+m,()=>S_bell(sr,m)],jp=m=>['p'+m,()=>S_pizz(sr,m)],
@@ -905,7 +909,9 @@ function Engine(ctx,th0){
   // 同時發聲數用「時間窗」算（每個聲音的開始～結束），即時與離線都準；上限 40
   let peak=0,scheduled=0,late=0,skipped=0,bars=0;const counts={},V=[];
   const voicesAt=t=>{let n=0;for(const v of V)if(v[0]<=t&&v[1]>t)n++;return n;};
-  function play(buf,at,g,dest,rate,dur){
+  // 0.11.2：即時排程（LIVE）時，還沒算好的音（lazy）、或前面還有音在等的時候，照原本的參數、原本的順序記進 PQ，算好再 playNow（參數一個都不改）
+  function play(buf,at,g,dest,rate,dur){if(LIVE&&(buf.lazy||PQ.length)){PQ.push([buf,at,g,dest,rate,dur]);if(buf.lazy)WS.defer++;return null;}return playNow(buf,at,g,dest,rate,dur);}
+  function playNow(buf,at,g,dest,rate,dur){
     const t0=Math.max(at,ctx.currentTime),len=buf.duration/(rate||1),t1=t0+(dur?Math.min(len,dur+0.4):len);
     if(V.length>64){const c=ctx.currentTime-0.5;for(let i=V.length-1;i>=0;i--)if(V[i][1]<c)V.splice(i,1);}
     if(voicesAt(t0)>=40){skipped++;return null;}
@@ -1076,7 +1082,8 @@ function Engine(ctx,th0){
   E.theme=(id,now)=>{id=THEMES[id]?id:'fling';
     if(!running){useTheme(id,ctx.currentTime);pend=null;return;}
     if(id===TH.id){pend=null;pendNow=false;return;}
-    pend=id;pendNow=!!now;warmTheme(id);};   // 0.9.3：一要求就開始算新歌的音（以前要等真的換過去才排，第一格的音一定來不及＝當場算）
+    pend=id;pendNow=!!now;warmTheme(id);   // 0.9.3：一要求就開始算新歌的音（以前要等真的換過去才排，第一格的音一定來不及＝當場算）
+    if(warmOn&&Object.prototype.hasOwnProperty.call(THEMES,id)){UJ.unshift(...themeJobs(id,true));kick();}};   // 0.11.2：新歌第一格要用的音改走急件（見 drain 上面）；最新要求的排最前面（不是自己的歌名＝不排，跟 warmTheme 一樣不多一種當掉的方式）
   E.realign=()=>{   // 落後（分頁被藏起來、計時器被節流）就跳到下一個小節線，不補放積欠的音
     const now=ctx.currentTime;
     if(barStart+slotOff(slot)<now-0.03){late++;const nb=Math.ceil((now+0.05-barStart)/BAR);
@@ -1085,7 +1092,8 @@ function Engine(ctx,th0){
   // 0.11.1：只有 AudioContext 關掉（closed）才不排。以前寫 state!=='running'：resume() 之後音訊時鐘先走，state 要等主執行緒輪到一個工作才變 running，
   //   主執行緒忙時這段落差（量到 40～120 ms）比排好的量還長 → 時鐘追過排程器 → realign 跳到下一個小節線（最多約 2.1 秒沒音樂）。
   //   停住（hold、分頁藏起來＝suspend）時時鐘不走：最多排到「停住那一刻＋LOOK」＝一直在跑時本來就先排好的量，醒來才響，不會多排
-  E.tick=()=>{if(!running||ctx.state==='closed')return;E.realign();scheduleUntil(ctx.currentTime+LOOK);};
+  //   0.11.2：排程時 LIVE（還沒算好的音記進 PQ、不當場算）；排完先把 PQ 前面算好的 play 掉、快來不及的當場算完，剩下的交給急件工作
+  E.tick=()=>{if(!running||ctx.state==='closed')return;bN=0;drain(false);E.realign();LIVE=true;try{scheduleUntil(ctx.currentTime+LOOK);}finally{LIVE=false;}drain(false);kick();if(bN>WS.burst)WS.burst=bN;};
   // ---- 音效 ----
   let climb=0,lastHit=-9,lastColl=-9,collEnds=[],lastBonk=-9,lastWind=-9,lastCrumb=-9,stretchN=null,lastNotch=0;
   const nextBeat=t=>origin+Math.ceil((t-origin)/BEAT)*BEAT;
@@ -1160,16 +1168,48 @@ function Engine(ctx,th0){
       if(cache.has(k)){WQ.shift();continue;}
       let g=GEN.get(k);if(!g){g=gen(fn);GEN.set(k,g);}
       const r=adv(g);if(r.done){GEN.delete(k);put(k,r.value);WQ.shift();}}
-    const ms=performance.now()-t0;WS.slices++;if(SYN-s0>WS.maxN)WS.maxN=SYN-s0;if(ms>WS.maxMs)WS.maxMs=ms;WS.left=WQ.length;
+    const ms=performance.now()-t0;WS.slices++;if(SYN-s0>WS.maxN)WS.maxN=SYN-s0;if(ms>WS.maxMs)WS.maxMs=ms;WS.left=WQ.length;rate(SYN-s0,ms);
     if(WQ.length)setTimeout(step,GAP);else stepping=false;}
   function warm(jobs,first){if(first)WQ.unshift(...jobs);else WQ.push(...jobs);WS.left=WQ.length;if(!stepping){stepping=true;setTimeout(step,60);}}   // first：插到最前面（剛要換的那首歌比還沒算完的彈彈島音色急）
-  function themeJobs(id){   // 這首歌真的會用到的音（照譜算出來，不多算）；簧管、鐘琴高音區、木魚以外的音效樂器在彈彈島那一批裡（喀滋只在餅乾島用，跟著餅乾島算）
+  // ---- 0.11.2 急件：新歌第一拍要用的音、排程器（即時的 tick）要用卻還沒算好的音 ----
+  //   以前：換到餅乾島那一拍，前奏第一格要三個電鋼琴音（＋低音），B 在 tick 裡當場一口氣算完——同一個工作節流 4 倍 CPU 53～73 ms
+  //   （引擎記的 demandMs 是「一個音」的最大值，看不到加起來；預先算音雖然一要求就排、而且排最前面，但一片 3 ms、片與片空 8 ms、跳島中還先停，下一拍之前算不完）。
+  //   現在：① 要求換島的那一刻，新歌前奏第一格要用的音（themeJobs(id,true)）放進急件清單 UJ；
+  //         ② tick 裡碰到還沒算好的音不當場算，照原本的順序記在 PQ（play 的參數原封不動）。
+  //   急件工作：MessageChannel 一個接一個（中間不空 8 ms；也不管跳島中的 busy——這些是「下一拍就要響」的音，跳島中以前也是當場算），
+  //   每個工作跟預先算音一樣最多 3 ms 或 16384 個取樣；PQ 優先，PQ 前面算好的照原本的時間 playNow。
+  //   照估計的速度再拖下去會來不及（due：離要響 ≤ 前面累計還要算的時間＋SAFE）才當場算完 PQ 最前面那個音——但一個工作（tick 或急件工作）最多一個，
+  //   下一個交給緊接著的急件工作（以前是同一個工作一口氣算三個；現在三個音分在三個工作裡，算完的時間差不多，多的只有工作之間的空檔）。
+  //   估計＝還要算的取樣數（SEC＝各種音色最長幾秒，估多了只會早一點當場算）÷ 量到的合成速度 RATE（每一片預先算音／急件都更新，偏向慢的那一邊）
+  const UJ=[],SAFE=25,SEC={m:1.5,e:1.3,p:1.5,b:0.95,r:2.2,o:0.55,c:1.8,y:0.7,h:1.1,q:0.16,k:0.12,w:0.32,t:0.45,s:0.32,n:1};let RATE=0,ush=false,MC=null;
+  const rate=(n,ms)=>{if(n>=1024&&ms>0){const r=n/ms;RATE=RATE?Math.min(r,0.5*RATE+0.5*r):r;}};
+  const left=k=>{const g=GEN.get(k);return Math.max(1024,(SEC[k[0]]||2.2)*sr-(g?g.n:0));};
+  function due(){const now=ctx.currentTime*1000,seen=new Set(),R=RATE||500;let need=0;
+    for(const q of PQ){const j=q[0];if(j.lazy&&!cache.has(j.key)&&!seen.has(j.key)){seen.add(j.key);need+=left(j.key)/R;}if(q[1]*1000-now<=need+SAFE)return true;}
+    return false;}
+  function chunk(key,fn){let g=GEN.get(key);if(!g){g=gen(fn);GEN.set(key,g);}const r=adv(g);if(r.done){GEN.delete(key);put(key,r.value);WS.urg++;}}   // 算一段（1024 個取樣）；跟預先算音共用 GEN，誰先要誰接著算
+  function drain(sl){   // sl：急件工作（可以算一片）；tick 裡只 play 算好的、快來不及的當場算（一個工作最多一個音）
+    const t0=performance.now(),s0=SYN,can=()=>sl&&SYN-s0<SLICE_N&&performance.now()-t0<SLICE_MS;let fN=0,fMs=0;   // fN／fMs：這個工作當場算的那個音（不算進急件一片的紀錄）
+    for(;;){
+      if(PQ.length){const q=PQ[0],j=q[0];
+        if(j.lazy&&!cache.has(j.key)){if(due()){if(bN)break;const f0=SYN,a0=performance.now();B(j.key,j.fn);fN+=SYN-f0;fMs+=performance.now()-a0;WS.forced++;}else if(can())chunk(j.key,j.fn);else break;continue;}   // 一個工作最多當場算一個音（bN：這個工作已經當場算了幾個），剩下的交給下一個急件工作／tick
+        PQ.shift();const late=ctx.currentTime-q[1];if(late>0){WS.lateN++;if(late*1000>WS.lateMs)WS.lateMs=late*1000;}
+        playNow(j.lazy?cache.get(j.key):j,q[1],q[2],q[3],q[4],q[5]);continue;}
+      while(UJ.length&&cache.has(UJ[0][0]))UJ.shift();
+      if(UJ.length&&can()){chunk(UJ[0][0],UJ[0][1]);continue;}
+      break;}
+    if(sl&&SYN>s0){const n=SYN-s0-fN,ms=performance.now()-t0;if(n>0){WS.uSlices++;if(n>WS.uMaxN)WS.uMaxN=n;if(ms-fMs>WS.uMaxMs)WS.uMaxMs=ms-fMs;}rate(SYN-s0,ms);}}
+  function kick(){if(!(PQ.length||UJ.length)||ush)return;ush=true;
+    if(!MC&&typeof MessageChannel==='function'){MC=new MessageChannel();MC.port1.onmessage=lane;}
+    if(MC)MC.port2.postMessage(0);else setTimeout(lane,0);}
+  function lane(){ush=false;bN=0;drain(true);if(bN>WS.burst)WS.burst=bN;kick();}
+  function themeJobs(id,one){   // one（0.11.2）：只要前奏第一格（換歌那一拍）要用的音   // 這首歌真的會用到的音（照譜算出來，不多算）；簧管、鐘琴高音區、木魚以外的音效樂器在彈彈島那一批裡（喀滋只在餅乾島用，跟著餅乾島算）
     // 0.9.3 起照「第一次用到的時間」排：一小節一格一格走（條件跟下面 ARR 一樣），每小節走完再補上 0.9.2 清單裡這小節的其他音
     //   （三顆星才出來的鐘琴等）——算的是跟 0.9.2 同一組音，只是先用到的先算（例：餅乾島前奏第一格就要三個電鋼琴音＋低音）
     if(id==='fling')return [];   // 彈彈島的音全在下面 E.prewarm 那一批（跟以前一樣）
     const J=new Map(),add=j=>{if(!cache.has(j[0])&&!J.has(j[0]))J.set(j[0],j);},ns=THEMES[id].ns;
-    THEMES[id].song.forEach(S=>{const pcs=S.ch[0],i=S.idx,intro=S.sec==='I';
-      for(let k=0;k<ns;k++){
+    THEMES[id].song.forEach((S,b)=>{if(one&&b)return;const pcs=S.ch[0],i=S.idx,intro=S.sec==='I';
+      for(let k=0;k<(one?1:ns);k++){
         const x=S.mel[k];if(typeof x==='number'&&x>0)add(id==='wind'?jc(x):id==='cookie'?jr(x):jy(x));
         const tk=S.bl[k];if(tk&&tk!=='-'&&tk!=='.')add(jb(bassOf(pcs,tk)));
         if(id==='wind'){const P=harpOf(pcs),d=(S.sec==='B'?'R . 5 . 8 .':S.sec==='C'&&i<6?'R . . . 5 .':i===7?'R . 5 . . .':'R . 5 8 3 .').split(' ')[k];
@@ -1181,9 +1221,11 @@ function Engine(ctx,th0){
           if(c&&!(k===3&&i%4===3))(c[0]==='V'?epOf(pcs):shellOf(pcs)).forEach(m=>add(jh(m)));
           if(intro?(i===1&&(k===1||k===3||k===5)):low?k===5:(S.sec==='A'||S.sec==='A2')?(k===1||k===5):k%2===1)add(jw(k%4===1?0:1));}
       }
+      if(one)return;
       if(id==='wind'){const P=harpOf(pcs);[P.R,P[5],P[8],P[3]].forEach(m=>add(jp(m)));add(je(P[5]+12));}
       else if(id==='cookie'){epOf(pcs).forEach(m=>add(jh(m)));[cookieSpark(pcs,true),cookieSpark(pcs,false)].forEach(m=>add(je(m)));add(jq(60+pcs[2]));}
       else{const F=pairOf(pcs);F.R5.concat(F[38]).forEach(m=>add(jp(m)));[doorBell(pcs),doorSpark(pcs,true),doorSpark(pcs,false)].forEach(m=>add(je(m)));}});
+    if(one)return [...J.values()];
     if(id==='door'){add(jk(true));add(jk(false));}
     if(id==='cookie'){[0,1].forEach(v=>add(jw(v)));[0,1,2,3].forEach(v=>add(jx(v)));}
     return [...J.values()];}
@@ -1195,8 +1237,8 @@ function Engine(ctx,th0){
     jobs.push(j1('wh',S_whoosh),j1('th',S_thud),j1('su',S_suck),j1('pl',S_plop),j1('po',S_pop),j1('bk',S_bonk));
     warm(jobs);
   };
-  E.warmReset=()=>{Object.assign(WS,{slices:0,maxN:0,maxMs:0,demand:0,demandN:0,demandMs:0});};   // 測試：從現在開始重新記
-  E.stats=()=>({state:ctx.state,active:voicesAt(ctx.currentTime)+(stretchN?3:0),peak,scheduled,late,skipped,bars,counts:{...counts},cached:cache.size,ahead:running?Math.round((barStart+slotOff(slot)-ctx.currentTime)*1000):0,musicOn,sfxOn,idle,reed,calm,cachedSec:+[...cache.values()].reduce((a,b)=>a+b.duration,0).toFixed(1),theme:TH.id,pending:pend,switches,switchLog:SWL.slice(),kits:Object.keys(kits),barLen:BAR,warm:{...WS,left:WQ.length}});
+  E.warmReset=()=>{Object.assign(WS,{slices:0,maxN:0,maxMs:0,demand:0,demandN:0,demandMs:0,defer:0,urg:0,uSlices:0,uMaxN:0,uMaxMs:0,forced:0,lateN:0,lateMs:0,burst:0});};   // 測試：從現在開始重新記
+  E.stats=()=>({state:ctx.state,active:voicesAt(ctx.currentTime)+(stretchN?3:0),peak,scheduled,late,skipped,bars,counts:{...counts},cached:cache.size,ahead:running?Math.round((barStart+slotOff(slot)-ctx.currentTime)*1000):0,musicOn,sfxOn,idle,reed,calm,cachedSec:+[...cache.values()].reduce((a,b)=>a+b.duration,0).toFixed(1),theme:TH.id,pending:pend,switches,switchLog:SWL.slice(),kits:Object.keys(kits),barLen:BAR,warm:{...WS,left:WQ.length,pq:PQ.length,uj:UJ.length,rate:Math.round(RATE)}});
   const mbuf=new Float32Array(1024);
   E.meter=()=>{ana.getFloatTimeDomainData(mbuf);let p=0;for(const v of mbuf)p=Math.max(p,Math.abs(v));return p;};
   E.debug=()=>{const s=E.stats();return `audio ${s.state} voices ${s.active} (peak ${s.peak})\nahead ${s.ahead}ms late ${s.late} skip ${s.skipped}`;};
@@ -2991,7 +3033,7 @@ const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};   // 
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 
 // ---- 版本號（正式版自己的版本，跟 GOO BLASTER 的 v0.9.xx 分開；顯示在標題畫面）----
-const BUILD='0.11.1';
+const BUILD='0.11.2';
 // ---- 文字（做內容的階段只做英文＋繁中；11 種語言是製作計畫第 8 步。預設英文，不自動偵測）----
 const L={
  en:{title:'Jelly Fling',sub:'8 islands · 48 rooms',play:'Play',sound:'Best with sound on 🔊',lang:'中文',
