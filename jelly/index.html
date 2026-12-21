@@ -1294,6 +1294,26 @@ function Engine(ctx,th0){
     if(!MC&&typeof MessageChannel==='function'){MC=new MessageChannel();MC.port1.onmessage=lane;}
     if(MC)MC.port2.postMessage(0);else setTimeout(lane,0);}
   function lane(){ush=false;bN=0;drain(true);if(bN>WS.burst)WS.burst=bN;kick();}
+  // ---- 0.15.1 跳島落地的 stick：要求跳島的那一刻，把落地要用、還沒算好的音色放進急件（跟 0.11.2 新歌第一格同一條路）----
+  //   以前：彈系引擎剛啟動（英雄從圈圈型的島跳過來）或開機那一批還沒算到時，落地那一下 E.sfx('stick') 在畫地圖的那一幀裡當場算
+  //   重擊＋黏住＋木琴三個音（跳島中預先算音是停的；量到的數字見 history.md 0.15.1）。現在：hub 一要求跳島就叫 prep，跳島的 0.75 秒裡由急件工作一片一片算好；落地時照原本的時間、原本的音放。
+  //   木琴是哪個音要看「落地那一刻的和弦」（climbTone）：照排程器的路往前走（chordsAhead，不排音、不改任何狀態），這段時間會用到的和弦各放一個候選。
+  //   猜不中（例如極端掉幀、跳到一半落後跳小節）就跟以前一樣當場算——只會比以前少，不會多。
+  function chordsAhead(sec){
+    const now=ctx.currentTime,end=now+sec,R=[];if(TL.length&&TL[0].t<=now+1e-4)R.push(chordAt(now));if(!running)return R;
+    let th=TH,S=SONG,ns=NS,bt=BEAT,sw=SW,bl=BAR,b=bar,k=slot,bs=barStart,p=pend;const pn=pendNow;
+    const off=k=>Math.floor(k/2)*bt+(k%2?sw*bt:0);
+    for(let n=0;n<256&&bs+off(k)<end;n++){   // 跟 scheduleUntil 同一條路：換島在下一拍（停著醒來就換）、每半小節一個和弦（doSlot 記 TL 的地方）
+      if(p&&(pn||k%2===0)){bs+=off(k);th=THEMES[p];S=th.song;ns=th.ns;bt=60/th.bpm;sw=th.sw;bl=bt*ns/2;b=0;k=0;p=null;}
+      if(k===0||k===ns/2)R.push(S[b].ch[k<ns/2?0:1]);
+      if(++k===ns){k=0;b=b+1>=S.length?th.loopAt:b+1;bs+=bl;}}
+    return R;}
+  E.prep=(name,sec)=>{if(name!=='stick')return;
+    const add=j=>{if(!cache.has(j[0])&&!UJ.some(u=>u[0]===j[0]))UJ.push(j);};   // 排在新歌第一格的音後面（那些下一拍就要響）
+    add(j1('th',S_thud));add(j1('su',S_suck));
+    for(const pcs of chordsAhead(sec+0.5)){const L=ladder(pcs),i=L.findIndex(m=>m>=72),s=i<0?0:i;   // 跟 climbTone 同一個算法；2 秒內剛撞過（climb 還沒歸零）的話，現在的 climb 那一格也放
+      add(jm(L[s]));if(ctx.currentTime-lastHit<=2)add(jm(L[Math.min(L.length-1,s+climb)]));}
+    kick();};
   function themeJobs(id,one){   // one（0.11.2）：只要前奏第一格（換歌那一拍）要用的音   // 這首歌真的會用到的音（照譜算出來，不多算）；簧管、鐘琴高音區、木魚以外的音效樂器在彈彈島那一批裡（喀滋只在餅乾島用，跟著餅乾島算）
     // 0.9.3 起照「第一次用到的時間」排：一小節一格一格走（條件跟下面 ARR 一樣），每小節走完再補上 0.9.2 清單裡這小節的其他音
     //   （三顆星才出來的鐘琴等）——算的是跟 0.9.2 同一組音，只是先用到的先算（例：餅乾島前奏第一格就要三個電鋼琴音＋低音）
@@ -1354,6 +1374,7 @@ const API={
   busy(v){busy=!!v;},
   warmReset(){if(E)E.warmReset();},
   sfx(n,o){if(E&&sfxOn)E.sfx(n,o);},
+  prep(n,s){if(E&&sfxOn)E.prep(n,s);},   // 0.15.1：hub 一要求跳島就叫（落地的 stick 要用的音色先排進急件）；s＝幾秒後落地
   stretch(t,s){if(E&&sfxOn)E.stretch(t,s);},
   stretchEnd(){if(E)E.stretchEnd();},
   frame(idle){if(E)E.frame(idle);},
@@ -3266,7 +3287,7 @@ const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};   // 
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 
 // ---- 版本號（正式版自己的版本，跟 GOO BLASTER 的 v0.9.xx 分開；顯示在標題畫面）----
-const BUILD='0.15.0';
+const BUILD='0.15.1';
 // ---- 文字（做內容的階段只做英文＋繁中；11 種語言是製作計畫第 8 步。預設英文，不自動偵測）----
 const L={
  en:{title:'Jelly Fling',sub:'10 islands · 60 rooms',play:'Play',sound:'Best with sound on 🔊',lang:'中文',
@@ -3760,6 +3781,7 @@ function hopTo(id){
   if(id===at){bump=1;if(started[at])IS[at].AU.sfx('ui');return;}
   const from=at;at=id;H.at=id;H.hops++;saveH();
   sound(id);IS[id].AU.mood('calm');IS[id].AU.sfx('ui');
+  if(!loopy(id))IS[id].AU.prep('stick',HOP_T);   // 0.15.1：落地的 stick 要用、還沒算好的音色現在就排進急件（跳島中照樣算），落地那一幀不用當場算
   hop={from,to:id,t:0,c0:camY};free=false;kbdFocus=null;camV=0;drag=null;flow='hop';busy(true);pills();card();hudMap();   // 鏡頭從現在的位置跟著英雄移到目的地（0.8.0）
 }
 

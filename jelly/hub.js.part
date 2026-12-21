@@ -20,7 +20,7 @@ const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};   // 
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 
 // ---- 版本號（正式版自己的版本，跟 GOO BLASTER 的 v0.9.xx 分開；顯示在標題畫面）----
-const BUILD='0.15.0';
+const BUILD='0.15.1';
 // ---- 文字（做內容的階段只做英文＋繁中；11 種語言是製作計畫第 8 步。預設英文，不自動偵測）----
 const L={
  en:{title:'Jelly Fling',sub:'10 islands · 60 rooms',play:'Play',sound:'Best with sound on 🔊',lang:'中文',
@@ -514,6 +514,7 @@ function hopTo(id){
   if(id===at){bump=1;if(started[at])IS[at].AU.sfx('ui');return;}
   const from=at;at=id;H.at=id;H.hops++;saveH();
   sound(id);IS[id].AU.mood('calm');IS[id].AU.sfx('ui');
+  if(!loopy(id))IS[id].AU.prep('stick',HOP_T);   // 0.15.1：落地的 stick 要用、還沒算好的音色現在就排進急件（跳島中照樣算），落地那一幀不用當場算
   hop={from,to:id,t:0,c0:camY};free=false;kbdFocus=null;camV=0;drag=null;flow='hop';busy(true);pills();card();hudMap();   // 鏡頭從現在的位置跟著英雄移到目的地（0.8.0）
 }
 

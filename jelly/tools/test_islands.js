@@ -3809,6 +3809,64 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
     });
   }
 
+  // 39) 跳島落地的 stick 不在畫地圖的那一幀裡當場算（jelly 0.15.1，音樂組做的時候叫 0.13.1；38、40 是介面組）。
+  //     以前：落地那一下 hub 叫 sfx('stick')（重擊 th＋黏住 su＋木琴 climbTone），走 E.sfx、不經過排程器（預先算音／急件）。彈系引擎剛被這一跳叫起來
+  //       （英雄從圈圈型的島跳過來），或開機那一批還沒算到 th／su（排在那一批最後面）時，跳島中預先算音又是停的 → 三個音在落地那一幀（rAF）裡當場算
+  //       （音樂組 12/21：Pixel 7 節流 4 倍，從圈圈島跳到彈系島，落地那一幀裡 stick 當場算 3 個音 37～62 ms、整個工作 56～91 ms、12/12 次是 longtask；見 history.md 0.15.1）。
+  //     現在：hopTo 一要求跳島就叫 prep('stick',HOP_T)：還沒算好的 th、su、落地時可能用到的木琴音（照排程器的路往前走，那段時間的和弦各一個）放進急件，
+  //       跳島的 0.75 秒裡一片一片算好（急件不管跳島中的 busy）；落地時照原本的時間、原本的音放。
+  //     量的是引擎自己數的東西（warm.demand＝當場算了幾個音、warm.uj＝急件清單裡幾個），不節流、真的點地圖上的島：
+  //     a. 要求跳島的那一刻（英雄在圈圈島、彈系引擎就是被這一跳叫起來的；彈彈／風車／糖果門／餅乾四首歌）：落地要用的音已經在急件清單（prep 回來時 uj ≥ 3：th、su、至少一個木琴音）
+  //     b. 落地那一下 sfx('stick') 當場算 0 個音、急件清單已經清空（上面四種＋「引擎在跑、要換到糖果門島的歌、開機那一批一直停著」：木琴音要照換過去的歌猜）。
+  //        整台機器 CPU 滿了（PRE_BUSY）只記錄——急件 0.75 秒內算不完就照以前當場算，不會更糟
+  //     c. 落地的聲音跟以前一樣：sfx('stick') 裡面叫了三個 start，時間 t、t＋4 ms、t＋10 ms；重擊、黏住的取樣跟 d（以前那條路：當場算）逐一相同（整個 buffer 的校驗和），
+  //        木琴音如果是同一個音（長度一樣）也要相同
+  //     d. 最壞的情況（決定性；也是量的工具的驗證）：急件工作一直輪不到（扣住引擎的 MessageChannel）→ 落地照以前當場算（demand 至少增加 2：su、木琴不會被音樂先算到），
+  //        照樣放三個音、沒有錯誤
+  {
+    const HUB39=at=>JSON.stringify({v:1,at,opened:1,pick:['fling'],hops:0,cleared:{},mapN:10,unlocked:{wind:1,door:1,cookie:1,drift:1,pipe:1,mirror:1,film:1,buddy:1}});
+    const P39=`(()=>{const W=window,R=W.__p39={st:[],sx:[],pr:[],cur:false,hold:false,pmq:[]};
+      const os=AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start=function(w,...a){try{R.ac=this.context;if(R.cur&&this.buffer){const d=this.buffer.getChannelData(0);let s=0,q=0;for(let i=0;i<d.length;i++){s+=d[i];q+=Math.abs(d[i]);}
+        R.st.push({w,ct:this.context.currentTime,n:this.buffer.length,ck:s.toFixed(7)+'/'+q.toFixed(7)});}}catch(e){}return os.call(this,w,...a);};
+      const op=MessagePort.prototype.postMessage;MessagePort.prototype.postMessage=function(...a){if(R.hold){R.pmq.push([this,a]);return;}return op.apply(this,a);};
+      W.__p39flush=()=>{R.hold=false;const q=R.pmq.splice(0);q.forEach(([pt,a])=>op.apply(pt,a));return q.length;};
+      let A=null;Object.defineProperty(W,'JFAUDIO',{configurable:true,get(){return A;},set(v){A=v;
+        const sx=A.sfx;A.sfx=function(n){const s0=A.stats(),d0=s0&&s0.warm?s0.warm.demand:0,k=R.st.length,c0=R.ac?R.ac.currentTime:null;R.cur=n==='stick';
+          try{return sx.apply(this,arguments);}finally{R.cur=false;if(n==='stick'){const s1=A.stats();R.sx.push({dem:s1.warm.demand-d0,uj:s1.warm.uj,pq:s1.warm.pq,theme:s1.theme,c0,st:R.st.slice(k)});}}};
+        if(A.prep){const pr=A.prep;A.prep=function(n,s){try{return pr.apply(this,arguments);}finally{const st=A.stats();R.pr.push({n,s,uj:st&&st.warm?st.warm.uj:null,c0:R.ac?R.ac.currentTime:null});}};}}});})();`;
+    // 一頁：英雄站在 at，（pre）之後真的點 to 跳過去，等落地那一下的 stick
+    async function land39(at,to,o){o=o||{};const p=await open(b,{width:412,height:915},'',{seed:{'jfgame.hub':HUB39(at)},init:P39});
+      if(o.pause)await p.evaluate(()=>JFAUDIO.busy(true));   // 開機那一批一直停著（hub 落地時會 busy(false)）
+      await p.click('#bPlay');await toMapReady(p);
+      if(o.pause)await poll(p,()=>{const s=JFAUDIO.stats();return s&&s.bars>=1;},null,8000);   // 引擎在跑（排了第一小節）才跳：換歌走「下一拍」那條路
+      const pre=await p.evaluate(()=>({jf:!!JFAUDIO.stats(),at:JI.at}));
+      if(o.hold)await p.evaluate(()=>{__p39.hold=true;});
+      const c0=PRE_CPU();const hopped=await hop(p,to);
+      const L=await poll(p,()=>__p39.sx.length?__p39.sx[0]:null,null,15000);const cpu=PRE_BUSY(c0,PRE_CPU());
+      const held=o.hold?await p.evaluate(()=>__p39flush()):0;const pr=await p.evaluate(()=>__p39.pr.slice());
+      return {p,pre,hopped:!!hopped,L,pr,cpu,held};}
+    const R39={},errs=[];
+    for(const to of ['fling','wind','door','cookie']){const r=await land39('loop',to);R39[to]=r;errs.push(...r.p._errs);await r.p.context().close();}
+    {const r=await land39('fling','door',{pause:true});R39.pend=r;errs.push(...r.p._errs);await r.p.context().close();}
+    {const r=await land39('loop','wind',{hold:true});R39.hold=r;errs.push(...r.p._errs);await r.p.context().close();}
+    const A=['fling','wind','door','cookie'].map(k=>{const r=R39[k],q=r.pr.find(x=>x.n==='stick');return {to:k,cold:!r.pre.jf,from:r.pre.at,uj:q?q.uj:null,pass:!r.pre.jf&&r.pre.at==='loop'&&r.hopped&&!!q&&q.uj>=3};});
+    ok(A.every(x=>x.pass),'39a the moment a hop to a fling-type island is asked for (its engine just started by that hop), the landing\'s not-yet-rendered sounds (thud, suck, marimba) are already in the urgent list',JSON.stringify(A));
+    const B=['fling','wind','door','cookie','pend'].map(k=>{const r=R39[k],L=r.L,q=r.pr.find(x=>x.n==='stick'),hopS=L&&q&&L.c0!==null&&q.c0!==null?+(L.c0-q.c0).toFixed(3):null;
+      return {to:k,dem:L&&L.dem,uj:L&&L.uj,theme:L&&L.theme,hopS,cpu:r.cpu,pass:!!L&&!!q&&(L.dem===0||r.cpu.busy&&L.uj>0||hopS>1.25)};});   // 急件清單清空了還得當場算＝猜錯（不管 CPU）；CPU 滿了、急件還沒算完才放行；落地比要求晚 1.25 秒以上（猜的範圍外）也放行
+    ok(B.every(x=>x.pass)&&R39.pend.pr.some(x=>x.n==='stick'),'39b landing renders no sound on demand: the stick\'s sounds were rendered in urgent slices during the hop (cold engine × 4 songs, and a running engine switching songs with pre-rendering paused; CPU full → recorded only)',JSON.stringify(B));
+    // 每個音離設計的時間晚幾 ms：設計＝sfx 一進來的音訊時鐘 c0＋5 ms（E.sfx 的 t）＋0／4／10 ms。晚了＝叫 start 時已經過了那個時間（playNow 的 max(at, 現在)）。
+    //   容許 3 ms：這個 Chromium 的音訊時鐘一步 2.9 ms（128 個取樣），偶爾一次跳 5.8～11.6 ms（12/21 量的），不是當場算造成的
+    const H=R39.hold,HL=H.L,ck=L=>L&&L.st.length===3&&L.c0!==null?L.st:null,lateMs=(L,s)=>s.map((x,i)=>Math.round((x.w-(L.c0+0.005+[0,0.004,0.01][i]))*1e5)/100);
+    const C=['fling','wind','door','cookie','pend','hold'].map(k=>{const L=R39[k].L,s=ck(L),lt=s&&lateMs(L,s);return {to:k,n:s&&s.map(x=>x.n),lateMs:lt,cpu:R39[k].cpu,
+      pass:!!s&&(lt.every(v=>Math.abs(v)<=3)||k==='hold'||R39[k].cpu.busy)};});   // d（以前那條路）只記錄
+    const hs=ck(HL),ws=ck(R39.wind.L);
+    const same=!!hs&&!!ws&&hs[0].ck===ws[0].ck&&hs[1].ck===ws[1].ck&&hs[0].n===ws[0].n&&hs[1].n===ws[1].n&&(hs[2].n!==ws[2].n||hs[2].ck===ws[2].ck);
+    ok(C.every(x=>x.pass)&&same,'39c the landing sounds as designed: three notes at t, t+4 ms, t+10 ms (each within 3 ms, CPU not full); the thud and suck (and the marimba when it is the same note) are sample-for-sample the ones rendered on demand',JSON.stringify({C,same,marimbaSameNote:!!hs&&!!ws&&hs[2].n===ws[2].n}));
+    ok(!!HL&&HL.dem>=2&&!!hs&&H.hopped,'39d worst case (urgent work never gets a turn): the landing falls back to rendering on demand as before (the measure sees it: demand +2 or more) and still plays all three notes',JSON.stringify({dem:HL&&HL.dem,starts:hs&&hs.length,lateMs:hs&&lateMs(HL,hs),held:H.held,pr:H.pr}));   // held：扣住的訊息（沒有 prep 的版本可能一個都沒有：音樂第一格都走 tick 裡的保險，PQ 沒剩下）
+    ok(errs.length===0,'39e no errors while hopping to fling-type islands',JSON.stringify(errs));
+  }
+
   // 10) 效能（CPU 節流 4 倍、dsf 1）：地圖上（浪花＋英雄在六座島之間跳（0.9.0 起含漂漂島；地圖會捲，目的地不在畫面裡就先 JI.camTo 過去），戴著會轉的螺旋槳帽）；兩種島各畫一次最重的情況
   //     0.11.0：加鏡子島 mi6（兩面鏡子、畫線時 3 條雙胞胎線）；0.12.0：加果凍膜島 f6（三片膜、拉著不放時預覽線穿過膜）；0.13.0：加手牽手島 bu6（4 條糖繩、預覽拆開一組時糖繩拉直＋閃）
   if(process.env.SKIP_PERF)console.log('SKIP perf (parallel run)');else{

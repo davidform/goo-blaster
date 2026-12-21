@@ -2061,6 +2061,51 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
     }
   }
 
+  // 33) 跳島落地的 stick 先排進急件的邊角（jelly 0.15.1，音樂組做的時候叫 0.13.1；主要的驗收在 islands 第 39 節）
+  //     a. 音效關著跳島：prep 什麼都不排（急件清單 0）、落地一個音都不放、沒有錯誤；打開音效再跳一次，落地當場算 0 個音
+  //     b. 剛落地馬上又跳（第二次落地離第一次 ≤ 2 秒＝climbTone 的 climb 還沒歸零，木琴往上一格）：第二次落地也當場算 0 個音（prep 也放了「現在的 climb 那一格」）
+  //     c. 從圈圈島跳回彈系島（彈系引擎停著＝hold，醒來的第一格就換歌：pendNow 那條路；開機那一批一直停著）：落地當場算 0 個音
+  //     b、c 的規則跟第 39 節 b 一樣：急件清單清空了還得當場算＝猜錯（不管 CPU）；整台機器 CPU 滿了、落地時急件還沒算完，或落地比要求晚 1.25 秒以上（掉幀太多）才只記錄。
+  //       b 的兩次落地隔超過 2 秒＝沒測到 climb：CPU 沒滿時算紅（測試自己沒做到它說的事），CPU 滿了只記錄
+  {
+    const CPU=()=>{try{const a=fs.readFileSync('/proc/stat','utf8').split('\n')[0].trim().split(/\s+/).slice(1,9).map(Number);return {idle:a[3]+a[4],total:a.reduce((x,y)=>x+y,0)};}catch(e){return null;}};
+    const BUSY=(a,b)=>{if(!a||!b||b.total<=a.total)return false;return (b.idle-a.idle)/(b.total-a.total)<0.25;};   // 同 islands 的 PRE_BUSY：4 核加起來閒置 < 25%
+    const HUB33=at=>JSON.stringify({v:1,at,opened:1,pick:['fling'],hops:0,cleared:{},mapN:10,unlocked:{wind:1,door:1,cookie:1,drift:1,pipe:1,mirror:1,film:1,buddy:1}});
+    const P33=`(()=>{const W=window,R=W.__p33={st:[],sx:[],pr:[],cur:false};
+      const os=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(w,...a){try{R.ac=this.context;if(R.cur&&this.buffer)R.st.push(this.buffer.length);}catch(e){}return os.call(this,w,...a);};
+      let A=null;Object.defineProperty(W,'JFAUDIO',{configurable:true,get(){return A;},set(v){A=v;
+        const sx=A.sfx;A.sfx=function(n){const s0=A.stats(),d0=s0&&s0.warm?s0.warm.demand:0,k=R.st.length,c0=R.ac?R.ac.currentTime:null;R.cur=n==='stick';
+          try{return sx.apply(this,arguments);}finally{R.cur=false;if(n==='stick'){const s1=A.stats();R.sx.push({dem:s1.warm.demand-d0,uj:s1.warm.uj,c0,starts:R.st.length-k});}}};
+        if(A.prep){const pr=A.prep;A.prep=function(n,s){try{return pr.apply(this,arguments);}finally{const st=A.stats();R.pr.push({n,uj:st&&st.warm?st.warm.uj:null,c0:R.ac?R.ac.currentTime:null});}};}}});})();`;
+    const J=o=>JSON.stringify(o);
+    const verdict=(L,q,busy)=>{const hopS=L&&q&&L.c0!==null&&q.c0!==null?+(L.c0-q.c0).toFixed(3):null;return {dem:L&&L.dem,uj:L&&L.uj,hopS,busy,pass:!!L&&!!q&&(L.dem===0||busy&&L.uj>0||hopS>1.25)};};
+    const landN=(p,n)=>poll(p,n=>__p33.sx.length>=n?__p33.sx[n-1]:null,n,15000);
+    // a. 音效關著
+    {const p=await open(b,{width:412,height:915},'',{seed:{'jfgame.hub':HUB33('loop')},init:P33});await p.click('#bPlay');await toMapReady(p);
+      await p.click('#bSfx');const off=await p.evaluate(()=>document.getElementById('bSfx').getAttribute('aria-pressed'));
+      await hop(p,'wind');const L1=await landN(p,1);const pr1=await p.evaluate(()=>__p33.pr.slice());
+      await p.click('#bSfx');const c0=CPU();await hop(p,'door');const L2=await landN(p,2);const busy=BUSY(c0,CPU());const pr=await p.evaluate(()=>__p33.pr.slice());
+      const q1=pr1.find(x=>x.n==='stick'),V=verdict(L2,pr.filter(x=>x.n==='stick')[1],busy);
+      ok(off==='false'&&!!L1&&L1.starts===0&&L1.dem===0&&(!q1||q1.uj===0)&&V.pass&&p._errs.length===0,
+        '33a hopping with sound effects off queues nothing and the landing is silent; after turning them back on, the next landing renders nothing on demand',J({off,L1,prep1:q1,second:V,errs:p._errs}));
+      await p.context().close();}
+    // b. 剛落地馬上又跳
+    {const p=await open(b,{width:412,height:915},'',{seed:{'jfgame.hub':HUB33('loop')},init:P33});await p.click('#bPlay');await toMapReady(p);
+      const c0=CPU();await hop(p,'wind');const L1=await landN(p,1);await hop(p,'door');const L2=await landN(p,2);const busy=BUSY(c0,CPU());const pr=await p.evaluate(()=>__p33.pr.filter(x=>x.n==='stick'));
+      const gap=L1&&L2&&L1.c0!==null&&L2.c0!==null?+(L2.c0-L1.c0).toFixed(3):null,V1=verdict(L1,pr[0],busy),V2=verdict(L2,pr[1],busy);
+      ok(V1.pass&&V2.pass&&gap!==null&&(gap<=2||busy)&&p._errs.length===0,'33b hopping again right after landing (marimba one step up): the second landing also renders nothing on demand',J({gap,first:V1,second:V2,errs:p._errs}));
+      await p.context().close();}
+    // c. 從圈圈島跳回彈系島（彈系引擎停著）
+    {const p=await open(b,{width:412,height:915},'',{seed:{'jfgame.hub':HUB33('fling')},init:P33});await p.evaluate(()=>JFAUDIO.busy(true));   // 開機那一批停著
+      await p.click('#bPlay');await toMapReady(p);await poll(p,()=>{const s=JFAUDIO.stats();return s&&s.bars>=1;},null,8000);
+      await hop(p,'loop');await poll(p,()=>JI.flow==='map'&&JI.at==='loop',null,8000);await p.evaluate(()=>JFAUDIO.busy(true));   // 落地時 hub 會 busy(false)：再停一次
+      const held=await p.evaluate(()=>({held:JFAUDIO.held,state:JFAUDIO.stats().state}));
+      const c0=CPU();await hop(p,'wind');const L=await landN(p,1);const busy=BUSY(c0,CPU());const pr=await p.evaluate(()=>__p33.pr.filter(x=>x.n==='stick'));
+      const V=verdict(L,pr[pr.length-1],busy);
+      ok(held.held&&V.pass&&!!L&&L.starts===3&&p._errs.length===0,'33c hopping back from a loop-type island (fling-type engine on hold, the song switches on its first beat after waking): the landing renders nothing on demand',J({held,landing:V,starts:L&&L.starts,errs:p._errs}));
+      await p.context().close();}
+  }
+
   await b.close();
   console.log(`\n${pass} passed, ${fail} failed${fail?' → '+fails.join(' | '):''}`);
   process.exit(fail?1:0);
