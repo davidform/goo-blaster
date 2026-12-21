@@ -19,6 +19,8 @@ const L={
    big:'Big catch!',snip:'Snip!',spike:'Pop!',empty:'Missed',
    dr1:'Go with the flow',dr2:'Which whirlpool?',dr3:'Spikes by the river',dr4:'Round the spike',dr5:'Snipper by the river',dr6:'Everything flows',
    hintFlow:'The water carries the gummies to the whirlpool. Loop them there!',
+   mi1:'Mirror, mirror',mi2:'Lying-down mirror',mi3:'Mind the twin',mi4:'Almost twins',mi5:'Snipper on the mirror',mi6:'Two mirrors',
+   hintMirror:'The mirror copies your loop. Catch both sides at once!',
    endT:'All 6 rooms done!',endS:'Can you catch them all with fewer loops?',roomN:'Room {0}',
    restartAll:'Play from room 1',restart:'Restart room',music:'Music',sfx:'Sound effects',
    notes:'visits {0} · {1} min · replays of cleared rooms {2} · loops {3} (missed {4}, snipped {5}, popped {6}) · catches of 5+: {7} · touch/mouse/pen {8}'},
@@ -30,6 +32,8 @@ const L={
    big:'大豐收！',snip:'喀擦！',spike:'啵！',empty:'沒圈到',
    dr1:'順著水流',dr2:'去哪個漩渦？',dr3:'河邊的尖刺',dr4:'繞著尖刺轉',dr5:'河邊的剪剪蟲',dr6:'全部一起漂',
    hintFlow:'水會把軟糖帶到漩渦，在那裡把牠們圈起來！',
+   mi1:'鏡子鏡子',mi2:'躺下來的鏡子',mi3:'小心雙胞胎',mi4:'差一點的雙胞胎',mi5:'鏡子上的剪剪蟲',mi6:'兩面鏡子',
+   hintMirror:'鏡子會照出一模一樣的圈，兩邊一起抓！',
    endT:'6 個房間都過了！',endS:'可以用更少圈把軟糖全部抓完嗎？',roomN:'第 {0} 間',
    restartAll:'從第 1 間重玩',restart:'重來這一間',music:'音樂',sfx:'音效',
    notes:'進島 {0} 次 · {1} 分鐘 · 過關後重玩 {2} 次 · 畫了 {3} 圈（沒圈到 {4}、被剪斷 {5}、碰到尖刺 {6}）· 一次圈 5 隻以上 {7} 次 · 觸控／滑鼠／觸控筆 {8}'}
@@ -82,12 +86,16 @@ const wx=x=>RX+x*SC, wy=y=>RY+y*SC;
 let active=false,flow='idle',ri=0,def=null,st=null,acc=0,loops=0,banner=0,firstHint=true,frozen=false;
 let line=null,drawing=null,preview=null,anims=[],parts=[],winT=-1,lastInput=0,lastLoop=null,penPos=null,outT=-1;
 // 漂漂島（0.9.0）：畫線的時候整間房間停住（hold：軟糖、水流的動畫、剪剪蟲都不動）→ 手慢也不會有軟糖從快畫好的圈裡漂走；wt＝水流動畫的時間（停住時不走）
-let wt=0;const holdNow=()=>!!(def&&def.flow&&drawing);
+let wt=0;const holdNow=()=>!!(def&&(def.flow||def.still)&&drawing);   // 鏡子島（0.11.0，still）本來就整間靜止；畫線時一樣算「停住」
 const fit={name:0,field:0,hint:0,hintMax:0};   // 測試用：畫在畫面上的字有多寬
 // 步數上限（0.3.0）：第 N 圈放手後還沒抓完 → 「沒有次數了」→ 1.3 秒後整間重來（沒有命、不扣星）。
 // 0.5.0 三顆星才過關：N＝三星門檻（每一間都有；超過就不可能三星）
 const LIM=()=>def?def.stars[0]:0,OUT_T=1.3;
 function checkOut(){if(LIM()&&loops>=LIM()&&st.left>0&&outT<0&&winT<0){outT=0;banner=0;AU.sfx('out');hud();}}
+// 鏡子島（0.11.0）：這條線在鏡子裡的雙胞胎（沒有鏡子＝空陣列）；雙胞胎線的顏色：粉紅果凍＋深莓色外框（跟自己的薄荷綠線分得開，不是虛線＝一樣是真的圈）
+const twinsOf=P=>line&&line.mir?C.twinsOf(line.mir,P):[],TWIN_COL='#ff8fcb',TWIN_EDGE='#8a2462';
+const mirOf=d=>d&&d.mirror||null,tw=(d,P)=>mirOf(d)?C.twinsOf(d.mirror,P):[];
+let mirN={twins:0,spikeGlow:0,ghost:0};   // 測試用：這一幀畫了幾條雙胞胎線、幾顆刺在發亮、幾個鏡中的影子
 const HUES=['#ff6b8b','#ffcf3f','#a67bff','#72d65a','#ff9f43','#4fc3f7','#ff7ad9','#5ee0b4'];
 const HUED=['#9c2142','#9a6a00','#5b34b0','#2f7a1f','#a34f00','#1a6d99','#9c2a83','#1d7d5c'];
 function loadRoom(i,isReplay){
@@ -151,6 +159,7 @@ function breakLine(why){
   const ln=line,b=ln.broken,counted=ln.len>=C.MIN_LEN;
   if(counted)countLoop(why==='spike'?'spike':'snip');
   anims.push({k:'retract',t:0,pts:ln.pts.slice(),at:b.i!==undefined?b.i:ln.pts.length-1,col:'#e5405e'});
+  for(const Q of tw(def,ln.pts))anims.push({k:'retract',t:0,pts:Q,at:b.i!==undefined?b.i:Q.length-1,col:'#e5405e',twin:1});   // 鏡子島：雙胞胎線也一起縮回去（碰到刺的那一條在刺那裡炸開，下一行）
   burst(b.x,b.y,why==='spike'?10:14,why==='spike'?'#d9efff':'#e5405e',150,0.45);
   anims.push({k:'text',t:0,x:b.x,y:b.y-22,s:T(why==='spike'?'spike':'snip'),col:'#e5405e'});
   AU.sfx(why==='spike'?'spike':'snip');AU.shakerEnd();
@@ -161,23 +170,29 @@ function finish(cancel){
   const d=drawing;AU.shakerEnd();
   const ln=line;line=null;preview=null;
   if(!ln||ln.broken){drawing=null;return;}
-  if(cancel){anims.push({k:'fade',t:0,pts:ln.pts.slice()});drawing=null;return;}
+  if(cancel){anims.push({k:'fade',t:0,pts:ln.pts.slice()});for(const Q of tw(def,ln.pts))anims.push({k:'fade',t:0,pts:Q,twin:1});drawing=null;return;}
   const ev=C.evaluate(ln,st);
   lastLoop={why:ev.why,caught:ev.caught.length,counted:ev.why!=='small',len:Math.round(ln.len)};
-  if(ev.why==='small'){anims.push({k:'fade',t:0,pts:ln.pts.slice()});drawing=null;return;}   // 點一下、畫太小：不算一圈
+  if(ev.why==='small'){anims.push({k:'fade',t:0,pts:ln.pts.slice()});for(const Q of tw(def,ln.pts))anims.push({k:'fade',t:0,pts:Q,twin:1});drawing=null;return;}   // 點一下、畫太小：不算一圈
   if(ev.why==='cutIn'){
     countLoop('snip');const c=st.cut;
     anims.push({k:'retract',t:0,pts:ln.pts.slice(),at:nearestIdx(ln.pts,c.x,c.y),col:'#e5405e'});
+    for(const Q of tw(def,ln.pts))anims.push({k:'retract',t:0,pts:Q,at:nearestIdx(Q,c.x,c.y),col:'#e5405e',twin:1});
     anims.push({k:'text',t:0,x:c.x,y:c.y-24,s:T('snip'),col:'#e5405e'});burst(c.x,c.y,14,'#e5405e',150,0.45);AU.sfx('snip');
   }else if(!ev.caught.length){
-    countLoop('empty');anims.push({k:'retract',t:0,pts:ln.pts.slice(),at:0,col:'#9fb6c2'});
+    countLoop('empty');anims.push({k:'retract',t:0,pts:ln.pts.slice(),at:0,col:'#9fb6c2'});for(const Q of tw(def,ln.pts))anims.push({k:'retract',t:0,pts:Q,at:0,col:'#9fb6c2',twin:1});
     const [x,y]=centroid(ln.pts);anims.push({k:'text',t:0,x,y,s:T('empty'),col:'#5d7c8c'});AU.sfx('empty');
   }else{
     const n=ev.caught.length;countLoop(n>=5?'big':null);
     const gs=ev.caught.map(id=>{const a=st.g[id];return {id,x:a.x,y:a.y};});
     const [cx0,cy0]=centroid(gs.map(g=>[g.x,g.y]));
     C.capture(st,ev.caught);
-    anims.push({k:'catch',t:0,pts:ln.pts.slice(),gs,cx:cx0,cy:cy0,n});
+    if(mirOf(def)){   // 鏡子島：每個圈各自收緊、把圈在自己裡面的軟糖帶走（一隻只跟一個圈走：先看自己的圈，再看雙胞胎）；沒抓到東西的圈直接收掉
+      const Ps=[ln.pts.slice(),...tw(def,ln.pts)],own=new Set();
+      Ps.forEach((Q,k)=>{const mine=gs.filter(g=>!own.has(g.id)&&C.inside(Q,g.x,g.y));mine.forEach(g=>own.add(g.id));
+        if(mine.length){const [qx,qy]=centroid(mine.map(g=>[g.x,g.y]));anims.push({k:'catch',t:0,pts:Q,gs:mine,cx:qx,cy:qy,n:mine.length,twin:k>0?1:0});}
+        else anims.push({k:'fade',t:0,pts:Q,twin:k>0?1:0});});}
+    else anims.push({k:'catch',t:0,pts:ln.pts.slice(),gs,cx:cx0,cy:cy0,n});
     AU.sfx('catch',{n,left:st.left,stars:st.left===0?C.starsFor(def,loops):0});   // 5 隻以上：木笛回應一句；全部抓到：音樂收尾
     if(n>=5)anims.push({k:'text',t:0,x:cx0,y:cy0-36,s:T('big'),col:'#ff9f1a',big:true});
     if(st.left===0)winT=0;
@@ -263,6 +278,47 @@ function waterBg(){
   cx.restore();
   cx.strokeStyle='#7fb2e8';cx.lineWidth=Math.max(3,5*SC);rr(x+1.5,y+1.5,w-3,h-3,15*SC);cx.stroke();
 }
+// ---- 鏡子島（0.11.0）：淡粉紫的糖玻璃地板＋一條（或兩條）亮晶晶的糖玻璃鏡子（不是牆：半透明、斜斜的亮光、兩頭各一顆粉紅糖球當鏡框）----
+//   靜態的部分畫在 stc；會閃的小星星每幀畫（只是好看，跟玩法無關）
+function mirrorBg(){
+  const x=wx(0),y=wy(0),w=C.W0*SC,h=C.H0*SC,m=def.mirror;
+  const g=cx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'#fff6fb');g.addColorStop(1,'#f3e1f0');
+  cx.fillStyle=g;rr(x,y,w,h,16*SC);cx.fill();
+  cx.save();rr(x,y,w,h,16*SC);cx.clip();
+  cx.fillStyle='rgba(190,120,170,.10)';   // 地板上淡淡的小菱形（糖玻璃的紋路，不會動）
+  for(let gy=20;gy<C.H0;gy+=40)for(let gx=(gy/40%2)*24+12;gx<C.W0;gx+=48){const X=wx(gx),Y=wy(gy),r=4*SC;cx.beginPath();cx.moveTo(X,Y-r);cx.lineTo(X+r*0.7,Y);cx.lineTo(X,Y+r);cx.lineTo(X-r*0.7,Y);cx.closePath();cx.fill();}
+  const band=(vert,at)=>{const half=7,[x0,y0,x1,y1]=vert?[at-half,8,at+half,C.H0-8]:[8,at-half,C.W0-8,at+half];
+    const gr=vert?cx.createLinearGradient(wx(x0),0,wx(x1),0):cx.createLinearGradient(0,wy(y0),0,wy(y1));
+    gr.addColorStop(0,'rgba(150,200,235,.85)');gr.addColorStop(0.35,'rgba(235,248,255,.95)');gr.addColorStop(0.5,'#ffffff');gr.addColorStop(0.65,'rgba(235,248,255,.95)');gr.addColorStop(1,'rgba(150,200,235,.85)');
+    cx.fillStyle=gr;rr(wx(x0),wy(y0),(x1-x0)*SC,(y1-y0)*SC,half*SC);cx.fill();
+    cx.strokeStyle='#7f9fc8';cx.lineWidth=Math.max(1.5,2*SC);rr(wx(x0),wy(y0),(x1-x0)*SC,(y1-y0)*SC,half*SC);cx.stroke();
+    cx.strokeStyle='rgba(255,255,255,.9)';cx.lineWidth=Math.max(1.5,2.4*SC);cx.lineCap='round';   // 斜斜的亮光
+    const L=vert?C.H0:C.W0;for(let d=40;d<L-30;d+=70){cx.beginPath();if(vert){cx.moveTo(wx(at-half+3),wy(d+8));cx.lineTo(wx(at+half-3),wy(d-6));}else{cx.moveTo(wx(d-8),wy(at+half-3));cx.lineTo(wx(d+6),wy(at-half+3));}cx.stroke();}
+    for(const [kx,ky] of vert?[[at,8],[at,C.H0-8]]:[[8,at],[C.W0-8,at]]){cx.fillStyle='#ff8fcb';cx.strokeStyle='#8a2462';cx.lineWidth=Math.max(1.5,2*SC);   // 鏡框兩頭的糖球
+      cx.beginPath();cx.arc(wx(kx),wy(ky),9*SC,0,7);cx.fill();cx.stroke();cx.fillStyle='rgba(255,255,255,.8)';cx.beginPath();cx.arc(wx(kx)-3*SC,wy(ky)-3*SC,2.6*SC,0,7);cx.fill();}};
+  if(typeof m.x==='number')band(true,m.x);if(typeof m.y==='number')band(false,m.y);
+  cx.restore();
+  cx.strokeStyle='#e3a6cc';cx.lineWidth=Math.max(3,5*SC);rr(x+1.5,y+1.5,w-3,h-3,15*SC);cx.stroke();
+}
+function sparkle(X,Y,r,a){cx.globalAlpha=a;cx.fillStyle='#ffffff';cx.beginPath();cx.moveTo(X,Y-r);cx.lineTo(X+r*0.28,Y-r*0.28);cx.lineTo(X+r,Y);cx.lineTo(X+r*0.28,Y+r*0.28);cx.lineTo(X,Y+r);cx.lineTo(X-r*0.28,Y+r*0.28);cx.lineTo(X-r,Y);cx.lineTo(X-r*0.28,Y-r*0.28);cx.closePath();cx.fill();cx.globalAlpha=1;}
+function mirrorDraw(now){   // 鏡子上慢慢滑過的小星星（每面鏡子 3 顆）
+  const m=mirOf(def);if(!m)return;
+  for(const [vert,at] of [[true,m.x],[false,m.y]]){if(typeof at!=='number')continue;const L=vert?C.H0:C.W0;
+    for(let k=0;k<3;k++){const u=((now*0.06+k/3)%1),d=20+u*(L-40),a=0.35+0.55*Math.abs(Math.sin(now*2.2+k*2.1));sparkle(wx(vert?at:d),wy(vert?d:at),(5+2*Math.sin(now*3+k))*SC,a);}}
+}
+// 刺／剪剪蟲在「任何一條線的筆尖」靠近時發亮（Astra：小孩盯著自己的手指，看不到另一邊的雙胞胎快碰到刺）；
+//   雙胞胎快碰到的那一顆，也在自己筆尖附近畫一個淡淡的「鏡中影子」——看自己手邊就知道往哪裡閃
+function hazardDraw(now){
+  mirN.spikeGlow=0;mirN.ghost=0;if(!mirOf(def)||!drawing||!line||line.broken||!line.pts.length)return;
+  const P=line.pts,tips=[P[P.length-1],...twinsOf([P[P.length-1]]).map(q=>q[0])],pulse=0.55+0.35*Math.sin(now*14);
+  const near=(o,R)=>tips.map((t,k)=>Math.hypot(t[0]-o.x,t[1]-o.y)<R?k:-1).filter(k=>k>=0);
+  const ghost=(gx,gy,draw)=>{cx.save();cx.globalAlpha=0.38;cx.setLineDash([4*SC,3*SC]);draw(gx,gy);cx.restore();mirN.ghost++;};
+  for(const sp of def.spikes){const ks=near(sp,sp.r+32);if(!ks.length)continue;mirN.spikeGlow++;
+    cx.strokeStyle=`rgba(229,64,94,${pulse})`;cx.lineWidth=Math.max(2.5,3.5*SC);cx.beginPath();cx.arc(wx(sp.x),wy(sp.y),(sp.r+8)*SC,0,7);cx.stroke();
+    for(const k of ks)if(k>0){const [gx,gy]=C.twinsOf(def.mirror,[[sp.x,sp.y]])[k-1][0];ghost(gx,gy,(X,Y)=>{cx.strokeStyle='#c2305a';cx.lineWidth=Math.max(1.5,2*SC);cx.beginPath();cx.arc(wx(X),wy(Y),(sp.r+4)*SC,0,7);cx.stroke();});}}
+  const c=st.cut;if(c){const ks=near(c,C.CUT_R*3.2);for(const k of ks)if(k>0){const [gx,gy]=C.twinsOf(def.mirror,[[c.x,c.y]])[k-1][0];
+    ghost(gx,gy,(X,Y)=>{cx.strokeStyle='#e5405e';cx.lineWidth=Math.max(1.5,2*SC);cx.beginPath();cx.arc(wx(X),wy(Y),C.CUT_R*1.6*SC,0,7);cx.stroke();});}}
+}
 let waterN=0;const LENS=new WeakMap();   // waterN：測試用，這一幀畫了幾個箭頭（有 flow 的房間才有）；LENS：每條水道的累積長度（不改房間資料）
 function waterDraw(){
   const F=def&&def.flow;waterN=0;if(!F)return;
@@ -282,9 +338,9 @@ function waterDraw(){
 function buildStatic(){
   stc.width=cv.width;stc.height=cv.height;cx=stc.getContext('2d');dotsPattern=null;
   cx.setTransform(DPR,0,0,DPR,0,0);
-  const bg=cx.createLinearGradient(0,0,0,VH);if(def.flow){bg.addColorStop(0,'#2449a3');bg.addColorStop(1,'#0d1c4d');}else{bg.addColorStop(0,'#1b5a73');bg.addColorStop(1,'#0c2333');}cx.fillStyle=bg;cx.fillRect(0,0,VW,VH);
+  const bg=cx.createLinearGradient(0,0,0,VH);if(def.flow){bg.addColorStop(0,'#2449a3');bg.addColorStop(1,'#0d1c4d');}else if(def.mirror){bg.addColorStop(0,'#8a2f68');bg.addColorStop(1,'#2e0b24');}else{bg.addColorStop(0,'#1b5a73');bg.addColorStop(1,'#0c2333');}cx.fillStyle=bg;cx.fillRect(0,0,VW,VH);
   cx.save();cx.fillStyle='rgba(4,16,26,.35)';rr(wx(0)+2,wy(0)+6,C.W0*SC,C.H0*SC,16*SC);cx.fill();cx.restore();
-  if(def.flow)waterBg();else roomBg();def.spikes.forEach(spikeBall);
+  if(def.flow)waterBg();else if(def.mirror)mirrorBg();else roomBg();def.spikes.forEach(spikeBall);
   cx=MAIN;
 }
 function gummy(a,i,now,hot,look){
@@ -318,24 +374,27 @@ function cutter(now,warn){
   cx.restore();
 }
 function pathOf(P,close){cx.beginPath();P.forEach((p,i)=>i?cx.lineTo(wx(p[0]),wy(p[1])):cx.moveTo(wx(p[0]),wy(p[1])));if(close)cx.closePath();}
-function goo(P,alpha,col){   // 果凍線：深色外框＋果凍色＋一條亮光
+function goo(P,alpha,col,edge){   // 果凍線：深色外框＋果凍色＋一條亮光（edge：鏡子島的雙胞胎線用深莓色外框）
   if(P.length<2)return;cx.save();cx.globalAlpha=alpha;cx.lineCap='round';cx.lineJoin='round';
-  pathOf(P);cx.strokeStyle='#0f5e57';cx.lineWidth=Math.max(5,10*SC);cx.stroke();
+  pathOf(P);cx.strokeStyle=edge||'#0f5e57';cx.lineWidth=Math.max(5,10*SC);cx.stroke();
   cx.strokeStyle=col||'#3fd6c2';cx.lineWidth=Math.max(3,6.5*SC);cx.stroke();
   cx.strokeStyle='rgba(255,255,255,.55)';cx.lineWidth=Math.max(1,1.8*SC);cx.translate(-1*SC,-1.5*SC);cx.stroke();
   cx.restore();
 }
 function lineDraw(now){
+  mirN.twins=0;
   if(!line||line.pts.length<1)return;
-  const P=line.pts,pv=preview;
+  const P=line.pts,pv=preview,T=twinsOf(P);
   if(pv&&P.length>2){
     const good=pv.ok&&pv.caught.length,bad=pv.why==='cutIn';
-    if(good||bad){pathOf(P,true);cx.fillStyle=bad?'rgba(229,64,94,.16)':'rgba(63,214,194,.2)';cx.fill();}
+    if(good||bad){pathOf(P,true);cx.fillStyle=bad?'rgba(229,64,94,.16)':'rgba(63,214,194,.2)';cx.fill();
+      for(const Q of T){pathOf(Q,true);cx.fillStyle=bad?'rgba(229,64,94,.16)':'rgba(255,143,203,.2)';cx.fill();}}   // 鏡子島：雙胞胎圈裡面也亮（會抓到的那邊）
     // 收口的那一段（放手時自動接起來）
-    const a=P[P.length-1],b=P[0];cx.save();cx.setLineDash([7*SC,6*SC]);cx.lineDashOffset=-now*30;cx.lineCap='round';
-    cx.strokeStyle=bad?'#e5405e':good?'#22b3a0':'rgba(80,110,125,.55)';cx.lineWidth=Math.max(2,3.2*SC);
-    cx.beginPath();cx.moveTo(wx(a[0]),wy(a[1]));cx.lineTo(wx(b[0]),wy(b[1]));cx.stroke();cx.restore();
+    for(const Q of [P,...T]){const a=Q[Q.length-1],b=Q[0];cx.save();cx.setLineDash([7*SC,6*SC]);cx.lineDashOffset=-now*30;cx.lineCap='round';
+    cx.strokeStyle=bad?'#e5405e':good?(Q===P?'#22b3a0':'#e0559f'):'rgba(80,110,125,.55)';cx.lineWidth=Math.max(2,3.2*SC);
+    cx.beginPath();cx.moveTo(wx(a[0]),wy(a[1]));cx.lineTo(wx(b[0]),wy(b[1]));cx.stroke();cx.restore();}
   }
+  for(const Q of T){goo(Q,0.9,line.full?'#f2b8d8':TWIN_COL,TWIN_EDGE);mirN.twins++;}   // 雙胞胎線：跟自己的線一樣粗、實線（Astra：虛線看起來像「還沒畫好」）
   goo(P,1,line.full?'#7fcfc4':null);
 }
 function penDraw(now){
@@ -346,19 +405,22 @@ function penDraw(now){
   cx.lineCap='round';cx.strokeStyle='rgba(15,40,55,.35)';cx.lineWidth=5;cx.beginPath();cx.arc(x,y,17,0,7);cx.stroke();
   cx.strokeStyle=left<0.25?'#ff9f1a':'#3fd6c2';cx.lineWidth=5;cx.beginPath();cx.arc(x,y,17,-Math.PI/2,-Math.PI/2+Math.PI*2*left);cx.stroke();
   cx.fillStyle=line.full?'#9fb6c2':'#3fd6c2';cx.strokeStyle='#0f5e57';cx.lineWidth=2.5;cx.beginPath();cx.arc(x,y,8,0,7);cx.fill();cx.stroke();
+  for(const [tx,ty] of twinsOf([last]).map(q=>q[0])){const X=wx(tx),Y=wy(ty),gl=0.5+0.3*Math.sin(now*8);   // 鏡子島：雙胞胎的筆尖（一按下去就看得到兩個發亮的點，Astra 的建議）
+    cx.fillStyle=`rgba(255,143,203,${gl*0.5})`;cx.beginPath();cx.arc(X,Y,15,0,7);cx.fill();
+    cx.fillStyle=line.full?'#e7b9d2':TWIN_COL;cx.strokeStyle=TWIN_EDGE;cx.lineWidth=2.5;cx.beginPath();cx.arc(X,Y,8,0,7);cx.fill();cx.stroke();}
   const n=preview&&preview.ok?preview.caught.length:0;
   if(n){const s='×'+n;cx.font=`900 ${Math.round(Math.max(16,18*SC))}px ui-rounded,system-ui,sans-serif`;cx.textAlign='left';cx.textBaseline='middle';
     cx.lineWidth=5;cx.strokeStyle='#0f3a4a';cx.lineJoin='round';cx.strokeText(s,x+22,y-16);cx.fillStyle=n>=5?'#ffd23f':'#fff';cx.fillText(s,x+22,y-16);}
 }
 function animsDraw(dt,now){
   for(const a of anims){a.t+=dt;
-    if(a.k==='fade'){goo(a.pts,Math.max(0,1-a.t/0.18));}
+    if(a.k==='fade'){goo(a.pts,Math.max(0,1-a.t/0.18),a.twin?TWIN_COL:null,a.twin?TWIN_EDGE:null);}
     else if(a.k==='retract'){   // 線往斷掉的地方縮回去
       const k=Math.min(1,a.t/0.32),P=a.pts,n=P.length,lo=Math.round(a.at*k),hi=Math.round(n-1-(n-1-a.at)*k);
-      if(hi>lo)goo(P.slice(lo,hi+1),1-k*0.6,a.col);}
+      if(hi>lo)goo(P.slice(lo,hi+1),1-k*0.6,a.col,a.twin?TWIN_EDGE:null);}
     else if(a.k==='catch'){
       const k=Math.min(1,a.t/0.42),e=1-Math.pow(1-k,3),s=1-0.85*e;
-      if(k<1){const P=a.pts.map(p=>[a.cx+(p[0]-a.cx)*s,a.cy+(p[1]-a.cy)*s]);pathOf(P,true);cx.fillStyle=`rgba(63,214,194,${0.25*(1-k)})`;cx.fill();goo(P.concat([P[0]]),1);
+      if(k<1){const P=a.pts.map(p=>[a.cx+(p[0]-a.cx)*s,a.cy+(p[1]-a.cy)*s]);pathOf(P,true);cx.fillStyle=a.twin?`rgba(255,143,203,${0.25*(1-k)})`:`rgba(63,214,194,${0.25*(1-k)})`;cx.fill();goo(P.concat([P[0]]),1,a.twin?TWIN_COL:null,a.twin?TWIN_EDGE:null);
         a.gs.forEach(g=>gummy({x:g.x+(a.cx-g.x)*e,y:g.y+(a.cy-g.y)*e},g.id,now,true,{x:a.cx-g.x,y:a.cy-g.y}));}
       else{const f=Math.min(1,(a.t-0.42)/0.35),x=a.cx,y=a.cy-f*40,r=(9+3*a.n)*SC*(1-0.5*f);
         if(!a.popped){a.popped=1;burst(a.cx,a.cy,10+a.n*3,'#3fd6c2',140+a.n*12,0.5);a.gs.forEach(g=>burst(a.cx,a.cy,3,HUES[g.id%8],120,0.45));}
@@ -371,7 +433,8 @@ function animsDraw(dt,now){
 }
 function wrapLines(text,maxW){const words=LANG==='zh-Hant'?[...text]:text.split(' '),sep=LANG==='zh-Hant'?'':' ',out=[];let ln='';
   for(const w of words){const tryL=ln?ln+sep+w:w;if(cx.measureText(tryL).width>maxW&&ln){out.push(ln);ln=w;}else ln=tryL;}if(ln)out.push(ln);return out;}
-function hintCenter(){if(def.flow&&def.flow.whirls.length)return {x:def.flow.whirls[0].x,y:def.flow.whirls[0].y};   // 漂漂島：手指在漩渦上畫圈（軟糖等一下會聚到那裡）
+function hintCenter(){if(def.flow&&def.flow.whirls.length)return {x:def.flow.whirls[0].x,y:def.flow.whirls[0].y};
+  if(def.hint)return {x:def.hint[0],y:def.hint[1]};   // 鏡子島：示範圈畫在一群軟糖上（雙胞胎圈會同時圈住鏡子另一邊那群）   // 漂漂島：手指在漩渦上畫圈（軟糖等一下會聚到那裡）
   const H=C.herdAt(def,st.t),al=st.g.filter(a=>a.alive);if(!al.length)return {x:H.x,y:H.y};
   let x=0,y=0;al.forEach(a=>{x+=a.x;y+=a.y});return {x:x/al.length,y:y/al.length};}
 function hintDraw(now){
@@ -380,6 +443,7 @@ function hintDraw(now){
   const c=hintCenter(),R=Math.min(90,def.ink*0.9/(2*Math.PI))*0.85,k=(now*0.45)%1,e=Math.min(1,k/0.7),fade=k<0.8?1:1-(k-0.8)/0.2;
   const P=[];for(let i=0;i<=40*e;i++){const a=-Math.PI/2+i/40*Math.PI*2;P.push([c.x+Math.cos(a)*R,c.y+Math.sin(a)*R*0.9]);}
   goo(P,0.4*fade);
+  for(const Q of tw(def,P))goo(Q,0.4*fade,TWIN_COL,TWIN_EDGE);   // 鏡子島：示範的時候雙胞胎圈跟著一起畫（Astra：用動畫教，不用字）
   const a=-Math.PI/2+e*Math.PI*2,fx=wx(c.x+Math.cos(a)*R),fy=wy(c.y+Math.sin(a)*R*0.9);
   cx.save();cx.globalAlpha=fade;cx.font='34px system-ui';cx.textAlign='center';cx.textBaseline='middle';cx.fillText('👆',fx+8,fy+PEN_UP-8);cx.restore();
 }
@@ -390,7 +454,7 @@ function hintText(){
   if(bandB>=fs*2.6){cxT=VW/2;cyT=RY+C.H0*SC+bandB/2;maxW=VW-24;}
   else if(bandR>=140){cxT=RX+C.W0*SC+bandR/2+4;cyT=RY+C.H0*SC/2;maxW=bandR-16;}
   else{cxT=RX+C.W0*SC/2;cyT=RY+C.H0*SC*0.12;maxW=C.W0*SC-40;}
-  const Ls=wrapLines(T(def.flow?'hintFlow':'hintDraw'),maxW),lh=fs*1.3;fit.hint=Math.max(...Ls.map(l=>cx.measureText(l).width));fit.hintMax=maxW;
+  const Ls=wrapLines(T(def.flow?'hintFlow':def.mirror?'hintMirror':'hintDraw'),maxW),lh=fs*1.3;fit.hint=Math.max(...Ls.map(l=>cx.measureText(l).width));fit.hintMax=maxW;
   Ls.forEach((ln,i)=>{const yy=cyT+(i-(Ls.length-1)/2)*lh;cx.lineWidth=5;cx.strokeStyle='rgba(8,30,44,.85)';cx.lineJoin='round';cx.strokeText(ln,cxT,yy);cx.fillStyle='#f3fffb';cx.fillText(ln,cxT,yy);});
   cx.restore();
 }
@@ -427,12 +491,13 @@ function draw(t,dt){
   const key=cv.width+'x'+cv.height+':'+def.key;if(key!==staticKey){buildStatic();staticKey=key;}
   cx.setTransform(1,0,0,1,0,0);cx.drawImage(stc,0,0);cx.setTransform(DPR,0,0,DPR,0,0);
   cx.save();rr(wx(0),wy(0),C.W0*SC,C.H0*SC,16*SC);cx.clip();
-  waterDraw();
+  waterDraw();mirrorDraw(t);
   hintDraw(t);
   const hot=new Set(preview&&preview.ok?preview.caught:[]),pen=line&&line.pts.length?line.pts[line.pts.length-1]:null;
   lineDraw(t);
   st.g.forEach((a,i)=>{if(!a.alive)return;const look=pen&&drawing?{x:pen[0]-a.x,y:pen[1]-a.y}:{x:a.vx,y:a.vy};gummy(a,i,t,hot.has(a.id),look);});
-  const warn=!!(drawing&&line&&st.cut&&line.pts.some(p=>Math.hypot(p[0]-st.cut.x,p[1]-st.cut.y)<C.CUT_R*3.2));
+  const warn=!!(drawing&&line&&st.cut&&[line.pts,...twinsOf(line.pts)].some(Q=>Q.some(p=>Math.hypot(p[0]-st.cut.x,p[1]-st.cut.y)<C.CUT_R*3.2)));   // 鏡子島：雙胞胎線靠近也警告
+  hazardDraw(t);
   cutter(t,warn||(preview&&preview.why==='cutIn'));
   animsDraw(dt,t);
   for(const p of parts){cx.globalAlpha=Math.max(0,p.life/p.max);cx.fillStyle=p.col;cx.beginPath();cx.arc(wx(p.x),wy(p.y),p.r*SC,0,7);cx.fill();}cx.globalAlpha=1;
@@ -455,6 +520,7 @@ window.GL={
   get limit(){return LIM()},get out(){return outT>=0},get banner(){return banner},
   get preview(){return preview},get lastLoop(){return lastLoop},get hint(){return hintOn()},get drawing(){return !!drawing},get line(){return line},
   get hold(){return holdNow()},get water(){return {t:wt,arrows:waterN}},get fit(){return {...fit}},
+  get mirror(){return {...mirN}},twins:()=>line?twinsOf(line.pts):[],   // 測試：鏡子島這一幀畫了什麼（0.11.0）；現在這條線的雙胞胎
   get parked(){const P=st&&PARKED.get(st);return P?P.size:0},   // 測試：這一間已經「咕嚕」過幾隻（0.9.1）
   waterTo:t=>{wt=t;},   // 測試：把水流動畫撥到某個時間（量「箭頭有在走」時不用真的等；真的等的話 CPU 忙時會剛好走滿一格、看起來沒動）
   get layout(){return {VW,VH,SC,RX,RY,PEN_UP}},get perf(){return {js:jsAvg,jsMax}},

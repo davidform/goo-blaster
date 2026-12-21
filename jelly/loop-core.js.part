@@ -25,14 +25,25 @@ const ROOMS=[
  {key:'dr3',n:7,ink:430,seed:107,stars:[3,5],at:[[124,124],[100,164],[92,206],[106,246],[146,282],[196,300],[210,432]],flow:{streams:[{pts:[[336,64],[240,70],[160,90],[104,140],[90,206],[128,268],[196,298],[244,334]],w:64,v:60}],whirls:[{x:262,y:380,r:66,v:34,spin:-1}]},spikes:[{x:62,y:112,r:15},{x:146,y:332,r:15},{x:320,y:330,r:16}],cutter:null},
  {key:'dr4',n:8,ink:440,seed:109,stars:[2,4],at:[[56,68],[100,84],[304,68],[260,84],[218,108],[70,422],[118,398],[290,422]],flow:{streams:[{pts:[[20,56],[100,84],[150,124],[170,180]],w:60,v:60},{pts:[[340,56],[260,84],[210,124],[190,180]],w:60,v:60},{pts:[[36,442],[120,400],[166,340]],w:56,v:60},{pts:[[324,442],[240,400],[194,340]],w:56,v:60}],whirls:[{x:180,y:256,r:92,v:34,spin:1}]},spikes:[{x:180,y:256,r:18}],cutter:null},
  {key:'dr5',n:8,ink:470,seed:113,stars:[4,6],at:[[50,80],[60,146],[68,212],[310,80],[300,146],[292,212],[88,446],[272,446]],flow:{streams:[{pts:[[40,30],[56,120],[68,220],[80,300]],w:60,v:60},{pts:[[320,30],[304,120],[292,220],[280,300]],w:60,v:60}],whirls:[{x:88,y:360,r:64,v:34,spin:1},{x:272,y:360,r:64,v:34,spin:-1}]},spikes:[{x:180,y:300,r:16}],cutter:{speed:40,path:[[124,110],[236,110]]}},
- {key:'dr6',n:9,ink:400,seed:127,stars:[3,5],at:[[300,48],[256,58],[212,74],[170,92],[60,440],[104,434],[150,418],[192,396],[76,188]],flow:{streams:[{pts:[[344,40],[250,58],[180,86],[140,104]],w:58,v:60},{pts:[[16,450],[110,434],[180,404],[214,384]],w:58,v:60}],whirls:[{x:90,y:122,r:58,v:34,spin:-1},{x:260,y:350,r:84,v:34,spin:1}]},spikes:[{x:260,y:350,r:16},{x:200,y:120,r:14},{x:120,y:330,r:14}],cutter:{speed:36,path:[[176,150],[330,150]]}}
+ {key:'dr6',n:9,ink:400,seed:127,stars:[3,5],at:[[300,48],[256,58],[212,74],[170,92],[60,440],[104,434],[150,418],[192,396],[76,188]],flow:{streams:[{pts:[[344,40],[250,58],[180,86],[140,104]],w:58,v:60},{pts:[[16,450],[110,434],[180,404],[214,384]],w:58,v:60}],whirls:[{x:90,y:122,r:58,v:34,spin:-1},{x:260,y:350,r:84,v:34,spin:1}]},spikes:[{x:260,y:350,r:16},{x:200,y:120,r:14},{x:120,y:330,r:14}],cutter:{speed:36,path:[[176,150],[330,150]]}},
+ // 鏡子島（0.11.0）：mi1～mi6（教學 2 間＋組合 4 間）。mirror＝糖玻璃鏡子的位置（{x:180} 直的、{y:240} 橫的、兩個都給＝兩面鏡子、四個圈）；
+ //   still＝軟糖站著不動（只在原地晃，中心點不動）、剪剪蟲也坐著不動 → 整間房間完全靜止，沒有任何要等、要抓的時機。stars 用 tools/loop_bot.js（ISLE=mirror WITHIN=1）定
+ // mi1 鏡子鏡子（教學：直的鏡子，兩對左右對稱的小群——圈一邊，另一邊自己被圈到）／mi2 躺下來的鏡子（教學：橫的鏡子；右邊那群站在鏡子上，圈過鏡子也可以）
+ // mi3 小心雙胞胎（右上那群旁邊有刺，左邊沒有：雙胞胎圈會碰到）／mi4 差一點的雙胞胎（左右不完全對稱：找兩邊都圈得到的位置）
+ // mi5 鏡子上的剪剪蟲（坐著不動；圈太大自己的線或雙胞胎線都會碰到）／mi6 兩面鏡子（一次 4 個圈；右下角的刺只有斜對角那個圈會碰到）
+ {key:'mi1',n:12,ink:460,seed:131,still:true,stars:[2,4],mirror:{x:180},hint:[88,150],at:[[73,142],[103,142],[88,166],[287,142],[257,142],[272,166],[89,346],[119,346],[104,322],[271,346],[241,346],[256,322]],spikes:[],cutter:null},
+ {key:'mi2',n:9,ink:460,seed:137,still:true,stars:[2,4],mirror:{y:240},hint:[104,112],at:[[89,104],[119,104],[104,128],[89,376],[119,376],[104,352],[242,226],[274,226],[258,254]],spikes:[],cutter:null},
+ {key:'mi3',n:12,ink:460,seed:143,still:true,stars:[2,4],mirror:{x:180},hint:[92,170],at:[[77,162],[107,162],[92,186],[283,162],[253,162],[268,186],[85,358],[115,358],[100,334],[275,358],[245,358],[260,334]],spikes:[{x:330,y:100,r:14},{x:186,y:300,r:14}],cutter:null},
+ {key:'mi4',n:12,ink:460,seed:149,still:true,stars:[3,5],mirror:{x:180},hint:[99,144],at:[[69,112],[99,112],[84,136],[231,176],[261,176],[246,152],[95,322],[125,322],[110,346],[267,386],[297,386],[282,362]],spikes:[{x:180,y:250,r:15}],cutter:null},
+ {key:'mi5',n:10,ink:430,seed:155,still:true,stars:[3,5],mirror:{x:180},hint:[92,240],at:[[92,212],[92,240],[92,268],[268,212],[268,240],[268,268],[166,160],[194,160],[166,320],[194,320]],spikes:[],cutter:{speed:0,path:[[180,240]],dir:-1.5708}},
+ {key:'mi6',n:15,ink:470,seed:161,still:true,stars:[3,5],mirror:{x:180,y:240},hint:[78,110],at:[[63,102],[93,102],[78,126],[241,132],[271,132],[256,156],[89,368],[119,368],[104,344],[275,388],[305,388],[290,364],[180,212],[180,240],[180,268]],spikes:[{x:334,y:448,r:14}],cutter:null}
 ];
 // stars：[三星門檻, 兩星門檻]。0.5.0 起「三顆星才過關」→ 每一間的步數上限就是三星門檻 stars[0]（loop.js.part 的 LIM），
 //   第 1、2 間也一樣（超過就不可能三星，提早重來比讓你一直圈下去清楚）。三星門檻用 tools/loop_bot.js（WITHIN=1）定：
 //   三種打法（等聚集／馬上畫／隨便畫）裡最差的那種，每一回在門檻內抓完不到 10% 就加 1（0.5.0：r2 3→4、r6 4→5）。test_islands 第 3 節在真頁面上門檻內抓完。
 // 圈圈系的島（0.8.1）：同一個引擎可以開好幾座圈圈型的島。房間照 key 分島（跟彈系 fling.js.part 的 SETS 一樣）；
 //   ROOMS 是全部圈圈系的房間（新島的房間接在後面，圈圈島 r1～r6 的位置不動 → tools/loop_bot.js 的種子、數字不變）
-const SETS={loop:['r1','r2','r3','r4','r5','r6'],drift:['dr1','dr2','dr3','dr4','dr5','dr6']};
+const SETS={loop:['r1','r2','r3','r4','r5','r6'],drift:['dr1','dr2','dr3','dr4','dr5','dr6'],mirror:['mi1','mi2','mi3','mi4','mi5','mi6']};
 // ---- 漂漂島（0.9.0）：會隨水流漂的軟糖 ----
 // 房間多一個 flow（有 flow 的房間不用 herd）：{streams:[{pts:[[x,y],…],w:水道寬,v:速度}], whirls:[{x,y,r:吸得到的範圍,v:速度,spin:1 順時針／-1 逆時針}]}
 // 水流只看「在哪裡」、不看「現在幾秒」：同一個位置永遠是同一個方向和速度（沒有漲退、沒有忽快忽慢）。
@@ -65,12 +76,13 @@ function newState(def){
     while(tries<200&&(g.some(o=>Math.hypot(o.x-x,o.y-y)<52)||def.spikes.some(s=>Math.hypot(s.x-x,s.y-y)<s.r+GR+24)));
     g.push({id:i,x,y,vx:0,vy:0,th:rnd()*Math.PI*2,alive:true});
   }
-  const c=def.cutter?{x:def.cutter.path[0][0],y:def.cutter.path[0][1],i:1,dir:0}:null;
+  const c=def.cutter?{x:def.cutter.path[0][0],y:def.cutter.path[0][1],i:1,dir:def.cutter.dir||0}:null;   // dir：鏡子島坐著不動的剪剪蟲面向哪裡（舊房間沒有這個欄位＝0，跟以前一樣）
   return {t:0,g,cut:c,rnd,left:def.n};
 }
 function herdAt(def,t){const h=def.herd;if(!h)return {x:W0/2,y:H0/2,g:0};return {x:h.cx+h.ax*Math.sin(h.w1*t),y:h.cy+h.ay*Math.sin(h.w2*t+1.3),g:-Math.cos(2*Math.PI*t/h.period)};}
 function step(st,def){
-  st.t+=DT;const FL=!!def.flow,H=FL?null:herdAt(def,st.t),gs=st.g,lo=M+GR,hiX=W0-M-GR,hiY=H0-M-GR,VM=FL?VMAX_FLOW:VMAX;
+  st.t+=DT;if(def.still)return;   // 鏡子島（0.11.0）：整間靜止（軟糖、剪剪蟲都不動；也不耗亂數）——舊房間沒有 still，這一行對它們沒有任何影響
+  const FL=!!def.flow,H=FL?null:herdAt(def,st.t),gs=st.g,lo=M+GR,hiX=W0-M-GR,hiY=H0-M-GR,VM=FL?VMAX_FLOW:VMAX;
   for(const a of gs){if(!a.alive)continue;
     a.th+=(st.rnd()-0.5)*5*DT;
     let dx,dy;
@@ -98,7 +110,12 @@ function step(st,def){
 // ---- 線 ----
 function segDist(px,py,ax,ay,bx,by){const vx=bx-ax,vy=by-ay,l=vx*vx+vy*vy;let t=l?((px-ax)*vx+(py-ay)*vy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-ax-vx*t,py-ay-vy*t);}
 const clampX=x=>Math.max(M,Math.min(W0-M,x)),clampY=y=>Math.max(M,Math.min(H0-M,y));
-function newLine(def){return {pts:[],len:0,ink:def.ink,full:false,broken:null};}
+// ---- 鏡子島（0.11.0）：鏡子把你畫的線照出一條「雙胞胎線」（不花墨水）。兩條線一樣算：碰到尖刺、剪剪蟲一樣斷；圈在任何一條裡的軟糖都抓到 ----
+// mir＝{x}／{y}／{x,y}；回傳照出來的線（不含自己）：直的鏡子左右翻、橫的上下翻，兩面鏡子再加一條斜對角（共 4 個圈）
+function twinsOf(mir,P){if(!mir)return [];const o=[],hx=typeof mir.x==='number',hy=typeof mir.y==='number';
+  if(hx)o.push(P.map(p=>[2*mir.x-p[0],p[1]]));if(hy)o.push(P.map(p=>[p[0],2*mir.y-p[1]]));if(hx&&hy)o.push(P.map(p=>[2*mir.x-p[0],2*mir.y-p[1]]));return o;}
+const twinPt=(mir,x,y)=>twinsOf(mir,[[x,y]]).map(q=>q[0]);
+function newLine(def){const L={pts:[],len:0,ink:def.ink,full:false,broken:null};if(def.mirror)L.mir=def.mirror;return L;}   // 有鏡子的房間才多一個 mir（舊房間的線物件一模一樣）
 // 加一個點：太近不加、超過墨水就停在剛好用完的地方；碰到尖刺＝斷掉（回傳 'spike'）
 function extend(line,def,x,y){
   if(line.broken)return null;x=clampX(x);y=clampY(y);
@@ -108,11 +125,15 @@ function extend(line,def,x,y){
   let res='add';
   if(line.len+d>line.ink){const k=(line.ink-line.len)/d;x=q[0]+dx*k;y=q[1]+dy*k;d=line.ink-line.len;line.full=true;res='full';}
   for(const s of def.spikes)if(segDist(s.x,s.y,q[0],q[1],x,y)<s.r+LINE_HALF){line.broken={why:'spike',x:s.x,y:s.y};return 'spike';}
+  if(line.mir){const A=twinPt(line.mir,q[0],q[1]),B=twinPt(line.mir,x,y);   // 鏡子島：雙胞胎線的這一段碰到尖刺也斷（tw＝第幾條雙胞胎線碰到的，1 起算）
+    for(let k=0;k<A.length;k++)for(const s of def.spikes)if(segDist(s.x,s.y,A[k][0],A[k][1],B[k][0],B[k][1])<s.r+LINE_HALF){line.broken={why:'spike',x:s.x,y:s.y,tw:k+1};return 'spike';}}
   P.push([x,y]);line.len+=d;return res;
 }
 function cutterHits(line,st){
   const c=st.cut,P=line.pts;if(!c||line.broken||P.length<2)return false;
   for(let i=1;i<P.length;i++)if(segDist(c.x,c.y,P[i-1][0],P[i-1][1],P[i][0],P[i][1])<CUT_R+LINE_HALF){line.broken={why:'cut',x:c.x,y:c.y,i};return true;}
+  if(line.mir){const T=twinsOf(line.mir,P);for(let k=0;k<T.length;k++){const Q=T[k];   // 鏡子島：雙胞胎線碰到剪剪蟲一樣被剪斷
+    for(let i=1;i<Q.length;i++)if(segDist(c.x,c.y,Q[i-1][0],Q[i-1][1],Q[i][0],Q[i][1])<CUT_R+LINE_HALF){line.broken={why:'cut',x:c.x,y:c.y,i,tw:k+1};return true;}}}
   return false;
 }
 // 圈內判定：繞數（自己交叉的圈也照手感算，8 字形兩邊都算在裡面）
@@ -132,11 +153,12 @@ function evaluate(line,st){
   const P=line.pts;
   if(line.broken)return {ok:false,why:line.broken.why,caught:[]};
   if(P.length<3||line.len<MIN_LEN||enclosed(P)<MIN_AREA)return {ok:false,why:'small',caught:[]};
-  if(st.cut&&inside(P,st.cut.x,st.cut.y))return {ok:false,why:'cutIn',caught:[]};
-  const caught=st.g.filter(a=>a.alive&&inside(P,a.x,a.y)).map(a=>a.id);
+  const Ps=line.mir?[P,...twinsOf(line.mir,P)]:[P],inAny=(x,y)=>Ps.some(Q=>inside(Q,x,y));   // 鏡子島：自己的圈＋雙胞胎圈，圈在哪一個裡都算（聯集；同一隻只算一次）
+  if(st.cut&&inAny(st.cut.x,st.cut.y))return {ok:false,why:'cutIn',caught:[]};
+  const caught=st.g.filter(a=>a.alive&&inAny(a.x,a.y)).map(a=>a.id);
   return {ok:true,why:caught.length?null:'empty',caught};
 }
 function capture(st,ids){for(const id of ids){const a=st.g[id];if(a.alive){a.alive=false;st.left--;}}}
 function starsFor(def,loops){return loops<=def.stars[0]?3:loops<=def.stars[1]?2:1;}
-root.GLCORE={W0,H0,M,GR,DT,STEP_PX,MIN_LEN,MIN_AREA,CUT_R,ROOMS,SETS,newState,step,herdAt,flowAt,nearOnPath,newLine,extend,cutterHits,inside,area,enclosed,evaluate,capture,starsFor,segDist};
+root.GLCORE={W0,H0,M,GR,DT,STEP_PX,MIN_LEN,MIN_AREA,CUT_R,ROOMS,SETS,newState,step,herdAt,flowAt,nearOnPath,newLine,extend,cutterHits,inside,area,enclosed,evaluate,capture,starsFor,segDist,twinsOf};
 })(typeof window!=='undefined'?window:globalThis);

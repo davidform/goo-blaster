@@ -2,29 +2,30 @@
 // 每座島（fling.js.part／loop.js.part）只管自己房間裡的事；這裡決定現在在哪、誰吃輸入、誰出聲。
 (function(){
 'use strict';
-const IS=window.ISLANDS,ORDER=['fling','loop','wind','door','cookie','drift','pipe'];   // 地圖上的順序（跳石路照這個順序連）。0.9.0 第 6 座漂漂島（圈圈型）；0.10.0 第 7 座糖管島（彈系）
+const IS=window.ISLANDS,ORDER=['fling','loop','wind','door','cookie','drift','pipe','mirror'];   // 地圖上的順序（跳石路照這個順序連）。0.9.0 第 6 座漂漂島（圈圈型）；0.10.0 第 7 座糖管島（彈系）；0.11.0 第 8 座鏡子島（圈圈型）
 // 要幾顆星才打開（約為前面已開放星星的 1/3：好好過關、順手拿星就夠，不用三星）。
-//   0.7.0 餅乾島 ★30（製作人指定；0.5.0 起過關一定三星，★30＝三星過 10 間）；0.9.0 漂漂島 ★40（同一個規則往下走：10／20／30／40）；0.10.0 糖管島 ★50
-const GATE={wind:10,door:20,cookie:30,drift:40,pipe:50};
-const BTN={fling:'iFling',loop:'iLoop',wind:'iWind',door:'iDoor',cookie:'iCookie',drift:'iDrift',pipe:'iPipe'},PH={};
+//   0.7.0 餅乾島 ★30（製作人指定；0.5.0 起過關一定三星，★30＝三星過 10 間）；0.9.0 漂漂島 ★40（同一個規則往下走：10／20／30／40）；0.10.0 糖管島 ★50；0.11.0 鏡子島 ★60
+const GATE={wind:10,door:20,cookie:30,drift:40,pipe:50,mirror:60};
+const BTN={fling:'iFling',loop:'iLoop',wind:'iWind',door:'iDoor',cookie:'iCookie',drift:'iDrift',pipe:'iPipe',mirror:'iMirror'},PH={};
 // 0.10.0：糖管島這一版還沒有自己的歌，借糖果門島的（玩具鋼琴＋木魚「滴、答」像機關在動；一樣是彈系的規劃題）。之後有自己的歌就把這一行拿掉
-const SONG={pipe:'door'};   // PH＝地圖上的佔位島 id → 第幾個（只有 ?dev=1 的 JI.mapSlots 會放，正式畫面永遠是空的）
+// 0.11.0：鏡子島（圈圈型）也還沒有自己的歌，借圈圈島的（手鼓＋拇指琴，拇指琴叮叮的像玻璃；一樣是靜靜想好再畫的圈圈題。漂漂島的船歌是水的歌，不合）
+const SONG={pipe:'door',mirror:'loop'};   // PH＝地圖上的佔位島 id → 第幾個（只有 ?dev=1 的 JI.mapSlots 會放，正式畫面永遠是空的）
 const Q=new URLSearchParams(location.search),DEV=Q.has('dev');
 const $=id=>document.getElementById(id);
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};   // 無痕模式／iframe 可能整個擋掉 localStorage
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 
 // ---- 版本號（正式版自己的版本，跟 GOO BLASTER 的 v0.9.xx 分開；顯示在標題畫面）----
-const BUILD='0.10.1';
+const BUILD='0.11.0';
 // ---- 文字（做內容的階段只做英文＋繁中；11 種語言是製作計畫第 8 步。預設英文，不自動偵測）----
 const L={
- en:{title:'Jelly Fling',sub:'7 islands · 42 rooms',play:'Play',sound:'Best with sound on 🔊',lang:'中文',
+ en:{title:'Jelly Fling',sub:'8 islands · 48 rooms',play:'Play',sound:'Best with sound on 🔊',lang:'中文',
    map:'Map',restart:'Restart room',music:'Music',sfx:'Sound effects',stars:'★ {0}/{1}',
-   fling:'Fling Island',loop:'Loop Island',wind:'Windmill Island',door:'Candy Door Island',cookie:'Cookie Island',drift:'Drift Island',pipe:'Pipe Island',sFling:'Fling',sLoop:'Loop',sWind:'Windmill',sDoor:'Candy Door',sCookie:'Cookie',sDrift:'Drift',sPipe:'Pipe',
+   fling:'Fling Island',loop:'Loop Island',wind:'Windmill Island',door:'Candy Door Island',cookie:'Cookie Island',drift:'Drift Island',pipe:'Pipe Island',mirror:'Mirror Island',sFling:'Fling',sLoop:'Loop',sWind:'Windmill',sDoor:'Candy Door',sCookie:'Cookie',sDrift:'Drift',sPipe:'Pipe',sMirror:'Mirror',
    howFling:'Pull back anywhere, let go — fling the jelly into the jar',howLoop:'Draw a loop around the gummies to catch them',
    howWind:'Fans blow the jelly around — ride the wind into the jar',howDoor:'Stick to a button: the door of the same color opens',
    howCookie:'Cookies hold you only once: jump off and they crumble away',howDrift:'Watch where the water goes, then loop the gummies',
-   howPipe:'Fling into a pipe: you shoot out the other end just as fast',
+   howPipe:'Fling into a pipe: you shoot out the other end just as fast',howMirror:'The mirror copies your loop: catch gummies on both sides at once',
    lockPill:'🔒 ★ {0}',lockMsg:'Collect {0} more ★ to open this island',lockGo:'Get stars on {0}',opened:'New island!',
    go:'Play room {0}',cont:'Continue room {0}',roomLock:'locked, clear room {0} first',again:'Play again from room 1',roomN:'Room {0}',cleared:'Island cleared!',
    notes:'Playtest notes (kept only on this device) · opened {0} times · first island each time: {1} · hops between islands: {2}',
@@ -32,13 +33,13 @@ const L={
    roadBtn:'Star Road, {0} of {1} stars',roadNew:'new look',close:'OK',wearing:'Wearing',tapWear:'Tap to wear',need:'★ {0}',
    newLook:'New look: {0}!',sheetNext:'Star Road: next look in {0} ★',sheetNew:'New look reached! See it on the map',sheetAll:'Star Road: all looks reached',
    plain:'Plain',bow:'Bow',leaf:'Sprout',party:'Party hat',flower:'Flower',prop:'Propeller cap',crown:'Crown',gold:'Golden jelly'},
- 'zh-Hant':{title:'果凍彈彈',sub:'7 座島 · 42 個房間',play:'開始',sound:'建議打開聲音 🔊',lang:'English',
+ 'zh-Hant':{title:'果凍彈彈',sub:'8 座島 · 48 個房間',play:'開始',sound:'建議打開聲音 🔊',lang:'English',
    map:'地圖',restart:'重來這一間',music:'音樂',sfx:'音效',stars:'★ {0}/{1}',
-   fling:'彈彈島',loop:'圈圈島',wind:'風車島',door:'糖果門島',cookie:'餅乾島',drift:'漂漂島',pipe:'糖管島',sFling:'彈彈',sLoop:'圈圈',sWind:'風車',sDoor:'糖果門',sCookie:'餅乾',sDrift:'漂漂',sPipe:'糖管',
+   fling:'彈彈島',loop:'圈圈島',wind:'風車島',door:'糖果門島',cookie:'餅乾島',drift:'漂漂島',pipe:'糖管島',mirror:'鏡子島',sFling:'彈彈',sLoop:'圈圈',sWind:'風車',sDoor:'糖果門',sCookie:'餅乾',sDrift:'漂漂',sPipe:'糖管',sMirror:'鏡子',
    howFling:'在畫面任何地方往後拉、放手，把果凍彈進果醬罐',howLoop:'畫一個圈把軟糖圈起來抓走',
    howWind:'風扇會把果凍吹著走，順著風把果凍送進果醬罐',howDoor:'黏到開關，同色的門就會打開',
    howCookie:'餅乾只能站一次：從上面跳走，它就碎掉了',howDrift:'看水往哪裡流，再把軟糖圈起來',
-   howPipe:'把果凍彈進管子：從另一頭出來，速度一樣快',
+   howPipe:'把果凍彈進管子：從另一頭出來，速度一樣快',howMirror:'鏡子會照出一樣的圈：兩邊的軟糖一起抓',
    lockPill:'🔒 ★ {0}',lockMsg:'再拿 {0} 顆 ★ 就能打開這座島',lockGo:'去{0}拿星星',opened:'新的島打開了！',
    go:'開始第 {0} 間',cont:'繼續第 {0} 間',roomLock:'還沒開，先過第 {0} 間',again:'從第 1 間再玩一次',roomN:'第 {0} 間',cleared:'這座島全破了！',
    notes:'試玩紀錄（只存在這台裝置）：開了 {0} 次 · 每次第一座進的島：{1} · 在島之間跳了 {2} 次',
@@ -90,7 +91,7 @@ let celeQ=[];   // 慶祝排隊：全破（clear）、開新島（open）
 function sound(id){
   const A=IS[id].AU;
   for(const k of ORDER)if(IS[k].AU!==A&&started[k]&&!IS[k].AU.held)IS[k].AU.hold();
-  if(A.island)A.island(SONG[id]||id);   // 彈系的島共用一套引擎，但各放各的歌（風車島、糖果門島、餅乾島各有自己的曲子；不認得的島放彈彈島的；糖管島借糖果門島的，見 SONG）
+  if(A.island)A.island(SONG[id]||id);   // 彈系的島共用一套引擎，但各放各的歌（風車島、糖果門島、餅乾島各有自己的曲子；不認得的島放彈彈島的；糖管島借糖果門島的、鏡子島借圈圈島的，見 SONG）
   A.start();for(const k of ORDER)if(IS[k].AU===A)started[k]=true;
 }
 const engines=()=>[...new Set(ORDER.map(k=>IS[k].AU))];
@@ -345,8 +346,8 @@ function blob(c,x,y,r,wob,seed){   // 圓圓的島形：半徑隨角度起伏一
 function gummyDot(c,x,y,r,col,dark){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill();c.strokeStyle=dark;c.lineWidth=Math.max(1,r*0.18);c.stroke();
   c.fillStyle='#fff';c.beginPath();c.arc(x-r*0.32,y-r*0.1,r*0.22,0,7);c.arc(x+r*0.32,y-r*0.1,r*0.22,0,7);c.fill();
   c.fillStyle=dark;c.beginPath();c.arc(x-r*0.3,y-r*0.06,r*0.1,0,7);c.arc(x+r*0.34,y-r*0.06,r*0.1,0,7);c.fill();}
-const FLAG={fling:[-0.7,-0.5,1],loop:[0.62,-0.55,-1],wind:[0.62,-0.5,-1],door:[-0.7,-0.5,1],cookie:[0.64,-0.42,-1],drift:[0.64,-0.5,-1],pipe:[0.5,0.02,1]};   // 最小的島（IR 34）英雄落地彈起來也碰不到   // 旗桿位置（×島半徑）、旗面方向
-const ISEED={fling:[1,2],loop:[4,5],wind:[7,3],door:[2.5,6],cookie:[5.5,1.5],drift:[3.2,0.7],pipe:[6.3,4.1]},ITOP={fling:['#ffd0e5','#d77aa6'],loop:['#bdf0dc','#4fb39a'],wind:['#d3ecff','#5a9fd6'],door:['#ffe0c2','#e08a3a'],cookie:['#f2c860','#b27424'],drift:['#c9cdf6','#5560b8'],pipe:['#d4f2c0','#5fa84a']};   // 餅乾島：烤得金黃的頂＋深一點的烤色邊（糖果門島是淺桃色＋橘）；漂漂島：淡靛藍＋靛藍邊（0.9.0，跟風車島的天藍分開）
+const FLAG={fling:[-0.7,-0.5,1],loop:[0.62,-0.55,-1],wind:[0.62,-0.5,-1],door:[-0.7,-0.5,1],cookie:[0.64,-0.42,-1],drift:[0.64,-0.5,-1],pipe:[0.5,0.02,1],mirror:[0.6,-0.35,1]};   // 最小的島（IR 34）英雄落地彈起來也碰不到   // 旗桿位置（×島半徑）、旗面方向
+const ISEED={fling:[1,2],loop:[4,5],wind:[7,3],door:[2.5,6],cookie:[5.5,1.5],drift:[3.2,0.7],pipe:[6.3,4.1],mirror:[2.1,5.3]},ITOP={fling:['#ffd0e5','#d77aa6'],loop:['#bdf0dc','#4fb39a'],wind:['#d3ecff','#5a9fd6'],door:['#ffe0c2','#e08a3a'],cookie:['#f2c860','#b27424'],drift:['#c9cdf6','#5560b8'],pipe:['#d4f2c0','#5fa84a'],mirror:['#f1e4f4','#b07aa8']};   // 鏡子島（0.11.0）：銀白帶一點粉紫的島頂（跟彈彈島的粉紅、漂漂島的淡紫分開）   // 餅乾島：烤得金黃的頂＋深一點的烤色邊（糖果門島是淺桃色＋橘）；漂漂島：淡靛藍＋靛藍邊（0.9.0，跟風車島的天藍分開）
 function lock(c,x,y,r){   // 還沒開的島：中間一個金色鎖頭
   const w=r*0.36,h=r*0.3;c.strokeStyle='#7a4a00';c.lineWidth=Math.max(3,r*0.08);c.beginPath();c.arc(x,y-h*0.35,w*0.32,Math.PI,0);c.stroke();
   c.fillStyle='#ffd23f';rr(c,x-w/2,y-h*0.35,w,h,r*0.05);c.fill();c.lineWidth=Math.max(1.5,r*0.03);c.stroke();
@@ -425,6 +426,19 @@ function island(c,id,x,y,r){
     c.strokeStyle='rgba(255,255,255,.95)';c.lineWidth=Math.max(1.2,r*0.03);c.lineCap='round';   // 出口外面：果凍飛出來（後面兩條速度線）
     for(const dy of [-0.05,0.05]){c.beginPath();c.moveTo(x+r*0.47,y+r*(-0.24+dy));c.lineTo(x+r*0.56,y+r*(-0.24+dy));c.stroke();}
     c.lineCap='butt';gummyDot(c,x+r*0.66,y-r*0.27,r*0.085,'#3fd6c2','#0d5c56');
+  }else if(id==='mirror'){   // 鏡子島（0.11.0）：中間一面立著的糖玻璃鏡子（粉紅鏡框＋淡藍鏡面＋斜斜的亮光），左邊一顆軟糖、右邊是牠的鏡中倒影（淡淡的）
+    //   跟圈圈島（虛線圈＋一群軟糖）、漂漂島（水道＋漩渦）一眼分得開；英雄站左上（SPOT），旗子插右上、倒影上面（FLAG）
+    const mx0=x+r*0.2,my0=y-r*0.1,rx=r*0.17,ry=r*0.27;
+    c.strokeStyle='#8a2462';c.lineWidth=Math.max(1.5,r*0.035);c.lineCap='round';c.beginPath();   // 鏡架的兩隻腳
+    c.moveTo(mx0-rx*0.6,my0+ry*0.85);c.lineTo(mx0-rx*0.95,my0+ry*1.3);c.moveTo(mx0+rx*0.6,my0+ry*0.85);c.lineTo(mx0+rx*0.95,my0+ry*1.3);c.stroke();c.lineCap='butt';
+    c.fillStyle='#ff8fcb';c.beginPath();c.ellipse(mx0,my0,rx*1.24,ry*1.16,0,0,7);c.fill();c.strokeStyle='#8a2462';c.lineWidth=Math.max(1.5,r*0.03);c.stroke();   // 粉紅鏡框
+    const gl=c.createLinearGradient(mx0-rx,my0-ry,mx0+rx,my0+ry);gl.addColorStop(0,'#eef9ff');gl.addColorStop(0.5,'#c4e6fb');gl.addColorStop(1,'#a6d4f3');
+    c.fillStyle=gl;c.beginPath();c.ellipse(mx0,my0,rx,ry,0,0,7);c.fill();c.strokeStyle='#7f9fc8';c.lineWidth=Math.max(1,r*0.02);c.stroke();   // 淡藍鏡面
+    c.save();c.beginPath();c.ellipse(mx0,my0,rx,ry,0,0,7);c.clip();c.strokeStyle='rgba(255,255,255,.95)';c.lineWidth=Math.max(1.5,r*0.04);c.lineCap='round';   // 兩道斜斜的亮光
+    c.beginPath();c.moveTo(mx0-rx*0.7,my0+ry*0.1);c.lineTo(mx0+rx*0.1,my0-ry*0.65);c.moveTo(mx0-rx*0.35,my0+ry*0.5);c.lineTo(mx0+rx*0.5,my0-ry*0.3);c.stroke();c.restore();
+    c.fillStyle='#ffd23f';c.beginPath();c.arc(mx0,my0-ry*1.22,r*0.045,0,7);c.fill();c.strokeStyle='#8a5500';c.lineWidth=Math.max(1,r*0.02);c.stroke();   // 鏡框頂的糖球
+    gummyDot(c,x-r*0.1,y+r*0.2,r*0.09,'#ff6b8b','#9c2142');   // 照鏡子的軟糖
+    c.save();c.globalAlpha=0.5;gummyDot(c,x+r*0.5,y+r*0.2,r*0.09,'#ff6b8b','#9c2142');c.restore();   // 鏡子另一邊的倒影
   }else{   // 虛線圈＋軟糖
     c.save();c.strokeStyle='#2f9e8f';c.lineWidth=Math.max(2,r*0.05);c.setLineDash([r*0.09,r*0.06]);c.beginPath();c.ellipse(x+r*0.05,y-r*0.08,r*0.45,r*0.33,0,0,7);c.stroke();c.restore();
     const HU=['#ff6b8b','#ffcf3f','#a67bff','#72d65a','#4fc3f7'],D=['#9c2142','#9a6a00','#5b34b0','#2f7a1f','#1a6d99'];
@@ -456,7 +470,7 @@ function buildStatic(){builds++;
   for(let i=0;i+1<MAP.length;i++){const P=stones(i);for(const [x,y] of P){c.beginPath();c.ellipse(x,y,IR*0.1,IR*0.065,0,0,7);c.fill();}}
   for(const id of MAP)island(c,id,POS[id].x,POS[id].y,IR);
 }
-const SPOT={fling:[0,-0.12],loop:[-0.56,-0.24],wind:[-0.46,-0.2],door:[0,-0.15],cookie:[-0.08,-0.24],drift:[-0.42,-0.3],pipe:[-0.3,-0.3]};   // 英雄站的位置：避開島上的裝飾
+const SPOT={fling:[0,-0.12],loop:[-0.56,-0.24],wind:[-0.46,-0.2],door:[0,-0.15],cookie:[-0.08,-0.24],drift:[-0.42,-0.3],pipe:[-0.3,-0.3],mirror:[-0.42,-0.3]};   // 英雄站的位置：避開島上的裝飾
 function heroAt(id){return {x:POS[id].x+IR*SPOT[id][0],y:POS[id].y+IR*SPOT[id][1]};}
 // ---- 造型：帽子畫在頭頂（跟著臉、不跟著身體變形）；金色果凍換身體的顏色。彈彈島上的果凍也用這一套 ----
 const BODY={'':['#9ff5e8','#3fd6c2','#22b3a0','#0d5c56'],gold:['#fff7c9','#ffd23f','#e9a800','#7a5200']};
