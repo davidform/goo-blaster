@@ -148,6 +148,37 @@ const SETTLE=()=>{const C=GLCORE,d=GL.def;let calm=0;for(let i=0;i<200&&calm<1;i
   const ok=GL.state.g.every(a=>{if(!a.alive)return true;const f=C.flowAt(d,a.x,a.y);return f.k==='whirl'?Math.hypot(a.x-f.w.x,a.y-f.w.y)<f.w.r*0.5:f.k===''&&Math.hypot(a.vx,a.vy)<1.5;});calm=ok?calm+0.1:0;}
   return +GL.state.t.toFixed(1);};
 
+// 預先算音「每一片、每一次當場算 ≤ 50 ms」的量法（2026-12-21 測試：高負載下不再假紅，第二批；第 24h、28 節共用）。為什麼這樣量見第 24h 節的說明。
+//   PRE_MARK(p,'GLAUDIO'|'JFAUDIO',[會當場算的 API])：包住 25 ms 排程計時器和那幾個 API，呼叫完 warm.demand 有增加就 console.timeStamp 做記號（開機前裝：計時器是引擎 start() 時才建）
+//   要量的那一段：warmReset 之後馬上 PRE_ON(名字)（同一個 evaluate），量完的那一刻 PRE_OFF()（跟讀 stats 同一個 evaluate）——記號、片數、當場算的次數就是同一段時間
+//   PRE_TRACE(tracing, 名字)：tracing 裡那套引擎的 step（用「在 index.html 的第幾行」認；兩套引擎的 step 同名）＋每個記號所在的 RunTask 的 牆鐘 dur／CPU 時間 tdur
+//   PRE_JUDGE(t, [引擎數的 warm…], PRE_BUSY(…))：每一片 dur ≤ 50 或 tdur ≤ 50；每一個有當場算的工作 dur ≤ 50 或 tdur ≤ 50，或者合成沒變慢（maxN ≥ 16384）而且「只算一個音」「被搶走一半以上」「整台機器 CPU 滿了」三者之一；量的工具也驗
+async function PRE_MARK(p,name,api){await p.evaluate(([name,api])=>{const W=window,si=W.setInterval,A=W[name];let d0=0,on=false;
+  const mark=()=>{const s=A.stats();if(on&&s&&s.warm&&s.warm.demand>d0){console.timeStamp('pre:demand '+(s.warm.demand-d0));d0=s.warm.demand;}};
+  W.setInterval=function(fn,ms,...r){if(ms===25&&typeof fn==='function')return si.call(W,function(){try{return fn.apply(this,arguments);}finally{mark();}},ms,...r);return si.call(W,fn,ms,...r);};
+  for(const k of api){const o=A[k];A[k]=function(){try{return o.apply(this,arguments);}finally{mark();}};}
+  W.PRE_ON=()=>{const s=A.stats();d0=s&&s.warm?s.warm.demand:0;on=true;console.timeStamp('pre:start');};W.PRE_OFF=()=>{mark();on=false;console.timeStamp('pre:stop');};},[name,api]);}
+function PRE_TRACE(tr,name){if(!tr||!tr.traceEvents)return {err:tr&&tr.err||'no trace'};const E=tr.traceEvents,msg=e=>e.name==='TimeStamp'&&e.args&&e.args.data?e.args.data.message:'';
+  const L=fs.readFileSync(path.resolve(__dirname,'..','index.html'),'utf8').split('\n'),g=L.findIndex(s=>s.includes('root.'+name+'='));let a=g,line=0;while(a>0&&!L[a].includes('(function(root){'))a--;
+  for(let i=a;i<g;i++)if(L[i].includes('function step(){'))line=i+1;   // tracing 的行號從 1 算
+  const M=E.filter(e=>/^pre:(start|stop)$/.test(msg(e))).sort((x,y)=>x.ts-y.ts),win=[];for(let i=0;i+1<M.length;i++)if(msg(M[i])==='pre:start'&&msg(M[i+1])==='pre:stop')win.push([M[i].ts,M[i+1].ts]);
+  if(!line||!win.length)return {err:'no step line / no marks',line,marks:M.length};
+  const P=M[0].pid,T=M[0].tid,inW=e=>e.pid===P&&e.tid===T&&win.some(([s,z])=>e.ts>=s&&e.ts<=z),ms=v=>+(v/1000).toFixed(1),DT=e=>({dur:ms(e.dur),tdur:ms(e.tdur!==undefined?e.tdur:e.dur)});   // 沒有 tdur＝當成全部在 CPU 上（不放過）
+  const X=E.filter(e=>e.ph==='X'&&e.dur!==undefined&&e.pid===P&&e.tid===T);
+  const sl=X.filter(e=>inW(e)&&e.name==='FunctionCall'&&e.args&&e.args.data&&e.args.data.functionName==='step'&&e.args.data.lineNumber===line).map(DT);
+  const dm=E.filter(e=>inW(e)&&/^pre:demand \d+$/.test(msg(e))).map(m=>{const c=X.filter(e=>e.name==='ThreadControllerImpl::RunTask'&&e.ts<=m.ts&&m.ts<=e.ts+e.dur).sort((x,y)=>y.dur-x.dur)[0];return {n:+msg(m).split(' ')[1],...(c?DT(c):{dur:null,tdur:null})};});
+  return {line,windows:win.length,sl,dm};}
+function PRE_JUDGE(t,ws,cpu){ws=ws.filter(Boolean);cpu=cpu||{busy:false,idle:null};if(t.err||!ws.length)return {ok:false,info:{err:t.err||'no warm stats',line:t.line,cpu}};
+  const sum=k=>ws.reduce((s,w)=>s+w[k],0),max=k=>Math.max(...ws.map(w=>w[k])),slMax=t.sl.reduce((m,x)=>Math.max(m,x.dur),0),dmMax=t.dm.reduce((m,x)=>Math.max(m,x.dur||0),0);
+  const fast=max('maxN')>=16384,okSl=x=>x.dur<=50||x.tdur<=50,okDm=x=>x.dur!==null&&(x.dur<=50||x.tdur<=50||fast&&(x.n===1||x.dur-x.tdur>=x.dur/2||cpu.busy));
+  const tool=t.sl.length>=sum('slices')&&slMax+0.5>=max('maxMs')&&t.dm.reduce((s,x)=>s+x.n,0)===sum('demand')&&(max('demandMs')<=50||dmMax+0.5>=max('demandMs'));
+  const badSl=t.sl.filter(x=>!okSl(x)),badDm=t.dm.filter(x=>!okDm(x));
+  return {ok:tool&&!badSl.length&&!badDm.length,info:{line:t.line,fast,cpu,slices:t.sl.length,sliceMax:slMax,slow:t.sl.filter(x=>x.dur>50),demandTasks:t.dm.filter(x=>x.dur===null||x.dur>50),demandMarked:t.dm.reduce((s,x)=>s+x.n,0),tool,badSl,badDm}};}
+//   PRE_CPU()：整台機器的 CPU 計數（/proc/stat 第一行；讀不到＝null）。PRE_BUSY(a,b)：那一段時間整台機器的閒置比例 < 25%＝「CPU 滿了」（單獨跑一支約用 1～2 核，4 核閒置 50% 以上）
+function PRE_CPU(){try{const a=fs.readFileSync('/proc/stat','utf8').split('\n')[0].trim().split(/\s+/).slice(1,9).map(Number);return {idle:a[3]+a[4],total:a.reduce((x,y)=>x+y,0)};}catch(e){return null;}}
+function PRE_BUSY(a,b){if(!a||!b||b.total<=a.total)return {busy:false,idle:null};const idle=(b.idle-a.idle)/(b.total-a.total);return {busy:idle<0.25,idle:+idle.toFixed(3)};}
+async function PRE_TRACE_ON(b,p){try{await b.startTracing(p,{categories:['devtools.timeline','toplevel']});return null;}catch(e){return {err:String(e)};}}
+async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((await b.stopTracing()).toString());}catch(e){return {err:String(e)};}}
 (async()=>{
   const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
 
@@ -1622,23 +1653,55 @@ const SETTLE=()=>{const C=GLCORE,d=GL.def;let calm=0;for(let i=0;i<200&&calm<1;i
     //      (2) 漂漂島要用的音全部在背景算完（佇列清空），而且真的是分很多片算的。
     //      (3) 引擎量的每一片實際時間、以及「要用了還沒算好、只好當場算」的那幾次，都 ≤ 50 ms（長任務的定義）。
     //    PerformanceObserver 的 longtask 只記錄在說明裡：它也會算到頁面其他的工作（載入房間、GC），負載高時是機率性的。
+    //    2026-12-21 改（測試：高負載下不再假紅，第二批；01-team 第 18 條）。關卡組 12/21：6 支同時跑（負載最高 43）一支紅 73.2 ms；只跑第 24 節 6＋6 同時跑 12/12 紅。
+    //      裝儀器量到（同批 6 舊＋6 儀器版，負載平均 20～23）：紅的是 (3) 的「當場算」，不是「一片」——舊測試 maxMs 17～41（沒過 50）、demandMs 87～237。
+    //      當場算的那個音跟安靜時同一種（demandN 114660＝一整個顫音琴的音，安靜時當場算一個音 6～15 ms），只是負載下：
+    //        ① 預先算音輪到的次數少，音樂（音訊時鐘照真的時間走）先要到還沒算的音 → 當場算 13～20 次（安靜時 1 次）；
+    //        ② 那一下的牆鐘 87～690 ms，tracing 量到其中 67～86% 主執行緒根本不在 CPU 上（被別的程序搶走），剩下在 CPU 上的時間也被擠到 27～93 ms（安靜時約 15）。
+    //        「一片」超過 50 ms 的那幾次：時間全部擠在同一段（1024 個取樣）裡（例：93 ms 裡 92.5 ms 在同一段，其他段 0.1～0.2 ms），tracing 的 CPU 時間只有 2～11 ms。
+    //      同頁的計時器探針證明不了這件事：探針跟這一片在同一條執行緒，這一片不管是「真的在算」還是「被搶走」，探針都一樣停住（第 6 節能用探針，是因為它要證明的是「兩次 tick 之間」主執行緒停過）。
+    //      所以改用 Chrome 自己記的每個工作的「牆鐘 dur／這條執行緒的 CPU 時間 tdur」（tracing：devtools.timeline＋toplevel；CPU 節流的空轉算在 tdur 裡，被搶走的時間不算）：
+    //      (1)(2) 不變（確定性）。另加：每一次當場算 ≤ 131072 個取樣（＝一個音；最長的是顫音琴 2.6 秒，44.1／48 kHz 是 114660／124800），也是引擎自己數的。
+    //      (3) 改成：
+    //        每一片（tracing 裡圈圈型引擎的 step）牆鐘 ≤ 50 ms，或者 CPU 時間 ≤ 50 ms（超過的部分是被搶走的）——一片真的算太久（CPU）照樣 FAIL，負載越高 CPU 時間只會越多，不會被放過。
+    //        每一次當場算所在的那個工作（包住 25 ms 排程計時器和 sfx／shaker，呼叫完 warm.demand 有增加就 console.timeStamp 做記號，tracing 裡包住記號的 RunTask）：
+    //          牆鐘 ≤ 50，或 CPU ≤ 50，或者「合成本身沒變慢」而且下面三種之一：
+    //            ・這個工作只當場算一個音（記號上 n＝1；那個音 ≤ 131072 個取樣，由上面的確定性門檻管）；
+    //            ・被搶走的時間 ≥ 一半（dur−tdur ≥ dur/2）；
+    //            ・這一段時間整台機器的 CPU 滿了（/proc/stat：4 核加起來閒置 < 25%；單獨跑一支只用 1～2 核）。CPU 滿的時候「要多久」量的是機器多忙，不是程式（同第 10 節效能不跟別的測試一起跑）。
+    //          為什麼 CPU 時間也不能直接比 50：負載下連 CPU 時間也被灌大。CPU 節流的空轉算在 tdur 裡，負載下還會多算——固定工作量的迴圈，節流 4 倍時 tdur 是不節流的
+    //          4.6～5 倍（負載約 85；負載約 12 時 3.7 倍）。同批 A/B 裡新測試紅的 4 支都是這一種：當場算一個（3 支）或兩個（1 支）音，CPU 63～77 ms、被搶走不到一半（12 支同時跑）。
+    //          「合成本身沒變慢」＝同一輪至少有一片在 3 ms 內算滿 16384 個取樣（maxN ≥ 16384）。看的是最快的那一片：被搶走、被擠只會讓某幾片變慢，三百多片裡最快的那一片不受影響。
+    //          餘裕：把一片的份量上限拿掉、只留 3 ms，最快那一片圈圈型算得到 10.6～19.2 萬個取樣、彈系（三首歌裡最快的）3.4～3.6 萬（12 支同時跑也一樣）；合成每一段多做 1.5e4 次 sin 的弄壞版，最快的一片只有 9104～12288。
+    //        ⚠ 範圍的取捨（刻意的）：合成沒變慢時，「當場算一個音」不看時間、只看取樣數（≤ 一個音）——那一下要多久只看機器有多忙。
+    //          「一次當場算好幾個音」（0.9.3 修掉的那種）只在 CPU 沒滿、又沒被搶走一半以上時看時間——也就是單獨跑（第一輪）抓得到，整套平行跑時不抓。
+    //          合成變慢時最快那一片算不滿 16384，上面三條放行都不成立，當場算照樣要 ≤ 50 ms（負載下也抓得到：CPU 時間只會更多）。
+    //          「一片」不給任何例外：一片最多 3 ms＋一段，負載下 CPU 時間也只有 2～11 ms，離 50 很遠；在 step 裡多做事的弄壞版，每輪二十幾片多做事的片裡 CPU 最多的那一片安靜時 99～113、負載下 113～130 ms。
+    //          一片固定拖 300 ms 的弄壞版（SLICE_MS=300、SLICE_N=1e9）負載下 CPU 時間會掉到 52～88（被搶走），所以一定要靠 (1) 的取樣數抓（確定性）。
+    //      (2) 等多久不是門檻：上限 60 → 180 秒（負載平均 55～67 時，節流 4 倍要超過 60 秒才算完；那一批舊、新測試各有 2/6 卡在這裡）。
+    //      量的工具也驗：tracing 裡的片數 ≥ 引擎數的片數；最長那一片的 dur ≥ 引擎量的 maxMs；記號上的當場算次數加起來＝引擎數的 demand（沒漏掉別條路）；當場算超過 50 ms 時，tracing 裡要有一個夠長的工作包住它。
+    //      maxMs／demandMs 照樣印在 JSON，只是不再單獨當門檻。
     {const LTOBS=`window.__LT=[];try{new PerformanceObserver(l=>{for(const e of l.getEntries())window.__LT.push([e.startTime,e.duration]);}).observe({type:'longtask',buffered:true});}catch(e){}`;
       const q=await open(b,{width:412,height:915},'?dev=1',{unlock:true,init:LTOBS});
+      await PRE_MARK(q,'GLAUDIO',['sfx','shaker']);   // 圈圈型引擎當場算只會從 25 ms 排程計時器、sfx、shaker 進來
       await q.click('#bPlay');await toMapReady(q);
       await q.evaluate(()=>GL.go(0,'loop'));await poll(q,()=>JI.cur==='loop'&&GL.flow==='play');
       // 沒有 stats().warm／warmReset（例如換回第一版）＝直接記 FAIL、往下跑，不讓整支測試中斷（沉默失敗等於沒有測試）
       const hasWarm=await poll(q,()=>{const s=GLAUDIO.stats();return s&&(s.warm&&typeof GLAUDIO.warmReset==='function'?'yes':'no');},null,10000);
-      let w0=null,w1=null,lt=null;
+      let w0=null,w1=null,lt=null,tr=null,c0=null,c1=null;
       if(hasWarm==='yes'){
         w0=await poll(q,()=>{const s=GLAUDIO.stats();return s&&s.warm&&s.warm.left===0&&s.warm;},null,60000);   // 圈圈島那一批先算完（不節流）
         const cdp=await q.context().newCDPSession(q);await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
-        const T1=await q.evaluate(()=>{GLAUDIO.warmReset();GL.go(5,'drift');return performance.now();});
-        w1=await poll(q,()=>{const s=GLAUDIO.stats();return JI.cur==='drift'&&GL.key==='dr6'&&s.theme==='drift'&&s.warm.left===0&&{...s.warm,cached:s.cached,late:s.late,skipped:s.skipped};},null,60000);
-        lt=await q.evaluate(T1=>window.__LT.filter(x=>x[0]>=T1).map(x=>[Math.round(x[0]-T1),Math.round(x[1])]),T1);
+        const te=await PRE_TRACE_ON(b,q);
+        c0=PRE_CPU();const T1=await q.evaluate(()=>{GLAUDIO.warmReset();PRE_ON();GL.go(5,'drift');return performance.now();});
+        w1=await poll(q,()=>{const s=GLAUDIO.stats();if(!(JI.cur==='drift'&&GL.key==='dr6'&&s.theme==='drift'&&s.warm.left===0))return null;PRE_OFF();return {...s.warm,cached:s.cached,late:s.late,skipped:s.skipped};},null,180000);   // 等多久不是門檻：負載平均 55～67 時節流 4 倍要超過 60 秒才算完（同批 A/B 舊、新各 2/6 在 60 秒時還沒算完）
+        c1=PRE_CPU();lt=await q.evaluate(T1=>window.__LT.filter(x=>x[0]>=T1).map(x=>[Math.round(x[0]-T1),Math.round(x[1])]),T1);
+        tr=await PRE_TRACE_OFF(b,te);
         await cdp.send('Emulation.setCPUThrottlingRate',{rate:1});}
-      ok(!!w0&&!!w1&&w1.maxN>0&&w1.maxN<=16384+1024&&w1.slices>=50&&w1.left===0&&w1.maxMs<=50&&w1.demandMs<=50,
-        'pre-rendering the drift instruments never blocks the page: at most 16384+1024 samples per slice, all done in the background in many slices, every slice and on-demand render ≤ 50 ms (CPU throttled 4×)',
-        JSON.stringify({hasWarm,loopWarm:w0&&{slices:w0.slices,maxN:w0.maxN},drift:w1&&{slices:w1.slices,maxN:w1.maxN,maxMs:+w1.maxMs.toFixed(1),demand:w1.demand,demandN:w1.demandN,demandMs:+w1.demandMs.toFixed(1),cached:w1.cached,late:w1.late},longtasks:lt}));
+      const J=PRE_JUDGE(PRE_TRACE(tr,'GLAUDIO'),[w1],PRE_BUSY(c0,c1));tr=null;
+      ok(!!w0&&!!w1&&w1.maxN>0&&w1.maxN<=16384+1024&&w1.demandN<=131072&&w1.slices>=50&&w1.left===0&&J.ok,
+        'pre-rendering the drift instruments never blocks the page: at most 16384+1024 samples per slice, all done in the background in many slices, every slice and on-demand render ≤ 50 ms unless the trace shows the main thread was taken away (CPU throttled 4×)',
+        JSON.stringify({hasWarm,loopWarm:w0&&{slices:w0.slices,maxN:w0.maxN},drift:w1&&{slices:w1.slices,maxN:w1.maxN,maxMs:+w1.maxMs.toFixed(1),demand:w1.demand,demandN:w1.demandN,demandMs:+w1.demandMs.toFixed(1),cached:w1.cached,late:w1.late},trace:J.info,longtasks:lt}));
       ok(q._errs.length===0,'no errors while pre-rendering under CPU throttling',JSON.stringify(q._errs));
       await q.context().close();}
   }
@@ -1848,12 +1911,18 @@ const SETTLE=()=>{const C=GLCORE,d=GL.def;let calm=0;for(let i=0;i<200&&calm<1;i
     // 27c 0.9.x 的紀錄（mapN 6）
     await safe('27c 0.9.x saves',async()=>{const hub=HUB({mapN:6,opened:30,cleared:{fling:1,loop:1,wind:1,door:1,cookie:1},got:LOOKS_ALL,seen:LOOKS_ALL,hat:'crown'});
       const p=await open(b,{width:412,height:915},'',{seed:{'jfgame.fling':FL72,'jfgame.loop':LPS([3,3,3,3,3,3]),'jfgame.hub':hub}});
-      await p.click('#bPlay');await toMapReady(p);const v0=await inV(p,'pipe');
+      // v0（一打開地圖、鏡頭還沒動之前，糖管島不在畫面裡）在按「開始」的同一個點擊處理裡量：遊戲的 onclick（showMap → 鏡頭放到英雄那裡）先跑，這個 listener 接著跑，中間沒有任何一幀。
+      //   2026-12-21 改：以前是 toMapReady 回來之後才另外量——負載下這中間已經過了好幾幀，鏡頭開始往糖管島移，讀到 true（0.11.0 整合第三輪 1/3 紅）。
+      //   量到的：鏡頭在打開地圖的第一幀就開始往糖管島移（安靜時約 0.9 秒後糖管島整座進畫面；幀很長時每幀最多移一半，約 7 幀）。舊量法在 toMapReady 和下一次 evaluate 之間
+      //   插 1.5 秒（模擬負載下 node 那一端被拖慢）2/2 讀到 true；這個量法同樣條件 2/2 是 false（flow:'map'、y:0）。鏡頭一開始就放在糖管島的弄壞版照樣 FAIL。
+      //   記到的時候 flow 要已經是 map（證明量的是 showMap 之後）；沒記到＝當成在畫面裡 → FAIL（不讓量不到變成假綠）
+      await p.evaluate(s=>{const f=new Function('id','return ('+s+')(id)');document.getElementById('bPlay').addEventListener('click',()=>{window.__v0={flow:JI.flow,pipe:f('pipe'),y:JI.cam.y};});},INVIEW.toString());
+      await p.click('#bPlay');await toMapReady(p);const V0=await p.evaluate(()=>window.__v0||null),v0=!V0||V0.flow!=='map'||V0.pipe;
       const ce=await poll(p,()=>JI.cele&&{q:JI.celeQ.map(c=>c.id+':'+c.kind).join(),total:JI.total()},null,4000);
       const seen=await poll(p,([s])=>JI.cele&&JI.cele.id==='pipe'&&new Function('id','return ('+s+')(id)')('pipe')&&{y:JI.cam.y,max:JI.cam.max},[INVIEW.toString()],4000);
       const h1=await hubSave(p);const done=await poll(p,([s])=>!JI.cele&&new Function('id','return ('+s+')(id)')('fling'),[INVIEW.toString()],16000);   // 0.11.0：兩座新島 → 16 秒
       ok(!!ce&&ce.q==='pipe:open,mirror:open'&&ce.total===90&&!v0&&!!seen&&seen.y>0&&h1.mapN===8&&h1.unlocked.pipe===1&&h1.unlocked.drift===1&&h1.unlocked.mirror===1&&!!done&&p._errs.length===0,   // 0.11.0：★90 ≥ 60 → 鏡子島也是新的島
-        '0.9.x save (mapN 6, ★90): the first map celebrates only the new Pipe Island (and, since 0.11.0, Mirror Island; Drift Island is not celebrated again); the camera moves down to show it, then back to the hero',JSON.stringify({v0,ce,seen,mapN:h1.mapN,unl:h1.unlocked}));
+        '0.9.x save (mapN 6, ★90): the first map celebrates only the new Pipe Island (and, since 0.11.0, Mirror Island; Drift Island is not celebrated again); the camera moves down to show it, then back to the hero',JSON.stringify({v0:V0,ce,seen,mapN:h1.mapN,unl:h1.unlocked}));
       await p.reload();await poll(p,()=>!!window.JI);await p.click('#bPlay');await toMapReady(p);await frames(p,30);
       const r2=await p.evaluate(()=>({cele:JI.cele,q:JI.celeQ.length,lk:JI.locked('pipe')}));
       ok(!r2.cele&&r2.q===0&&!r2.lk&&p._errs.length===0,'after reload: Pipe Island is open and not celebrated again',JSON.stringify(r2));
@@ -1931,6 +2000,9 @@ const SETTLE=()=>{const C=GLCORE,d=GL.def;let calm=0;for(let i=0;i<200&&calm<1;i
   //        （彈彈／風車／糖果門／餅乾各 20 秒含閒置、三顆星、地圖；音效全部 13 種＋喀滋 14 秒）。效能修正只改「什麼時候算」，不改「算出什麼」
   //     b. 節流 4 倍依序第一次進風車島、糖果門島、餅乾島（彈彈島那一批已經算完）：每一片算的取樣數 ≤ 16384＋1024（引擎自己數的，確定性）、
   //        那首歌的音全部在背景分很多片算完、引擎量的每一片和「要用了還沒算好、只好當場算」都 ≤ 50 ms；fps 不當門檻（機率性），longtask 只記錄
+  //        2026-12-21 改（跟第 24h 同一套，見那裡的說明；製作人 0.11.0 整合第三輪 6 支同時跑、負載平均 26 最高 63：3/3 紅，maxMs 50.6～123、demandMs 最高 334，
+  //          fling-audio.js.part 從 0.10.1 起沒改過）：「≤ 50 ms」改成看 tracing——每一片牆鐘或 CPU ≤ 50 ms；當場算的那個工作牆鐘或 CPU ≤ 50 ms，
+  //          或合成沒變慢（三首歌裡最快的一片算滿 16384 個取樣）而且「只當場算一個音」「被搶走一半以上」「整台機器 CPU 滿了」三者之一。另加每次當場算 ≤ 131072 個取樣（彈系最長的音 2.2 秒）。maxMs／demandMs 照樣印在 JSON
   //     c. 一要求換島就開始算新歌的音（確定性：JF.go 回來的那一刻，還沒換歌，佇列裡就已經有那首歌的音）
   {
     const FP092={fling:'138:3e236ad5',wind:'92:d8225a',door:'128:1702ccb1',cookie:'151:aff6a125',sfx:'51:5f507812'};   // 0.9.2 算出來的（排了幾個音:雜湊）
@@ -1953,25 +2025,27 @@ const SETTLE=()=>{const C=GLCORE,d=GL.def;let calm=0;for(let i=0;i<200&&calm<1;i
     await p.context().close();
     const LTOBS=`window.__LT=[];try{new PerformanceObserver(l=>{for(const e of l.getEntries())window.__LT.push([e.startTime,e.duration]);}).observe({type:'longtask',buffered:true});}catch(e){}`;
     const q=await open(b,{width:412,height:915},'?dev=1',{unlock:true,init:LTOBS});
+    await PRE_MARK(q,'JFAUDIO',['sfx','stretch']);   // 彈系引擎當場算只會從 25 ms 排程計時器、sfx、stretch 進來（計時器在按「開始」時建，所以先裝）
     await q.click('#bPlay');await toMapReady(q);
     // 沒有 stats().warm／warmReset（例如換回 0.9.2）＝直接記 FAIL、往下跑，不讓整支測試中斷（沉默失敗等於沒有測試）
     const hasWarm=await poll(q,()=>{const s=JFAUDIO.stats();return s&&(s.warm&&typeof JFAUDIO.warmReset==='function'?'yes':'no');},null,10000);
-    const R={},Q={};let w0=null;
+    const R={},Q={};let w0=null,tr=null,c0=null,c1=null;
     if(hasWarm==='yes'){
       w0=await poll(q,()=>{const s=JFAUDIO.stats();return s&&s.warm&&s.warm.left===0&&s.warm;},null,90000);   // 彈彈島＋音效那一批先算完（不節流）
-      const cdp=await q.context().newCDPSession(q);await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
+      const cdp=await q.context().newCDPSession(q);await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});const te=await PRE_TRACE_ON(b,q);c0=PRE_CPU();
       for(const id of ['wind','door','cookie']){
-        const at=await q.evaluate(id=>{JFAUDIO.warmReset();JF.go(0,id);const s=JFAUDIO.stats();return {T:performance.now(),theme:s.theme,pending:s.pending,queued:s.warm.left};},id);
+        const at=await q.evaluate(id=>{JFAUDIO.warmReset();PRE_ON();JF.go(0,id);const s=JFAUDIO.stats();return {T:performance.now(),theme:s.theme,pending:s.pending,queued:s.warm.left};},id);
         Q[id]={theme:at.theme,pending:at.pending,queued:at.queued};
-        const w=await poll(q,id=>{const s=JFAUDIO.stats();return JI.cur===id&&JF.flow==='play'&&s.theme===id&&s.warm.left===0&&{...s.warm,cached:s.cached,late:s.late,skipped:s.skipped};},id,90000);
+        const w=await poll(q,id=>{const s=JFAUDIO.stats();if(!(JI.cur===id&&JF.flow==='play'&&s.theme===id&&s.warm.left===0))return null;PRE_OFF();return {...s.warm,cached:s.cached,late:s.late,skipped:s.skipped};},id,180000);   // 等多久不是門檻（同第 24h）
         const lt=await q.evaluate(T=>window.__LT.filter(x=>x[0]>=T).map(x=>[Math.round(x[0]-T),Math.round(x[1])]),at.T);
         R[id]=w&&{slices:w.slices,maxN:w.maxN,maxMs:+w.maxMs.toFixed(1),demand:w.demand,demandN:w.demandN,demandMs:+w.demandMs.toFixed(1),left:w.left,cached:w.cached,longtasks:lt};
         await q.evaluate(()=>JI.toMap());await poll(q,()=>JI.flow==='map');}
+      c1=PRE_CPU();tr=await PRE_TRACE_OFF(b,te);
       await cdp.send('Emulation.setCPUThrottlingRate',{rate:1});}
-    const W=['wind','door','cookie'];
-    ok(!!w0&&W.every(id=>R[id]&&R[id].maxN>0&&R[id].maxN<=16384+1024&&R[id].slices>=30&&R[id].left===0&&R[id].maxMs<=50&&R[id].demandMs<=50),
-      'pre-rendering the windmill, candy-door and cookie songs never blocks the page: at most 16384+1024 samples per slice, all done in the background in many slices, every slice and on-demand render ≤ 50 ms (CPU throttled 4×)',
-      JSON.stringify({hasWarm,flingWarm:w0&&{slices:w0.slices,maxN:w0.maxN},...R}));
+    const W=['wind','door','cookie'],J=PRE_JUDGE(PRE_TRACE(tr,'JFAUDIO'),W.map(id=>R[id]),PRE_BUSY(c0,c1));tr=null;
+    ok(!!w0&&W.every(id=>R[id]&&R[id].maxN>0&&R[id].maxN<=16384+1024&&R[id].demandN<=131072&&R[id].slices>=30&&R[id].left===0)&&J.ok,
+      'pre-rendering the windmill, candy-door and cookie songs never blocks the page: at most 16384+1024 samples per slice, all done in the background in many slices, every slice and on-demand render ≤ 50 ms unless the trace shows the main thread was taken away (CPU throttled 4×)',
+      JSON.stringify({hasWarm,flingWarm:w0&&{slices:w0.slices,maxN:w0.maxN},...R,trace:J.info}));
     ok(W.every(id=>Q[id]&&Q[id].theme!==id&&Q[id].pending===id&&Q[id].queued>0),
       'the new song starts pre-rendering the moment the island is asked for (before the song actually switches on the next beat)',JSON.stringify(Q));
     ok(q._errs.length===0,'no errors while pre-rendering fling-type songs under CPU throttling',JSON.stringify(q._errs));

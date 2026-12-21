@@ -253,6 +253,35 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
       return {span:a&&z?+(z[0]-a[0]).toFixed(2):0,frames:H.length,slices:a&&z?z[2]-a[2]:null,cached:a&&z?z[1]-a[1]:null,demand:a&&z?z[3]-a[3]:null,after:resumed||null};};
     const on=await grow(false),off=await grow(true);
     ok(on.span>=0.4&&off.span>=0.4&&on.slices===0&&on.cached===on.demand&&off.slices>=1&&!!on.after,'audio prewarm waits during a hop, resumes after landing',JSON.stringify({paused:on,unpaused:off}));
+    // b) 彈系引擎（JFAUDIO：彈彈島／風車島／糖果門島／餅乾島／糖管島共用）也一樣（0.10.1 加的；2026-12-21 補測試）。上面 a 是彈彈島跳到圈圈島、量的是圈圈型引擎，
+    //    把彈系 step() 的 busy 檢查拿掉整套照樣綠（製作人 12/21 實測）→ 這一項專門量彈系引擎，做法跟 a 一樣數「片」。
+    //    歌什麼時候排進去：點島 → hopTo() 裡 sound(id) → JFAUDIO.island(id) → E.theme(id) → warmTheme(id) 排進佇列，接著同一個點擊處理裡 busy(true)
+    //      （先排、再停；step 最快 60 ms 後才輪到）→ 有暫停的那份，跳島中一片都不能切，跟機器快慢無關。
+    //    從哪座島出發：彈彈島，而且等開機那一批（彈彈島＋音效）算完、佇列是空的，再跳到還沒去過的風車島——跳島中佇列裡只有「點的那一刻才排進去」的風車島的歌。
+    //      ⚠ 跳到彈彈島量不到（它的音全在開機那一批，themeJobs('fling') 是空的，算完之後跳回去佇列一直是空的）；跳到去過的島也一樣（warmed 裡有了，不再排）。
+    //    每一幀記 JFAUDIO.stats()：跳島進度、cached、warm.slices／demand／left、pending——
+    //      有暫停：跳島第一幀佇列裡就有東西（left>0；pending 只記錄——排程器可能在第一幀之前就換過去了），整段跳島 0 片、這段時間新算好的音全是當場算的（cached 增加數＝demand 增加數）；
+    //        落地那一刻佇列還有東西（看得到「接著算」），之後輪詢到又切了 ≥5 片、多算好 >5 個音，或佇列清空（上限 20 秒）。
+    //      把彈系的暫停拿掉的那份（JFAUDIO.busy 換成空函式）跳島中 ≥1 片＝這把尺看得到「跳島中在切片」；看不到就整項 FAIL，不會變成假綠
+    {
+      const growF=async off=>{const p=await open(b,{width:412,height:915},'',{seed:{'jfgame.hub':HUB_OPEN}});
+        if(off)await p.evaluate(()=>{JFAUDIO.busy=()=>{};});
+        await p.click('#bPlay');await toMapReady(p);
+        const idle=await poll(p,()=>{const s=JFAUDIO.stats();return s&&s.warm&&s.warm.left===0&&{theme:s.theme,cached:s.cached,slices:s.warm.slices};},null,90000);   // 開機那一批先算完（不節流）
+        await p.evaluate(IV=>{if(!new Function('id','return ('+IV+')(id)')('wind'))JI.camTo('wind');},INVIEW.toString());
+        await p.evaluate(()=>{window.__f=[];(function f(){const h=JI.hop,a=JFAUDIO.stats();__f.push([h?h.t:-1,a?a.cached:-1,a?a.warm.slices:-1,a?a.warm.demand:-1,a?a.warm.left:-1,a&&a.pending||'']);if(__f.length<4000)requestAnimationFrame(f);})();});
+        await p.click('#iWind');await toMapReady(p);const land=await p.evaluate(()=>{const a=JFAUDIO.stats();return {at:JI.at,c:a.cached,s:a.warm.slices,left:a.warm.left};});
+        // 落地後：又切片了（≥5 片、多算好 >5 個音；佇列先清空也算——風車島這次只排 16 個左右，CPU 忙時跳島越久、當場算掉的越多）
+        const resumed=await poll(p,L=>{const a=JFAUDIO.stats();return a.warm.slices>L.s&&(a.warm.left===0||a.warm.slices>=L.s+5&&a.cached-L.c>5)&&{slices:a.warm.slices-L.s,cached:a.cached-L.c,left:a.warm.left};},land,20000);
+        const s=await p.evaluate(()=>__f),errs=p._errs.slice();await p.context().close();
+        const H=s.filter(x=>x[0]>=0),a=H[0],z=H[H.length-1];
+        return {idle:!!idle&&idle.theme==='fling',at:land.at,landLeft:land.left,span:a&&z?+(z[0]-a[0]).toFixed(2):0,frames:H.length,queued:a?a[4]:null,pending:a?a[5]:null,
+          slices:a&&z?z[2]-a[2]:null,cached:a&&z?z[1]-a[1]:null,demand:a&&z?z[3]-a[3]:null,after:resumed||null,errs};};
+      const on=await growF(false),off=await growF(true);
+      ok(on.idle&&off.idle&&on.at==='wind'&&off.at==='wind'&&on.span>=0.4&&off.span>=0.4&&on.queued>0&&
+        on.slices===0&&on.cached===on.demand&&off.slices>=1&&on.landLeft>0&&!!on.after&&on.errs.length===0&&off.errs.length===0,
+        'fling engine: hopping to an island whose song is not rendered yet queues it at once, but slices nothing during the hop; resumes after landing',JSON.stringify({paused:on,unpaused:off}));
+    }
   }
 
   // 13) 全破的旗子不可以插在英雄站的位置（第一版圈圈島的旗桿從英雄頭後面冒出來；只有全破之後才看得到，所以測試沒抓到）
