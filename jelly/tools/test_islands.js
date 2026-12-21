@@ -48,6 +48,10 @@ async function durable(p,key,fn){const q=await p.context().newPage();await q.got
   const t0=Date.now();let v=null;for(;;){v=await q.evaluate(([k,f])=>{try{return new Function('v','return ('+f+')(v)')(JSON.parse(localStorage.getItem(k)));}catch(e){return false;}},[key,fn.toString()]);if(v||Date.now()-t0>8000)break;await q.waitForTimeout(40);}
   await q.close();return !!v;}
 // 0.9.0 起 6 座島在每一種測試螢幕都會捲：要跳的島不整顆在畫面裡就先捲過去（像玩家先滑再點），再真的點它
+// 0.16.0 換語言：語言鈕打開選單、點那個語言（0.15.0 以前是「點一下＝英文⇄繁中」）。toggleLang＝舊測試的「點一下語言鈕」：英文 → 繁中，其他 → 英文
+async function pickLang(p,l,from){await p.click(from||'#bLang');await poll(p,()=>!!(JI.i18n&&JI.i18n.open));await p.click(`#lgList button[data-lang="${l}"]`);
+  return poll(p,l=>!JI.i18n.open&&document.documentElement.lang===l,l);}
+async function toggleLang(p,from){const cur=await p.evaluate(()=>document.documentElement.lang);return pickLang(p,cur==='en'?'zh-Hant':'en',from);}
 async function hop(p,id){if(await p.evaluate(()=>JI.at)===id)return true;
   await p.evaluate(([id,IV])=>{if(!new Function('id','return ('+IV+')(id)')(id))JI.camTo(id);},[id,INVIEW.toString()]);
   await p.click(BTN[id]);return poll(p,id=>JI.flow==='map'&&JI.at===id,id,4000);}
@@ -204,7 +208,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
     ok(m.total===0&&m.lw&&m.ld&&m.at==='fling'&&m.hat==='','prototype save is not read: fresh start',JSON.stringify(m));
     await p.evaluate(()=>JF.go(0,'fling'));await poll(p,()=>JI.cur==='fling'&&JF.key==='r1'&&JF.state.mode==='stuck');
     const won=await route(p,'r1');await p.click('#bMap');await toMapReady(p);
-    await p.click('#bLang');await poll(p,()=>document.getElementById('cName').textContent==='彈彈島');
+    await toggleLang(p);await poll(p,()=>document.getElementById('cName').textContent==='彈彈島');
     const k=await p.evaluate(()=>{const ks=[];for(let i=0;i<localStorage.length;i++)ks.push(localStorage.key(i));const J=x=>{try{return JSON.parse(localStorage.getItem(x))}catch(e){return null}};
       return {keys:ks.sort().join(),r1:(J('jfgame.fling')||{rooms:{}}).rooms.r1,hubAt:(J('jfgame.hub')||{}).at,lang:localStorage.getItem('jfgame.lang'),protoF:localStorage.getItem('jellyislands.fling'),protoH:localStorage.getItem('jellyislands.hub'),protoL:localStorage.getItem('jellyislands.lang'),zhTitle:document.getElementById('hRoom').textContent};});
     ok(!!won&&k.r1&&k.r1.best===3&&k.hubAt==='fling'&&k.lang==='zh-Hant'&&k.protoF===proto&&k.protoH===protoHub&&k.protoL==='zh-Hant'&&k.zhTitle==='果凍彈彈'&&/jfgame\.fling/.test(k.keys)&&/jfgame\.hub/.test(k.keys)&&p._errs.length===0,
@@ -462,7 +466,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
   {
     const ctx=await b.newContext({viewport:{width:412,height:915}});const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
     await p.goto(HTML);await poll(p,()=>!!window.JI);
-    await p.click('#bLangT');await p.click('#bPlay');await toMapReady(p);await hop(p,'loop');await p.click('#cGo');await poll(p,()=>JI.cur==='loop'&&GL.flow==='play');
+    await toggleLang(p,'#bLangT');await p.click('#bPlay');await toMapReady(p);await hop(p,'loop');await p.click('#cGo');await poll(p,()=>JI.cur==='loop'&&GL.flow==='play');
     await p.evaluate(()=>GL.freeze(true));
     for(let k=0;k<6&&await p.evaluate(()=>GL.state.left>0&&GL.flow==='play');k++){const best=await p.evaluate(B=>{const K=Math.ceil(GL.state.left/Math.max(1,GL.limit-GL.loops));for(let i=0;i<300;i++){const b=eval(B);if(b&&b.ids.length>=K)return b;GL.advance(0.1);}return eval(B);},BEST);if(!best)break;await mouseCircle(p,best.x,best.y,best.R);await poll(p,()=>!GL.drawing);}
     await poll(p,()=>GL.flow==='won');await p.click('#bMap');await toMapReady(p);
@@ -802,7 +806,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
     await q.click('#cRooms button:nth-child(5)');const in5=await poll(q,()=>JI.cur==='fling'&&JF.key==='b1'&&JF.state.mode==='stuck');
     await q.click('#bMap');await toMapReady(q);
     // e. 切語言：鎖頭的讀屏文字跟著換
-    const zl=(await tiles(q))[2].label;await q.click('#bLang');await poll(q,()=>document.documentElement.lang==='en');const el=(await tiles(q))[2].label;
+    const zl=(await tiles(q))[2].label;await toggleLang(q);await poll(q,()=>document.documentElement.lang==='en');const el=(await tiles(q))[2].label;
     ok(pat(td)==='ON_OO_'&&td[3].b==='★★☆'&&god==='開始第 2 間'&&!!in5&&zl==='第 3 間 · 還沒開，先過第 2 間'&&el==='Room 3 · locked, clear room 2 first'&&q._errs.length===0,
       'old save with skipped rooms: own wins and the room after each stay open; labels follow the language',JSON.stringify({t:pat(td),god,zl,el}));
     await q.context().close();
@@ -1385,7 +1389,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       const en=await p.evaluate(()=>[0,1,2,3,4,5].map(i=>ISLANDS.drift.name(i)));
       await p.evaluate(()=>{GL.freeze(true);GL.go(0,'drift');});await poll(p,()=>JI.cur==='drift'&&GL.room===0&&GL.flow==='play');await frames(p,3);const fEn=await p.evaluate(()=>({fit:GL.fit,hint:GL.hint}));
       await p.screenshot({path:`${OUT}/drift-room1-en.png`});
-      await p.click('#bMap');await toMapReady(p);await p.click('#bLang');await frames(p,3);
+      await p.click('#bMap');await toMapReady(p);await toggleLang(p);await frames(p,3);
       const zh=await p.evaluate(()=>[0,1,2,3,4,5].map(i=>ISLANDS.drift.name(i)));
       await p.evaluate(()=>GL.go(0,'drift'));await poll(p,()=>JI.cur==='drift'&&GL.room===0&&GL.flow==='play');await frames(p,3);const fZh=await p.evaluate(()=>({fit:GL.fit,hud:document.getElementById('hRoom').textContent}));
       await p.screenshot({path:`${OUT}/drift-room1-zh.png`});
@@ -1889,11 +1893,11 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       ok(k1.launch===k0.launch+2&&k1.wind===k0.wind+1&&k1.stick===k0.stick+1,'pipe sounds: one fling through a pipe = launch (fling) + whoosh in (wind) + launch out + stick (no fans in this room)',JSON.stringify({k0,k1}));
       const W=names=>p.evaluate(names=>{const c=document.createElement('canvas').getContext('2d');c.font='900 26px ui-rounded,system-ui,sans-serif';return Math.round(Math.max(...names.map(s=>c.measureText(s).width)));},names);
       const en=await p.evaluate(()=>[0,1,2,3,4,5].map(i=>ISLANDS.pipe.name(i))),wEn=await W(en);
-      await p.click('#bMap');await toMapReady(p);await p.click('#bLang');await poll(p,()=>document.documentElement.lang==='zh-Hant');
+      await p.click('#bMap');await toMapReady(p);await toggleLang(p);await poll(p,()=>document.documentElement.lang==='zh-Hant');
       const zh=await p.evaluate(()=>[0,1,2,3,4,5].map(i=>ISLANDS.pipe.name(i))),wZh=await W(zh);const cjk=/[\u3000-\u9fff\uff00-\uffef]/;
       ok(en.join('|')==='Into the pipe|Fast in, fast out|Pipe and boing|Out into the wind|Secret pipe|Two pipes'&&zh.join('|')==='鑽進管子|快進快出|出管子彈彈|一出來就有風|祕密管道|兩根管子'&&en.every(x=>!cjk.test(x))&&zh.every(x=>cjk.test(x))&&wEn<=336&&wZh<=336,
         'pipe room names in en and zh-Hant (no CJK in English); the room title fits inside the walls (≤ 336 of 360 at the banner size)',JSON.stringify({en,zh,wEn,wZh}));
-      await p.click('#bLang');await poll(p,()=>document.documentElement.lang==='en');
+      await toggleLang(p);await poll(p,()=>document.documentElement.lang==='en');
       // 提示圈：同一間彈 5 次（第 1 間最多 4 下 → 用完自動重來，第 5 下照算）
       await toRoom(p,0,'p1');const h0=await p.evaluate(()=>JF.hint);let n=0;
       for(let k=0;k<5;k++){await poll(p,()=>JF.state.mode==='stuck'&&!JF.out&&JF.flow==='play',null,10000);if(await p.evaluate(()=>JF.shoot(0,0.3)))n++;await waitRest(p);}
@@ -2292,7 +2296,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       const en=await p.evaluate(()=>[0,1,2,3,4,5].map(i=>ISLANDS.mirror.name(i)));
       await toRoomM(p,0);await frames(p,3);const fEn=await poll(p,()=>GL.hint&&GL.fit.hint>0&&{fit:GL.fit,hint:GL.hint,hud:document.getElementById('hRoom').textContent},null,6000);
       await p.screenshot({path:`${OUT}/mirror-room1-en.png`});
-      await p.click('#bMap');await toMapReady(p);await p.click('#bLang');await poll(p,()=>document.documentElement.lang==='zh-Hant');
+      await p.click('#bMap');await toMapReady(p);await toggleLang(p);await poll(p,()=>document.documentElement.lang==='zh-Hant');
       const zh=await p.evaluate(()=>[0,1,2,3,4,5].map(i=>ISLANDS.mirror.name(i)));
       await toRoomM(p,0);await frames(p,3);const fZh=await poll(p,()=>GL.fit.hint>0&&{fit:GL.fit,hint:GL.hint,hud:document.getElementById('hRoom').textContent},null,6000);
       await p.screenshot({path:`${OUT}/mirror-room1-zh.png`});
@@ -2683,11 +2687,11 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       ok(k1.launch===k0.launch+1&&k1.ui===k0.ui+1&&k1.stick===k0.stick+1&&k1.wind===k0.wind&&st.mode==='stuck'&&st.ny===-1&&Math.abs(st.y-(300-14))<0.01,'jelly film sounds: one fling up through the film = launch + a soft ding when passing (ui) + stick when landing on top of it (the exit face catches you)',JSON.stringify({k0,k1,st}));
       const W=names=>p.evaluate(names=>{const c=document.createElement('canvas').getContext('2d');c.font='900 26px ui-rounded,system-ui,sans-serif';return Math.round(Math.max(...names.map(s=>c.measureText(s).width)));},names);
       const en=await p.evaluate(()=>[0,1,2,3,4,5].map(i=>ISLANDS.film.name(i))),wEn=await W(en);
-      await p.click('#bMap');await toMapReady(p);await p.click('#bLang');await poll(p,()=>document.documentElement.lang==='zh-Hant');
+      await p.click('#bMap');await toMapReady(p);await toggleLang(p);await poll(p,()=>document.documentElement.lang==='zh-Hant');
       const zh=await p.evaluate(()=>[0,1,2,3,4,5].map(i=>ISLANDS.film.name(i))),wZh=await W(zh);const cjk=/[\u3000-\u9fff\uff00-\uffef]/;
       ok(en.join('|')==='Up through|Sticky side|In and out|Ride the wind up|Button room|All the way round'&&zh.join('|')==='往上穿過去|黏黏的那一面|進去再出來|坐風上樓|開關小房間|繞一大圈'&&en.every(x=>!cjk.test(x))&&zh.every(x=>cjk.test(x))&&wEn<=336&&wZh<=336,
         'jelly film room names in en and zh-Hant (no CJK in English); the room title fits inside the walls (≤ 336 of 360 at the banner size)',JSON.stringify({en,zh,wEn,wZh}));
-      await p.click('#bLang');await poll(p,()=>document.documentElement.lang==='en');
+      await toggleLang(p);await poll(p,()=>document.documentElement.lang==='en');
       // 提示圈：同一間彈 5 次（第 1 間最多 4 下 → 用完自動重來，第 5 下照算）；每一下往上小跳、落回地板
       await toRoom(p,0,'f1');const h0=await p.evaluate(()=>JF.hint);let n=0;
       for(let k=0;k<5;k++){await poll(p,()=>JF.state.mode==='stuck'&&!JF.out&&JF.flow==='play',null,10000);if(await p.evaluate(()=>JF.shoot(270,0.2)))n++;await waitRest(p);}
@@ -3154,7 +3158,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       const en=await p.evaluate(()=>[0,1,2,3,4,5].map(i=>ISLANDS.buddy.name(i)));
       await toRoomB(p,0);await frames(p,3);const fEn=await poll(p,()=>GL.hint&&GL.fit.hint>0&&{fit:GL.fit,hint:GL.hint,hud:document.getElementById('hRoom').textContent},null,6000);
       await p.screenshot({path:`${OUT}/buddy-room1-en.png`});
-      await p.click('#bMap');await toMapReady(p);await p.click('#bLang');await poll(p,()=>document.documentElement.lang==='zh-Hant');
+      await p.click('#bMap');await toMapReady(p);await toggleLang(p);await poll(p,()=>document.documentElement.lang==='zh-Hant');
       const zh=await p.evaluate(()=>[0,1,2,3,4,5].map(i=>ISLANDS.buddy.name(i)));
       await toRoomB(p,0);await frames(p,3);const fZh=await poll(p,()=>GL.fit.hint>0&&{fit:GL.fit,hint:GL.hint,hud:document.getElementById('hRoom').textContent},null,6000);
       await p.screenshot({path:`${OUT}/buddy-room1-zh.png`});
@@ -3484,7 +3488,9 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       const look=async k=>{seen[k]=await p.evaluate(SEEN,MARK);};
       const LS=()=>p.evaluate(()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('jfgame.'))o[k]=localStorage.getItem(k);}return o;});
       const notes=()=>p.evaluate(()=>{const n=document.getElementById('notes');return n?{t:n.textContent,h:Math.round(n.getBoundingClientRect().height),locked:document.getElementById('card').classList.contains('locked'),isl:document.getElementById('card').dataset.isl}:null;});
-      await look('title');await click('#bLangT');await run(100);
+      // 0.16.0 語言鈕打開選單、再點語言（假時鐘：兩下都是同步的 click）；英文 → 繁中，其他 → 英文
+      const tog=async sel=>{const l=await p.evaluate(()=>document.documentElement.lang);await click(sel);await click(`#lgList button[data-lang="${l==='en'?'zh-Hant':'en'}"]`);};
+      await look('title');await tog('#bLangT');await run(100);
       await click('#bPlay');log.push(await until(()=>JI.flow==='map'));await run(1000);await look('map');
       await click('#cGo');log.push(await until(()=>JI.cur==='fling'&&JF.state&&JF.state.mode==='stuck'));await look('room');
       for(const [a,pw] of ROUTES.r1){log.push(await until(()=>JF.state.mode==='stuck'));log.push(await p.evaluate(([a,pw])=>JF.shoot(a,pw),[a,pw]));log.push(await until(()=>JF.state.mode!=='fly'));}
@@ -3499,13 +3505,13 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       await click('#bMap');log.push(await until(()=>JI.flow==='map'));await run(500);
       await p.evaluate(()=>JI.camTo('wind'));await click('#iWind');log.push(await until(()=>JI.flow==='map'&&JI.at==='wind'));await run(500);
       log.push(await p.evaluate(()=>JI.locked('wind')&&document.getElementById('card').classList.contains('locked')));await look('locked');txt.locked=await notes();
-      await click('#bLang');await run(300);await look('lang');
+      await tog('#bLang');await run(300);await look('lang');
       const mid=await LS();
       await p.reload();await poll(p,()=>!!window.JI);await p.clock.pauseAt(T0+600000);await look('reload');
       await click('#bPlay');log.push(await until(()=>JI.flow==='map'));await run(500);
       await p.evaluate(()=>JI.camTo('fling'));await click('#iFling');log.push(await until(()=>JI.flow==='map'&&JI.at==='fling'));await run(500);await look('end');
       const end=await LS(),ar=await aria(p);txt.en=await notes();
-      await click('#bLang');await run(300);txt.zh=await notes();await look('endZh');
+      await tog('#bLang');await run(300);txt.zh=await notes();await look('endZh');
       const st=await p.evaluate(()=>{const n=document.getElementById('notes');if(!n)return null;const cs=getComputedStyle(n);return {fs:cs.fontSize,ws:cs.whiteSpace};});
       await ctx.close();return {log,errs,seen,mid,end,aria:ar,txt,st};};
     let P=null,D=null;
@@ -3588,7 +3594,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
     const NOCLIP=ex=>`(()=>{try{Object.defineProperty(Navigator.prototype,'clipboard',{configurable:true,get:()=>undefined});}catch(e){}document.execCommand=function(c){const a=document.activeElement;window.__exec={c,sel:a&&a.value!==undefined?a.value.slice(a.selectionStart,a.selectionEnd):null};return ${ex?'true':'false'};};})()`;
     const T40=(L,k,...a)=>(L==='zh-Hant'?ZH40:EN40)[k].replace(/\{(\d)\}/g,(m,i)=>a[i]);
     const HUBSRC=fs.readFileSync(path.join(__dirname,'..','hub.js.part'),'utf8'),pick=re=>{const m=HUBSRC.match(re);return m?m[1]:'';};
-    const DICT=lang=>{const blk=lang==='en'?pick(/\n en:\{([\s\S]*?)\n 'zh-Hant':/):pick(/\n 'zh-Hant':\{([\s\S]*?)\n\};/),o={};
+    const DICT=lang=>{const blk=lang==='en'?pick(/\n en:\{([\s\S]*?)\n 'zh-Hant':/):pick(/\n 'zh-Hant':\{([\s\S]*?)\n (?:'zh-Hans':|\};)/),o={};
       for(const m of blk.matchAll(/(\w+):(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)")/g))o[m[1]]=(m[2]!==undefined?m[2]:m[3]).replace(/\\(.)/g,'$1');return o;};
     const EN40=DICT('en'),ZH40=DICT('zh-Hant');
     let A1=null;   // a 的第一台存檔（給 c 用）
@@ -3713,8 +3719,9 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       const row1=!L.hud2&&Math.abs(G.t-R.bLang.t)<0.5&&G.r<=R.bLang.l+0.5,row2=L.hud2&&!L.wide&&G.t>=S.b+2&&G.l<S.r&&S.l<G.r&&L.view.t>=G.b;
       g.style.display='none';const out0=ids.filter(id=>id!=='bSet'&&!inV(J(q(id))));g.style.display='';
       return {vis:vis.join(),moved,pairs,small:ids.filter(id=>R[id].w<44||R[id].h<44),out:ids.filter(id=>!inV(R[id])),out0,clip:rb.scrollWidth>rb.clientWidth+1,row1,row2,hud2:L.hud2,label:g.getAttribute('aria-label'),g:R.bSet,vt:L.view.t};};
-    // 齒輪在哪一排（這台容器的字型量的；寫死在這裡＝設計決定，見 history）：280 寬兩種語言、iPhone 寬的中文 → 第二排；其他 → 頂端一排
-    const ROW2={'w280 en':1,'w280 zh-Hant':1,'iphone zh-Hant':1};
+    // 齒輪在哪一排（這台容器的字型量的；寫死在這裡＝設計決定，見 history）：280 寬 → 第二排；其他 → 頂端一排。
+    //   0.16.0 改：語言鈕變成固定 44 px 的地球鈕，iPhone 寬（390）的中文也放得進頂端一排了（0.15.0 是 'iphone zh-Hant':1）。量到的換排寬度（11 種語言一樣）：313～340、356 以上＝頂端一排
+    const ROW2={'w280 en':1,'w280 zh-Hant':1};
     for(const [nm,w,h] of [['w280',280,653],['iphone',390,844],['pixel7',412,915],['tablet',768,1024],['landscape',844,390],['fhd',1920,1080]])for(const lang of ['en','zh-Hant']){
       await safe(`40e ${nm} ${lang}`,async()=>{
         const p=await open(b,{width:w,height:h},'?lang='+lang,{seed:{...SF},init:clip('no')});await p.click('#bPlay');await toMapReady(p);await frames(p,2);
@@ -3760,19 +3767,23 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
         J1({R,tabs,errs:p._errs.slice(0,2)}));
     });
 
-    await safe('40g gear row follows language and screen size',async()=>{
-      // iPhone 寬（390）：英文放頂端一排、換中文（English 鈕比較寬）→ 第二排、可視區往下讓；換回英文 → 回頂端。轉到 412 寬 → 中文也回頂端一排。
+    await safe('40g gear row follows screen size, not language',async()=>{
+      // 0.16.0 改（0.15.0 是「390 寬換中文 → 第二排」：那時 English 鈕比較寬）：語言鈕固定 44 px，換語言不會換排。
+      //   390 寬：英文 → 繁中 → 英文 → 日文都在頂端一排；轉到 350 寬（星星路按鈕有皇冠、放不下）→ 第二排，換俄文還是第二排；轉到 412 → 回頂端一排。
       //   每一步：每座島捲到中間時整顆在齒輪下面（MAPSCAN 用頂端按鈕最低的底當上緣）、英雄站的島在可視區、島的大小不變
       const p=await open(b,{width:390,height:844},'?lang=en',{seed:{...S1}});await p.click('#bPlay');await toMapReady(p);await frames(p,2);
       const st=async k=>{const r=await p.evaluate(([MS,IV])=>{const m=new Function('return ('+MS+')()')(),g=document.getElementById('bSet').getBoundingClientRect();
         return {hud2:JI.layout.hud2,vt:JI.layout.view.t,IR:JI.layout.IR,g:[Math.round(g.left),Math.round(g.top)],bad:m.bad.slice(0,3),iv:new Function('id','return ('+IV+')(id)')(JI.at)};},[MAPSCAN.toString(),INVIEW.toString()]);r.k=k;return r;};
       const R=[await st('en 390')];
-      await p.click('#bLang');await poll(p,()=>document.documentElement.lang==='zh-Hant');await frames(p,2);R.push(await st('zh 390'));
-      await p.click('#bLang');await poll(p,()=>document.documentElement.lang==='en');await frames(p,2);R.push(await st('en 390 again'));
-      await p.click('#bLang');await poll(p,()=>document.documentElement.lang==='zh-Hant');await p.setViewportSize({width:412,height:915});await poll(p,()=>innerWidth===412);await frames(p,3);R.push(await st('zh 412'));
-      const want=[false,true,false,false];
-      ok(R.every((r,i)=>r.hud2===want[i]&&!r.bad.length&&r.iv&&r.vt===(want[i]?106:56))&&R[0].IR===R[1].IR&&p._errs.length===0,
-        '40g the gear moves to a second row only when the top row has no room (Chinese on a 390-wide phone) and back when it has (English, or a 412-wide screen); the map view starts below the gear, every island centred is fully below it, the hero\'s island stays in view, islands keep their size',
+      await pickLang(p,'zh-Hant');await frames(p,2);R.push(await st('zh 390'));
+      await pickLang(p,'en');await frames(p,2);R.push(await st('en 390 again'));
+      await pickLang(p,'ja');await frames(p,2);R.push(await st('ja 390'));
+      await p.setViewportSize({width:350,height:844});await poll(p,()=>innerWidth===350);await frames(p,3);R.push(await st('ja 350'));
+      await pickLang(p,'ru');await frames(p,2);R.push(await st('ru 350'));
+      await pickLang(p,'zh-Hant');await p.setViewportSize({width:412,height:915});await poll(p,()=>innerWidth===412);await frames(p,3);R.push(await st('zh 412'));
+      const want=[false,false,false,false,true,true,false];
+      ok(R.every((r,i)=>r.hud2===want[i]&&!r.bad.length&&r.iv&&r.vt===(want[i]?106:56))&&R[0].IR===R[1].IR&&R[0].IR===R[3].IR&&p._errs.length===0,
+        '40g the gear row depends on the screen width only (0.16.0: the language button is a fixed 44 px globe): 390 wide = top row in English, Chinese and Japanese; 350 wide = second row in Japanese and Russian; 412 = top row; the map view starts below the gear, every island centred is fully below it, the hero\'s island stays in view, islands keep their size',
         J1({R,errs:p._errs.slice(0,2)}));
     });
 
@@ -3865,6 +3876,274 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
     ok(C.every(x=>x.pass)&&same,'39c the landing sounds as designed: three notes at t, t+4 ms, t+10 ms (each within 3 ms, CPU not full); the thud and suck (and the marimba when it is the same note) are sample-for-sample the ones rendered on demand',JSON.stringify({C,same,marimbaSameNote:!!hs&&!!ws&&hs[2].n===ws[2].n}));
     ok(!!HL&&HL.dem>=2&&!!hs&&H.hopped,'39d worst case (urgent work never gets a turn): the landing falls back to rendering on demand as before (the measure sees it: demand +2 or more) and still plays all three notes',JSON.stringify({dem:HL&&HL.dem,starts:hs&&hs.length,lateMs:hs&&lateMs(HL,hs),held:H.held,pr:H.pr}));   // held：扣住的訊息（沒有 prep 的版本可能一個都沒有：音樂第一格都走 tick 裡的保險，PQ 沒剩下）
     ok(errs.length===0,'39e no errors while hopping to fling-type islands',JSON.stringify(errs));
+  }
+
+  // 41) 11 種語言（jelly 0.16.0；39 是音樂、40 是存檔備份碼）。預設英文、永遠不看系統語言；語言鈕打開選單（11 個語言名用各自的文字寫）。
+  //     a. 字典（不開瀏覽器，直接讀三個 .part 的 const L）：每種語言的 key＝en 的 key（不少、不多）、沒有空字串、頭尾沒空白、{0}{1}… 跟 en 一樣；
+  //        跟英文一字不差的只能是白名單（標題 Jelly Fling、★ 數字、OK、逗號冒號）；非中日韓語言的字典裡沒有中日韓字、韓文沒有漢字假名、日文沒有韓文、
+  //        简中沒有繁體字、繁中沒有简体字、日文沒有简体字（抽樣字表）；中日韓字典裡的拉丁字母只有 Ctrl／C／Mac（「按 Ctrl+C（Mac 按 ⌘C）」）。
+  //        頁面上 JI.i18n.dict／JF.L10N／GL.L10N＝讀到的字典；三份畫布字型表一樣；語言清單＝這 11 個
+  //     b. 畫面上的字種（跟 c 同一批頁面收集）：DOM 文字＋屬性（aria-label、title、placeholder）＋畫布上畫過的每一段字（fillText／strokeText）＋document.title：
+  //        非中日韓語言沒有任何中日韓字；中日韓語言沒有「兩個以上的英文字連在一起」（＝一句英文；Ctrl+C 這種不算）；韓文沒有漢字假名、日文沒有韓文。
+  //        語言選單裡的 11 個語言名有自己的 lang（「日本語」是日文），不算在畫面語言裡
+  //     c. 版面：11 種語言 × 280×653、412×915、844×390 × ★0／★180：標題（一行：日文的ゼリーフリング在 280 寬曾斷成兩行）、地圖頂端列（≥44、在畫面內、不疊、星星路按鈕的字沒被切）、
+  //        島的卡片、地圖（MAPSCAN：名牌不出畫面不疊、每座島看得到）、語言選單、星星路面板、島裡的頂端列（房間名、狀態字不被切）＋畫布上的房間名／目標／提示字放得進房間、
+  //        過關面板、設定面板每一步（main／copy＋「沒辦法自動複製」／paste＋錯誤／ask（★180 有「進度比較少」的提醒）／done）：字沒被切、在畫面內（捲得到）、按鈕 ≥44、不疊
+  //     d. 真的觸控（hasTouch）：點地球鈕 → 選單 → 點 Deutsch → 換好、存起來（jfgame.lang='de'）→ 重新整理還是德文；標題畫面點語言鈕 → 選日本語 → 標題是日文、按開始進地圖還是日文
+  //     e. ?lang= 每一種都認得（html lang、標題、開始鈕、document.title）、大小寫／底線不計較；認不得 → 英文；舊存檔 'en'／'zh-Hant' 照樣有效、存檔亂寫 → 英文；
+  //        瀏覽器語言是日文（locale ja-JP、navigator.languages）也是英文；?lang= 不會改掉存檔
+  //     f. 選單開著：不能跳島（點島、JI.hopTo）、拖／滾輪不捲地圖、星星路和設定打不開；Tab 走不出選單；方向鍵在選項間走；Esc 關、焦點回地球鈕；點外面關、語言不變；
+  //        跳島途中按地球鈕沒反應；島裡沒有地球鈕；選單開著被直接送進島（測試掛鉤）→ 選單收起來
+  //     g. 頂端列跟語言無關：11 種語言 × ★180 × 280～430 寬（每 2 px）：按鈕 ≥44、在畫面內、不疊、星星路按鈕的字沒被切；齒輪放哪一排 11 種語言每一格都一樣
+  //        （0.14.0 的「280 寬中文 ★10 以上音效鈕超出右邊」也在這裡：280 寬每種語言音效鈕都在畫面內）
+  //     h. 島上頂端列的字（房間名、還能彈／圈幾次）用大數字量：不比英文寬超過 15%，或放得進 280 寬的空間
+  {
+    const safe=async(name,fn)=>{try{await fn();}catch(e){ok(false,name+' (threw)',String(e&&e.message||e).split('\n')[0].slice(0,240));}finally{for(const c of b.contexts())await c.close().catch(()=>{});}};
+    const J1=JSON.stringify;
+    const LANGS=['en','zh-Hant','zh-Hans','ja','ko','de','fr','es','it','pt-BR','ru'],CJKL=['zh-Hant','zh-Hans','ja','ko'];
+    // 中日韓字（漢字、假名、韓文、全形符號）；韓文、假名、漢字分開看
+    const CJK=/[\u1100-\u11ff\u2e80-\u2fdf\u3000-\u30ff\u3130-\u318f\u31f0-\u31ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]/,
+      HANGUL=/[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/,KANA=/[\u3040-\u30ff\u31f0-\u31ff]/,HAN=/[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/;
+    // 繁／简抽樣字表：同一個字的兩種寫法（一對一對，只收「另一邊不會用到」的字；只、里、几、游、制、种 這種兩邊都會用的不收）。
+    //   日文（新字體）不會用的简体字另外一張：来、会、画、点、学、区、写、声、条、虫、断 日文也這樣寫，不收
+    const PAIRS='們们 這这 島岛 間间 開开 進进 過过 個个 來来 還还 從从 關关 時时 會会 對对 說说 彈弹 凍冻 圖图 鑰钥 風风 門门 樂乐 聲声 碼码 備备 請请 讓让 顆颗 張张 選选 擇择 離离 畫画 點点 兩两 條条 環环 戲戏 錄录 設设 記记 醬酱 蟲虫 鏡镜 層层 變变 讀读 複复 貼贴 壞坏 斷断 發发 現现 寫写 試试 學学 問问 題题 處处 實实 際际 區区 應应 該该 經经 轉转 頭头 車车 圈圈'.split(' ').filter(p=>p[0]!==p[1]);
+    const TRADONLY=PAIRS.map(p=>p[0]),SIMPONLY=PAIRS.map(p=>p[1]),JA_NO=[...'们这岛间开进过个还从关时对说弹冻图钥风门乐码备请让颗张选择离两环戏录设记酱镜层变读复贴坏发现试问题处实际应该经转头车'];
+    const SAME_OK={title:l=>!CJKL.includes(l),stars:()=>true,lockPill:()=>true,need:()=>true,sep:()=>true,colon:()=>true,close:()=>true};
+    const grab=f=>{const s=fs.readFileSync(path.join(__dirname,'..',f),'utf8');const i=s.indexOf('const L={');let d=0,j=i+8;
+      for(;j<s.length;j++){const c=s[j];if(c==='{')d++;else if(c==='}'){d--;if(d===0)break;}else if(c==="'"||c==='"'||c==='`'){const q=c;j++;while(s[j]!==q){if(s[j]==='\\')j++;j++;}}}
+      return new Function('return ('+s.slice(i+8,j+1)+')')();};
+    const D41={hub:grab('hub.js.part'),fling:grab('fling.js.part'),loop:grab('loop.js.part')};
+    const PAR=s=>[...s.matchAll(/\{(\d)\}/g)].map(m=>m[1]).sort().join('');
+
+    await safe('41a dictionaries',async()=>{
+      const bad=[],cnt={};
+      for(const [mod,L] of Object.entries(D41)){
+        const langs=Object.keys(L);if(J1(langs)!==J1(LANGS))bad.push(mod+' languages '+langs.join());
+        const en=Object.keys(L.en);cnt[mod]=en.length;
+        for(const l of LANGS){const d=L[l]||{},ks=Object.keys(d);
+          const miss=en.filter(k=>!(k in d)),extra=ks.filter(k=>!en.includes(k));if(miss.length)bad.push(`${mod} ${l} missing ${miss.join()}`);if(extra.length)bad.push(`${mod} ${l} extra ${extra.join()}`);
+          for(const k of ks){const v=d[k];if(typeof v!=='string'||!v.trim()){bad.push(`${mod} ${l} ${k} empty`);continue;}
+            if(v!==v.trim()&&k!=='sep'&&k!=='colon')bad.push(`${mod} ${l} ${k} spaces at the ends`);   // sep／colon 是分隔符號，本來就帶空白
+            if(k in L.en&&PAR(v)!==PAR(L.en[k]))bad.push(`${mod} ${l} ${k} params ${PAR(v)}≠${PAR(L.en[k])}`);
+            if(l!=='en'&&v===L.en[k]&&!(SAME_OK[k]&&SAME_OK[k](l)))bad.push(`${mod} ${l} ${k} same as English: ${v}`);
+            if(!CJKL.includes(l)&&CJK.test(v))bad.push(`${mod} ${l} ${k} has CJK: ${v}`);
+            if(l==='ko'&&(HAN.test(v)||KANA.test(v)))bad.push(`${mod} ko ${k} has Han/Kana`);
+            if(l==='ja'&&HANGUL.test(v))bad.push(`${mod} ja ${k} has Hangul`);
+            if(/^zh/.test(l)&&(HANGUL.test(v)||KANA.test(v)))bad.push(`${mod} ${l} ${k} has Hangul/Kana`);
+            if(l==='zh-Hans'&&TRADONLY.some(c=>v.includes(c)))bad.push(`${mod} zh-Hans ${k} traditional: ${TRADONLY.filter(c=>v.includes(c)).join('')}`);
+            if(l==='zh-Hant'&&SIMPONLY.some(c=>v.includes(c)))bad.push(`${mod} zh-Hant ${k} simplified: ${SIMPONLY.filter(c=>v.includes(c)).join('')}`);
+            if(l==='ja'&&JA_NO.some(c=>v.includes(c)))bad.push(`${mod} ja ${k} simplified: ${JA_NO.filter(c=>v.includes(c)).join('')}`);
+            if(CJKL.includes(l)){const lat=(v.match(/[A-Za-z]+/g)||[]).filter(w=>!['Ctrl','C','Mac'].includes(w));if(lat.length)bad.push(`${mod} ${l} ${k} latin: ${lat.join(' ')}`);}}}}
+      // 頁面上用的就是這三本字典；三份畫布字型表一樣；語言清單＝11 種
+      const p=await open(b,{width:412,height:915},'');
+      const pg=await p.evaluate(()=>({langs:JI.i18n.langs,names:JI.i18n.names,short:JI.i18n.short,hub:JSON.stringify(JI.i18n.dict),fling:JSON.stringify(JF.L10N),loop:JSON.stringify(GL.L10N),
+        f:[JSON.stringify(JI.i18n.fonts),JSON.stringify(JF.fonts),JSON.stringify(GL.fonts)],lang:document.documentElement.lang}));
+      const same=pg.hub===J1(D41.hub)&&pg.fling===J1(D41.fling)&&pg.loop===J1(D41.loop),fonts=pg.f[0]===pg.f[1]&&pg.f[1]===pg.f[2];
+      const names=LANGS.every(l=>pg.names[l]&&pg.short[l]&&pg.short[l].length<=2);
+      ok(!bad.length&&same&&fonts&&names&&J1(pg.langs)===J1(LANGS)&&pg.lang==='en'&&p._errs.length===0,
+        `41a every language has every key of English (hub ${cnt.hub}, fling ${cnt.fling}, loop ${cnt.loop}), no extra or empty ones, the same {0}{1} params; no CJK outside zh/ja/ko, no Hangul in ja/zh, no Han/Kana in ko, no traditional characters in zh-Hans and no simplified ones in zh-Hant/ja; only the allowed strings equal English; the page uses exactly these dictionaries`,
+        J1({bad:bad.slice(0,12),n:bad.length,same,fonts,names,langs:pg.langs,errs:p._errs.slice(0,2)}));
+    });
+
+    // ---- b／c：同一批頁面 ----
+    // ★180 的紀錄（全部三星、全部島開、站在手牽手島、戴金冠）
+    const SF41=(()=>{const FR=v=>({tries:2,wins:1,best:v,fewest:2,replays:0,pops:0}),LR=v=>({tries:1,wins:1,best:v,fewest:1,replays:0,loops:3,empty:0,snip:0,spike:0,big:0});
+      const S={},leg={v:3,plays:7,sec:321.5,rooms:{},input:{screen:12,jelly:3,key:1},visits:{fling:4}};
+      for(const id of ['fling','wind','door','cookie'])SETS[id].forEach(k=>{leg.rooms[k]=FR(3);});S['jfgame.fling']=J1(leg);
+      for(const id of ['pipe','film']){const r={};SETS[id].forEach(k=>{r[k]=FR(3);});S['jfgame.'+id]=J1({v:3,plays:2,sec:60,rooms:r,input:{screen:4,jelly:0,key:0},visits:{[id]:2}});}
+      for(const id of ['loop','drift','mirror','buddy'])S['jfgame.'+id]=J1({v:1,plays:3,sec:90.25,rooms:[0,1,2,3,4,5].map(()=>LR(3)),input:{touch:5,mouse:2,pen:0}});
+      const all={};for(const id of ['wind','door','cookie','drift','pipe','mirror','film','buddy'])all[id]=1;const got={};for(const k of ['bow','leaf','party','flower','prop','crown','gold'])got[k]=1;
+      const cl={};for(const id of ISLES)cl[id]=1;
+      S['jfgame.hub']=J1({v:1,at:'buddy',opened:3,pick:['fling'],hops:5,cleared:cl,mapN:10,unlocked:all,seen:{...got},got,hat:'gold'});return S;})();
+    // 畫布上畫過的字（fillText／strokeText 包一層記下來；不碰 localStorage）
+    const CAP=`(()=>{const S=window.__ct=new Set();for(const P of [CanvasRenderingContext2D.prototype,typeof OffscreenCanvasRenderingContext2D!=='undefined'?OffscreenCanvasRenderingContext2D.prototype:null])if(P)for(const f of ['fillText','strokeText']){const o=P[f];P[f]=function(t,...a){try{S.add(String(t));}catch(e){}return o.call(this,t,...a);};}})()`;
+    const NOCLIP41=`(()=>{const c={writeText:()=>Promise.reject(new Error('denied'))};try{Object.defineProperty(Navigator.prototype,'clipboard',{configurable:true,get:()=>c});}catch(e){}document.execCommand=()=>false;})()`;
+    // 頁面上的字：body 裡的文字節點（不含 script／style、不含 lang 跟頁面不一樣的那一段＝選單裡的語言名）＋屬性＋畫布上畫過的＋document.title
+    const TXT=()=>{const L=document.documentElement.lang,o=[];const own=e=>{const x=e&&e.closest('[lang]');return !x||x.getAttribute('lang')===L;};
+      const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);for(let n;(n=w.nextNode());){const pe=n.parentElement;if(!pe||pe.closest('script,style')||!own(pe))continue;if(n.nodeValue.trim())o.push(n.nodeValue);}
+      for(const e of document.body.querySelectorAll('[aria-label],[title],[placeholder],[alt]'))if(own(e))for(const a of ['aria-label','title','placeholder','alt']){const v=e.getAttribute(a);if(v)o.push(v);}
+      o.push(document.title);for(const t of window.__ct||[])o.push(t);return o;};
+    // 一個容器裡的字：被切（元素的內容比自己寬）、跑出畫面或被會裁切的祖先切到（先捲到看得到）、按鈕 <44、互相重疊
+    //   skip：不量「被切／重疊」的那一塊（280 寬卡片的 6 格房間：格子本來就比卡片寬 8 px、相鄰兩格疊 1.7 px——0.15.0 一模一樣、裡面只有數字和星星，跟語言無關，另外回報）
+    const BOXCHK=([sel,skip])=>{const box=document.querySelector(sel);if(!box)return {bad:['no '+sel]};const W=innerWidth,H=innerHeight,bad=[],sk=e=>!!skip&&!!e.closest(skip);
+      const vis=e=>{if(!e.getClientRects().length)return false;const cs=getComputedStyle(e);return cs.visibility!=='hidden'&&cs.display!=='none'&&+cs.opacity>0;};
+      const nm=e=>(e.id||e.tagName+(e.dataset&&(e.dataset.lang||e.dataset.look)?'['+(e.dataset.lang||e.dataset.look)+']':''));
+      const els=[box,...box.querySelectorAll('*')].filter(e=>!e.closest('svg')&&vis(e));
+      for(const e of els){const cs=getComputedStyle(e);if(e.tagName==='CANVAS')continue;
+        if(cs.display!=='inline'&&e.tagName!=='TEXTAREA'&&e.clientWidth>0&&e.scrollWidth>e.clientWidth+1&&!sk(e))bad.push('clipped '+nm(e)+' '+e.scrollWidth+'>'+e.clientWidth);
+        if(e.tagName==='BUTTON'){const r=e.getBoundingClientRect();if(r.width<43.5||r.height<43.5)bad.push('small '+nm(e)+' '+Math.round(r.width)+'x'+Math.round(r.height));}}
+      const w=document.createTreeWalker(box,NodeFilter.SHOW_TEXT);
+      for(let n;(n=w.nextNode());){if(!n.nodeValue.trim())continue;const pe=n.parentElement;if(!pe||pe.closest('svg')||!vis(pe))continue;
+        pe.scrollIntoView({block:'nearest',inline:'nearest'});const rg=document.createRange();rg.selectNodeContents(n);
+        const clips=[];for(let a=pe;a&&a!==document.documentElement;a=a.parentElement){const cs=getComputedStyle(a);if(cs.overflowX!=='visible'||cs.overflowY!=='visible')clips.push(a.getBoundingClientRect());}
+        for(const q of rg.getClientRects()){if(q.width<0.5)continue;
+          if(q.left<-0.5||q.right>W+0.5||q.top<-1.5||q.bottom>H+1.5)bad.push('off screen '+nm(pe)+': '+n.nodeValue.slice(0,24));
+          else if(clips.some(c=>q.left<c.left-0.5||q.right>c.right+0.5||q.top<c.top-2||q.bottom>c.bottom+2))bad.push('cut '+nm(pe)+': '+n.nodeValue.slice(0,24));}}
+      const R=els.filter(e=>/^(BUTTON|H1|H2|H3|P|TEXTAREA)$/.test(e.tagName)).map(e=>[e,e.getBoundingClientRect()]);
+      for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){const [a,A]=R[i],[c,C]=R[j];if(a.contains(c)||c.contains(a)||sk(a)&&sk(c))continue;
+        if(A.left<C.right-1&&C.left<A.right-1&&A.top<C.bottom-1&&C.top<A.bottom-1)bad.push('overlap '+nm(a)+'/'+nm(c));}
+      for(const e of [box,...box.querySelectorAll('*')])if(e.scrollTop)e.scrollTop=0;
+      return {bad:[...new Set(bad)].slice(0,8)};};
+    // 頂端列：看得到的按鈕 ≥44、在畫面內、兩兩不疊；星星路按鈕的字沒被切；島裡：房間名、狀態字沒被切（不出現 …）
+    const HUD41=()=>{const W=innerWidth,bad=[],bs=[...document.querySelectorAll('#hud button')].filter(e=>e.offsetParent),R=bs.map(e=>[e.id,e.getBoundingClientRect()]);
+      for(const [id,r] of R){if(r.width<43.5||r.height<43.5)bad.push('small '+id);if(r.left<-0.5||r.right>W+0.5||r.top<-0.5)bad.push('out '+id+' '+Math.round(r.right));}
+      for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){const A=R[i][1],C=R[j][1];if(A.left<C.right-1&&C.left<A.right-1&&A.top<C.bottom-1&&C.top<A.bottom-1)bad.push('overlap '+R[i][0]+'/'+R[j][0]);}
+      const rb=document.getElementById('bRoad');if(rb.offsetParent&&rb.scrollWidth>rb.clientWidth+1)bad.push('road clipped');
+      if(document.body.classList.contains('isle')){for(const id of ['hRoom','hStatus']){const e=document.getElementById(id);if(e.scrollWidth>e.clientWidth+1)bad.push(id+' cut: '+e.textContent);}
+        const info=document.getElementById('hInfo').getBoundingClientRect();for(const [id,r] of R)if(info.left<r.right-1&&r.left<info.right-1)bad.push('info under '+id);
+        const st=document.getElementById('hStars').getBoundingClientRect();if(info.right>st.left+1)bad.push('info under stars');}
+      return {bad,ids:bs.map(e=>e.id).join(),hud2:JI.layout.hud2};};
+    // 畫布上的字放得進房間：房間名／目標／次數用完（房間寬扣兩邊 8 單位）、說明字（自己的寬度上限）、飄起來的字
+    const FITCHK=g=>{const E=g==='GL'?GL:JF,F=E.fit,fw=(360-16)*E.layout.SC+0.5,bad=[];
+      for(const k of ['name','goal','max','out','outSub'])if(F[k]>fw)bad.push(k+' '+Math.round(F[k])+'>'+Math.round(fw));if(F.hintMax&&F.hint>F.hintMax+0.5)bad.push('hint '+Math.round(F.hint)+'>'+Math.round(F.hintMax));return {bad,F};};
+    const R41={};   // 'lang|vp|stars' → 結果
+    const code0=await (async()=>{const p=await open(b,{width:412,height:915},'');const c=await p.evaluate(()=>JI.backup.make());await p.context().close();return c.ok?c.code:null;})();
+    const VPS=[['w280',280,653],['pixel7',412,915],['land',844,390]];
+    const combo=async(lang,[vn,w,h],star)=>{const key=`${lang}|${vn}|${star?180:0}`,R={key,bad:{},txt:[]};const B=(k,v)=>{if(v&&v.bad&&v.bad.length)R.bad[k]=v.bad;};
+      const p=await open(b,{width:w,height:h},'?lang='+lang,{seed:star?{...SF41}:undefined,init:CAP+';'+NOCLIP41});
+      const T=async()=>{R.txt.push(...await p.evaluate(TXT));};
+      B('title',await p.evaluate(BOXCHK,['#ovStart']));
+      B('title1',await p.evaluate(()=>{const e=document.getElementById('tTitle'),r=document.createRange();r.selectNodeContents(e);const n=new Set([...r.getClientRects()].map(q=>Math.round(q.top))).size;return {bad:n>1?['title on '+n+' lines']:[]};}));await T();
+      await p.click('#bPlay');await toMapReady(p);await frames(p,3);
+      const hd=await p.evaluate(HUD41);B('hud',hd);R.hud2=hd.hud2;B('card',await p.evaluate(BOXCHK,['#card',vn==='w280'?'#cRooms':null]));B('map',await p.evaluate(MAPSCAN));await T();
+      // 語言選單
+      await p.click('#bLang');await poll(p,()=>JI.i18n.open);
+      const mn=await p.evaluate(BOXCHK,['#lgm .box']);const opts=await p.evaluate(()=>[...document.querySelectorAll('#lgList button')].map(e=>e.dataset.lang+(e.getAttribute('aria-pressed')==='true'?'*':'')).join());
+      if(opts!==['en','zh-Hant','zh-Hans','ja','ko','de','fr','es','it','pt-BR','ru'].map(l=>l+(l===lang?'*':'')).join())mn.bad.push('options '+opts);B('menu',mn);await T();
+      await p.keyboard.press('Escape');await poll(p,()=>!JI.i18n.open);
+      // 星星路
+      await p.click('#bRoad');await poll(p,()=>JI.road);B('road',await p.evaluate(BOXCHK,['#road .box']));await T();await p.click('#rClose');await poll(p,()=>!JI.road);
+      // 島裡：彈系第 1 間（頂端列、橫幅、目標、說明字）→ 打完 → 過關面板；圈圈系第 1 間（頂端列、房間名、說明字）
+      await p.evaluate(()=>JF.go(0,'fling'));await poll(p,()=>JI.cur==='fling'&&JF.key==='r1'&&JF.state.mode==='stuck');await frames(p,3);
+      B('isleHud fling',await p.evaluate(HUD41));B('canvas fling',await p.evaluate(FITCHK,'JF'));await T();
+      if(!await route(p,'r1'))R.bad.sheet=['route r1 did not win'];else{await frames(p,2);B('sheet',await p.evaluate(BOXCHK,['#sheet']));await T();}
+      await p.click('#bMap');await toMapReady(p);
+      await p.evaluate(()=>GL.go(0,'loop'));await poll(p,()=>JI.cur==='loop'&&GL.flow==='play');await p.evaluate(()=>GL.freeze(true));await frames(p,3);
+      B('isleHud loop',await p.evaluate(HUD41));B('canvas loop',await p.evaluate(FITCHK,'GL'));await T();
+      await p.click('#bMap');await toMapReady(p);await frames(p,2);
+      // 設定面板每一步
+      const S=[];const pan=async k=>{const r=await p.evaluate(BOXCHK,['#set .box']);S.push(k);if(r.bad.length)R.bad['set '+k]=r.bad;await T();};
+      await p.click('#bSet');await poll(p,()=>JI.backup.open&&JI.backup.step==='main');await pan('main');
+      await p.click('#kCopy');await poll(p,()=>JI.backup.step==='copy'&&!!JI.backup.msg,null,10000);await pan('copy:'+await p.evaluate(()=>JI.backup.msg));
+      await p.click('#kRestore');await poll(p,()=>JI.backup.step==='paste');await p.fill('#kCode','JF1-AAAAAAA-xyz');await p.click('#kCheck');
+      await poll(p,()=>JI.backup.step==='paste'&&!!document.getElementById('kMsg').textContent,null,10000);await pan('paste:'+await p.evaluate(()=>JI.backup.msg));
+      await p.fill('#kCode',code0);await p.click('#kCheck');await poll(p,()=>JI.backup.step==='ask',null,10000);
+      await pan('ask'+(await p.evaluate(()=>!document.getElementById('kLess').classList.contains('hide')&&getComputedStyle(document.getElementById('kLess')).display!=='none')?'+less':''));
+      await p.click('#kYes');await poll(p,()=>JI.backup.step==='done',null,10000);await pan('done');
+      R.steps=S.join(' ');R.errs=p._errs.slice(0,2);await p.context().close();R41[key]=R;return R;};
+    const pool=async(jobs,n)=>{let i=0;await Promise.all(Array.from({length:n},async()=>{while(i<jobs.length){const j=jobs[i++];await j().catch(e=>{console.log('INFO 41 job threw',String(e&&e.message||e).slice(0,200));});}}));};
+    await safe('41c layout',async()=>{
+      const jobs=[];for(const lang of LANGS)for(const vp of VPS)for(const star of [0,1])jobs.push(()=>combo(lang,vp,star));
+      await pool(jobs,4);
+      for(const lang of LANGS)for(const vp of VPS){const r0=R41[`${lang}|${vp[0]}|0`],r1=R41[`${lang}|${vp[0]}|180`];
+        const okk=r=>!!r&&!Object.keys(r.bad).length&&!r.errs.length&&/^main copy:bkManual paste:bk\w+ ask(\+less)? done$/.test(r.steps);
+        ok(okk(r0)&&okk(r1)&&/\+less/.test(r1.steps),   // 兩份都打過第 1 間才進設定：碼（全新的）比較少 → 確認畫面有黃色提醒（最長的那一步）
+          `41c ${lang} ${vp[1]}x${vp[2]} ★0/★180: title (one line), map top bar, island card, map pills, language menu, Star Road, the island top bar and the room's canvas text (fling and loop), the clear sheet and all 5 settings steps fit: nothing cut, off screen, overlapping or under 44 px`,
+          J1({'★0':r0&&{bad:r0.bad,steps:r0.steps,errs:r0.errs},'★180':r1&&{bad:r1.bad,steps:r1.steps,errs:r1.errs}}).slice(0,900));}
+    });
+    await safe('41b scripts on screen',async()=>{
+      const LAT2=/[A-Za-z]{2,}[ '’-]+[A-Za-z]{2,}/;   // 兩個以上的英文字連在一起＝一句英文
+      for(const lang of LANGS){const all=[...new Set(LANGS.length&&Object.values(R41).filter(r=>r.key.startsWith(lang+'|')).flatMap(r=>r.txt))],bad=[];
+        for(const t of all){if(!CJKL.includes(lang)){if(CJK.test(t))bad.push(t);}
+          else{if(LAT2.test(t.replace(/Ctrl\+C|⌘C|Mac/g,'')))bad.push(t);if(lang==='ko'&&(HAN.test(t)||KANA.test(t)))bad.push(t);if(lang==='ja'&&HANGUL.test(t))bad.push(t);if(/^zh/.test(lang)&&(HANGUL.test(t)||KANA.test(t)))bad.push(t);}}
+        const n=Object.values(R41).filter(r=>r.key.startsWith(lang+'|')).length;
+        ok(n===6&&all.length>=40&&!bad.length,`41b ${lang}: ${CJKL.includes(lang)?'no English sentence (two or more English words in a row; "Ctrl+C / Mac" allowed), no other CJK script':'no CJK character'} anywhere on screen — DOM text, aria-label/title/placeholder, document.title and every string drawn on a canvas (${all.length} strings from 6 runs)`,
+          J1({runs:n,strings:all.length,bad:bad.slice(0,6)}));}
+    });
+
+    await safe('41h island top-bar words are not longer than English',async()=>{
+      // 島上頂端列的字（房間名、狀態字）用大數字（12 次、🍬 18/20）量：每種語言不比英文長超過 15%，或放得進 280 寬的空間（英文自己在 280 寬、大數字時也會出現 …，那是 0.15.0 就有的）
+      const p=await open(b,{width:280,height:653},'');await p.click('#bPlay');await toMapReady(p);await p.evaluate(()=>GL.go(0,'loop'));await poll(p,()=>JI.cur==='loop'&&GL.flow==='play');await frames(p,2);
+      const r=await p.evaluate(LANGS=>{const st=document.getElementById('hStatus'),rm=document.getElementById('hRoom'),c=document.createElement('canvas').getContext('2d'),F=JF.L10N,G=GL.L10N;
+        const font=e=>{const s=getComputedStyle(e);return `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;},o={avail:st.clientWidth,availR:rm.clientWidth,bad:[]};const W={};
+        for(const l of LANGS){document.documentElement.lang=l;const T=(D,k,...a)=>D[l][k].replace(/\{(\d)\}/g,(m,i)=>a[i]);
+          const S={'fling.left':T(F,'left',12),'fling.flings':T(F,'flings',12),'fling.left1':T(F,'left1'),'fling.fling1':T(F,'fling1'),'loop.status':T(G,'status',12,18,20),'loop.status1':T(G,'status1',0,18,20),'loop.left':T(G,'left',12,18,20),'loop.left1':T(G,'left1',0,18,20)};
+          c.font=font(st);W[l]={};for(const k in S)W[l][k]=c.measureText(S[k]).width;c.font=font(rm);W[l].room=c.measureText(T(F,'room',6,6)).width;W[l].lroom=c.measureText(T(G,'room',6,6)).width;}
+        document.documentElement.lang='en';
+        for(const l of LANGS)for(const k in W[l]){const lim=Math.max(/room/.test(k)?o.availR:o.avail,W.en[k]*1.15);if(W[l][k]>lim+0.5)o.bad.push(`${l} ${k} ${Math.round(W[l][k])}>${Math.round(lim)}`);}
+        return o;},LANGS);
+      ok(!r.bad.length&&r.avail>=100&&p._errs.length===0,`41h island top bar at 280 wide (status ${r.avail} px, room ${r.availR} px): every language's room name and fling/loop counters (with 12 / 🍬 18/20) are no wider than English +15% or fit the space`,J1({bad:r.bad,errs:p._errs.slice(0,2)}));
+    });
+
+    await safe('41d real touch picks a language and it stays',async()=>{
+      const ctx=await b.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:2});const p=await ctx.newPage();p._errs=[];p.on('pageerror',e=>p._errs.push(e.message));
+      await p.goto('file://'+path.join(OUT,'blank.html'));await p.evaluate(()=>localStorage.clear());
+      await p.goto(HTML);await poll(p,()=>!!window.JI);
+      const t0=await p.evaluate(()=>({play:document.getElementById('bPlay').textContent,n:document.getElementById('bLangTN').textContent,lab:document.getElementById('bLangT').getAttribute('aria-label')}));
+      await p.tap('#bLangT');const o1=await poll(p,()=>JI.i18n.open&&document.activeElement&&document.activeElement.dataset.lang);
+      await p.tap('#lgList button[data-lang="ja"]');await poll(p,()=>!JI.i18n.open&&document.documentElement.lang==='ja');
+      const t1=await p.evaluate(()=>({title:document.getElementById('tTitle').textContent,play:document.getElementById('bPlay').textContent,n:document.getElementById('bLangTN').textContent,focus:document.activeElement&&document.activeElement.id}));
+      await p.tap('#bPlay');await toMapReady(p);const m1=await p.evaluate(()=>({card:document.getElementById('cName').textContent,c:document.getElementById('bLangC').textContent,lab:document.getElementById('bLang').getAttribute('aria-label')}));
+      await p.tap('#bLang');await poll(p,()=>JI.i18n.open);await p.tap('#lgList button[data-lang="de"]');await poll(p,()=>!JI.i18n.open&&document.documentElement.lang==='de');
+      const m2=await p.evaluate(()=>({card:document.getElementById('cName').textContent,c:document.getElementById('bLangC').textContent,focus:document.activeElement&&document.activeElement.id,hud2:JI.layout.hud2}));
+      const dur=await (async()=>{const q=await ctx.newPage();await q.goto('file://'+path.join(OUT,'blank.html'));const v=await poll(q,()=>localStorage.getItem('jfgame.lang')==='de',null,4000);await q.close();return !!v;})();
+      await p.reload();await poll(p,()=>!!window.JI);const r=await p.evaluate(()=>({lang:document.documentElement.lang,play:document.getElementById('bPlay').textContent,n:document.getElementById('bLangTN').textContent,doc:document.title}));
+      ok(t0.play==='Play'&&t0.n==='English'&&t0.lab==='Language: English'&&!!o1&&t1.title==='ゼリーフリング'&&t1.play==='あそぶ'&&t1.n==='日本語'&&t1.focus==='bLangT'&&m1.card==='ぽんぽん島'&&m1.c==='日'&&m1.lab==='言語：日本語'
+        &&m2.card==='Schleuder-Insel'&&m2.c==='DE'&&m2.focus==='bLang'&&dur&&r.lang==='de'&&r.play==='Spielen'&&r.n==='Deutsch'&&r.doc==='Jelly Fling'&&p._errs.length===0,
+        '41d real touch: title language button → menu (focus on the current language) → 日本語: the title is Japanese, Play keeps it on the map; globe button → Deutsch: switched, focus back on the globe, saved as jfgame.lang=de and still German after a reload',
+        J1({t0,o1,t1,m1,m2,dur,r,errs:p._errs.slice(0,2)}));
+      await ctx.close();
+    });
+
+    await safe('41e ?lang= and saved languages',async()=>{
+      const R=[],H=D41.hub;
+      for(const l of LANGS){const p=await open(b,{width:412,height:915},'?lang='+l);
+        R.push({l,ok:await p.evaluate(([l,play,title])=>document.documentElement.lang===l&&document.getElementById('bPlay').textContent===play&&document.getElementById('tTitle').textContent===title&&document.title===title&&JI.i18n.lang===l,[l,H[l].play,H[l].title]),errs:p._errs.length});
+        await p.context().close();}
+      const C=[];const one=async(q,seed,want,init)=>{const p=await open(b,{width:412,height:915},q,{seed,init});const g=await p.evaluate(()=>({l:document.documentElement.lang,s:localStorage.getItem('jfgame.lang')}));
+        C.push({q,seed:seed&&seed['jfgame.lang'],want,got:g.l,saved:g.s,ok:g.l===want&&(!seed||g.s===seed['jfgame.lang'])&&p._errs.length===0});await p.context().close();};
+      await one('?lang=PT-br',null,'pt-BR');await one('?lang=zh_hans',null,'zh-Hans');await one('?lang=ZH-HANT',null,'zh-Hant');await one('?lang=xx',null,'en');await one('?lang=pt',null,'en');
+      await one('',{'jfgame.lang':'zh-Hant'},'zh-Hant');await one('',{'jfgame.lang':'en'},'en');await one('',{'jfgame.lang':'ko'},'ko');await one('',{'jfgame.lang':'klingon'},'en');await one('',{'jfgame.lang':''},'en');
+      await one('?lang=fr',{'jfgame.lang':'ja'},'fr');await one('?lang=',{'jfgame.lang':'it'},'it');await one('?lang=xx',{'jfgame.lang':'ru'},'en');
+      // 瀏覽器／系統語言是日文：還是英文
+      const ctx=await b.newContext({viewport:{width:412,height:915},locale:'ja-JP'});await ctx.addInitScript(()=>{try{Object.defineProperty(Navigator.prototype,'languages',{get:()=>['ja-JP','ja']});Object.defineProperty(Navigator.prototype,'language',{get:()=>'ja-JP'});}catch(e){}});
+      const p=await ctx.newPage();await p.goto('file://'+path.join(OUT,'blank.html'));await p.evaluate(()=>localStorage.clear());await p.goto(HTML);await poll(p,()=>!!window.JI);
+      const sys=await p.evaluate(()=>({l:document.documentElement.lang,play:document.getElementById('bPlay').textContent,nav:navigator.language}));await ctx.close();
+      ok(R.every(r=>r.ok&&!r.errs)&&C.every(c=>c.ok)&&sys.l==='en'&&sys.play==='Play'&&sys.nav==='ja-JP',
+        '41e every ?lang= of the 11 works (html lang, title, Play, document.title); case and _ do not matter; unknown → English; saved en / zh-Hant (from 0.15.0) / ko work, a garbage saved value → English; ?lang= wins over the save but does not overwrite it; a Japanese browser still starts in English',
+        J1({bad:R.filter(r=>!r.ok||r.errs),C:C.filter(c=>!c.ok),sys}));
+    });
+
+    await safe('41f the language menu blocks the map',async()=>{
+      const p=await open(b,{width:412,height:915},'',{seed:{...SF41}});await p.click('#bPlay');await toMapReady(p);await frames(p,2);
+      const R={};
+      // 跳島途中按地球鈕：沒反應
+      R.hop=await p.evaluate(()=>{JI.camTo('fling');JI.hopTo('fling');const f=JI.flow;document.getElementById('bLang').click();return {open:JI.i18n.open,flow:f};});await poll(p,()=>JI.flow==='map'&&JI.at==='fling');
+      await p.click('#bLang');await poll(p,()=>JI.i18n.open);R.focus=await p.evaluate(()=>document.activeElement&&document.activeElement.dataset.lang);
+      const cam0=await p.evaluate(()=>JI.cam.y);
+      R.block=await p.evaluate(()=>{JI.hopTo('loop');JI.openRoad();JI.openSet();return {flow:JI.flow,at:JI.at,road:JI.road,set:JI.backup.open,open:JI.i18n.open};});
+      // 選單外面（遮罩上）滾輪：地圖不捲；選單開著時點到的是遮罩不是島
+      await p.mouse.move(200,880);await p.mouse.wheel(0,600);await frames(p,4);R.cam=await p.evaluate(c0=>Math.abs(JI.cam.y-c0)<0.5&&JI.cam.max>0,cam0);
+      R.hit=await p.evaluate(()=>{const q=JI.layout.pos.loop;const e=document.elementFromPoint(q.x,q.y);return !!e&&!!e.closest('#lgm')&&!e.closest('.isl-btn');});
+      const tabs=[];for(let i=0;i<16;i++){await p.keyboard.press('Tab');tabs.push(await p.evaluate(()=>{const a=document.activeElement;return !a||a===document.body?'body':a.closest('#lgm')?'lgm':(a.id||a.tagName);}));}
+      // 方向鍵：從第一個往右一個、往下一排、End、Home
+      await p.focus('#lgList button[data-lang="en"]');const K=[];for(const k of ['ArrowRight','ArrowDown','End','Home','ArrowUp']){await p.keyboard.press(k);K.push(await p.evaluate(()=>document.activeElement.dataset.lang));}
+      await p.keyboard.press('Escape');await poll(p,()=>!JI.i18n.open);R.esc=await p.evaluate(()=>({focus:document.activeElement&&document.activeElement.id,inert:['hud','isles','card','ovStart'].some(id=>document.getElementById(id).inert),lang:document.documentElement.lang}));
+      // 點外面：關、語言不變
+      await p.click('#bLang');await poll(p,()=>JI.i18n.open);await p.mouse.click(6,880);await poll(p,()=>!JI.i18n.open);R.out=await p.evaluate(()=>document.documentElement.lang);
+      // 關閉鈕
+      await p.click('#bLang');await poll(p,()=>JI.i18n.open);await p.click('#lgClose');await poll(p,()=>!JI.i18n.open);
+      // 選單開著被直接送進島 → 收起來；島裡沒有地球鈕、打不開
+      await p.click('#bLang');await poll(p,()=>JI.i18n.open);await p.evaluate(()=>JF.go(0,'fling'));await poll(p,()=>JI.cur==='fling');
+      R.isle=await p.evaluate(()=>{const o=JI.i18n.open,s=!!document.getElementById('bLang').offsetParent;JI.openLang();return {o,s,o2:JI.i18n.open,inert:document.getElementById('hud').inert};});
+      const out=tabs.filter(t=>t!=='lgm'&&t!=='body');
+      ok(!R.hop.open&&R.hop.flow==='hop'&&R.focus==='en'&&R.block.flow==='map'&&R.block.at==='fling'&&!R.block.road&&!R.block.set&&R.block.open&&R.cam&&R.hit&&!out.length&&tabs.includes('lgm')
+        &&J1(K)===J1(['zh-Hant','ja','ru','en','en'])&&R.esc.focus==='bLang'&&!R.esc.inert&&R.esc.lang==='en'&&R.out==='en'&&!R.isle.o&&!R.isle.s&&!R.isle.o2&&!R.isle.inert&&p._errs.length===0,
+        '41f mid-hop the globe does nothing; while the menu is open you cannot hop, scroll the map, or open Star Road / Settings, taps land on the menu, Tab stays in it, arrows move between languages; Esc / outside / close button close it without changing the language and focus returns to the globe; entering an island closes it, and there is no globe inside an island',
+        J1({R,tabs,K,errs:p._errs.slice(0,2)}));
+    });
+
+    await safe('41g the top bar does not depend on the language',async()=>{
+      const R={};
+      await pool(LANGS.map(lang=>async()=>{const p=await open(b,{width:430,height:844},'?lang='+lang,{seed:{...SF41}});await p.click('#bPlay');await toMapReady(p);await frames(p,2);
+        const row=[],bad=[];for(let w=280;w<=430;w+=2){await p.setViewportSize({width:w,height:844});await poll(p,w=>innerWidth===w,w);await frames(p,2);
+          const h=await p.evaluate(HUD41);row.push(h.hud2?1:0);if(h.bad.length)bad.push(w+': '+h.bad.join(';'));if(h.ids!=='bRoad,bSet,bLang,bMusic,bSfx')bad.push(w+' ids '+h.ids);}
+        R[lang]={row:row.join(''),bad:bad.slice(0,4),rN:await p.evaluate(()=>document.getElementById('rN').textContent),errs:p._errs.slice(0,2)};await p.context().close();}),4);
+      const en=R.en&&R.en.row;
+      ok(LANGS.every(l=>R[l]&&!R[l].bad.length&&R[l].row===en&&R[l].rN==='★ 180/180'&&!R[l].errs.length)&&/^1+0+1+0+$/.test(en||''),
+        '41g 11 languages × ★180 × 280–430 px (every 2 px): top-bar buttons ≥44, on screen, not overlapping, the Star Road count not cut (the 0.14.0 "sound button 1–12 px off the right edge at 280 in Chinese" is gone); the gear row is the same in every language at every width',
+        J1({en,diff:LANGS.filter(l=>R[l]&&R[l].row!==en),bad:Object.fromEntries(LANGS.filter(l=>!R[l]||R[l].bad.length||R[l].errs.length).map(l=>[l,R[l]]))}));
+    });
   }
 
   // 10) 效能（CPU 節流 4 倍、dsf 1）：地圖上（浪花＋英雄在六座島之間跳（0.9.0 起含漂漂島；地圖會捲，目的地不在畫面裡就先 JI.camTo 過去），戴著會轉的螺旋槳帽）；兩種島各畫一次最重的情況

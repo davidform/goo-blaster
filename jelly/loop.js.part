@@ -9,10 +9,9 @@ const DEV=Q.has('dev');
 const $=id=>document.getElementById(id);
 const PEN_UP=36;   // 觸控時筆尖在手指上方幾 px：手指不會擋住線頭（滑鼠就在游標上）
 
-// ---- 文字（試玩版只做英文＋繁中；預設英文，不自動偵測）----
+// ---- 文字（0.16.0 起 11 種語言；預設英文，不自動偵測——語言由 hub 決定）。0.16.0 拿掉試玩版留下、沒有用到的 key（title、sub、endT…）----
 const L={
- en:{title:'Goo Loop',sub:'Prototype · 6 rooms',play:'Play',sound:'Best with sound on 🔊',lang:'中文',
-   hintDraw:'Draw a loop around the gummies, then let go',room:'Room {0}/{1}',r1:'Loop them!',r2:'Mind the snipper',r3:'Spikes & short goo',r4:'Big crowd',r5:'Snipper in the middle',r6:'Everything at once',
+ en:{hintDraw:'Draw a loop around the gummies, then let go',room:'Room {0}/{1}',r1:'Loop them!',r2:'Mind the snipper',r3:'Spikes & short goo',r4:'Big crowd',r5:'Snipper in the middle',r6:'Everything at once',
    status:'{0} loops · 🍬 {1}/{2}',status1:'1 loop · 🍬 {1}/{2}',left:'{0} loops left · 🍬 {1}/{2}',left1:'Last loop! · 🍬 {1}/{2}',
    max:'Catch all in {0} loops',out:'Out of loops!',outSub:'Back to the start',
    win:'All caught!',next:'Next',again:'Try again',last:'Finish',loops:'{0} loops',loop1:'1 loop',
@@ -23,11 +22,8 @@ const L={
    hintMirror:'The mirror copies your loop. Catch both sides at once!',
    bu1:'Hold hands',bu2:'Stretch the loop',bu3:'Spike in the middle',bu4:'Round the snipper',bu5:'Three friends',bu6:'Everybody together',
    hintBuddy:'Buddies hold hands. Loop them together!',held:'Buddies go together!',
-   endT:'All 6 rooms done!',endS:'Can you catch them all with fewer loops?',roomN:'Room {0}',
-   restartAll:'Play from room 1',restart:'Restart room',music:'Music',sfx:'Sound effects',
    notes:'visits {0} · {1} min · replays of cleared rooms {2} · loops {3} (missed {4}, snipped {5}, popped {6}) · catches of 5+: {7} · touch/mouse/pen {8}'},
- 'zh-Hant':{title:'果凍圈圈',sub:'試玩版 · 6 個房間',play:'開始',sound:'建議打開聲音 🔊',lang:'English',
-   hintDraw:'在畫面上畫一個圈把軟糖圈起來，放手就收口',room:'第 {0}/{1} 間',r1:'圈起來！',r2:'小心剪剪蟲',r3:'尖刺＋短短的線',r4:'一大群',r5:'剪剪蟲走中間',r6:'全部一起來',
+ 'zh-Hant':{hintDraw:'在畫面上畫一個圈把軟糖圈起來，放手就收口',room:'第 {0}/{1} 間',r1:'圈起來！',r2:'小心剪剪蟲',r3:'尖刺＋短短的線',r4:'一大群',r5:'剪剪蟲走中間',r6:'全部一起來',
    status:'圈了 {0} 次 · 🍬 {1}/{2}',status1:'圈了 1 次 · 🍬 {1}/{2}',left:'還能圈 {0} 次 · 🍬 {1}/{2}',left1:'最後一圈！ · 🍬 {1}/{2}',
    max:'{0} 圈內全部抓完',out:'沒有次數了！',outSub:'從頭再來一次',
    win:'全部抓到！',next:'下一間',again:'再玩一次',last:'完成',loops:'圈了 {0} 次',loop1:'圈了 1 次',
@@ -38,9 +34,115 @@ const L={
    hintMirror:'鏡子會照出一模一樣的圈，兩邊一起抓！',
    bu1:'手牽手',bu2:'把圈拉長',bu3:'中間有刺',bu4:'繞過剪剪蟲',bu5:'三個好朋友',bu6:'大家手牽手',
    hintBuddy:'手牽手的好朋友要圈在同一個圈裡！',held:'好朋友要一起抓！',
-   endT:'6 個房間都過了！',endS:'可以用更少圈把軟糖全部抓完嗎？',roomN:'第 {0} 間',
-   restartAll:'從第 1 間重玩',restart:'重來這一間',music:'音樂',sfx:'音效',
-   notes:'進島 {0} 次 · {1} 分鐘 · 過關後重玩 {2} 次 · 畫了 {3} 圈（沒圈到 {4}、被剪斷 {5}、碰到尖刺 {6}）· 一次圈 5 隻以上 {7} 次 · 觸控／滑鼠／觸控筆 {8}'}
+   notes:'進島 {0} 次 · {1} 分鐘 · 過關後重玩 {2} 次 · 畫了 {3} 圈（沒圈到 {4}、被剪斷 {5}、碰到尖刺 {6}）· 一次圈 5 隻以上 {7} 次 · 觸控／滑鼠／觸控筆 {8}'},
+ 'zh-Hans':{hintDraw:'在画面上画一个圈把软糖圈起来，放手就收口',room:'第 {0}/{1} 间',r1:'圈起来！',r2:'小心剪剪虫',r3:'尖刺＋短短的线',r4:'一大群',r5:'剪剪虫走中间',r6:'全部一起来',
+   status:'圈了 {0} 次 · 🍬 {1}/{2}',status1:'圈了 1 次 · 🍬 {1}/{2}',left:'还能圈 {0} 次 · 🍬 {1}/{2}',left1:'最后一圈！ · 🍬 {1}/{2}',
+   max:'{0} 圈内全部抓完',out:'没有次数了！',outSub:'从头再来一次',
+   win:'全部抓到！',next:'下一间',again:'再玩一次',last:'完成',loops:'圈了 {0} 次',loop1:'圈了 1 次',
+   big:'大丰收！',snip:'咔嚓！',spike:'啵！',empty:'没圈到',
+   dr1:'顺着水流',dr2:'去哪个漩涡？',dr3:'河边的尖刺',dr4:'绕着尖刺转',dr5:'河边的剪剪虫',dr6:'全部一起漂',
+   hintFlow:'水会把软糖带到漩涡，在那里把它们圈起来！',
+   mi1:'镜子镜子',mi2:'躺下来的镜子',mi3:'小心双胞胎',mi4:'差一点的双胞胎',mi5:'镜子上的剪剪虫',mi6:'两面镜子',
+   hintMirror:'镜子会照出一模一样的圈，两边一起抓！',
+   bu1:'手牵手',bu2:'把圈拉长',bu3:'中间有刺',bu4:'绕过剪剪虫',bu5:'三个好朋友',bu6:'大家手牵手',
+   hintBuddy:'手牵手的好朋友要圈在同一个圈里！',held:'好朋友要一起抓！',
+   notes:'进岛 {0} 次 · {1} 分钟 · 过关后重玩 {2} 次 · 画了 {3} 圈（没圈到 {4}、被剪断 {5}、碰到尖刺 {6}）· 一次圈 5 只以上 {7} 次 · 触控／鼠标／触控笔 {8}'},
+ ja:{hintDraw:'グミのまわりをぐるっとかこんで、はなしてね',room:'部屋 {0}/{1}',r1:'かこもう！',r2:'チョキチョキ虫に注意',r3:'トゲとみじかいせん',r4:'大ぜい',r5:'まん中のチョキチョキ虫',r6:'ぜんぶいっしょ',
+   status:'{0}回 · 🍬 {1}/{2}',status1:'1回 · 🍬 {1}/{2}',left:'あと{0}回 · 🍬 {1}/{2}',left1:'ラスト1回！ · 🍬 {1}/{2}',
+   max:'{0}回いないでぜんぶつかまえよう',out:'もう回数がないよ！',outSub:'さいしょからやりなおし',
+   win:'ぜんぶつかまえた！',next:'つぎへ',again:'もういちど',last:'おわり',loops:'{0}回かこんだ',loop1:'1回かこんだ',
+   big:'大りょう！',snip:'チョキン！',spike:'パン！',empty:'からぶり',
+   dr1:'流れにのって',dr2:'どのうずまき？',dr3:'川べのトゲ',dr4:'トゲのまわり',dr5:'川べのチョキチョキ虫',dr6:'ぜんぶ流れる',
+   hintFlow:'水がグミをうずまきへはこぶよ。そこでかこもう！',
+   mi1:'かがみよかがみ',mi2:'ねころんだかがみ',mi3:'ふたごに注意',mi4:'ほとんどふたご',mi5:'かがみの上のチョキチョキ虫',mi6:'2まいのかがみ',
+   hintMirror:'かがみが同じわっかを作るよ。両がわいっしょにつかまえよう！',
+   bu1:'手をつないで',bu2:'わっかをのばそう',bu3:'まん中にトゲ',bu4:'チョキチョキ虫をよけて',bu5:'3人のなかよし',bu6:'みんないっしょ',
+   hintBuddy:'手をつないだなかまは、いっしょにかこもう！',held:'なかまはいっしょに！',
+   notes:'島に入った回数 {0} · {1} 分 · クリア後のやりなおし {2} · かこんだ回数 {3}（からぶり {4}、切られた {5}、トゲ {6}）· 5こ以上いっぺんに {7} · タッチ/マウス/ペン {8}'},
+ ko:{hintDraw:'구미 둘레에 동그라미를 그리고 손을 떼요',room:'{0}/{1}번 방',r1:'동그라미!',r2:'싹둑벌레 조심',r3:'가시와 짧은 줄',r4:'큰 무리',r5:'가운데 싹둑벌레',r6:'모두 한꺼번에',
+   status:'{0}번 그림 · 🍬 {1}/{2}',status1:'1번 그림 · 🍬 {1}/{2}',left:'{0}번 남음 · 🍬 {1}/{2}',left1:'마지막 한 번! · 🍬 {1}/{2}',
+   max:'{0}번 안에 모두 잡아요',out:'횟수를 다 썼어요!',outSub:'처음부터 다시',
+   win:'다 잡았어요!',next:'다음',again:'다시 하기',last:'끝내기',loops:'{0}번 그림',loop1:'1번 그림',
+   big:'대박!',snip:'싹둑!',spike:'펑!',empty:'놓쳤어요',
+   dr1:'물결 따라',dr2:'어느 소용돌이?',dr3:'강가의 가시',dr4:'가시 둘레',dr5:'강가의 싹둑벌레',dr6:'모두 흘러가요',
+   hintFlow:'물이 구미를 소용돌이로 데려가요. 거기서 동그라미를 그려요!',
+   mi1:'거울아 거울아',mi2:'누운 거울',mi3:'쌍둥이 조심',mi4:'거의 쌍둥이',mi5:'거울 위 싹둑벌레',mi6:'거울 두 개',
+   hintMirror:'거울이 동그라미를 똑같이 그려 줘요. 양쪽을 한 번에 잡아요!',
+   bu1:'손잡기',bu2:'동그라미 늘이기',bu3:'가운데 가시',bu4:'싹둑벌레 피하기',bu5:'세 친구',bu6:'다 같이',
+   hintBuddy:'손잡은 친구들은 함께 동그라미 안에 넣어요!',held:'친구는 같이 잡아요!',
+   notes:'방문 {0}회 · {1}분 · 깬 방 다시 하기 {2}회 · 그린 동그라미 {3}개(놓침 {4}, 잘림 {5}, 가시 {6}) · 한 번에 5개 이상 {7}회 · 터치/마우스/펜 {8}'},
+ de:{hintDraw:'Zieh einen Kreis um die Gummis und lass los',room:'Raum {0}/{1}',r1:'Einkreisen!',r2:'Achtung, Schnippler!',r3:'Stacheln & kurze Schnur',r4:'Große Menge',r5:'Schnippler in der Mitte',r6:'Alles auf einmal',
+   status:'{0} Kreise · 🍬 {1}/{2}',status1:'1 Kreis · 🍬 {1}/{2}',left:'Noch {0} · 🍬 {1}/{2}',left1:'Letzter! · 🍬 {1}/{2}',
+   max:'Fang alle mit {0} Kreisen',out:'Keine Kreise mehr!',outSub:'Zurück zum Anfang',
+   win:'Alle gefangen!',next:'Weiter',again:'Noch mal',last:'Fertig',loops:'{0} Kreise',loop1:'1 Kreis',
+   big:'Großer Fang!',snip:'Schnipp!',spike:'Peng!',empty:'Daneben',
+   dr1:'Mit dem Strom',dr2:'Welcher Strudel?',dr3:'Stacheln am Fluss',dr4:'Um den Stachel',dr5:'Schnippler am Fluss',dr6:'Alles fließt',
+   hintFlow:'Das Wasser bringt die Gummis zum Strudel. Kreis sie dort ein!',
+   mi1:'Spieglein, Spieglein',mi2:'Liegender Spiegel',mi3:'Achtung, Zwilling!',mi4:'Fast Zwillinge',mi5:'Schnippler am Spiegel',mi6:'Zwei Spiegel',
+   hintMirror:'Der Spiegel kopiert deinen Kreis. Fang beide Seiten auf einmal!',
+   bu1:'Hand in Hand',bu2:'Kreis lang ziehen',bu3:'Stachel in der Mitte',bu4:'Um den Schnippler',bu5:'Drei Freunde',bu6:'Alle zusammen',
+   hintBuddy:'Freunde halten sich an der Hand. Kreis sie zusammen ein!',held:'Freunde nur zusammen!',
+   notes:'Besuche {0} · {1} Min. · Wiederholungen geschaffter Räume {2} · Kreise {3} (daneben {4}, durchgeschnitten {5}, geplatzt {6}) · Fänge ab 5: {7} · Touch/Maus/Stift {8}'},
+ fr:{hintDraw:'Dessine une boucle autour des bonbons, puis lâche',room:'Salle {0}/{1}',r1:'Encercle-les\u00a0!',r2:'Attention au coupeur',r3:'Pics et fil court',r4:'Grande foule',r5:'Coupeur au milieu',r6:'Tout à la fois',
+   status:'{0} boucles · 🍬 {1}/{2}',status1:'1 boucle · 🍬 {1}/{2}',left:'Encore {0} · 🍬 {1}/{2}',left1:'Dernière\u00a0! · 🍬 {1}/{2}',
+   max:'Attrape-les tous en {0} boucles',out:'Plus de boucles\u00a0!',outSub:'Retour au départ',
+   win:'Tous attrapés\u00a0!',next:'Suivante',again:'Rejouer',last:'Terminer',loops:'{0} boucles',loop1:'1 boucle',
+   big:'Belle prise\u00a0!',snip:'Clac\u00a0!',spike:'Paf\u00a0!',empty:'Raté',
+   dr1:'Suis le courant',dr2:'Quel tourbillon\u00a0?',dr3:'Pics au bord de l’eau',dr4:'Autour du pic',dr5:'Coupeur au bord de l’eau',dr6:'Tout coule',
+   hintFlow:'L’eau emporte les bonbons vers le tourbillon. Entoure-les là-bas\u00a0!',
+   mi1:'Miroir, mon beau miroir',mi2:'Miroir couché',mi3:'Attention au jumeau',mi4:'Presque jumeaux',mi5:'Coupeur sur le miroir',mi6:'Deux miroirs',
+   hintMirror:'Le miroir copie ta boucle. Attrape les deux côtés à la fois\u00a0!',
+   bu1:'Main dans la main',bu2:'Étire la boucle',bu3:'Un pic au milieu',bu4:'Autour du coupeur',bu5:'Trois copains',bu6:'Tous ensemble',
+   hintBuddy:'Les copains se tiennent la main. Entoure-les ensemble\u00a0!',held:'Les copains, c’est ensemble\u00a0!',
+   notes:'visites {0} · {1} min · salles finies rejouées {2} · boucles {3} (ratées {4}, coupées {5}, éclatées {6}) · prises de 5+\u00a0: {7} · tactile/souris/stylet {8}'},
+ es:{hintDraw:'Dibuja un lazo alrededor de las gomitas y suelta',room:'Sala {0}/{1}',r1:'¡Rodéalas!',r2:'Cuidado con el cortador',r3:'Pinchos y cuerda corta',r4:'Gran multitud',r5:'Cortador en el medio',r6:'Todo a la vez',
+   status:'{0} lazos · 🍬 {1}/{2}',status1:'1 lazo · 🍬 {1}/{2}',left:'{0} lazos más · 🍬 {1}/{2}',left1:'¡Último lazo! · 🍬 {1}/{2}',
+   max:'Atrápalas todas en {0} lazos',out:'¡Sin lazos!',outSub:'Vuelta al principio',
+   win:'¡Todas atrapadas!',next:'Siguiente',again:'Otra vez',last:'Terminar',loops:'{0} lazos',loop1:'1 lazo',
+   big:'¡Gran captura!',snip:'¡Chas!',spike:'¡Pum!',empty:'Fallo',
+   dr1:'Sigue la corriente',dr2:'¿Qué remolino?',dr3:'Pinchos junto al río',dr4:'Alrededor del pincho',dr5:'Cortador junto al río',dr6:'Todo fluye',
+   hintFlow:'El agua lleva las gomitas al remolino. ¡Rodéalas allí!',
+   mi1:'Espejito, espejito',mi2:'Espejo acostado',mi3:'Cuidado con el gemelo',mi4:'Casi gemelos',mi5:'Cortador en el espejo',mi6:'Dos espejos',
+   hintMirror:'El espejo copia tu lazo. ¡Atrapa los dos lados a la vez!',
+   bu1:'De la mano',bu2:'Estira el lazo',bu3:'Pincho en el medio',bu4:'Alrededor del cortador',bu5:'Tres amigos',bu6:'Todos juntos',
+   hintBuddy:'Los amigos van de la mano. ¡Rodéalos juntos!',held:'¡Los amigos, juntos!',
+   notes:'visitas {0} · {1} min · salas superadas repetidas {2} · lazos {3} (fallidos {4}, cortados {5}, pinchados {6}) · capturas de 5+: {7} · táctil/ratón/lápiz {8}'},
+ it:{hintDraw:'Disegna un cerchio intorno alle caramelle, poi lascia',room:'Stanza {0}/{1}',r1:'Cerchiale!',r2:'Occhio al tagliatore',r3:'Spine e filo corto',r4:'Che folla',r5:'Tagliatore in mezzo',r6:'Tutto insieme',
+   status:'{0} cerchi · 🍬 {1}/{2}',status1:'1 cerchio · 🍬 {1}/{2}',left:'Ancora {0} · 🍬 {1}/{2}',left1:'Ultimo! · 🍬 {1}/{2}',
+   max:'Prendile tutte in {0} cerchi',out:'Cerchi finiti!',outSub:'Si ricomincia',
+   win:'Prese tutte!',next:'Avanti',again:'Riprova',last:'Fine',loops:'{0} cerchi',loop1:'1 cerchio',
+   big:'Bella presa!',snip:'Zac!',spike:'Bum!',empty:'Mancato',
+   dr1:'Segui la corrente',dr2:'Quale vortice?',dr3:'Spine sul fiume',dr4:'Intorno alla spina',dr5:'Tagliatore sul fiume',dr6:'Tutto scorre',
+   hintFlow:'L’acqua porta le caramelle nel vortice. Cerchiale lì!',
+   mi1:'Specchio, specchio',mi2:'Specchio sdraiato',mi3:'Occhio al gemello',mi4:'Quasi gemelli',mi5:'Tagliatore sullo specchio',mi6:'Due specchi',
+   hintMirror:'Lo specchio copia il tuo cerchio. Prendi tutti e due i lati insieme!',
+   bu1:'Mano nella mano',bu2:'Allunga il cerchio',bu3:'Spina in mezzo',bu4:'Intorno al tagliatore',bu5:'Tre amici',bu6:'Tutti insieme',
+   hintBuddy:'Gli amici si tengono per mano. Cerchiali insieme!',held:'Gli amici vanno insieme!',
+   notes:'visite {0} · {1} min · stanze completate rigiocate {2} · cerchi {3} (mancati {4}, tagliati {5}, scoppiati {6}) · prese da 5+: {7} · tocco/mouse/penna {8}'},
+ 'pt-BR':{hintDraw:'Desenhe um círculo em volta das balinhas e solte',room:'Sala {0}/{1}',r1:'Circule!',r2:'Cuidado com o cortador',r3:'Espinhos e linha curta',r4:'Multidão',r5:'Cortador no meio',r6:'Tudo de uma vez',
+   status:'{0} círculos · 🍬 {1}/{2}',status1:'1 círculo · 🍬 {1}/{2}',left:'Faltam {0} · 🍬 {1}/{2}',left1:'Último! · 🍬 {1}/{2}',
+   max:'Pegue todas em {0} círculos',out:'Acabaram os círculos!',outSub:'De volta ao começo',
+   win:'Pegou todas!',next:'Próxima',again:'De novo',last:'Terminar',loops:'{0} círculos',loop1:'1 círculo',
+   big:'Grande captura!',snip:'Tchac!',spike:'Pof!',empty:'Errou',
+   dr1:'Siga a correnteza',dr2:'Qual redemoinho?',dr3:'Espinhos no rio',dr4:'Em volta do espinho',dr5:'Cortador no rio',dr6:'Tudo flui',
+   hintFlow:'A água leva as balinhas até o redemoinho. Circule-as lá!',
+   mi1:'Espelho, espelho meu',mi2:'Espelho deitado',mi3:'Cuidado com o gêmeo',mi4:'Quase gêmeos',mi5:'Cortador no espelho',mi6:'Dois espelhos',
+   hintMirror:'O espelho copia seu círculo. Pegue os dois lados de uma vez!',
+   bu1:'De mãos dadas',bu2:'Estique o círculo',bu3:'Espinho no meio',bu4:'Em volta do cortador',bu5:'Três amigos',bu6:'Todos juntos',
+   hintBuddy:'Os amigos dão as mãos. Circule todos juntos!',held:'Amigos vão juntos!',
+   notes:'visitas {0} · {1} min · salas completas jogadas de novo {2} · círculos {3} (errados {4}, cortados {5}, estourados {6}) · capturas de 5+: {7} · toque/mouse/caneta {8}'},
+ ru:{hintDraw:'Обведи мармеладки кругом и отпусти',room:'Комната {0}/{1}',r1:'Обведи!',r2:'Осторожно, стригунок',r3:'Шипы и короткая нить',r4:'Большая толпа',r5:'Стригунок в центре',r6:'Всё сразу',
+   status:'Кругов: {0} · 🍬 {1}/{2}',status1:'1 круг · 🍬 {1}/{2}',left:'Ещё {0} · 🍬 {1}/{2}',left1:'Последний! · 🍬 {1}/{2}',
+   max:'Поймай всех: кругов не больше {0}',out:'Круги кончились!',outSub:'Начнём сначала',
+   win:'Все пойманы!',next:'Дальше',again:'Ещё раз',last:'Готово',loops:'Кругов: {0}',loop1:'1 круг',
+   big:'Отличный улов!',snip:'Чик!',spike:'Хлоп!',empty:'Мимо',
+   dr1:'По течению',dr2:'Какой водоворот?',dr3:'Шипы у реки',dr4:'Вокруг шипа',dr5:'Стригунок у реки',dr6:'Всё плывёт',
+   hintFlow:'Вода несёт мармеладки к водовороту. Обведи их там!',
+   mi1:'Свет мой, зеркальце',mi2:'Лежачее зеркало',mi3:'Осторожно, близнец',mi4:'Почти близнецы',mi5:'Стригунок на зеркале',mi6:'Два зеркала',
+   hintMirror:'Зеркало повторяет твой круг. Лови с обеих сторон сразу!',
+   bu1:'За руки',bu2:'Растяни круг',bu3:'Шип посередине',bu4:'Вокруг стригунка',bu5:'Три друга',bu6:'Все вместе',
+   hintBuddy:'Друзья держатся за руки. Обведи их вместе!',held:'Друзья — только вместе!',
+   notes:'визитов: {0} · {1} мин · повторов пройденных комнат: {2} · кругов: {3} (мимо: {4}, разрезано: {5}, лопнуло: {6}) · уловов от 5: {7} · касание/мышь/перо: {8}'}
 };
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};   // 無痕模式／iframe 可能整個擋掉 localStorage
 let LANG='en';   // 語言由 hub 統一決定（setLang）
@@ -91,7 +193,7 @@ let active=false,flow='idle',ri=0,def=null,st=null,acc=0,loops=0,banner=0,firstH
 let line=null,drawing=null,preview=null,anims=[],parts=[],winT=-1,lastInput=0,lastLoop=null,penPos=null,outT=-1;
 // 漂漂島（0.9.0）：畫線的時候整間房間停住（hold：軟糖、水流的動畫、剪剪蟲都不動）→ 手慢也不會有軟糖從快畫好的圈裡漂走；wt＝水流動畫的時間（停住時不走）
 let wt=0;const holdNow=()=>!!(def&&(def.flow||def.still)&&drawing);   // 鏡子島（0.11.0，still）本來就整間靜止；畫線時一樣算「停住」
-const fit={name:0,field:0,hint:0,hintMax:0};   // 測試用：畫在畫面上的字有多寬
+const fit={name:0,field:0,hint:0,hintMax:0,max:0,out:0,outSub:0,float:0};   // 測試用：畫在畫面上的字有多寬
 // 步數上限（0.3.0）：第 N 圈放手後還沒抓完 → 「沒有次數了」→ 1.3 秒後整間重來（沒有命、不扣星）。
 // 0.5.0 三顆星才過關：N＝三星門檻（每一間都有；超過就不可能三星）
 const LIM=()=>def?def.stars[0]:0,OUT_T=1.3;
@@ -215,7 +317,7 @@ function heldFx(ids){   // 手牽手島：被拉住的那幾隻往自己那一�
     const a=st.g[id],l=Math.hypot(x-a.x,y-a.y)||1;c[id]=[(x-a.x)/l,(y-a.y)/l];}
   anims.push({k:'tug',t:0,c});
   // 字的半寬（房間單位）用量的：英文「Buddies go together!」約 208 單位寬，固定夾在 100～260 的話最左邊會超出場地 4 單位（280 寬的螢幕會切到一點點）
-  const s=T('held');cx.save();cx.font=`900 ${Math.round(20*SC)}px ui-rounded,system-ui,sans-serif`;const hw=Math.min(C.W0/2,cx.measureText(s).width/SC/2+4);cx.restore();
+  const s=T('held');cx.save();cx.font=`900 ${Math.round(20*SC)}px ${cfont()}`;const hw=Math.min(C.W0/2,cx.measureText(s).width/SC/2+4);cx.restore();
   const [x,y]=centroid(ids.map(id=>[st.g[id].x,st.g[id].y]));anims.push({k:'text',t:0,x:Math.max(hw,Math.min(C.W0-hw,x)),y:Math.max(44,y-30),s,col:'#ff6b8b'});
 }
 function nearestIdx(P,x,y){let b=0,bd=1e9;P.forEach((p,i)=>{const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;b=i;}});return b;}
@@ -491,13 +593,42 @@ function animsDraw(dt,now){
         if(!a.popped){a.popped=1;burst(a.cx,a.cy,10+a.n*3,'#3fd6c2',140+a.n*12,0.5);a.gs.forEach(g=>burst(a.cx,a.cy,3,HUES[hix(def,g.id)],120,0.45));}
         cx.globalAlpha=1-f;cx.fillStyle='#3fd6c2';cx.strokeStyle='#0f5e57';cx.lineWidth=2;cx.beginPath();cx.arc(wx(x),wy(y),r,0,7);cx.fill();cx.stroke();cx.globalAlpha=1;}}
     else if(a.k==='text'){const k=Math.min(1,a.t/(a.big?1.2:0.8)),y=wy(a.y)-k*24*SC;cx.globalAlpha=1-Math.max(0,k-0.6)/0.4;
-      cx.font=`900 ${Math.round((a.big?28:20)*SC*(a.big?1+0.15*Math.max(0,1-a.t*5):1))}px ui-rounded,system-ui,sans-serif`;cx.textAlign='center';cx.textBaseline='middle';
-      cx.lineWidth=5*SC;cx.strokeStyle='#0f3a4a';cx.lineJoin='round';cx.strokeText(a.s,wx(a.x),y);cx.fillStyle=a.col;cx.fillText(a.s,wx(a.x),y);cx.globalAlpha=1;}
+      // 0.16.0：飄起來的字（咔嚓、沒圈到、大豐收…）用那個語言的字型；比房間寬就縮字，x 夾在房間裡（長的翻譯在牆邊不會被切掉）
+      const tw=fitText(a.s,900,(a.big?28:20)*SC*(a.big?1+0.15*Math.max(0,1-a.t*5):1),(C.W0-12)*SC)/2+3*SC,X=Math.max(wx(0)+tw,Math.min(wx(C.W0)-tw,wx(a.x)));fit.float=Math.max(fit.float,tw*2);
+      cx.textAlign='center';cx.textBaseline='middle';
+      cx.lineWidth=5*SC;cx.strokeStyle='#0f3a4a';cx.lineJoin='round';cx.strokeText(a.s,X,y);cx.fillStyle=a.col;cx.fillText(a.s,X,y);cx.globalAlpha=1;}
   }
   anims=anims.filter(a=>a.t<(a.k==='catch'?0.8:a.k==='text'?(a.big?1.2:0.8):a.k==='tug'?0.6:0.4));
 }
-function wrapLines(text,maxW){const words=LANG==='zh-Hant'?[...text]:text.split(' '),sep=LANG==='zh-Hant'?'':' ',out=[];let ln='';
-  for(const w of words){const tryL=ln?ln+sep+w:w;if(cx.measureText(tryL).width>maxW&&ln){out.push(ln);ln=w;}else ln=tryL;}if(ln)out.push(ln);return out;}
+// ---- 畫布上的字（0.16.0 11 種語言）----
+// 字型：英文、繁中、歐洲語言、俄文維持原本那串；简中／日／韓把那個語言的系統字型排前面（同一個漢字在中日韓字型裡長得不一樣）。跟 hub 的 CFONT 同一張表（測試 41b 比對）
+const CFONT={'zh-Hans':"ui-rounded,'PingFang SC','Hiragino Sans GB','Noto Sans SC','Noto Sans CJK SC','Microsoft YaHei',system-ui,sans-serif",
+  ja:"ui-rounded,'Hiragino Maru Gothic ProN','Hiragino Sans','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',system-ui,sans-serif",
+  ko:"ui-rounded,'Apple SD Gothic Neo','Noto Sans KR','Noto Sans CJK KR','Malgun Gothic',system-ui,sans-serif"};
+const cfont=()=>CFONT[LANG]||'ui-rounded,system-ui,sans-serif';
+// 一行字：比 maxW 寬就縮字（最小縮到原本的 0.6 倍），設好 cx.font，回傳字的寬度。英文原本就放得下的字一點都不變
+function fitText(s,w,px,maxW){let p=Math.round(px);const lo=Math.max(10,Math.round(px*0.6));cx.font=`${w} ${p}px ${cfont()}`;
+  while(p>lo&&cx.measureText(s).width>maxW){p--;cx.font=`${w} ${p}px ${cfont()}`;}return cx.measureText(s).width;}
+// 換行：中文、日文一個字一個字斷（英文字母／數字連在一起不拆），「，。！？」「っゃー」這類不放行首、「（「」不放行尾（避頭尾）；
+//   其他語言（含韓文：韓文的字詞之間有空白）在空白斷。一個字詞就比 maxW 寬（很長的德文字）的話，呼叫的地方會縮字
+const NOHEAD=/^[、。，．・：；！？!?,.:;)\]}）」』】〉》〕…ー～ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ%％]/u,NOTAIL=/[（「『【〈《〔(\[{]$/u;
+function wrapLines(text,maxW){
+  if(!/^(zh|ja)/.test(LANG)){const out=[];let ln='';
+    for(const w of text.split(' ')){const t=ln?ln+' '+w:w;if(cx.measureText(t).width>maxW&&ln){out.push(ln);ln=w;}else ln=t;}if(ln)out.push(ln);return out;}
+  const tok=text.match(/[A-Za-z0-9]+|[\s\S]/gu)||[],out=[],W=a=>cx.measureText(a.join('')).width;let cur=[];
+  for(const t of tok){
+    if(!cur.length&&/^\s$/.test(t))continue;
+    cur.push(t);if(cur.length<2||W(cur)<=maxW)continue;
+    cur.pop();const carry=[t],keep=cur.slice();
+    while(cur.length>1&&(NOHEAD.test(carry[0])||NOTAIL.test(cur[cur.length-1])))carry.unshift(cur.pop());
+    // 往回拉到這一行只剩一個字還是不行（很窄：一行兩三個字，「テ｜ィー」）→ 不斷在這裡，把這個字掛在這一行尾巴（稍微超出；wrapFit 量到超出會縮字再換）
+    if(NOHEAD.test(carry[0])||NOTAIL.test(cur[cur.length-1])){cur=keep;cur.push(t);continue;}
+    out.push(cur.join('').trimEnd());cur=/^\s$/.test(carry[0])?carry.slice(1):carry;
+  }
+  if(cur.length)out.push(cur.join('').trimEnd());return out;
+}
+// 說明文字（好幾行）：換行之後還有一行比 maxW 寬（一個字詞就太長）就縮字再換；回傳 {L:行, fs:字級}
+function wrapFit(text,w,fs,maxW){for(;;){cx.font=`${w} ${fs}px ${cfont()}`;const L=wrapLines(text,maxW);if(fs<=11||L.every(l=>cx.measureText(l).width<=maxW))return {L,fs};fs--;}}
 function hintCenter(){if(def.flow&&def.flow.whirls.length)return {x:def.flow.whirls[0].x,y:def.flow.whirls[0].y};
   if(def.hint)return {x:def.hint[0],y:def.hint[1]};   // 鏡子島：示範圈畫在一群軟糖上（雙胞胎圈會同時圈住鏡子另一邊那群）   // 漂漂島：手指在漩渦上畫圈（軟糖等一下會聚到那裡）
   const H=C.herdAt(def,st.t),al=st.g.filter(a=>a.alive);if(!al.length)return {x:H.x,y:H.y};
@@ -515,12 +646,12 @@ function hintDraw(now){
 }
 function hintText(){
   if(!hintOn())return;
-  const fs=Math.round(Math.max(13,Math.min(17,VW/26)));cx.save();cx.font=`800 ${fs}px ui-rounded,system-ui,sans-serif`;cx.textAlign='center';cx.textBaseline='middle';
+  const fs0=Math.round(Math.max(13,Math.min(17,VW/26)));cx.save();cx.textAlign='center';cx.textBaseline='middle';
   const bandB=VH-(RY+C.H0*SC)-8,bandR=VW-(RX+C.W0*SC)-8;let cxT,cyT,maxW;
-  if(bandB>=fs*2.6){cxT=VW/2;cyT=RY+C.H0*SC+bandB/2;maxW=VW-24;}
+  if(bandB>=fs0*2.6){cxT=VW/2;cyT=RY+C.H0*SC+bandB/2;maxW=VW-24;}
   else if(bandR>=140){cxT=RX+C.W0*SC+bandR/2+4;cyT=RY+C.H0*SC/2;maxW=bandR-16;}
   else{cxT=RX+C.W0*SC/2;cyT=RY+C.H0*SC*0.12;maxW=C.W0*SC-40;}
-  const Ls=wrapLines(T(def.flow?'hintFlow':def.mirror?'hintMirror':def.links?'hintBuddy':'hintDraw'),maxW),lh=fs*1.3;fit.hint=Math.max(...Ls.map(l=>cx.measureText(l).width));fit.hintMax=maxW;
+  const {L:Ls,fs}=wrapFit(T(def.flow?'hintFlow':def.mirror?'hintMirror':def.links?'hintBuddy':'hintDraw'),800,fs0,maxW),lh=fs*1.3;fit.hint=Math.max(...Ls.map(l=>cx.measureText(l).width));fit.hintMax=maxW;
   Ls.forEach((ln,i)=>{const yy=cyT+(i-(Ls.length-1)/2)*lh;cx.lineWidth=5;cx.strokeStyle='rgba(8,30,44,.85)';cx.lineJoin='round';cx.strokeText(ln,cxT,yy);cx.fillStyle='#f3fffb';cx.fillText(ln,cxT,yy);});
   cx.restore();
 }
@@ -568,14 +699,14 @@ function draw(t,dt){
   cutter(t,warn||(preview&&preview.why==='cutIn'));
   animsDraw(dt,t);
   for(const p of parts){cx.globalAlpha=Math.max(0,p.life/p.max);cx.fillStyle=p.col;cx.beginPath();cx.arc(wx(p.x),wy(p.y),p.r*SC,0,7);cx.fill();}cx.globalAlpha=1;
-  if(banner>0&&flow==='play'){const a=Math.min(1,banner/0.4),y=wy(40);cx.globalAlpha=a;cx.font=`900 ${Math.round(26*SC)}px ui-rounded,system-ui,sans-serif`;
+  if(banner>0&&flow==='play'){const a=Math.min(1,banner/0.4),y=wy(40),fw=(C.W0-16)*SC;cx.globalAlpha=a;   // fw：房間寬扣兩邊各 8 單位；放不下就縮字（0.16.0）
     cx.textAlign='center';cx.textBaseline='middle';cx.lineWidth=6*SC;cx.strokeStyle='#124257';cx.lineJoin='round';
-    const s=T(def.key);fit.name=cx.measureText(s).width;fit.field=C.W0*SC;cx.strokeText(s,wx(C.W0/2),y);cx.fillStyle='#fff8fc';cx.fillText(s,wx(C.W0/2),y);
-    if(LIM()){const m=T('max',LIM()),y2=wy(72);cx.font=`800 ${Math.round(16*SC)}px ui-rounded,system-ui,sans-serif`;cx.lineWidth=5*SC;cx.strokeText(m,wx(C.W0/2),y2);cx.fillStyle='#ffe066';cx.fillText(m,wx(C.W0/2),y2);}
+    const s=T(def.key);fit.name=fitText(s,900,26*SC,fw);fit.field=C.W0*SC;cx.strokeText(s,wx(C.W0/2),y);cx.fillStyle='#fff8fc';cx.fillText(s,wx(C.W0/2),y);
+    if(LIM()){const m=T('max',LIM()),y2=wy(72);fit.max=fitText(m,800,16*SC,fw);cx.lineWidth=5*SC;cx.strokeText(m,wx(C.W0/2),y2);cx.fillStyle='#ffe066';cx.fillText(m,wx(C.W0/2),y2);}
     cx.globalAlpha=1;}
   if(outT>=0&&flow==='play'){const a=Math.min(1,outT/0.15),y=wy(C.H0*0.45);cx.globalAlpha=a;cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';cx.strokeStyle='#124257';
-    cx.font=`900 ${Math.round(30*SC)}px ui-rounded,system-ui,sans-serif`;cx.lineWidth=7*SC;const s=T('out');cx.strokeText(s,wx(C.W0/2),y);cx.fillStyle='#fff8fc';cx.fillText(s,wx(C.W0/2),y);
-    cx.font=`800 ${Math.round(17*SC)}px ui-rounded,system-ui,sans-serif`;cx.lineWidth=5*SC;const s2=T('outSub');cx.strokeText(s2,wx(C.W0/2),y+34*SC);cx.fillStyle='#ffe066';cx.fillText(s2,wx(C.W0/2),y+34*SC);cx.globalAlpha=1;}
+    const fw=(C.W0-16)*SC,s=T('out');fit.out=fitText(s,900,30*SC,fw);cx.lineWidth=7*SC;cx.strokeText(s,wx(C.W0/2),y);cx.fillStyle='#fff8fc';cx.fillText(s,wx(C.W0/2),y);
+    const s2=T('outSub');fit.outSub=fitText(s2,800,17*SC,fw);cx.lineWidth=5*SC;cx.strokeText(s2,wx(C.W0/2),y+34*SC);cx.fillStyle='#ffe066';cx.fillText(s2,wx(C.W0/2),y+34*SC);cx.globalAlpha=1;}
   cx.restore();
   penDraw(t);
   hintText();
@@ -599,7 +730,9 @@ window.GL={
   freeze:on=>{frozen=!!on;},   // 測試：讓軟糖停住，畫圈的結果才能逐顆比對
   advance:sec=>{for(let i=0;i<Math.round(sec/C.DT);i++)C.step(st,def);},   // 測試：同一套固定步長的模擬往前推（等軟糖聚起來不用真的等；CPU 忙時真的等會等很久）
   toScreen:(x,y)=>({x:wx(x),y:wy(y)}),
-  go:(i,id)=>{lastLoop=null;window.JI.enter(id||'loop',i);},get isle(){return isle},get key(){return def?def.key:''},sets:SETS
+  go:(i,id)=>{lastLoop=null;window.JI.enter(id||'loop',i);},get isle(){return isle},get key(){return def?def.key:''},sets:SETS,
+  L10N:L,get lang(){return LANG},font:()=>cfont(),fonts:CFONT,wrap:(s,maxW,px)=>{cx.save();cx.font=`800 ${px||16}px ${cfont()}`;const r=wrapLines(s,maxW);cx.restore();return r;},   // 0.16.0 測試用：字典、換行規則
+  floatText:(s,x,y,big)=>{anims.push({k:'text',t:0,x,y,s,col:'#ffd23f',big:!!big});}   // 0.16.0 測試用：在房間的 (x,y) 放一個飄起來的字（量長翻譯會不會被切）
 };
 // ---- 給 hub 的介面 ----
 function exit(){   // 離開島：正在玩就暫停（再進來接著玩，記在那座島身上）；畫到一半的線收掉不算；剛抓完還沒跳結算就先記下來

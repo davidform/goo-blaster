@@ -38,6 +38,10 @@ const toMapReady=p=>poll(p,()=>JI.flow==='map');
 // 等頁面真的跑過 n 幀（遊戲主迴圈也是 requestAnimationFrame：排在它後面的第 n 個 rAF＝遊戲至少又跑了 n 幀）。平行跑掉幀時，固定等幾毫秒可能一幀都沒跑（0.7.0：「繼續」之後馬上量，量不到會再碎一次的 bug）
 const frames=(p,n)=>p.evaluate(n=>new Promise(r=>{let k=0;const f=()=>{if(++k>=n)r(k);else requestAnimationFrame(f);};requestAnimationFrame(f);}),n);
 // 0.9.0：6 座島每種測試螢幕都會捲，目的地不在畫面裡就先捲過去再點（跟孩子一樣：先滑過去才點得到）
+// 0.16.0 換語言：語言鈕打開選單、點那個語言（0.15.0 以前是「點一下＝英文⇄繁中」）。toggleLang＝舊測試的「點一下語言鈕」：英文 → 繁中，其他 → 英文
+async function pickLang(p,l,from){await p.click(from||'#bLang');await poll(p,()=>!!(JI.i18n&&JI.i18n.open));await p.click(`#lgList button[data-lang="${l}"]`);
+  return poll(p,l=>!JI.i18n.open&&document.documentElement.lang===l,l);}
+async function toggleLang(p,from){const cur=await p.evaluate(()=>document.documentElement.lang);return pickLang(p,cur==='en'?'zh-Hant':'en',from);}
 async function hop(p,id){if(await p.evaluate(()=>JI.at)===id)return true;
   await p.evaluate(([id,IV])=>{if(!new Function('id','return ('+IV+')(id)')(id))JI.camTo(id);},[id,INVIEW.toString()]);
   await p.click(BTN[id]);return poll(p,id=>JI.flow==='map'&&JI.at===id,id,4000);}
@@ -170,7 +174,7 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
   {
     const p=await open(b,{width:390,height:844},'?lang=xx');
     ok((await p.textContent('#bPlay'))==='Play','bad lang param falls back to English');
-    await p.click('#bPlay');await toMapReady(p);await p.click('#bLang');
+    await p.click('#bPlay');await toMapReady(p);await toggleLang(p);
     const r=await p.evaluate(()=>({card:document.getElementById('cName').textContent,pill:document.querySelector('#iLoop .pill b').textContent,hud:document.getElementById('hRoom').textContent,go:document.getElementById('cGo').textContent,lang:document.documentElement.lang}));
     await p.click('#cGo');await poll(p,()=>JI.cur==='fling');const room=await p.textContent('#hRoom');
     await p.goto(HTML);await poll(p,()=>!!window.JI);const play=await p.textContent('#bPlay');
@@ -650,9 +654,9 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
     const p=await open(b,{width:390,height:844},'',{unlock:true});await p.click('#bPlay');await toMapReady(p);await hop(p,'cookie');
     const C=()=>p.evaluate(()=>({name:document.getElementById('cName').textContent,how:document.getElementById('cHow').textContent,pill:document.querySelector('#iCookie .pill b').textContent,
       aria:document.querySelector('#cRooms button').getAttribute('aria-label'),go:document.getElementById('cGo').textContent,lang:document.documentElement.lang}));
-    const en=await C();await p.click('#bLang');const zh=await C();
+    const en=await C();await toggleLang(p);const zh=await C();
     await p.click('#cGo');await poll(p,()=>JI.cur==='cookie'&&JF.key==='c1'&&JF.state.mode==='stuck');const room=await p.evaluate(()=>({h:document.getElementById('hRoom').textContent,goal:JF.goalText}));
-    await p.click('#bMap');await toMapReady(p);await p.click('#bLang');const back=await C();
+    await p.click('#bMap');await toMapReady(p);await toggleLang(p);const back=await C();
     const cjk=/[\u3000-\u9fff\uff00-\uffef]/;
     ok(en.name==='Cookie Island'&&['Cookie Island','Cookie'].includes(en.pill)&&en.how==='Cookies hold you only once: jump off and they crumble away'&&en.aria==='Room 1 · Cookie steps · ★ 0/3'&&!cjk.test(Object.values(en).join(''))
       &&zh.name==='餅乾島'&&['餅乾島','餅乾'].includes(zh.pill)&&zh.how==='餅乾只能站一次：從上面跳走，它就碎掉了'&&zh.aria==='第 1 間 · 餅乾跳石 · ★ 0/3'&&zh.go==='開始第 1 間'&&zh.lang==='zh-Hant'
@@ -839,9 +843,9 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
     await safe('26d language',async()=>{const p=await open(b,{width:390,height:844},'',{unlock:true});await p.click('#bPlay');await toMapReady(p);await hop(p,'drift');
       const C=()=>p.evaluate(()=>({name:document.getElementById('cName').textContent,how:document.getElementById('cHow').textContent,pill:document.querySelector('#iDrift .pill b').textContent,
         aria:document.querySelector('#cRooms button').getAttribute('aria-label'),go:document.getElementById('cGo').textContent,lang:document.documentElement.lang,all:document.getElementById('card').innerText+' '+[...document.querySelectorAll('.isl-btn')].map(e=>e.innerText+' '+e.getAttribute('aria-label')).join(' ')}));
-      const cjk=/[\u3000-\u9fff\uff00-\uffef]/;const en=await C();await p.click('#bLang');await frames(p,2);const zh=await C();
+      const cjk=/[\u3000-\u9fff\uff00-\uffef]/;const en=await C();await toggleLang(p);await frames(p,2);const zh=await C();
       await p.click('#cGo');await poll(p,()=>JI.cur==='drift'&&GL.flow==='play');const room=await p.evaluate(()=>document.getElementById('hRoom').textContent);
-      await p.click('#bMap');await toMapReady(p);await p.click('#bLang');await frames(p,2);const back=await C();
+      await p.click('#bMap');await toMapReady(p);await toggleLang(p);await frames(p,2);const back=await C();
       ok(en.name==='Drift Island'&&en.how==='Watch where the water goes, then loop the gummies'&&['Drift Island','Drift'].includes(en.pill)&&en.aria==='Room 1 · Go with the flow · ★ 0/3'&&!cjk.test(en.all)
         &&zh.name==='漂漂島'&&['漂漂島','漂漂'].includes(zh.pill)&&zh.how==='看水往哪裡流，再把軟糖圈起來'&&zh.aria==='第 1 間 · 順著水流 · ★ 0/3'&&zh.go==='開始第 1 間'&&zh.lang==='zh-Hant'
         &&room==='第 1/6 間'&&back.name==='Drift Island'&&back.aria===en.aria&&!cjk.test(back.all)&&p._errs.length===0,'language switch on Drift Island: card, pill, room names and the room HUD follow; no CJK in English',JSON.stringify({en:{...en,all:undefined},zh:{...zh,all:undefined},room,back:{...back,all:undefined}}));
@@ -1083,9 +1087,9 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
     await safe('28e language',async()=>{const p=await open(b,{width:390,height:844},'',{seed:{'jfgame.hub':HUBP({at:'pipe'})}});await p.click('#bPlay');await toMapReady(p);
       const C=()=>p.evaluate(()=>({name:document.getElementById('cName').textContent,how:document.getElementById('cHow').textContent,pill:document.querySelector('#iPipe .pill b').textContent,
         aria:document.querySelector('#cRooms button').getAttribute('aria-label'),go:document.getElementById('cGo').textContent,lang:document.documentElement.lang,all:document.getElementById('card').innerText+' '+[...document.querySelectorAll('.isl-btn')].map(e=>e.innerText+' '+e.getAttribute('aria-label')).join(' ')}));
-      const cjk=/[\u3000-\u9fff\uff00-\uffef]/;const en=await C();await p.click('#bLang');await frames(p,2);const zh=await C();
+      const cjk=/[\u3000-\u9fff\uff00-\uffef]/;const en=await C();await toggleLang(p);await frames(p,2);const zh=await C();
       await p.click('#cGo');await poll(p,()=>JI.cur==='pipe'&&JF.flow==='play');const room=await p.evaluate(()=>({hud:document.getElementById('hRoom').textContent,goal:JF.goalText}));
-      await p.click('#bMap');await toMapReady(p);await p.click('#bLang');await frames(p,2);const back=await C();
+      await p.click('#bMap');await toMapReady(p);await toggleLang(p);await frames(p,2);const back=await C();
       ok(en.name==='Pipe Island'&&en.how==='Fling into a pipe: you shoot out the other end just as fast'&&['Pipe Island','Pipe'].includes(en.pill)&&en.aria==='Room 1 · Into the pipe · ★ 0/3'&&!cjk.test(en.all)
         &&zh.name==='糖管島'&&['糖管島','糖管'].includes(zh.pill)&&zh.how==='把果凍彈進管子：從另一頭出來，速度一樣快'&&zh.aria==='第 1 間 · 鑽進管子 · ★ 0/3'&&zh.go==='開始第 1 間'&&zh.lang==='zh-Hant'
         &&room.hud==='第 1/6 間'&&cjk.test(room.goal)&&back.name==='Pipe Island'&&back.aria===en.aria&&!cjk.test(back.all)&&p._errs.length===0,
@@ -1482,9 +1486,9 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
     await safe('31f language',async()=>{const p=await open(b,{width:390,height:844},'',{seed:{'jfgame.hub':OPEN9({at:'film'})}});await p.click('#bPlay');await toMapReady(p);
       const C=()=>p.evaluate(()=>({name:document.getElementById('cName').textContent,how:document.getElementById('cHow').textContent,pill:document.querySelector('#iFilm .pill b').textContent,
         aria:document.querySelector('#cRooms button').getAttribute('aria-label'),go:document.getElementById('cGo').textContent,lang:document.documentElement.lang,all:document.getElementById('card').innerText+' '+[...document.querySelectorAll('.isl-btn')].map(e=>e.innerText+' '+e.getAttribute('aria-label')).join(' ')}));
-      const cjk=/[\u3000-\u9fff\uff00-\uffef]/;const en=await C();await p.click('#bLang');await frames(p,2);const zh=await C();
+      const cjk=/[\u3000-\u9fff\uff00-\uffef]/;const en=await C();await toggleLang(p);await frames(p,2);const zh=await C();
       await p.click('#cGo');await poll(p,()=>JI.cur==='film'&&JF.flow==='play');const room=await p.evaluate(()=>({hud:document.getElementById('hRoom').textContent,goal:JF.goalText}));
-      await p.click('#bMap');await toMapReady(p);await p.click('#bLang');await frames(p,2);const back=await C();
+      await p.click('#bMap');await toMapReady(p);await toggleLang(p);await frames(p,2);const back=await C();
       ok(en.name==='Jelly Film Island'&&en.how==='Fly through jelly film one way — the other side is sticky'&&['Jelly Film Island','Jelly Film'].includes(en.pill)&&en.aria==='Room 1 · Up through · ★ 0/3'&&!cjk.test(en.all)
         &&zh.name==='果凍膜島'&&['果凍膜島','果凍膜'].includes(zh.pill)&&zh.how==='果凍膜只讓你從一邊穿過去；從另一邊撞上去會黏住'&&zh.aria==='第 1 間 · 往上穿過去 · ★ 0/3'&&zh.go==='開始第 1 間'&&zh.lang==='zh-Hant'
         &&room.hud==='第 1/6 間'&&cjk.test(room.goal)&&back.name==='Jelly Film Island'&&back.aria===en.aria&&!cjk.test(back.all)&&p._errs.length===0,
@@ -1867,7 +1871,7 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
         await p.setViewportSize({width:915,height:412});await frames(p,3);await L('landscape');await p.setViewportSize({width:412,height:915});await frames(p,3);await L('portrait');
         await p.click('#bRoad');await poll(p,()=>JI.road);await L('road');await p.click('#rClose');await poll(p,()=>!JI.road);await L('roadClosed');
         await p.click('#cGo');await poll(p,()=>JI.cur==='loop'&&GL.flow==='play');await L('isle');await p.click('#bMap');await toMapReady(p);await L('back');
-        for(let i=0;i<10;i++){await p.click('#bLang');await frames(p,1);await L('lang'+i);}
+        for(let i=0;i<10;i++){await toggleLang(p);await frames(p,1);await L('lang'+i);}
         R[k]={S,errs:p._errs.length,lang:await p.evaluate(()=>document.documentElement.lang)};await p.context().close();}
       const cjk=/[\u3000-\u9fff\uff00-\uffef]/,P=R.player,D=R.dev,last=D.S[D.S.length-1][1];
       const pb=P.S.filter(([,s])=>!clean(s)).map(([n])=>n),db=D.S.filter(([,s])=>!devOne(s)).map(([n])=>n);
@@ -2057,6 +2061,193 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
         ok(t.whole&&t.scrolls&&t.end&&less&&[P1,P2,P3].map(x=>x.step).join()==='copy,paste,ask'&&[P1,P2,P3].every(x=>!x.bad.length)&&p._errs.length===0,
           `35h ${nm} ${w}x${h} ${lang}: the copy step's box holds the whole ★180 code (${t.len} letters) and scrolls to its end; copy, paste-with-error and confirm-with-warning all fit and every part is reachable`,
           J1({t,bad:[P1,P2,P3].map(x=>x.step+':'+x.bad.join(';')),less,errs:p._errs.slice(0,2)}));
+      });
+    }
+
+    // 36) 11 種語言的邊角（jelly 0.16.0）。字典、字種、版面矩陣、觸控選語言、重新整理、?lang=、選單擋住地圖在 islands 第 41 節；這裡是比較兇的情況。
+    //     放在第 35 節的區塊裡：借它寫死的存檔產生器（MKS）、SF（★180）這些小工具。字典從頁面拿（JI.i18n），不在這裡再抄一份
+    //     a. localStorage 整個被擋／只擋寫：標題、地圖的選單照樣換得了（這一次有效）、沒有錯誤；重新整理 → 英文（存不起來就回預設，不會卡在看不懂的語言）
+    //     b. 怪的 ?lang=（大小寫、底線、前後空白、兩個 lang、__proto__／constructor／toString、空的）與怪的存檔值：只認得 11 種，其他一律英文；
+    //        空的 ?lang= 不算（用存的）；?lang= 不認得 → 英文（跟 0.15.0 一樣）；開機不寫存檔
+    //     c. 選單開著轉螢幕（直→橫→直）：面板放得下、每個語言按得到（≥44、不被切）、橫的 4 欄直的 2 欄；轉完照樣點得到、Esc 關得掉
+    //     d. 標題畫面開選單：後面的「開始」點不到（點下去只是關掉選單、還在標題）、Tab 不到（inert）；選好 → 標題換字 → 開始 → 地圖、卡片都是那個語言
+    //     e. 在房間玩到一半回地圖、換語言、繼續：彈系／圈圈系都接著同一份進度玩（同一個狀態物件、發射數不變），卡片與房間上方的字換成新語言
+    //     f. 豆腐字（□）：11 種語言三本字典裡的每一個字母／漢字／全形標點，用頁面字型和畫布那串字型排出來，問瀏覽器（CDP）實際是哪一套字型畫的：
+    //        不可以掉到最後備援的字型（這個容器是 Unifont，畫出來是點陣字或方框）；先確認抓得到：只有 Unifont 有的 Garay 字母要被抓到、A 不會。只量得到這個容器裝的字型，真機見 history
+    //     g. 換行規則（JF.wrap／GL.wrap＝房間說明字用的那一支）：中日文避頭尾（「。、！？ー」不在行首、「（「」不在行尾）、字一個都沒掉、每行不超過寬度；
+    //        很窄（一行兩三個字）往回拉也救不了的時候，把那個字掛在行尾（稍微超出、wrapFit 會縮字）；其他語言（含韓文）跟 0.15.0 的「在空白斷」一字不差
+    //     h. 連換 30 次語言（「新島！」慶祝字正在播）再用真的點選換一次：最後一個語言贏——畫面、存檔、兩種島、慶祝字都是它，選單只有一個打勾，沒有錯誤
+    //     i. 280／300 寬 × ★10／★99 × 11 種語言：頂端按鈕 ≥44、在畫面裡、不重疊、星星路的數字沒被切（0.14.0 的「280 寬中文 ★10 以上聲音鈕跑出右邊 1～12 px」）
+    {
+      const FMT=(s,...a)=>s.replace(/\{(\d)\}/g,(_,i)=>a[+i]);
+      const PATS=d=>Object.values(d).map(v=>new RegExp('^'+v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\\\{\d\\\}/g,'\\d+')+'$'));
+      const DICTS=p=>p.evaluate(()=>({hub:JI.i18n.dict,fling:JI.i18n.isles.fling,loop:JI.i18n.isles.loop,langs:JI.i18n.langs}));
+      const HUD36=()=>{const W=innerWidth,bad=[],bs=[...document.querySelectorAll('#hud button')].filter(e=>e.offsetParent),R=bs.map(e=>[e.id,e.getBoundingClientRect()]);
+        for(const [id,r] of R){if(r.width<43.5||r.height<43.5)bad.push('small '+id);if(r.left<-0.5||r.right>W+0.5||r.top<-0.5)bad.push('out '+id+' '+Math.round(r.right));}
+        for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){const A=R[i][1],C=R[j][1];if(A.left<C.right-1&&C.left<A.right-1&&A.top<C.bottom-1&&C.top<A.bottom-1)bad.push('overlap '+R[i][0]+'/'+R[j][0]);}
+        const rb=document.getElementById('bRoad');if(rb.scrollWidth>rb.clientWidth+1)bad.push('road clipped');
+        return {bad,ids:bs.map(e=>e.id).join(),rN:document.getElementById('rN').textContent,hud2:JI.layout.hud2};};
+
+      await safe('36a storage blocked: the language menu still works for this visit',async()=>{
+        const R={};
+        for(const [nm,init] of [['all',"Storage.prototype.getItem=function(){throw new Error('blocked')};Storage.prototype.setItem=function(){throw new Error('blocked')};"],
+                                ['write',"if(/index\\.html$/.test(location.pathname)){Storage.prototype.setItem=function(){throw new DOMException('no','QuotaExceededError')};}"]]){
+          const p=await open(b,{width:390,height:844},'',{init});const D=await DICTS(p);
+          const t=await pickLang(p,'ja','#bLangT');const play=await p.textContent('#bPlay');
+          await p.click('#bPlay');await toMapReady(p);const m=await pickLang(p,'ko');const go=await p.textContent('#cGo');
+          await p.reload();await poll(p,()=>!!window.JI);const after=await p.evaluate(()=>({lang:document.documentElement.lang,play:document.getElementById('bPlay').textContent}));
+          R[nm]={ok:!!t&&play===D.hub.ja.play&&!!m&&PATS({a:D.hub.ko.go,b:D.hub.ko.cont}).some(r=>r.test(go))&&after.lang==='en'&&after.play===D.hub.en.play&&p._errs.length===0,play,go,after,errs:p._errs.slice(0,2)};
+          await p.context().close();}
+        ok(R.all.ok&&R.write.ok,'36a localStorage fully blocked / write-blocked: the title and map language menus still switch (Japanese, then Korean) with no errors; after a reload it is English again (nothing could be saved)',J1(R));
+      });
+
+      await safe('36b odd ?lang= and odd saved values',async()=>{
+        const CASES=[['?lang=ZH-HANT',null,'zh-Hant'],['?lang=pt_br',null,'pt-BR'],['?lang=%20ja%20',null,'ja'],['?lang=en&lang=ja',null,'en'],['?lang=ja&lang=en',null,'ja'],
+          ['?lang=__proto__',null,'en'],['?lang=constructor',null,'en'],['?lang=toString',null,'en'],['?lang=hasOwnProperty','ja','en'],['?lang=','ja','ja'],['?lang=%E6%97%A5','ko','en'],
+          ['','__proto__','en'],['','constructor','en'],['','ZH-hant','zh-Hant'],['',' ko ','ko'],['','pt_BR','pt-BR'],['','zh','en'],['','zh-TW','en'],['','pt','en'],['','{"lang":"ja"}','en'],['','null','en'],['','','en']];
+        const R=[];
+        for(const [q,saved,want] of CASES){const p=await open(b,{width:390,height:844},q,saved===null?{}:{seed:{'jfgame.lang':saved}});
+          const s=await p.evaluate(()=>({html:document.documentElement.lang,lang:JI.i18n.lang,play:document.getElementById('bPlay').textContent,title:document.title,ls:localStorage.getItem('jfgame.lang'),
+            on:[...document.querySelectorAll('#lgList button.on')].map(e=>e.dataset.lang).join()}));
+          const D=await DICTS(p);
+          R.push({q,saved,want,...s,ok:s.html===want&&s.lang===want&&s.play===D.hub[want].play&&s.title===D.hub[want].title&&s.ls===saved&&s.on===want&&p._errs.length===0,errs:p._errs.slice(0,1)});
+          await p.context().close();}
+        ok(R.every(x=>x.ok),`36b ${CASES.length} odd ?lang= / saved values: case, _ and spaces do not matter; the first ?lang= wins; __proto__ / constructor / toString / zh / zh-TW / pt / JSON / empty → English; an empty ?lang= is ignored (the save is used); an unknown ?lang= → English (as in 0.15.0); the save is never rewritten on boot`,
+          J1(R.filter(x=>!x.ok).slice(0,4)));
+      });
+
+      await safe('36c rotate with the menu open',async()=>{
+        const p=await open(b,{width:390,height:844},'',{});await p.click('#bPlay');await toMapReady(p);
+        await p.click('#bLang');await poll(p,()=>JI.i18n.open);
+        const BOX=()=>{const box=document.querySelector('#lgm .box'),B=box.getBoundingClientRect(),bad=[],bs=[...document.querySelectorAll('#lgList button'),document.getElementById('lgClose')];
+          if(B.left<-0.5||B.top<-0.5||B.right>innerWidth+0.5||B.bottom>innerHeight+0.5)bad.push('box out');
+          for(const e of bs){const n=e.dataset.lang||e.id;e.scrollIntoView({block:'nearest'});const r=e.getBoundingClientRect(),b2=box.getBoundingClientRect();
+            if(r.width<44||r.height<44)bad.push('small '+n);if(e.scrollWidth>e.clientWidth+1)bad.push('clipped '+n);
+            if(r.left<b2.left-0.5||r.right>b2.right+0.5||r.top<b2.top-0.5||r.bottom>b2.bottom+0.5||r.top<-0.5||r.bottom>innerHeight+0.5)bad.push('not reachable '+n);}
+          box.scrollTop=0;
+          return {bad,cols:getComputedStyle(document.getElementById('lgList')).gridTemplateColumns.split(' ').filter(Boolean).length,wide:document.body.classList.contains('wide'),open:JI.i18n.open,W:innerWidth};};
+        const a=await p.evaluate(BOX);
+        await p.setViewportSize({width:844,height:390});await poll(p,()=>innerWidth===844&&document.body.classList.contains('wide'));await frames(p,2);const c=await p.evaluate(BOX);
+        await p.click('#lgList button[data-lang="fr"]');const fr=await poll(p,()=>!JI.i18n.open&&document.documentElement.lang==='fr');
+        await p.click('#bLang');await poll(p,()=>JI.i18n.open);
+        await p.setViewportSize({width:390,height:844});await poll(p,()=>innerWidth===390&&!document.body.classList.contains('wide'));await frames(p,2);const d=await p.evaluate(BOX);
+        await p.keyboard.press('Escape');const esc=await poll(p,()=>!JI.i18n.open&&document.activeElement&&document.activeElement.id==='bLang'&&document.documentElement.lang==='fr');
+        ok(a.open&&!a.bad.length&&a.cols===2&&c.open&&c.wide&&!c.bad.length&&c.cols===4&&!!fr&&d.open&&!d.bad.length&&d.cols===2&&!!esc&&p._errs.length===0,
+          '36c the menu stays open through a rotation (portrait 2 columns → landscape 4 columns → portrait): the panel fits and every language is ≥44, not cut, reachable; picking French after the turn works; Esc still closes it',J1({a,c,fr:!!fr,d,esc:!!esc,errs:p._errs.slice(0,2)}));
+      });
+
+      await safe('36d title menu blocks Play',async()=>{
+        const p=await open(b,{width:390,height:844},'',{});const D=await DICTS(p);
+        await p.click('#bLangT');await poll(p,()=>JI.i18n.open);
+        const blk=await p.evaluate(()=>{const r=document.getElementById('bPlay').getBoundingClientRect(),e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+          return {inert:document.getElementById('ovStart').inert,hit:!!(e&&e.closest('#lgm')),x:r.left+r.width/2,y:r.top+r.height/2};});
+        const tabs=[];for(let i=0;i<14;i++){await p.keyboard.press('Tab');tabs.push(await p.evaluate(()=>{const a=document.activeElement;return !a||a===document.body?'body':a.closest('#lgm')?'lgm':a.id;}));}
+        await p.mouse.click(blk.x,blk.y);await frames(p,3);const after=await p.evaluate(()=>({flow:JI.flow,open:JI.i18n.open,lang:document.documentElement.lang}));
+        if(after.open){await p.keyboard.press('Escape');await poll(p,()=>!JI.i18n.open);}   // 點到的是面板（不是外面）：選單還開著，用 Esc 關
+        const t=await pickLang(p,'es','#bLangT');
+        const title=await p.evaluate(()=>({h:document.getElementById('tTitle').textContent,sub:document.getElementById('tSub').textContent,play:document.getElementById('bPlay').textContent,name:document.getElementById('bLangTN').textContent,focus:document.activeElement&&document.activeElement.id}));
+        await p.click('#bPlay');await toMapReady(p);
+        const map=await p.evaluate(()=>({name:document.getElementById('cName').textContent,go:document.getElementById('cGo').textContent,c:document.getElementById('bLangC').textContent,html:document.documentElement.lang}));
+        ok(blk.inert&&blk.hit&&tabs.every(x=>x==='lgm'||x==='body')&&after.flow==='title'&&!!t&&title.sub===D.hub.es.sub&&title.play===D.hub.es.play&&title.name==='Español'&&title.focus==='bLangT'&&
+          map.name===D.hub.es.fling&&PATS({a:D.hub.es.go,b:D.hub.es.cont}).some(r=>r.test(map.go))&&map.c==='ES'&&map.html==='es'&&p._errs.length===0,
+          '36d title screen: with the language menu open, Play cannot be reached (inert, Tab stays in the menu, a tap where Play was lands on the menu — still on the title); pick Español → the title, then the map and card, are in Spanish',
+          J1({blk,tabs,after,title,map,errs:p._errs.slice(0,2)}));
+      });
+
+      for(const [isle,lang] of [['fling','de'],['loop','ja']])
+        await safe(`36e paused ${isle} room, switch to ${lang}`,async()=>{
+          const p=await open(b,{width:412,height:915},'',{seed:{...S0}});const D=await DICTS(p);await p.click('#bPlay');await toMapReady(p);
+          if(isle!=='fling')await hop(p,isle);
+          await p.click('#cGo');
+          let s0;
+          if(isle==='fling'){await poll(p,()=>JI.cur==='fling'&&JF.state.mode==='stuck');await p.evaluate(()=>JF.shoot(...{r1:[272,0.9],r2:[296,0.78],r3:[284,0.72],r4:[272,0.78],b1:[0,0.24],b2:[219,0.96]}[JF.key]));await waitRest(p);
+            s0=await p.evaluate(()=>{JF.state.__m36=7;return {room:JF.room,n:JF.state.launches};});}
+          else{await poll(p,()=>JI.cur==='loop'&&GL.flow==='play');await p.evaluate(()=>GL.advance(1));s0=await p.evaluate(()=>{GL.state.__m36=7;return {room:GL.room,n:GL.loops};});}
+          await p.click('#bMap');await toMapReady(p);
+          const t=await pickLang(p,lang);const go=await p.textContent('#cGo');
+          await p.click('#cGo');
+          const s1=await poll(p,isle=>{if(JI.flow!=='isle'||JI.cur!==isle||!document.body.classList.contains('isle'))return null;const E=isle==='fling'?JF:GL;if(isle==='fling'?JF.flow==='won':E.flow!=='play')return null;
+            return {m:E.state.__m36,room:E.room,n:isle==='fling'?E.state.launches:E.loops,hRoom:document.getElementById('hRoom').textContent,hStatus:document.getElementById('hStatus').textContent,lang:E.lang};},isle);
+          const ID=D[isle][lang],room=s0.room+1,n=6;
+          const okHud=!!s1&&s1.hRoom===FMT(ID.room,room,n)&&PATS(ID).some(r=>r.test(s1.hStatus))&&s1.lang===lang;
+          ok(!!t&&go===FMT(D.hub[lang].cont,room)&&(isle!=='fling'||s0.n===1)&&!!s1&&s1.m===7&&s1.room===s0.room&&s1.n===s0.n&&okHud&&p._errs.length===0,
+            `36e ${isle}: leave a room halfway, switch the language to ${lang} on the map, "Continue" → the same room state comes back (same state object, same ${isle==='fling'?'throw':'loop'} count ${s0.n}) and the card and the room's top bar are in the new language`,
+            J1({s0,go,s1,errs:p._errs.slice(0,2)}));
+        });
+
+      await safe('36f no tofu: every character has a real font',async()=>{
+        const p=await open(b,{width:390,height:844},'',{});
+        const cdp=await p.context().newCDPSession(p);await cdp.send('DOM.enable');await cdp.send('CSS.enable');
+        // 每種語言兩塊字：頁面字型（跟著 lang 的 CSS）與畫布那串字型（JI.i18n.fonts），內容＝三本字典裡所有的字母／漢字／全形標點；
+        // 對照組：Garay 字母（Unicode 16）這個容器只有最後備援的 Unifont 有 → 一定要被抓到；A 不會
+        const langs=await p.evaluate(()=>{const D=JI.i18n.dict,I=JI.i18n.isles,out=[];
+          const add=(id,s,l,font)=>{const e=document.createElement('div');e.id=id;if(l)e.lang=l;if(font)e.style.font=font;e.textContent=s;document.body.append(e);};
+          for(const l of JI.i18n.langs){const chars=new Set();for(const d of [D[l],I.fling[l],I.loop[l]])for(const v of Object.values(d))for(const ch of v)if(/[\p{L}\p{N}]/u.test(ch)||/[\u3000-\u303f\uff00-\uffef]/u.test(ch))chars.add(ch);
+            const s=[...chars].join('');add('tfdom-'+l,s,l,'');add('tfcv-'+l,s,l,'900 20px '+(JI.i18n.fonts[l]||'ui-rounded,system-ui,sans-serif'));out.push([l,[...chars].length]);}
+          add('tfprobe','\u{10D40}\u{10D41}','','');add('tfa','A','','');return out;});
+        const {root}=await cdp.send('DOM.getDocument',{depth:0});
+        const FONTS=async sel=>{const {nodeId}=await cdp.send('DOM.querySelector',{nodeId:root.nodeId,selector:sel});const {fonts}=await cdp.send('CSS.getPlatformFontsForNode',{nodeId});return fonts.map(f=>f.familyName+'×'+f.glyphCount);};
+        const LAST=/unifont|last ?resort/i,R={};
+        for(const [l,n] of langs){const dom=await FONTS('#tfdom-'+l),cv=await FONTS('#tfcv-'+l),bad=[];
+          if([...dom,...cv].some(f=>LAST.test(f))){   // 有字掉到最後備援：一個字一個字找出是哪幾個
+            const k=await p.evaluate(l=>{const e=document.getElementById('tfcv-'+l),s=[...e.textContent];e.textContent='';for(const ch of s){const x=document.createElement('span');x.textContent=ch;e.append(x);}return s;},l);
+            for(let i=0;i<k.length;i++)if((await FONTS(`#tfcv-${l} > span:nth-child(${i+1})`)).some(f=>LAST.test(f)))bad.push(k[i]);}
+          R[l]={n,dom:dom.join(),cv:cv.join(),bad:bad.join('')};}
+        const probe=await FONTS('#tfprobe'),a=await FONTS('#tfa');
+        ok(langs.length===11&&langs.every(([l,n])=>n>20&&!LAST.test(R[l].dom+R[l].cv))&&probe.some(f=>LAST.test(f))&&!a.some(f=>LAST.test(f))&&p._errs.length===0,
+          '36f no tofu: every letter / CJK character / full-width mark of the 11 languages × 3 dictionaries is drawn by a real font, both with the page fonts and with the canvas font list (none falls back to the last-resort font; the check does catch a Garay letter that only the last-resort font has) — this container\'s fonts only',
+          J1({R,probe,a}));
+      });
+
+      await safe('36g line breaking rules',async()=>{
+        const p=await open(b,{width:390,height:844},'',{});const langs=(await DICTS(p)).langs,R={};
+        for(const l of langs){await p.evaluate(l=>{JI.openLang();JI.pickLang(l);},l);await poll(p,l=>JF.lang===l&&GL.lang===l,l);
+          R[l]=await p.evaluate(l=>{const NOHEAD=/^[、。，．・：；！？!?,.:;)\]}）」』】〉》〕…ー～ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ%％]/u,NOTAIL=/[（「『【〈《〔(\[{]$/u;
+            const c=document.createElement('canvas').getContext('2d'),bad=[];let n=0,lines=0,multi=0;
+            const old=(s,maxW)=>{const words=s.split(' '),out=[];let line='';for(const w of words){const t=line?line+' '+w:w;if(c.measureText(t).width>maxW&&line){out.push(line);line=w;}else line=t;}if(line)out.push(line);return out;};
+            const strs=[];for(const d of [JI.i18n.dict[l],JI.i18n.isles.fling[l],JI.i18n.isles.loop[l]])for(const v of Object.values(d))if(v.length>=6)strs.push(v);
+            for(const [E,nm] of [[JF,'JF'],[GL,'GL']])for(const px of [14,16,20])for(const maxW of [60,90,120,160,220,300]){c.font=`800 ${px}px ${E.font()}`;
+              for(const s of strs){const L=E.wrap(s,maxW,px),id=nm+' '+px+'/'+maxW+' '+s.slice(0,14);n++;lines+=L.length;if(L.length>1)multi++;
+                if(/^(zh|ja)/.test(l)){
+                  if(L.join('').replace(/\s/g,'')!==s.replace(/\s/g,''))bad.push('lost: '+id);
+                  L.forEach((x,i)=>{if(i>0&&NOHEAD.test(x))bad.push('head "'+x.slice(0,2)+'": '+id);if(i<L.length-1&&NOTAIL.test(x))bad.push('tail "'+x.slice(-2)+'": '+id);
+                    const y=x.replace(/[、。，．・：；！？!?,.:;)\]}）」』】〉》〕…ー～ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ%％]+$/u,'');   // 掛在行尾的「。ー」可以稍微超出（不讓它當行首）
+                    if(c.measureText(y).width>maxW+0.5&&(y.match(/[A-Za-z0-9]+|[\s\S]/gu)||[]).length>2)bad.push('wide '+Math.round(c.measureText(x).width)+': '+id);});
+                }else if(JSON.stringify(L)!==JSON.stringify(old(s,maxW)))bad.push('differs from 0.15.0: '+id);}}
+            return {n,lines,multi,bad:bad.slice(0,6),nb:bad.length};},l);}
+        ok(langs.every(l=>R[l].nb===0&&R[l].multi>50)&&p._errs.length===0,
+          '36g line breaking (the room hint wrapper, fling and loop): Chinese / Japanese never start a line with 。、！？ー… or end one with （「, lose no character and stay within the width; every other language (Korean included) breaks exactly like 0.15.0 (at spaces)',
+          J1(Object.fromEntries(langs.map(l=>[l,R[l].nb?R[l]:R[l].n+' wraps, '+R[l].multi+' multi-line']))));
+      });
+
+      await safe('36h rapid switching during a celebration',async()=>{
+        // ★108、糖管島以後的四座島一間都沒玩過、紀錄只看過 6 座島的地圖 → 一打開地圖就排四則「新島！」（約 11 秒）
+        const CS=(()=>{const s=MKS({fling:[3,3,3,3,3,3],wind:[3,3,3,3,3,3],door:[3,3,3,3,3,3],cookie:[3,3,3,3,3,3],loop:[3,3,3,3,3,3],drift:[3,3,3,3,3,3]},{at:'drift'}),h=JSON.parse(s['jfgame.hub']);h.mapN=6;h.unlocked={wind:1,door:1,cookie:1,drift:1};s['jfgame.hub']=J1(h);return s;})();
+        const p=await open(b,{width:412,height:915},'',{seed:CS});const D=await DICTS(p);await p.click('#bPlay');await toMapReady(p);
+        const c0=await poll(p,()=>JI.cele&&JI.celeDraw&&JI.celeDraw.txt);
+        const seq=await p.evaluate(L=>{const got=[];for(let i=0;i<30;i++){const l=L[(i*7+3)%L.length];JI.openLang();JI.pickLang(l);got.push(document.documentElement.lang===l&&!JI.i18n.open);}return got.every(Boolean);},D.langs);
+        const t=await pickLang(p,'ru');
+        const c1=await poll(p,w=>{const d=JI.celeDraw,c=JI.cele;return c&&d&&d.txt===w&&!document.getElementById('fx').classList.contains('hide')&&{txt:d.txt,left:d.left,right:d.right,top:d.top,id:c.id};},D.hub.ru.opened,6000);
+        const s=await p.evaluate(()=>({html:document.documentElement.lang,ls:localStorage.getItem('jfgame.lang'),jf:JF.lang,gl:GL.lang,title:document.title,on:[...document.querySelectorAll('#lgList button.on')].map(e=>e.dataset.lang).join(),
+          pressed:[...document.querySelectorAll('#lgList button[aria-pressed="true"]')].length,c:document.getElementById('bLangC').textContent,go:document.getElementById('cGo').textContent,
+          hb:document.getElementById('bRoad').getBoundingClientRect().bottom,font:JI.i18n.font()}));
+        ok(c0===D.hub.en.opened&&seq&&!!t&&!!c1&&c1.left>=0&&c1.right<=412&&c1.top>=s.hb&&s.html==='ru'&&s.ls==='ru'&&s.jf==='ru'&&s.gl==='ru'&&s.title===D.hub.ru.title&&s.on==='ru'&&s.pressed===1&&s.c==='RU'&&
+          PATS({a:D.hub.ru.go,b:D.hub.ru.cont,c:D.hub.ru.again}).some(r=>r.test(s.go))&&p._errs.length===0,
+          '36h 30 language switches in a row while "New island!" plays, then one real tap on Русский: the last one wins everywhere — page, save, both island engines, the celebration text (redrawn in Russian, on screen, below the top bar); one tick in the menu; no errors',
+          J1({c0,seq,c1,s,errs:p._errs.slice(0,2)}));
+      });
+
+      await safe('36i top bar at 280 / 300 with ★10 / ★99',async()=>{
+        const SEEDS={10:MKS({fling:[3,3,3,1,0,0]}),99:MKS({fling:[3,3,3,3,3,3],wind:[3,3,3,3,3,3],door:[3,3,3,3,3,3],cookie:[3,3,3,3,3,3],loop:[3,3,3,3,3,3],pipe:[3,3,3,0,0,0]})};
+        const bad=[],rows={};let n=0;
+        for(const st of [10,99])for(const lang of ['en','zh-Hant','zh-Hans','ja','ko','de','fr','es','it','pt-BR','ru']){
+          const p=await open(b,{width:280,height:653},'?lang='+lang,{seed:SEEDS[st]});await p.click('#bPlay');await toMapReady(p);await frames(p,2);
+          for(const w of [280,300]){if(w!==280){await p.setViewportSize({width:w,height:653});await poll(p,w=>innerWidth===w,w);await frames(p,2);}
+            const h=await p.evaluate(HUD36);n++;rows[st+' '+w]=(rows[st+' '+w]||'')+(h.hud2?1:0);
+            if(h.bad.length||h.rN!==`★ ${st}/180`||h.ids!=='bRoad,bSet,bLang,bMusic,bSfx')bad.push(`${lang} ★${st} ${w}: ${h.bad.join(';')} ${h.rN} ${h.ids}`);}
+          if(p._errs.length)bad.push(lang+' errs '+p._errs[0]);await p.context().close();}
+        ok(n===44&&!bad.length&&Object.values(rows).every(r=>/^(0+|1+)$/.test(r)),
+          '36i 280 / 300 px × ★10 / ★99 × 11 languages (44 screens): top-bar buttons ≥44, on screen, not overlapping, the Star Road count not cut, and the gear row does not depend on the language',J1({bad:bad.slice(0,6),rows}));
       });
     }
   }

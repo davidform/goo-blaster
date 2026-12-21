@@ -20,10 +20,11 @@ const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};   // 
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 
 // ---- 版本號（正式版自己的版本，跟 GOO BLASTER 的 v0.9.xx 分開；顯示在標題畫面）----
-const BUILD='0.15.1';
-// ---- 文字（做內容的階段只做英文＋繁中；11 種語言是製作計畫第 8 步。預設英文，不自動偵測）----
+const BUILD='0.16.0';
+// ---- 文字（0.16.0 起 11 種語言；預設英文，永遠不看系統語言自動切換——GOO BLASTER 踩過：自動偵測害使用者的手機連開三版中文）----
+//   每種語言的 key 一定跟 en 一樣多（測試 41a 會數）；{0} {1} 是數字或名字，翻譯可以換位置但不能少。俄文避開數字的變格（用「名詞：數字」）
 const L={
- en:{title:'Jelly Fling',sub:'10 islands · 60 rooms',play:'Play',sound:'Best with sound on 🔊',lang:'中文',
+ en:{title:'Jelly Fling',sub:'10 islands · 60 rooms',play:'Play',sound:'Best with sound on 🔊',langT:'Language',langBtn:'Language: {0}',sep:', ',colon:': ',
    map:'Map',restart:'Restart room',music:'Music',sfx:'Sound effects',stars:'★ {0}/{1}',
    fling:'Fling Island',loop:'Loop Island',wind:'Windmill Island',door:'Candy Door Island',cookie:'Cookie Island',drift:'Drift Island',pipe:'Pipe Island',mirror:'Mirror Island',film:'Jelly Film Island',buddy:'Buddy Island',sFling:'Fling',sLoop:'Loop',sWind:'Windmill',sDoor:'Candy Door',sCookie:'Cookie',sDrift:'Drift',sPipe:'Pipe',sMirror:'Mirror',sFilm:'Jelly Film',sBuddy:'Buddy',
    howFling:'Pull back anywhere, let go — fling the jelly into the jar',howLoop:'Draw a loop around the gummies to catch them',
@@ -49,7 +50,7 @@ const L={
    bkFail:"Couldn't save on this device. Nothing was changed.",bkAsk:'Replace your progress with the progress in this code?',bkInCode:'In the code',bkNow:'On this device now',
    bkProg:'★ {0} · {1} of {2} islands open',bkLess:'The code has less progress than you have now. Some of your progress will be lost.',
    bkYes:'Replace my progress',bkNo:'Cancel',bkKept:'Nothing was changed.',bkDone:'Done! Your progress is back.'},
- 'zh-Hant':{title:'果凍彈彈',sub:'10 座島 · 60 個房間',play:'開始',sound:'建議打開聲音 🔊',lang:'English',
+ 'zh-Hant':{title:'果凍彈彈',sub:'10 座島 · 60 個房間',play:'開始',sound:'建議打開聲音 🔊',langT:'語言',langBtn:'語言：{0}',sep:'、',colon:'：',
    map:'地圖',restart:'重來這一間',music:'音樂',sfx:'音效',stars:'★ {0}/{1}',
    fling:'彈彈島',loop:'圈圈島',wind:'風車島',door:'糖果門島',cookie:'餅乾島',drift:'漂漂島',pipe:'糖管島',mirror:'鏡子島',film:'果凍膜島',buddy:'手牽手島',sFling:'彈彈',sLoop:'圈圈',sWind:'風車',sDoor:'糖果門',sCookie:'餅乾',sDrift:'漂漂',sPipe:'糖管',sMirror:'鏡子',sFilm:'果凍膜',sBuddy:'手牽手',
    howFling:'在畫面任何地方往後拉、放手，把果凍彈進果醬罐',howLoop:'畫一個圈把軟糖圈起來抓走',
@@ -73,9 +74,242 @@ const L={
    bkNoStore:'這個瀏覽器不讓遊戲存檔，所以這裡不能用備份碼。',bkBig:'存檔太大，做不出備份碼。',bkMakeFail:'這份存檔做不出備份碼。',
    bkFail:'這台裝置存不進去，進度沒有改變。',bkAsk:'要用這段備份碼裡的進度，取代現在的進度嗎？',bkInCode:'備份碼裡',bkNow:'這台裝置現在',
    bkProg:'★ {0} · 開了 {1}／{2} 座島',bkLess:'備份碼的進度比現在少，現在的一些進度會不見。',
-   bkYes:'取代現在的進度',bkNo:'取消',bkKept:'沒有改變任何東西。',bkDone:'完成！進度救回來了。'}
+   bkYes:'取代現在的進度',bkNo:'取消',bkKept:'沒有改變任何東西。',bkDone:'完成！進度救回來了。'},
+ 'zh-Hans':{title:'果冻弹弹',sub:'10 座岛 · 60 个房间',play:'开始',sound:'建议打开声音 🔊',langT:'语言',langBtn:'语言：{0}',sep:'、',colon:'：',
+   map:'地图',restart:'重来这一间',music:'音乐',sfx:'音效',stars:'★ {0}/{1}',
+   fling:'弹弹岛',loop:'圈圈岛',wind:'风车岛',door:'糖果门岛',cookie:'饼干岛',drift:'漂漂岛',pipe:'糖管岛',mirror:'镜子岛',film:'果冻膜岛',buddy:'手牵手岛',sFling:'弹弹',sLoop:'圈圈',sWind:'风车',sDoor:'糖果门',sCookie:'饼干',sDrift:'漂漂',sPipe:'糖管',sMirror:'镜子',sFilm:'果冻膜',sBuddy:'手牵手',
+   howFling:'在画面任何地方往后拉、放手，把果冻弹进果酱罐',howLoop:'画一个圈把软糖圈起来抓走',
+   howWind:'风扇会把果冻吹着走，顺着风把果冻送进果酱罐',howDoor:'粘到开关，同色的门就会打开',
+   howCookie:'饼干只能站一次：从上面跳走，它就碎掉了',howDrift:'看水往哪里流，再把软糖圈起来',
+   howPipe:'把果冻弹进管子：从另一头出来，速度一样快',howMirror:'镜子会照出一样的圈：两边的软糖一起抓',
+   howFilm:'果冻膜只让你从一边穿过去；从另一边撞上去会粘住',
+   howBuddy:'手牵手的软糖要圈在同一个圈里才抓得到',
+   lockPill:'🔒 ★ {0}',lockMsg:'再拿 {0} 颗 ★ 就能打开这座岛',lockGo:'去{0}拿星星',opened:'新的岛打开了！',
+   go:'开始第 {0} 间',cont:'继续第 {0} 间',roomLock:'还没开，先过第 {0} 间',again:'从第 1 间再玩一次',roomN:'第 {0} 间',cleared:'这座岛全破了！',
+   notes:'试玩记录（只存在这台设备）：开了 {0} 次 · 每次第一座进的岛：{1} · 在岛之间跳了 {2} 次',
+   road:'星星路',roadSub:'每拿一颗 ★ 就往前走一步。走到的造型永远是你的。',roadNext:'下一个造型在 ★ {0}，还差 {1} 颗',roadAll:'你走到星星路的终点了！',
+   roadBtn:'星星路，{0}／{1} 颗星',roadNew:'有新造型',close:'好',wearing:'戴着',tapWear:'点一下戴上',need:'★ {0}',
+   newLook:'新造型：{0}！',sheetNext:'星星路：再 {0} 颗 ★ 就有新造型',sheetNew:'拿到新造型了！回地图看看',sheetAll:'星星路：造型全拿到了',
+   plain:'原本的样子',bow:'蝴蝶结',leaf:'小嫩芽',party:'派对帽',flower:'小花',prop:'螺旋桨帽',crown:'皇冠',gold:'金色果冻',
+   set:'设置',bkTitle:'备份码',bkWhy:'进度只存在这个浏览器里，有可能被浏览器清掉。把备份码放在安全的地方，例如记事本，或发消息给自己。玩了更多之后，记得再做一个新的。',
+   bkCopy:'复制我的备份码',bkRestore:'用备份码找回进度',bkPaste:'把备份码粘贴在这里',bkCheck:'检查备份码',bkBack:'返回',
+   bkCopied:'复制好了！粘贴到记事本，或发消息给自己。',bkManual:'没办法自动复制。下面的备份码已经选好了：长按它，或按 Ctrl+C（Mac 按 ⌘C）来复制。',
+   bkEmpty:'请先粘贴备份码。',bkBad:'这不是《果冻弹弹》的备份码。',bkBroken:'这段备份码坏掉了，或少了一段。请重新复制整段。',
+   bkOther:'这是别的游戏的代码。',bkNew:'这段备份码来自比较新版的《果冻弹弹》，请先更新游戏。',bkLong:'太长了，不是备份码。',
+   bkNoStore:'这个浏览器不让游戏存档，所以这里不能用备份码。',bkBig:'存档太大，做不出备份码。',bkMakeFail:'这份存档做不出备份码。',
+   bkFail:'这台设备存不进去，进度没有改变。',bkAsk:'要用这段备份码里的进度，替换现在的进度吗？',bkInCode:'备份码里',bkNow:'这台设备现在',
+   bkProg:'★ {0} · 开了 {1}／{2} 座岛',bkLess:'备份码的进度比现在少，现在的一些进度会不见。',
+   bkYes:'替换现在的进度',bkNo:'取消',bkKept:'没有改变任何东西。',bkDone:'完成！进度找回来了。'},
+ ja:{title:'ゼリーフリング',sub:'10の島 · 60の部屋',play:'あそぶ',sound:'音を出してあそぼう 🔊',langT:'言語',langBtn:'言語：{0}',sep:'、',colon:'：',
+   map:'マップ',restart:'この部屋をやりなおす',music:'音楽',sfx:'効果音',stars:'★ {0}/{1}',
+   fling:'ぽんぽん島',loop:'ぐるぐる島',wind:'ふうしゃ島',door:'おかしのドア島',cookie:'クッキー島',drift:'ぷかぷか島',pipe:'パイプ島',mirror:'かがみ島',film:'ゼリーまく島',buddy:'てつなぎ島',sFling:'ぽんぽん',sLoop:'ぐるぐる',sWind:'ふうしゃ',sDoor:'おかしのドア',sCookie:'クッキー',sDrift:'ぷかぷか',sPipe:'パイプ',sMirror:'かがみ',sFilm:'ゼリーまく',sBuddy:'てつなぎ',
+   howFling:'画面のどこでも、うしろに引いてはなすと、ゼリーがとぶよ。びんに入れよう',howLoop:'グミのまわりをぐるっとかこんで、つかまえよう',
+   howWind:'せんぷうきの風でゼリーがとばされるよ。風にのってびんに入れよう',howDoor:'スイッチにくっつくと、同じ色のドアがあくよ',
+   howCookie:'クッキーにのれるのは1回だけ。とびおりると、くずれちゃう',howDrift:'水がどこへ流れるか見てから、グミをかこもう',
+   howPipe:'パイプにとびこむと、反対がわから同じはやさで出てくるよ',howMirror:'かがみが同じわっかを作るよ。両がわのグミをいっしょにつかまえよう',
+   howFilm:'ゼリーのまくは、かたがわからしか通りぬけられないよ。反対がわはくっつくよ',
+   howBuddy:'手をつないだグミは、いっしょにかこまないとつかまらないよ',
+   lockPill:'🔒 ★ {0}',lockMsg:'あと ★{0} こで、この島がひらくよ',lockGo:'{0}で★をあつめよう',opened:'新しい島がひらいた！',
+   go:'部屋{0}をあそぶ',cont:'部屋{0}のつづき',roomLock:'まだあかないよ。先に部屋{0}をクリアしてね',again:'部屋1からもういちど',roomN:'部屋{0}',cleared:'島をぜんぶクリア！',
+   notes:'テストプレイの記録（この端末だけ） · ひらいた回数 {0} · 毎回さいしょに入った島：{1} · 島のあいだのジャンプ {2} 回',
+   road:'ほしのみち',roadSub:'★をとるたびに、みちを1歩すすむよ。とどいたきせかえは、ずっとつかえるよ。',roadNext:'つぎのきせかえは ★{0}。あと{1}こ',roadAll:'ほしのみちのゴールについたよ！',
+   roadBtn:'ほしのみち、★{0}/{1}',roadNew:'新しいきせかえ',close:'とじる',wearing:'つけてる',tapWear:'タップでつける',need:'★ {0}',
+   newLook:'新しいきせかえ：{0}！',sheetNext:'ほしのみち：あと ★{0} でつぎのきせかえ',sheetNew:'新しいきせかえをゲット！マップで見てね',sheetAll:'ほしのみち：きせかえをぜんぶゲット',
+   plain:'いつものすがた',bow:'リボン',leaf:'ふたば',party:'パーティーぼうし',flower:'お花',prop:'プロペラぼうし',crown:'おうかん',gold:'金色ゼリー',
+   set:'設定',bkTitle:'バックアップコード',bkWhy:'進みぐあいはこのブラウザにだけ保存されていて、ブラウザが消してしまうことがあります。バックアップコードを、メモや自分あてのメッセージなど、安全な場所にとっておきましょう。たくさんあそんだら、新しいコードを作りなおしてね。',
+   bkCopy:'バックアップコードをコピー',bkRestore:'コードで進みぐあいをもどす',bkPaste:'ここにバックアップコードをはりつけてね',bkCheck:'コードをチェック',bkBack:'もどる',
+   bkCopied:'コピーしたよ！メモや自分あてのメッセージにはりつけてね。',bkManual:'自動ではコピーできませんでした。下のコードはえらんであります。長おしするか、Ctrl+C（Mac は ⌘C）でコピーしてね。',
+   bkEmpty:'先にバックアップコードをはりつけてね。',bkBad:'これは「ゼリーフリング」のバックアップコードではありません。',bkBroken:'このコードはこわれているか、一部が足りません。コードをぜんぶもう一度コピーしてね。',
+   bkOther:'これはべつのゲームのコードです。',bkNew:'このコードは新しいバージョンの「ゼリーフリング」で作られました。先にゲームを更新してね。',bkLong:'長すぎて、バックアップコードではありません。',
+   bkNoStore:'このブラウザではゲームを保存できないので、バックアップコードは使えません。',bkBig:'セーブデータが大きすぎて、バックアップコードにできません。',bkMakeFail:'このセーブデータからは、バックアップコードを作れませんでした。',
+   bkFail:'この端末に保存できませんでした。なにも変わっていません。',bkAsk:'今の進みぐあいを、このコードの進みぐあいにおきかえますか？',bkInCode:'コードの中',bkNow:'この端末の今',
+   bkProg:'★ {0} · ひらいた島 {1}/{2}',bkLess:'コードの進みぐあいは今より少ないです。今の進みぐあいの一部がなくなります。',
+   bkYes:'おきかえる',bkNo:'やめる',bkKept:'なにも変わっていません。',bkDone:'できた！進みぐあいがもどったよ。'},
+ ko:{title:'젤리 플링',sub:'섬 10개 · 방 60개',play:'시작',sound:'소리를 켜면 더 재미있어요 🔊',langT:'언어',langBtn:'언어: {0}',sep:', ',colon:': ',
+   map:'지도',restart:'이 방 다시 하기',music:'음악',sfx:'효과음',stars:'★ {0}/{1}',
+   fling:'통통 섬',loop:'동그라미 섬',wind:'풍차 섬',door:'사탕 문 섬',cookie:'쿠키 섬',drift:'둥실 섬',pipe:'파이프 섬',mirror:'거울 섬',film:'젤리 막 섬',buddy:'손잡기 섬',sFling:'통통',sLoop:'동그라미',sWind:'풍차',sDoor:'사탕 문',sCookie:'쿠키',sDrift:'둥실',sPipe:'파이프',sMirror:'거울',sFilm:'젤리 막',sBuddy:'손잡기',
+   howFling:'아무 데서나 뒤로 당겼다 놓아서 젤리를 병에 넣어요',howLoop:'구미 둘레에 동그라미를 그려서 잡아요',
+   howWind:'선풍기 바람이 젤리를 날려요. 바람을 타고 병에 넣어요',howDoor:'버튼에 붙으면 같은 색 문이 열려요',
+   howCookie:'쿠키는 한 번만 밟을 수 있어요. 뛰어내리면 부서져요',howDrift:'물이 어디로 흐르는지 보고 구미를 동그라미로 잡아요',
+   howPipe:'파이프에 들어가면 반대쪽으로 똑같이 빠르게 나와요',howMirror:'거울이 동그라미를 똑같이 그려 줘요. 양쪽 구미를 한 번에 잡아요',
+   howFilm:'젤리 막은 한쪽으로만 지나갈 수 있어요. 반대쪽은 끈적끈적해요',
+   howBuddy:'손잡은 구미는 함께 동그라미 안에 넣어야 잡혀요',
+   lockPill:'🔒 ★ {0}',lockMsg:'★을 {0}개 더 모으면 이 섬이 열려요',lockGo:'{0}에서 별 모으기',opened:'새 섬이 열렸어요!',
+   go:'{0}번 방 시작',cont:'{0}번 방 계속하기',roomLock:'잠겨 있어요. 먼저 {0}번 방을 깨요',again:'1번 방부터 다시 하기',roomN:'{0}번 방',cleared:'섬을 다 깼어요!',
+   notes:'테스트 기록(이 기기에만 저장) · 실행 {0}회 · 매번 처음 들어간 섬: {1} · 섬 사이 이동 {2}회',
+   road:'별의 길',roadSub:'★을 얻을 때마다 길을 한 칸씩 가요. 도착한 꾸미기는 계속 내 거예요.',roadNext:'다음 꾸미기는 ★ {0}. {1}개 남았어요',roadAll:'별의 길 끝까지 왔어요!',
+   roadBtn:'별의 길, 별 {1}개 중 {0}개',roadNew:'새 꾸미기',close:'확인',wearing:'착용 중',tapWear:'눌러서 착용',need:'★ {0}',
+   newLook:'새 꾸미기: {0}!',sheetNext:'별의 길: ★ {0}개 더 모으면 새 꾸미기',sheetNew:'새 꾸미기를 얻었어요! 지도에서 봐요',sheetAll:'별의 길: 꾸미기를 다 모았어요',
+   plain:'기본',bow:'리본',leaf:'새싹',party:'파티 모자',flower:'꽃',prop:'프로펠러 모자',crown:'왕관',gold:'황금 젤리',
+   set:'설정',bkTitle:'백업 코드',bkWhy:'진행 상황은 이 브라우저에만 저장되고, 브라우저가 지울 수도 있어요. 백업 코드를 메모나 나에게 보내는 메시지처럼 안전한 곳에 보관하세요. 더 많이 플레이한 뒤에는 새 코드를 만들어 주세요.',
+   bkCopy:'내 백업 코드 복사하기',bkRestore:'코드로 진행 상황 되찾기',bkPaste:'여기에 백업 코드를 붙여 넣으세요',bkCheck:'코드 확인하기',bkBack:'뒤로',
+   bkCopied:'복사했어요! 메모나 나에게 보내는 메시지에 붙여 넣으세요.',bkManual:'자동으로 복사하지 못했어요. 아래 코드가 선택되어 있어요. 길게 누르거나 Ctrl+C(Mac은 ⌘C)를 눌러 복사하세요.',
+   bkEmpty:'먼저 백업 코드를 붙여 넣으세요.',bkBad:'젤리 플링 백업 코드가 아니에요.',bkBroken:'코드가 망가졌거나 일부가 빠졌어요. 코드 전체를 다시 복사하세요.',
+   bkOther:'다른 게임의 코드예요.',bkNew:'더 새로운 버전의 젤리 플링에서 만든 코드예요. 먼저 게임을 업데이트하세요.',bkLong:'너무 길어서 백업 코드가 아니에요.',
+   bkNoStore:'이 브라우저에서는 게임을 저장할 수 없어서 백업 코드를 쓸 수 없어요.',bkBig:'저장 데이터가 너무 커서 백업 코드를 만들 수 없어요.',bkMakeFail:'이 저장 데이터로는 백업 코드를 만들지 못했어요.',
+   bkFail:'이 기기에 저장하지 못했어요. 아무것도 바뀌지 않았어요.',bkAsk:'지금 진행 상황을 이 코드의 진행 상황으로 바꿀까요?',bkInCode:'코드 안',bkNow:'지금 이 기기',
+   bkProg:'★ {0} · 섬 {2}개 중 {1}개 열림',bkLess:'코드의 진행 상황이 지금보다 적어요. 지금 진행 상황의 일부가 사라져요.',
+   bkYes:'진행 상황 바꾸기',bkNo:'취소',bkKept:'아무것도 바뀌지 않았어요.',bkDone:'완료! 진행 상황을 되찾았어요.'},
+ de:{title:'Jelly Fling',sub:'10 Inseln · 60 Räume',play:'Spielen',sound:'Am besten mit Ton 🔊',langT:'Sprache',langBtn:'Sprache: {0}',sep:', ',colon:': ',
+   map:'Karte',restart:'Raum neu starten',music:'Musik',sfx:'Soundeffekte',stars:'★ {0}/{1}',
+   fling:'Schleuder-Insel',loop:'Kringel-Insel',wind:'Windrad-Insel',door:'Bonbontür-Insel',cookie:'Keks-Insel',drift:'Strudel-Insel',pipe:'Röhren-Insel',mirror:'Spiegel-Insel',film:'Geleehaut-Insel',buddy:'Freundes-Insel',sFling:'Schleuder',sLoop:'Kringel',sWind:'Windrad',sDoor:'Bonbontür',sCookie:'Keks',sDrift:'Strudel',sPipe:'Röhre',sMirror:'Spiegel',sFilm:'Geleehaut',sBuddy:'Freunde',
+   howFling:'Irgendwo zurückziehen, loslassen – schleudere das Gelee ins Glas',howLoop:'Zieh einen Kreis um die Gummis, um sie zu fangen',
+   howWind:'Ventilatoren pusten das Gelee herum – flieg mit dem Wind ins Glas',howDoor:'Kleb an einem Knopf: Die Tür in derselben Farbe geht auf',
+   howCookie:'Kekse halten dich nur einmal: Spring ab, und sie zerbröseln',howDrift:'Schau, wohin das Wasser fließt, dann kreise die Gummis ein',
+   howPipe:'Ab in die Röhre: Am anderen Ende kommst du genauso schnell raus',howMirror:'Der Spiegel kopiert deinen Kreis: Fang Gummis auf beiden Seiten zugleich',
+   howFilm:'Durch die Geleehaut kommst du nur in eine Richtung – die andere Seite klebt',
+   howBuddy:'Freunde halten sich an der Hand: Kreise sie zusammen ein',
+   lockPill:'🔒 ★ {0}',lockMsg:'Sammle noch {0} ★, dann geht diese Insel auf',lockGo:'Hol Sterne auf der {0}',opened:'Neue Insel!',
+   go:'Raum {0} spielen',cont:'Raum {0} weiterspielen',roomLock:'gesperrt, schaff erst Raum {0}',again:'Noch mal ab Raum 1',roomN:'Raum {0}',cleared:'Insel geschafft!',
+   notes:'Testnotizen (nur auf diesem Gerät) · {0}-mal geöffnet · erste Insel jedes Mal: {1} · Sprünge zwischen Inseln: {2}',
+   road:'Sternenweg',roadSub:'Mit jedem ★ kommst du ein Stück weiter. Erreichte Looks gehören für immer dir.',roadNext:'Nächster Look bei ★ {0} – noch {1} ★',roadAll:'Du bist am Ende des Sternenwegs!',
+   roadBtn:'Sternenweg, {0} von {1} Sternen',roadNew:'neuer Look',close:'OK',wearing:'Ausgewählt',tapWear:'Tippen zum Anziehen',need:'★ {0}',
+   newLook:'Neuer Look: {0}!',sheetNext:'Sternenweg: nächster Look in {0} ★',sheetNew:'Neuer Look! Schau ihn dir auf der Karte an',sheetAll:'Sternenweg: alle Looks erreicht',
+   plain:'Normal',bow:'Schleife',leaf:'Spross',party:'Partyhut',flower:'Blume',prop:'Propeller',crown:'Krone',gold:'Goldgelee',
+   set:'Einstellungen',bkTitle:'Sicherungscode',bkWhy:'Dein Spielstand ist nur in diesem Browser gespeichert, und der Browser kann ihn löschen. Bewahre einen Sicherungscode gut auf, zum Beispiel in einer Notiz oder einer Nachricht an dich selbst. Mach einen neuen, wenn du weitergespielt hast.',
+   bkCopy:'Meinen Sicherungscode kopieren',bkRestore:'Spielstand aus einem Code holen',bkPaste:'Füge deinen Sicherungscode hier ein',bkCheck:'Code prüfen',bkBack:'Zurück',
+   bkCopied:'Kopiert! Füge ihn in eine Notiz oder eine Nachricht an dich selbst ein.',bkManual:'Automatisches Kopieren hat nicht geklappt. Der Code unten ist markiert: Halte ihn gedrückt oder drück Strg+C (⌘C auf dem Mac), um ihn zu kopieren.',
+   bkEmpty:'Füge zuerst einen Sicherungscode ein.',bkBad:'Das ist kein Sicherungscode von Jelly Fling.',bkBroken:'Der Code ist beschädigt oder unvollständig. Kopiere den ganzen Code noch einmal.',
+   bkOther:'Dieser Code ist von einem anderen Spiel.',bkNew:'Dieser Code ist von einer neueren Version von Jelly Fling. Aktualisiere zuerst das Spiel.',bkLong:'Das ist zu lang für einen Sicherungscode.',
+   bkNoStore:'Dieser Browser lässt das Spiel nicht speichern, deshalb gehen Sicherungscodes hier nicht.',bkBig:'Dein Spielstand ist zu groß für einen Sicherungscode.',bkMakeFail:'Aus diesem Spielstand ließ sich kein Sicherungscode machen.',
+   bkFail:'Speichern auf diesem Gerät ging nicht. Es wurde nichts geändert.',bkAsk:'Deinen Spielstand durch den aus diesem Code ersetzen?',bkInCode:'Im Code',bkNow:'Jetzt auf diesem Gerät',
+   bkProg:'★ {0} · {1} von {2} Inseln offen',bkLess:'Im Code ist weniger Fortschritt als jetzt. Ein Teil deines Spielstands geht verloren.',
+   bkYes:'Spielstand ersetzen',bkNo:'Abbrechen',bkKept:'Es wurde nichts geändert.',bkDone:'Fertig! Dein Spielstand ist zurück.'},
+ fr:{title:'Jelly Fling',sub:'10 îles · 60 salles',play:'Jouer',sound:'C’est mieux avec le son 🔊',langT:'Langue',langBtn:'Langue\u00a0: {0}',sep:', ',colon:'\u00a0: ',
+   map:'Carte',restart:'Recommencer la salle',music:'Musique',sfx:'Effets sonores',stars:'★ {0}/{1}',
+   fling:'Île Catapulte',loop:'Île Lasso',wind:'Île Moulin',door:'Île des Portes',cookie:'Île Biscuit',drift:'Île Courant',pipe:'Île Tuyau',mirror:'Île Miroir',film:'Île Gelée',buddy:'Île des Copains',sFling:'Catapulte',sLoop:'Lasso',sWind:'Moulin',sDoor:'Portes',sCookie:'Biscuit',sDrift:'Courant',sPipe:'Tuyau',sMirror:'Miroir',sFilm:'Gelée',sBuddy:'Copains',
+   howFling:'Tire en arrière n’importe où et lâche\u00a0: lance la gelée dans le pot',howLoop:'Dessine une boucle autour des bonbons pour les attraper',
+   howWind:'Les ventilateurs poussent la gelée\u00a0: vole avec le vent jusqu’au pot',howDoor:'Colle-toi à un bouton\u00a0: la porte de la même couleur s’ouvre',
+   howCookie:'Un biscuit ne te tient qu’une fois\u00a0: saute, et il s’émiette',howDrift:'Regarde où va l’eau, puis entoure les bonbons',
+   howPipe:'Entre dans un tuyau\u00a0: tu ressors de l’autre côté aussi vite',howMirror:'Le miroir copie ta boucle\u00a0: attrape des bonbons des deux côtés à la fois',
+   howFilm:'La gelée se traverse dans un seul sens\u00a0: de l’autre côté, ça colle',
+   howBuddy:'Les copains se tiennent la main\u00a0: entoure-les ensemble',
+   lockPill:'🔒 ★ {0}',lockMsg:'Encore {0} ★ pour ouvrir cette île',lockGo:'Gagne des étoiles sur l’{0}',opened:'Nouvelle île\u00a0!',
+   go:'Jouer la salle {0}',cont:'Continuer la salle {0}',roomLock:'fermée, finis d’abord la salle {0}',again:'Rejouer depuis la salle 1',roomN:'Salle {0}',cleared:'Île terminée\u00a0!',
+   notes:'Notes de test (seulement sur cet appareil) · ouvert {0} fois · première île à chaque fois\u00a0: {1} · sauts entre îles\u00a0: {2}',
+   road:'Route des étoiles',roadSub:'Chaque ★ te fait avancer. Les looks atteints sont à toi pour toujours.',roadNext:'Prochain look à ★ {0} — encore {1} ★',roadAll:'Tu es au bout de la route des étoiles\u00a0!',
+   roadBtn:'Route des étoiles, {0} étoiles sur {1}',roadNew:'nouveau look',close:'OK',wearing:'Porté',tapWear:'Touche pour le porter',need:'★ {0}',
+   newLook:'Nouveau look\u00a0: {0}\u00a0!',sheetNext:'Route des étoiles\u00a0: prochain look dans {0} ★',sheetNew:'Nouveau look\u00a0! Va le voir sur la carte',sheetAll:'Route des étoiles\u00a0: tous les looks obtenus',
+   plain:'Normal',bow:'Nœud',leaf:'Pousse',party:'Chapeau de fête',flower:'Fleur',prop:'Casquette à hélice',crown:'Couronne',gold:'Gelée dorée',
+   set:'Réglages',bkTitle:'Code de sauvegarde',bkWhy:'Ta progression est enregistrée seulement dans ce navigateur, et il peut l’effacer. Garde un code de sauvegarde en lieu sûr, par exemple dans une note ou un message à toi-même. Refais-en un quand tu as joué plus.',
+   bkCopy:'Copier mon code de sauvegarde',bkRestore:'Récupérer ma progression avec un code',bkPaste:'Colle ton code de sauvegarde ici',bkCheck:'Vérifier le code',bkBack:'Retour',
+   bkCopied:'Copié\u00a0! Colle-le dans une note ou un message à toi-même.',bkManual:'Impossible de copier tout seul. Le code ci-dessous est sélectionné\u00a0: appuie longuement dessus, ou fais Ctrl+C (⌘C sur Mac), pour le copier.',
+   bkEmpty:'Colle d’abord un code de sauvegarde.',bkBad:'Ce n’est pas un code de sauvegarde de Jelly Fling.',bkBroken:'Ce code est abîmé ou incomplet. Copie à nouveau le code en entier.',
+   bkOther:'Ce code vient d’un autre jeu.',bkNew:'Ce code vient d’une version plus récente de Jelly Fling. Mets d’abord le jeu à jour.',bkLong:'C’est trop long pour être un code de sauvegarde.',
+   bkNoStore:'Ce navigateur empêche le jeu d’enregistrer, donc les codes de sauvegarde ne marchent pas ici.',bkBig:'Ta sauvegarde est trop grosse pour un code.',bkMakeFail:'Impossible de faire un code avec cette sauvegarde.',
+   bkFail:'Impossible d’enregistrer sur cet appareil. Rien n’a changé.',bkAsk:'Remplacer ta progression par celle de ce code\u00a0?',bkInCode:'Dans le code',bkNow:'Sur cet appareil maintenant',
+   bkProg:'★ {0} · {1} îles ouvertes sur {2}',bkLess:'Le code a moins de progression que maintenant. Tu vas perdre une partie de ta progression.',
+   bkYes:'Remplacer ma progression',bkNo:'Annuler',bkKept:'Rien n’a changé.',bkDone:'C’est fait\u00a0! Ta progression est revenue.'},
+ es:{title:'Jelly Fling',sub:'10 islas · 60 salas',play:'Jugar',sound:'Mejor con sonido 🔊',langT:'Idioma',langBtn:'Idioma: {0}',sep:', ',colon:': ',
+   map:'Mapa',restart:'Reiniciar la sala',music:'Música',sfx:'Efectos de sonido',stars:'★ {0}/{1}',
+   fling:'Isla Catapulta',loop:'Isla Lazo',wind:'Isla Molino',door:'Isla Puertas',cookie:'Isla Galleta',drift:'Isla Corriente',pipe:'Isla Tubo',mirror:'Isla Espejo',film:'Isla Gelatina',buddy:'Isla Amigos',sFling:'Catapulta',sLoop:'Lazo',sWind:'Molino',sDoor:'Puertas',sCookie:'Galleta',sDrift:'Corriente',sPipe:'Tubo',sMirror:'Espejo',sFilm:'Gelatina',sBuddy:'Amigos',
+   howFling:'Tira hacia atrás donde quieras y suelta: lanza la gelatina al frasco',howLoop:'Dibuja un lazo alrededor de las gomitas para atraparlas',
+   howWind:'Los ventiladores soplan la gelatina: vuela con el viento hasta el frasco',howDoor:'Pégate a un botón: se abre la puerta del mismo color',
+   howCookie:'Las galletas te aguantan solo una vez: al saltar, se desmoronan',howDrift:'Mira adónde va el agua y luego rodea las gomitas',
+   howPipe:'Entra en un tubo: sales por el otro lado igual de rápido',howMirror:'El espejo copia tu lazo: atrapa gomitas a los dos lados a la vez',
+   howFilm:'La gelatina se cruza en un solo sentido: por el otro lado, te pegas',
+   howBuddy:'Los amigos van de la mano: rodéalos juntos para atraparlos',
+   lockPill:'🔒 ★ {0}',lockMsg:'Consigue {0} ★ más para abrir esta isla',lockGo:'Consigue estrellas en {0}',opened:'¡Nueva isla!',
+   go:'Jugar sala {0}',cont:'Seguir en la sala {0}',roomLock:'cerrada, primero supera la sala {0}',again:'Jugar otra vez desde la sala 1',roomN:'Sala {0}',cleared:'¡Isla superada!',
+   notes:'Notas de prueba (solo en este dispositivo) · abierto {0} veces · primera isla cada vez: {1} · saltos entre islas: {2}',
+   road:'Camino de estrellas',roadSub:'Cada ★ te hace avanzar. Los estilos que alcances son tuyos para siempre.',roadNext:'Próximo estilo en ★ {0}: faltan {1} ★',roadAll:'¡Llegaste al final del camino de estrellas!',
+   roadBtn:'Camino de estrellas, {0} de {1} estrellas',roadNew:'estilo nuevo',close:'Listo',wearing:'Puesto',tapWear:'Toca para ponértelo',need:'★ {0}',
+   newLook:'¡Estilo nuevo: {0}!',sheetNext:'Camino de estrellas: próximo estilo en {0} ★',sheetNew:'¡Estilo nuevo! Míralo en el mapa',sheetAll:'Camino de estrellas: tienes todos los estilos',
+   plain:'Normal',bow:'Lazo',leaf:'Brote',party:'Gorro de fiesta',flower:'Flor',prop:'Gorra con hélice',crown:'Corona',gold:'Gelatina dorada',
+   set:'Ajustes',bkTitle:'Código de respaldo',bkWhy:'Tu progreso solo se guarda en este navegador, y el navegador puede borrarlo. Guarda un código de respaldo en un lugar seguro, como una nota o un mensaje para ti. Haz uno nuevo cuando hayas jugado más.',
+   bkCopy:'Copiar mi código de respaldo',bkRestore:'Recuperar el progreso con un código',bkPaste:'Pega aquí tu código de respaldo',bkCheck:'Comprobar el código',bkBack:'Volver',
+   bkCopied:'¡Copiado! Pégalo en una nota o en un mensaje para ti.',bkManual:'No se pudo copiar solo. El código de abajo está seleccionado: mantenlo pulsado o pulsa Ctrl+C (⌘C en Mac) para copiarlo.',
+   bkEmpty:'Primero pega un código de respaldo.',bkBad:'Eso no es un código de respaldo de Jelly Fling.',bkBroken:'Este código está dañado o le falta una parte. Vuelve a copiar el código completo.',
+   bkOther:'Este código es de otro juego.',bkNew:'Este código es de una versión más nueva de Jelly Fling. Primero actualiza el juego.',bkLong:'Es demasiado largo para ser un código de respaldo.',
+   bkNoStore:'Este navegador no deja guardar el juego, así que aquí no funcionan los códigos de respaldo.',bkBig:'Tu partida es demasiado grande para un código de respaldo.',bkMakeFail:'No se pudo crear un código de respaldo con esta partida.',
+   bkFail:'No se pudo guardar en este dispositivo. No cambió nada.',bkAsk:'¿Cambiar tu progreso por el de este código?',bkInCode:'En el código',bkNow:'Ahora en este dispositivo',
+   bkProg:'★ {0} · {1} de {2} islas abiertas',bkLess:'El código tiene menos progreso que ahora. Perderás parte de tu progreso.',
+   bkYes:'Cambiar mi progreso',bkNo:'Cancelar',bkKept:'No cambió nada.',bkDone:'¡Listo! Recuperaste tu progreso.'},
+ it:{title:'Jelly Fling',sub:'10 isole · 60 stanze',play:'Gioca',sound:'Meglio con l’audio 🔊',langT:'Lingua',langBtn:'Lingua: {0}',sep:', ',colon:': ',
+   map:'Mappa',restart:'Ricomincia la stanza',music:'Musica',sfx:'Effetti sonori',stars:'★ {0}/{1}',
+   fling:'Isola Fionda',loop:'Isola Cerchio',wind:'Isola Mulino',door:'Isola delle Porte',cookie:'Isola Biscotto',drift:'Isola Corrente',pipe:'Isola Tubo',mirror:'Isola Specchio',film:'Isola Gelatina',buddy:'Isola Amici',sFling:'Fionda',sLoop:'Cerchio',sWind:'Mulino',sDoor:'Porte',sCookie:'Biscotto',sDrift:'Corrente',sPipe:'Tubo',sMirror:'Specchio',sFilm:'Gelatina',sBuddy:'Amici',
+   howFling:'Tira indietro dove vuoi e lascia: lancia la gelatina nel barattolo',howLoop:'Disegna un cerchio intorno alle caramelle per prenderle',
+   howWind:'I ventilatori soffiano la gelatina: vola col vento fino al barattolo',howDoor:'Attaccati a un pulsante: si apre la porta dello stesso colore',
+   howCookie:'I biscotti ti reggono una volta sola: se salti via, si sbriciolano',howDrift:'Guarda dove va l’acqua, poi cerchia le caramelle',
+   howPipe:'Entra in un tubo: esci dall’altra parte alla stessa velocità',howMirror:'Lo specchio copia il tuo cerchio: prendi caramelle da tutti e due i lati',
+   howFilm:'La gelatina si attraversa in un senso solo: dall’altra parte ti appiccichi',
+   howBuddy:'Gli amici si tengono per mano: cerchiali insieme per prenderli',
+   lockPill:'🔒 ★ {0}',lockMsg:'Raccogli ancora {0} ★ per aprire quest’isola',lockGo:'Prendi stelle sull’{0}',opened:'Nuova isola!',
+   go:'Gioca stanza {0}',cont:'Continua stanza {0}',roomLock:'chiusa, prima supera la stanza {0}',again:'Rigioca dalla stanza 1',roomN:'Stanza {0}',cleared:'Isola completata!',
+   notes:'Note di prova (solo su questo dispositivo) · aperto {0} volte · prima isola ogni volta: {1} · salti tra isole: {2}',
+   road:'Strada delle stelle',roadSub:'Ogni ★ ti fa avanzare. I look che raggiungi restano tuoi per sempre.',roadNext:'Prossimo look a ★ {0}: ancora {1} ★',roadAll:'Hai raggiunto la fine della strada delle stelle!',
+   roadBtn:'Strada delle stelle, {0} stelle su {1}',roadNew:'nuovo look',close:'OK',wearing:'Indossato',tapWear:'Tocca per indossarlo',need:'★ {0}',
+   newLook:'Nuovo look: {0}!',sheetNext:'Strada delle stelle: prossimo look tra {0} ★',sheetNew:'Nuovo look! Guardalo sulla mappa',sheetAll:'Strada delle stelle: tutti i look ottenuti',
+   plain:'Normale',bow:'Fiocco',leaf:'Germoglio',party:'Cappello da festa',flower:'Fiore',prop:'Berretto a elica',crown:'Corona',gold:'Gelatina d’oro',
+   set:'Impostazioni',bkTitle:'Codice di backup',bkWhy:'I tuoi progressi sono salvati solo in questo browser, che può cancellarli. Tieni un codice di backup in un posto sicuro, come una nota o un messaggio per te. Creane uno nuovo dopo aver giocato ancora.',
+   bkCopy:'Copia il mio codice di backup',bkRestore:'Recupera i progressi da un codice',bkPaste:'Incolla qui il tuo codice di backup',bkCheck:'Controlla il codice',bkBack:'Indietro',
+   bkCopied:'Copiato! Incollalo in una nota o in un messaggio per te.',bkManual:'Non è stato possibile copiarlo da solo. Il codice qui sotto è selezionato: tienilo premuto o premi Ctrl+C (⌘C su Mac) per copiarlo.',
+   bkEmpty:'Prima incolla un codice di backup.',bkBad:'Questo non è un codice di backup di Jelly Fling.',bkBroken:'Il codice è rovinato o incompleto. Copia di nuovo tutto il codice.',
+   bkOther:'Questo codice è di un altro gioco.',bkNew:'Questo codice viene da una versione più nuova di Jelly Fling. Prima aggiorna il gioco.',bkLong:'È troppo lungo per essere un codice di backup.',
+   bkNoStore:'Questo browser non lascia salvare il gioco, quindi qui i codici di backup non funzionano.',bkBig:'Il tuo salvataggio è troppo grande per un codice di backup.',bkMakeFail:'Non è stato possibile creare un codice da questo salvataggio.',
+   bkFail:'Non è stato possibile salvare su questo dispositivo. Non è cambiato nulla.',bkAsk:'Sostituire i tuoi progressi con quelli di questo codice?',bkInCode:'Nel codice',bkNow:'Ora su questo dispositivo',
+   bkProg:'★ {0} · {1} isole aperte su {2}',bkLess:'Nel codice ci sono meno progressi di adesso. Perderai una parte dei tuoi progressi.',
+   bkYes:'Sostituisci i progressi',bkNo:'Annulla',bkKept:'Non è cambiato nulla.',bkDone:'Fatto! I tuoi progressi sono tornati.'},
+ 'pt-BR':{title:'Jelly Fling',sub:'10 ilhas · 60 salas',play:'Jogar',sound:'Melhor com som 🔊',langT:'Idioma',langBtn:'Idioma: {0}',sep:', ',colon:': ',
+   map:'Mapa',restart:'Recomeçar a sala',music:'Música',sfx:'Efeitos sonoros',stars:'★ {0}/{1}',
+   fling:'Ilha Estilingue',loop:'Ilha Laço',wind:'Ilha Moinho',door:'Ilha das Portas',cookie:'Ilha Biscoito',drift:'Ilha Correnteza',pipe:'Ilha Tubo',mirror:'Ilha Espelho',film:'Ilha Gelatina',buddy:'Ilha Amigos',sFling:'Estilingue',sLoop:'Laço',sWind:'Moinho',sDoor:'Portas',sCookie:'Biscoito',sDrift:'Correnteza',sPipe:'Tubo',sMirror:'Espelho',sFilm:'Gelatina',sBuddy:'Amigos',
+   howFling:'Puxe para trás em qualquer lugar e solte: jogue a gelatina no pote',howLoop:'Desenhe um círculo em volta das balinhas para pegá-las',
+   howWind:'Os ventiladores sopram a gelatina: voe com o vento até o pote',howDoor:'Grude num botão: a porta da mesma cor se abre',
+   howCookie:'Os biscoitos seguram você só uma vez: pulou, eles esfarelam',howDrift:'Veja para onde a água vai e depois circule as balinhas',
+   howPipe:'Entre num tubo: você sai do outro lado com a mesma velocidade',howMirror:'O espelho copia o seu círculo: pegue balinhas dos dois lados de uma vez',
+   howFilm:'A gelatina só deixa passar por um lado: do outro, você gruda',
+   howBuddy:'Os amigos dão as mãos: circule todos juntos para pegá-los',
+   lockPill:'🔒 ★ {0}',lockMsg:'Junte mais {0} ★ para abrir esta ilha',lockGo:'Pegue estrelas na {0}',opened:'Ilha nova!',
+   go:'Jogar sala {0}',cont:'Continuar sala {0}',roomLock:'trancada, passe primeiro a sala {0}',again:'Jogar de novo da sala 1',roomN:'Sala {0}',cleared:'Ilha completa!',
+   notes:'Notas de teste (só neste aparelho) · aberto {0} vezes · primeira ilha de cada vez: {1} · pulos entre ilhas: {2}',
+   road:'Caminho das estrelas',roadSub:'Cada ★ faz você avançar. Os visuais que você alcançar são seus para sempre.',roadNext:'Próximo visual em ★ {0}: faltam {1} ★',roadAll:'Você chegou ao fim do caminho das estrelas!',
+   roadBtn:'Caminho das estrelas, {0} de {1} estrelas',roadNew:'visual novo',close:'OK',wearing:'Usando',tapWear:'Toque para usar',need:'★ {0}',
+   newLook:'Visual novo: {0}!',sheetNext:'Caminho das estrelas: próximo visual em {0} ★',sheetNew:'Visual novo! Veja no mapa',sheetAll:'Caminho das estrelas: todos os visuais',
+   plain:'Normal',bow:'Laço',leaf:'Broto',party:'Chapéu de festa',flower:'Flor',prop:'Boné de hélice',crown:'Coroa',gold:'Gelatina dourada',
+   set:'Configurações',bkTitle:'Código de backup',bkWhy:'Seu progresso fica salvo só neste navegador, e o navegador pode apagá-lo. Guarde um código de backup num lugar seguro, como uma nota ou uma mensagem para você. Faça um novo depois de jogar mais.',
+   bkCopy:'Copiar meu código de backup',bkRestore:'Recuperar o progresso com um código',bkPaste:'Cole seu código de backup aqui',bkCheck:'Verificar o código',bkBack:'Voltar',
+   bkCopied:'Copiado! Cole numa nota ou numa mensagem para você.',bkManual:'Não deu para copiar sozinho. O código abaixo está selecionado: toque e segure nele, ou aperte Ctrl+C (⌘C no Mac), para copiar.',
+   bkEmpty:'Cole um código de backup primeiro.',bkBad:'Isso não é um código de backup do Jelly Fling.',bkBroken:'Este código está danificado ou incompleto. Copie o código inteiro de novo.',
+   bkOther:'Este código é de outro jogo.',bkNew:'Este código é de uma versão mais nova do Jelly Fling. Atualize o jogo primeiro.',bkLong:'É longo demais para ser um código de backup.',
+   bkNoStore:'Este navegador não deixa o jogo salvar, então os códigos de backup não funcionam aqui.',bkBig:'Seu jogo salvo é grande demais para um código de backup.',bkMakeFail:'Não deu para criar um código com este jogo salvo.',
+   bkFail:'Não deu para salvar neste aparelho. Nada mudou.',bkAsk:'Trocar seu progresso pelo progresso deste código?',bkInCode:'No código',bkNow:'Agora neste aparelho',
+   bkProg:'★ {0} · {1} de {2} ilhas abertas',bkLess:'O código tem menos progresso do que agora. Você vai perder parte do seu progresso.',
+   bkYes:'Trocar meu progresso',bkNo:'Cancelar',bkKept:'Nada mudou.',bkDone:'Pronto! Seu progresso voltou.'},
+ ru:{title:'Jelly Fling',sub:'10 островов · 60 комнат',play:'Играть',sound:'Лучше со звуком 🔊',langT:'Язык',langBtn:'Язык: {0}',sep:', ',colon:': ',
+   map:'Карта',restart:'Начать комнату заново',music:'Музыка',sfx:'Звуковые эффекты',stars:'★ {0}/{1}',
+   fling:'Остров Рогатка',loop:'Остров Кружок',wind:'Остров Мельница',door:'Остров Двери',cookie:'Остров Печенье',drift:'Остров Течение',pipe:'Остров Трубы',mirror:'Остров Зеркало',film:'Остров Желе',buddy:'Остров Друзья',sFling:'Рогатка',sLoop:'Кружок',sWind:'Мельница',sDoor:'Двери',sCookie:'Печенье',sDrift:'Течение',sPipe:'Трубы',sMirror:'Зеркало',sFilm:'Желе',sBuddy:'Друзья',
+   howFling:'Потяни назад где угодно и отпусти — забрось желе в банку',howLoop:'Обведи мармеладки кругом, чтобы поймать их',
+   howWind:'Вентиляторы сдувают желе — лети по ветру в банку',howDoor:'Прилипни к кнопке — откроется дверь того же цвета',
+   howCookie:'Печенье держит только один раз: спрыгнешь — и оно рассыплется',howDrift:'Посмотри, куда течёт вода, и обведи мармеладки',
+   howPipe:'Влети в трубу — вылетишь с другого конца так же быстро',howMirror:'Зеркало повторяет твой круг: лови мармеладки с обеих сторон сразу',
+   howFilm:'Сквозь желе можно пролететь только в одну сторону, а с другой оно липкое',
+   howBuddy:'Друзья держатся за руки: обведи их вместе, чтобы поймать',
+   lockPill:'🔒 ★ {0}',lockMsg:'Собери ещё {0} ★, чтобы открыть этот остров',lockGo:'Собери звёзды: {0}',opened:'Новый остров!',
+   go:'Играть: комната {0}',cont:'Дальше: комната {0}',roomLock:'закрыто, сначала пройди комнату {0}',again:'Снова с комнаты 1',roomN:'Комната {0}',cleared:'Остров пройден!',
+   notes:'Заметки теста (только на этом устройстве) · открыто раз: {0} · первый остров каждый раз: {1} · прыжков между островами: {2}',
+   road:'Звёздная дорога',roadSub:'Каждая ★ продвигает тебя вперёд. Полученные наряды остаются у тебя навсегда.',roadNext:'Следующий наряд на ★ {0} — ещё {1} ★',roadAll:'Звёздная дорога пройдена до конца!',
+   roadBtn:'Звёздная дорога, звёзд: {0} из {1}',roadNew:'новый наряд',close:'Готово',wearing:'Надето',tapWear:'Нажми, чтобы надеть',need:'★ {0}',
+   newLook:'Новый наряд: {0}!',sheetNext:'Звёздная дорога: до наряда ещё {0} ★',sheetNew:'Новый наряд! Посмотри на карте',sheetAll:'Звёздная дорога: все наряды получены',
+   plain:'Обычный',bow:'Бантик',leaf:'Росток',party:'Колпак',flower:'Цветок',prop:'Вертушка',crown:'Корона',gold:'Золотое желе',
+   set:'Настройки',bkTitle:'Код сохранения',bkWhy:'Прогресс хранится только в этом браузере, и браузер может его стереть. Сохрани код в надёжном месте — например, в заметке или в сообщении себе. Поиграв ещё, сделай новый код.',
+   bkCopy:'Скопировать мой код',bkRestore:'Вернуть прогресс по коду',bkPaste:'Вставь сюда свой код',bkCheck:'Проверить код',bkBack:'Назад',
+   bkCopied:'Скопировано! Вставь его в заметку или в сообщение себе.',bkManual:'Не получилось скопировать само. Код ниже выделен: нажми и подержи его или нажми Ctrl+C (⌘C на Mac), чтобы скопировать.',
+   bkEmpty:'Сначала вставь код.',bkBad:'Это не код сохранения Jelly Fling.',bkBroken:'Код повреждён или неполный. Скопируй весь код ещё раз.',
+   bkOther:'Этот код от другой игры.',bkNew:'Этот код из более новой версии Jelly Fling. Сначала обнови игру.',bkLong:'Это слишком длинно для кода сохранения.',
+   bkNoStore:'Этот браузер не даёт игре сохраняться, поэтому коды здесь не работают.',bkBig:'Сохранение слишком большое для кода.',bkMakeFail:'Не получилось сделать код из этого сохранения.',
+   bkFail:'Не получилось сохранить на этом устройстве. Ничего не изменилось.',bkAsk:'Заменить твой прогресс прогрессом из этого кода?',bkInCode:'В коде',bkNow:'Сейчас на устройстве',
+   bkProg:'★ {0} · открыто островов: {1} из {2}',bkLess:'В коде меньше прогресса, чем сейчас. Часть прогресса пропадёт.',
+   bkYes:'Заменить прогресс',bkNo:'Отмена',bkKept:'Ничего не изменилось.',bkDone:'Готово! Прогресс вернулся.'}
 };
-let LANG=(Q.get('lang')||lsGet('jfgame.lang')||'en')==='zh-Hant'?'zh-Hant':'en';
+// 0.16.0 語言清單＝選單的順序（英文、繁中在最前面＝原本的兩種）。名字用各自的文字寫：不會讀英文的人也找得到自己的語言；短碼放在頂端的地球鈕上
+const LANGS=['en','zh-Hant','zh-Hans','ja','ko','de','fr','es','it','pt-BR','ru'];
+const NAMES={en:'English','zh-Hant':'繁體中文','zh-Hans':'简体中文',ja:'日本語',ko:'한국어',de:'Deutsch',fr:'Français',es:'Español',it:'Italiano','pt-BR':'Português (Brasil)',ru:'Русский'};
+const SHORT={en:'EN','zh-Hant':'繁','zh-Hans':'简',ja:'日',ko:'한',de:'DE',fr:'FR',es:'ES',it:'IT','pt-BR':'PT',ru:'RU'};
+// 存檔／網址裡的語言字串 → 清單裡的代碼（大小寫、底線不計較：?lang=pt_br 也行）；認不得 → null
+const canon=v=>{if(typeof v!=='string'||!v.trim())return null;const s=v.trim().replace(/_/g,'-').toLowerCase();return LANGS.find(l=>l.toLowerCase()===s)||null;};
+// 開機的語言：網址 ?lang= 優先（認不得＝英文，跟 0.15.0 一樣不退回存檔）→ 存檔 jfgame.lang（0.15.0 以前存的 'en'／'zh-Hant' 照樣有效；認不得＝英文）→ 英文
+const qLang=Q.get('lang');
+let LANG=(qLang?canon(qLang):canon(lsGet('jfgame.lang')))||'en';
 const T=(k,...a)=>(L[LANG][k]||L.en[k]||k).replace(/\{(\d)\}/g,(m,i)=>a[i]);
 
 // ---- 群島的紀錄：英雄站在哪座島、每次打開第一座進的是哪座（「沒人要求時會自己打開哪一個」）----
@@ -178,8 +412,8 @@ function layout(){
   drag=null;camSnap();
 }
 addEventListener('resize',()=>{layout();pills();gearRow();});
-// 0.15.0 齒輪放哪：頂端那一排放得下（語言／音樂／音效一點都不用動）就放在語言鈕左邊；放不下（直向窄螢幕，中文的 English 鈕比較寬）就放第二排、音效鈕正下方，
-//   可視區往下讓一排。量的時候星星數用最長的（★ 180/180），玩家星星變多時齒輪不會突然換位置；只有換語言、轉螢幕才可能換
+// 0.15.0 齒輪放哪：頂端那一排放得下（語言／音樂／音效一點都不用動）就放在語言鈕左邊；放不下（直向窄螢幕）就放第二排、音效鈕正下方，
+//   可視區往下讓一排。0.16.0 起語言鈕固定 44 px（地球＋短碼），頂端一排多寬跟語言無關——只剩螢幕寬度與星星路按鈕的星數決定。量的時候星星數用最長的（★ 180/180），玩家星星變多時齒輪不會突然換位置；只有換語言、轉螢幕才可能換
 function gearRow(){
   if(flow!=='map')return;   // 標題畫面頂端列整個藏起來、島裡沒有齒輪：量不到也用不到，回地圖再量
   const g=$('bSet'),n=$('rN'),t=n.textContent,cl=document.body.classList;
@@ -208,7 +442,7 @@ function camStep(dt){
 // ---- 捲動地圖的輸入：手指／滑鼠上下拖、滾輪。移動 10 px 以內都還算「點」（點島不會被拖曳搶走）；拖過的那一下放手不算點島 ----
 //   「不算點」只吃同一下手勢的 click（下一次按下去就清掉）：不用時間窗——第一版用「放手後 400 ms 內的點擊都不算」，滑一下馬上點島會被吃掉（測試抓到）
 const SLOP=10;
-const onMap=e=>flow==='map'&&!roadOpen()&&!setOpen()&&!!e.target&&(e.target===cv||!!(e.target.closest&&e.target.closest('.isl-btn')));
+const onMap=e=>flow==='map'&&!roadOpen()&&!setOpen()&&!langOpen()&&!!e.target&&(e.target===cv||!!(e.target.closest&&e.target.closest('.isl-btn')));
 addEventListener('pointerdown',e=>{lastKey=false;eatClick=false;if(drag||e.button>0||!onMap(e))return;drag={id:e.pointerId,x0:e.clientX,y0:e.clientY,c0:camY,on:false,t:e.timeStamp,y:e.clientY,v:0};camV=0;},true);
 addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;
   if(!drag.on){if(camMax<=0||flow!=='map'||Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<SLOP)return;
@@ -225,9 +459,9 @@ addEventListener('keydown',()=>{lastKey=true;},true);
 
 // ---- 介面文字 ----
 function texts(){
-  document.documentElement.lang=LANG==='zh-Hant'?'zh-Hant':'en';
+  document.documentElement.lang=LANG;   // 0.16.0：讀屏的發音、CSS 的 :lang() 字型、瀏覽器的斷行都看這個
   $('tTitle').textContent=T('title');$('tSub').textContent=T('sub');$('bPlay').textContent=T('play');$('tSound').textContent=T('sound');
-  $('bLangT').textContent=T('lang');$('bLang').textContent=T('lang');
+  langUI();
   $('bMap').setAttribute('aria-label',T('map'));$('bRestart').setAttribute('aria-label',T('restart'));
   $('bMusic').setAttribute('aria-label',T('music'));$('bSfx').setAttribute('aria-label',T('sfx'));
   $('rTitle').textContent=T('road');$('rSub').textContent=T('roadSub');$('rClose').textContent=T('close');if(roadOpen())road();
@@ -237,7 +471,35 @@ function texts(){
   pills();if(flow==='map'||flow==='hop'){hudMap();card();}
   gearRow();
 }
-function setLang(l){LANG=l;lsSet('jfgame.lang',LANG);texts();}
+function setLang(l){LANG=canon(l)||'en';lsSet('jfgame.lang',LANG);texts();}
+// ---- 語言選單（0.16.0）：地圖頂端的地球鈕、標題畫面的語言鈕打開；樣子跟星星路／設定面板同一套。點一個語言＝換過去、關掉、焦點回到打開它的那顆鈕 ----
+//   為什麼是選單不是切換鈕：11 種語言用「按一下換下一種」要按 10 下才回得來，看不懂的語言還會把人困住；選單一眼看到全部、每個名字用自己的文字寫
+const langOpen=()=>!$('lgm').classList.contains('hide');
+const LGB=['hud','ovStart','isles','card'];   // 選單後面的東西：Tab 不到、讀屏不念（跟設定面板一樣用 inert）
+let lgFrom='bLang';
+for(const l of LANGS){const b=document.createElement('button');b.type='button';b.lang=l;b.dataset.lang=l;b.textContent=NAMES[l];b.onclick=()=>pickLang(l);$('lgList').append(b);}
+function langUI(){   // 地球鈕／標題語言鈕／選單的字（換語言時跟著換）
+  const lab=T('langBtn',NAMES[LANG]);$('bLang').setAttribute('aria-label',lab);$('bLangT').setAttribute('aria-label',lab);
+  $('bLangC').textContent=SHORT[LANG];$('bLangTN').textContent=NAMES[LANG];
+  $('lgTitle').textContent=T('langT');$('lgClose').textContent=T('close');
+  for(const b of $('lgList').children){const on=b.dataset.lang===LANG;b.setAttribute('aria-pressed',on);b.classList.toggle('on',on);}
+}
+function openLang(){
+  if((flow!=='map'&&flow!=='title')||roadOpen()||setOpen()||langOpen())return;   // 跳島中、島上都不開（島上沒有這顆鈕）
+  lgFrom=flow==='title'?'bLangT':'bLang';
+  if(started[at])IS[at].AU.sfx('ui');
+  langUI();$('lgm').classList.remove('hide');for(const id of LGB)$(id).inert=true;
+  const cur=$('lgList').querySelector('.on')||$('lgList').firstElementChild;cur.focus({preventScroll:true});
+}
+function closeLang(quiet){if(!langOpen())return;$('lgm').classList.add('hide');for(const id of LGB)$(id).inert=false;
+  if(!quiet){if(started[at])IS[at].AU.sfx('ui');const b=$(lgFrom);if(b&&b.offsetParent)b.focus({preventScroll:true});}}
+function pickLang(l){if(!langOpen()||!LANGS.includes(l))return;if(started[at])IS[at].AU.sfx('ui');setLang(l);closeLang(true);
+  const b=$(lgFrom);if(b&&b.offsetParent)b.focus({preventScroll:true});}
+// 方向鍵在選單裡移動（上下＝隔一排，Home／End＝第一個／最後一個）；Tab 照樣一個一個走
+$('lgList').addEventListener('keydown',e=>{const bs=[...$('lgList').children],i=bs.indexOf(document.activeElement);if(i<0)return;
+  const cols=Math.max(1,getComputedStyle($('lgList')).gridTemplateColumns.split(' ').filter(Boolean).length);
+  const j={ArrowRight:i+1,ArrowLeft:i-1,ArrowDown:i+cols,ArrowUp:i-cols,Home:0,End:bs.length-1}[e.key];
+  if(j===undefined)return;bs[Math.max(0,Math.min(bs.length-1,j))].focus();e.preventDefault();});
 function pills(){
   for(const id of MAP){const b=$(BTN[id]);
     if(PH[id]){b.classList.add('locked');b.querySelector('b').textContent=T('door');b.querySelector('i').textContent=T('lockPill',30+10*PH[id]);continue;}   // 佔位島（dev）：用最長的島名，測最擠的情況
@@ -277,7 +539,7 @@ function road(){
     box.append(btn);}
 }
 function openRoad(){
-  if(flow!=='map'||roadOpen()||setOpen())return;
+  if(flow!=='map'||roadOpen()||setOpen()||langOpen())return;
   for(const [k] of LOOKS)if(H.got[k])H.seen[k]=1;saveH();
   if(started[at])IS[at].AU.sfx('ui');$('road').classList.remove('hide');road();hudMap();$('rClose').focus({preventScroll:true});
 }
@@ -393,7 +655,7 @@ function kRender(){
 }
 function kGo(step,msg,kind){kStep=step;kMsg=msg||'';kKind=kind||'';kRender();}
 function openSet(){
-  if(flow!=='map'||roadOpen()||setOpen())return;
+  if(flow!=='map'||roadOpen()||setOpen()||langOpen())return;
   kTok++;kRead=null;$('kCode').value='';kGo('main');
   if(started[at])IS[at].AU.sfx('ui');$('set').classList.remove('hide');for(const id of ['hud','isles','card'])$(id).inert=true;   // 面板後面的東西 Tab 不到、讀屏不念
   $('kCopy').focus({preventScroll:true});
@@ -460,8 +722,8 @@ function nudge(btn){nudges++;if(started[at])IS[at].AU.sfx('ui');
 if(DEV){const n=document.createElement('div');n.id='notes';$('card').append(n);}
 function notesText(){
   const el=$('notes');if(!el)return;
-  const firsts=H.pick.map(k=>ORDER.includes(k)?short(k):k).join(LANG==='zh-Hant'?'、':', ')||'—';
-  el.textContent=T('notes',H.opened,firsts,H.hops)+'\n'+ORDER.map(k=>T(k)+(LANG==='zh-Hant'?'：':': ')+IS[k].notes()).join('\n');
+  const firsts=H.pick.map(k=>ORDER.includes(k)?short(k):k).join(T('sep'))||'—';   // 0.16.0：頓號／逗號、全形／半形冒號跟著語言（字典裡的 sep、colon）
+  el.textContent=T('notes',H.opened,firsts,H.hops)+'\n'+ORDER.map(k=>T(k)+T('colon')+IS[k].notes()).join('\n');
   el.style.whiteSpace='pre-line';
 }
 
@@ -488,7 +750,7 @@ function checkUnlocks(){const n=total();for(const id of ORDER)if(locked(id)&&n>=
 function enter(id,i,replay,force){   // force：只有開發用入口（?dev=1&isle=…，JI.devEnter）會給——設計組在手機上直接進某一間，不看星星門檻
   if(flow!=='map'&&flow!=='isle'&&flow!=='title')return;   // 跳到一半不能進島
   if(locked(id)&&!force)return;
-  closeSet(true);   // 0.15.0：面板只在地圖上開；萬一開著（測試掛鉤直接進島）就先收起來
+  closeSet(true);closeLang(true);   // 0.15.0：面板只在地圖上開；萬一開著（測試掛鉤直接進島）就先收起來（0.16.0 語言選單也是）
   if(flow==='isle'&&cur)IS[cur].exit();
   if(flow==='title')$('ovStart').classList.add('hide');
   if(!picked){picked=true;H.pick.push(id);if(H.pick.length>12)H.pick.shift();}
@@ -510,7 +772,7 @@ function islandDone(id){   // 島上最後一間按「完成」
 }
 const busy=v=>{for(const A of engines())A.busy(v);};   // 跳島時所有引擎都先別預先算音
 function hopTo(id){
-  if(flow!=='map'||roadOpen()||setOpen())return;   // 0.15.0：設定面板開著也不跳
+  if(flow!=='map'||roadOpen()||setOpen()||langOpen())return;   // 0.15.0：設定面板開著也不跳（0.16.0 語言選單也是）
   if(id===at){bump=1;if(started[at])IS[at].AU.sfx('ui');return;}
   const from=at;at=id;H.at=id;H.hops++;saveH();
   sound(id);IS[id].AU.mood('calm');IS[id].AU.sfx('ui');
@@ -520,8 +782,8 @@ function hopTo(id){
 
 // ---- 按鈕 ----
 $('bPlay').onclick=()=>{H.opened++;saveH();sound(at);IS[at].AU.sfx('ui');$('ovStart').classList.add('hide');showMap();};
-$('bLangT').onclick=()=>setLang(LANG==='en'?'zh-Hant':'en');
-$('bLang').onclick=()=>{if(started[at])IS[at].AU.sfx('ui');setLang(LANG==='en'?'zh-Hant':'en');};
+$('bLangT').onclick=openLang;$('bLang').onclick=openLang;   // 0.16.0：打開語言選單（以前是英文⇄中文切換）
+$('lgClose').onclick=()=>closeLang();$('lgm').onclick=e=>{if(e.target===$('lgm'))closeLang();};   // 點選單外面＝關、什麼都不換
 $('bMap').onclick=toMap;
 $('bRoad').onclick=openRoad;$('rClose').onclick=closeRoad;$('road').onclick=e=>{if(e.target===$('road'))closeRoad();};
 $('bSet').onclick=openSet;$('kClose').onclick=()=>closeSet();$('set').onclick=e=>{if(e.target===$('set'))closeSet();};   // 0.15.0 設定：點面板外面＝關（確認畫面點外面＝取消，什麼都不變）
@@ -533,7 +795,7 @@ $('bNext').onclick=()=>{if(flow==='isle')IS[cur].next();};
 $('bAgain').onclick=()=>{if(flow==='isle')IS[cur].again();};
 $('bMusic').onclick=()=>{const on=$('bMusic').getAttribute('aria-pressed')!=='true';$('bMusic').setAttribute('aria-pressed',on);for(const A of engines())A.setMusic(on);};
 $('bSfx').onclick=()=>{const on=$('bSfx').getAttribute('aria-pressed')!=='true';$('bSfx').setAttribute('aria-pressed',on);for(const A of engines())A.setSfx(on);};
-addEventListener('keydown',e=>{if(flow==='isle'&&(e.key==='m'||e.key==='M')){toMap();e.preventDefault();}else if(e.key==='Escape'&&roadOpen()){closeRoad();e.preventDefault();}else if(e.key==='Escape'&&setOpen()){closeSet();e.preventDefault();}});
+addEventListener('keydown',e=>{if(flow==='isle'&&(e.key==='m'||e.key==='M')){toMap();e.preventDefault();}else if(e.key==='Escape'&&roadOpen()){closeRoad();e.preventDefault();}else if(e.key==='Escape'&&setOpen()){closeSet();e.preventDefault();}else if(e.key==='Escape'&&langOpen()){closeLang();e.preventDefault();}});
 
 // ---- 地圖繪圖 ----
 function rr(c,x,y,w,h,r){c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h);}
@@ -770,8 +1032,8 @@ function drawMap(t,dt){
   const cele=celeQ[0];
   if(cele){cele.t+=dt;const p=POS[cele.id],k=Math.min(1,cele.t/0.3),f=cele.t>2.2?1-(cele.t-2.2)/0.5:1;
     if(f<=0){celeQ.shift();if(celeQ.length){confetti(celeQ[0].id);cheer();}}
-    else{let fs=Math.round(Math.max(20,Math.min(34,IR*0.36)));const txt=cele.kind==='hat'?T('newLook',T(cele.arg)):T(cele.kind==='open'?'opened':'cleared');cx.globalAlpha=f;cx.font=`900 ${fs}px ui-rounded,system-ui,sans-serif`;cx.textAlign='center';cx.textBaseline='middle';
-      while(fs>12&&cx.measureText(txt).width>VW-28){fs--;cx.font=`900 ${fs}px ui-rounded,system-ui,sans-serif`;}   // 長的英文（New look: Propeller cap!）在窄螢幕縮字，不跑出畫面
+    else{let fs=Math.round(Math.max(20,Math.min(34,IR*0.36)));const txt=cele.kind==='hat'?T('newLook',T(cele.arg)):T(cele.kind==='open'?'opened':'cleared');cx.globalAlpha=f;cx.font=`900 ${fs}px ${cfont()}`;cx.textAlign='center';cx.textBaseline='middle';
+      while(fs>12&&cx.measureText(txt).width>VW-28){fs--;cx.font=`900 ${fs}px ${cfont()}`;}   // 長的英文（New look: Propeller cap!）在窄螢幕縮字，不跑出畫面
       const tw=cx.measureText(txt).width/2+8,x=Math.max(tw,Math.min(VW-tw,p.x)),y=Math.max(hudB+fs*0.7,celeSpot(cele,fs,tw,x)+(1-k)*10-camR);celeDraw={txt,fs,left:x-tw+8,right:x+tw-8,top:y-fs*0.6};/* y 不小於 hudB：不鑽到頂端按鈕底下 */cx.globalAlpha=1;celeFx(txt,fs,x,y,f);}}
   if(!celeQ.length)celeFx(null);
 }
@@ -786,12 +1048,18 @@ function celeSpot(c,fs,tw,x){
   const y=ys.find(y=>!R.some(q=>q.l<x+tw&&q.r>x-tw&&q.t<y+h&&q.b>y-h));
   c.spot={key,y:y===undefined?ys[0]:y,pick:ys.indexOf(y)};return c.spot.y;
 }
+// 畫布上的字（慶祝字）用哪一套字型（0.16.0）：英文、繁中、歐洲語言、俄文維持原本那串；简中／日／韓把那個語言的系統字型排前面——
+//   同一個漢字在中日韓字型裡長得不一樣（「直」「骨」…），不要讓日文借到中文的字形。沒有這些字型的裝置照樣往後找 system-ui。fling／loop 各有一份同樣的表（測試 41b 比對）
+const CFONT={'zh-Hans':"ui-rounded,'PingFang SC','Hiragino Sans GB','Noto Sans SC','Noto Sans CJK SC','Microsoft YaHei',system-ui,sans-serif",
+  ja:"ui-rounded,'Hiragino Maru Gothic ProN','Hiragino Sans','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',system-ui,sans-serif",
+  ko:"ui-rounded,'Apple SD Gothic Neo','Noto Sans KR','Noto Sans CJK KR','Malgun Gothic',system-ui,sans-serif"};
+const cfont=()=>CFONT[LANG]||'ui-rounded,system-ui,sans-serif';
 // 慶祝字（0.9.2）：畫在自己的小畫布 #fx 上，疊在島的名牌（DOM #isles）上面——以前畫在地圖畫布上，會被上面那座島的名牌蓋住。
 // 畫布只有字那麼大；字或大小變了才重畫，每幀只改位置與透明度。
 const fxc=$('fx'),fxx=fxc.getContext('2d');let fxKey='',fxW=0,fxH=0;
 function celeFx(txt,fs,x,y,a){
   if(txt==null){if(fxKey){fxKey='';fxc.classList.add('hide');}return;}
-  const key=txt+'|'+fs+'|'+DPR,font=`900 ${fs}px ui-rounded,system-ui,sans-serif`;
+  const key=txt+'|'+fs+'|'+DPR+'|'+LANG,font=`900 ${fs}px ${cfont()}`;
   if(key!==fxKey){fxKey=key;fxx.font=font;fxW=Math.ceil(fxx.measureText(txt).width+16);fxH=Math.ceil(fs*1.6);
     fxc.width=Math.round(fxW*DPR);fxc.height=Math.round(fxH*DPR);fxc.style.width=fxW+'px';fxc.style.height=fxH+'px';
     fxx.setTransform(DPR,0,0,DPR,0,0);fxx.font=font;fxx.textAlign='center';fxx.textBaseline='middle';fxx.lineWidth=6;fxx.lineJoin='round';
@@ -832,7 +1100,10 @@ window.JI={
   looks:()=>LOOKS.map(([k,n])=>({k,n,got:!!H.got[k],seen:!!H.seen[k]})),
   // 0.15.0 存檔備份碼（測試用）：make＝現在的碼（跟按「複製」拿到的同一個）；read＝讀一段字（不寫進任何東西）；progress＝碼裡／現在的 ★ 與開島數
   backup:{make:()=>makeCode(),read:t=>{const r=readCode(t);return r.ok?{ok:true,b:r.b,keys:Object.keys(r.m).sort(),m:r.m,progress:progressOf(r.m)}:r;},now:()=>nowProgress(),
-    get open(){return setOpen()},get step(){return kStep},get msg(){return kMsg}},openSet,closeSet
+    get open(){return setOpen()},get step(){return kStep},get msg(){return kMsg}},openSet,closeSet,
+  // 0.16.0 語言（測試用）：清單、名字、短碼、三本字典（hub／彈系／圈圈系）、現在的語言、選單開關、畫布字型
+  i18n:{langs:LANGS.slice(),names:{...NAMES},short:{...SHORT},dict:L,isles:{fling:window.JF&&window.JF.L10N,loop:window.GL&&window.GL.L10N},canon,get lang(){return LANG},
+    get open(){return langOpen()},font:()=>cfont(),fonts:CFONT},openLang,closeLang,pickLang
 };
 // 只給測試用（?dev=1）：地圖放 n 格（最多 10），真的島從第 first 格開始，其他格放假的佔位島（鎖著、最長的島名），驗 10 座島的版面／捲動。
 //   網址 ?dev=1&slots=10&first=5 也可以（重新整理後還在）。正式畫面（沒有 dev）永遠只有 ORDER 裡的島
