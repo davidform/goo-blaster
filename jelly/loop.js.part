@@ -21,6 +21,8 @@ const L={
    hintFlow:'The water carries the gummies to the whirlpool. Loop them there!',
    mi1:'Mirror, mirror',mi2:'Lying-down mirror',mi3:'Mind the twin',mi4:'Almost twins',mi5:'Snipper on the mirror',mi6:'Two mirrors',
    hintMirror:'The mirror copies your loop. Catch both sides at once!',
+   bu1:'Hold hands',bu2:'Stretch the loop',bu3:'Spike in the middle',bu4:'Round the snipper',bu5:'Three friends',bu6:'Everybody together',
+   hintBuddy:'Buddies hold hands. Loop them together!',held:'Buddies go together!',
    endT:'All 6 rooms done!',endS:'Can you catch them all with fewer loops?',roomN:'Room {0}',
    restartAll:'Play from room 1',restart:'Restart room',music:'Music',sfx:'Sound effects',
    notes:'visits {0} · {1} min · replays of cleared rooms {2} · loops {3} (missed {4}, snipped {5}, popped {6}) · catches of 5+: {7} · touch/mouse/pen {8}'},
@@ -34,6 +36,8 @@ const L={
    hintFlow:'水會把軟糖帶到漩渦，在那裡把牠們圈起來！',
    mi1:'鏡子鏡子',mi2:'躺下來的鏡子',mi3:'小心雙胞胎',mi4:'差一點的雙胞胎',mi5:'鏡子上的剪剪蟲',mi6:'兩面鏡子',
    hintMirror:'鏡子會照出一模一樣的圈，兩邊一起抓！',
+   bu1:'手牽手',bu2:'把圈拉長',bu3:'中間有刺',bu4:'繞過剪剪蟲',bu5:'三個好朋友',bu6:'大家手牽手',
+   hintBuddy:'手牽手的好朋友要圈在同一個圈裡！',held:'好朋友要一起抓！',
    endT:'6 個房間都過了！',endS:'可以用更少圈把軟糖全部抓完嗎？',roomN:'第 {0} 間',
    restartAll:'從第 1 間重玩',restart:'重來這一間',music:'音樂',sfx:'音效',
    notes:'進島 {0} 次 · {1} 分鐘 · 過關後重玩 {2} 次 · 畫了 {3} 圈（沒圈到 {4}、被剪斷 {5}、碰到尖刺 {6}）· 一次圈 5 隻以上 {7} 次 · 觸控／滑鼠／觸控筆 {8}'}
@@ -98,6 +102,12 @@ const mirOf=d=>d&&d.mirror||null,tw=(d,P)=>mirOf(d)?C.twinsOf(d.mirror,P):[];
 let mirN={twins:0,spikeGlow:0,ghost:0};   // 測試用：這一幀畫了幾條雙胞胎線、幾顆刺在發亮、幾個鏡中的影子
 const HUES=['#ff6b8b','#ffcf3f','#a67bff','#72d65a','#ff9f43','#4fc3f7','#ff7ad9','#5ee0b4'];
 const HUED=['#9c2142','#9a6a00','#5b34b0','#2f7a1f','#a34f00','#1a6d99','#9c2a83','#1d7d5c'];
+// 手牽手島（0.13.0）：手牽手的一組同一個顏色（＝那一組第一隻的顏色）；沒牽手的避開這些顏色（不然看起來像同一組）。舊房間沒有 links＝每隻照舊用自己的編號
+const HIXS=new WeakMap();
+function hix(d,i){if(!d||!d.links)return i%8;let H=HIXS.get(d);if(!H){H=[];const used=new Set();d.links.forEach(G=>{const h=G[0]%8;G.forEach(id=>{H[id]=h;});used.add(h);});
+  for(let k=0;k<d.n;k++)if(H[k]===undefined){let h=k%8;for(let t=0;t<8&&used.has(h);t++)h=(h+1)%8;H[k]=h;}HIXS.set(d,H);}return H[i];}
+let budN={ropes:0,taut:0,tug:0};   // 測試用：這一幀畫了幾條糖繩、幾條被拉直（預覽會拆開那一組）、幾隻正在被拉回去
+const groupOf=(d,id)=>d&&d.links?d.links.find(G=>G.includes(id))||null:null;
 function loadRoom(i,isReplay){
   ri=i;def=roomDef(isle,i);st=C.newState(def);acc=0;loops=0;banner=1.6;wt=0;line=null;drawing=null;preview=null;anims=[];parts=[];winT=-1;outT=-1;
   AU.shakerEnd();
@@ -172,7 +182,7 @@ function finish(cancel){
   if(!ln||ln.broken){drawing=null;return;}
   if(cancel){anims.push({k:'fade',t:0,pts:ln.pts.slice()});for(const Q of tw(def,ln.pts))anims.push({k:'fade',t:0,pts:Q,twin:1});drawing=null;return;}
   const ev=C.evaluate(ln,st);
-  lastLoop={why:ev.why,caught:ev.caught.length,counted:ev.why!=='small',len:Math.round(ln.len)};
+  lastLoop={why:ev.why,caught:ev.caught.length,counted:ev.why!=='small',len:Math.round(ln.len)};if(ev.held)lastLoop.held=ev.held.length;   // 手牽手島：被糖繩拉住幾隻（舊房間沒有這個欄位）
   if(ev.why==='small'){anims.push({k:'fade',t:0,pts:ln.pts.slice()});for(const Q of tw(def,ln.pts))anims.push({k:'fade',t:0,pts:Q,twin:1});drawing=null;return;}   // 點一下、畫太小：不算一圈
   if(ev.why==='cutIn'){
     countLoop('snip');const c=st.cut;
@@ -181,12 +191,12 @@ function finish(cancel){
     anims.push({k:'text',t:0,x:c.x,y:c.y-24,s:T('snip'),col:'#e5405e'});burst(c.x,c.y,14,'#e5405e',150,0.45);AU.sfx('snip');
   }else if(!ev.caught.length){
     countLoop('empty');anims.push({k:'retract',t:0,pts:ln.pts.slice(),at:0,col:'#9fb6c2'});for(const Q of tw(def,ln.pts))anims.push({k:'retract',t:0,pts:Q,at:0,col:'#9fb6c2',twin:1});
-    const [x,y]=centroid(ln.pts);anims.push({k:'text',t:0,x,y,s:T('empty'),col:'#5d7c8c'});AU.sfx('empty');
+    if(ev.why==='held')heldFx(ev.held);else{const [x,y]=centroid(ln.pts);anims.push({k:'text',t:0,x,y,s:T('empty'),col:'#5d7c8c'});}AU.sfx('empty');   // 手牽手島：只圈到一部分＝被拉回去（統計算「沒圈到」，存檔格式不變）
   }else{
     const n=ev.caught.length;countLoop(n>=5?'big':null);
     const gs=ev.caught.map(id=>{const a=st.g[id];return {id,x:a.x,y:a.y};});
     const [cx0,cy0]=centroid(gs.map(g=>[g.x,g.y]));
-    C.capture(st,ev.caught);
+    C.capture(st,ev.caught);if(ev.held&&ev.held.length)heldFx(ev.held);   // 手牽手島：這一圈抓到別的，但有一組只圈到一部分 → 那一組被拉回去
     if(mirOf(def)){   // 鏡子島：每個圈各自收緊、把圈在自己裡面的軟糖帶走（一隻只跟一個圈走：先看自己的圈，再看雙胞胎）；沒抓到東西的圈直接收掉
       const Ps=[ln.pts.slice(),...tw(def,ln.pts)],own=new Set();
       Ps.forEach((Q,k)=>{const mine=gs.filter(g=>!own.has(g.id)&&C.inside(Q,g.x,g.y));mine.forEach(g=>own.add(g.id));
@@ -199,6 +209,14 @@ function finish(cancel){
     hud();
   }
   drawing=null;checkOut();
+}
+function heldFx(ids){   // 手牽手島：被拉住的那幾隻往自己那一組的中間抖一抖＋「好朋友要一起抓！」
+  const c={};for(const id of ids){const G=groupOf(def,id)||[id];let x=0,y=0;G.forEach(j=>{x+=st.g[j].x;y+=st.g[j].y;});x/=G.length;y/=G.length;
+    const a=st.g[id],l=Math.hypot(x-a.x,y-a.y)||1;c[id]=[(x-a.x)/l,(y-a.y)/l];}
+  anims.push({k:'tug',t:0,c});
+  // 字的半寬（房間單位）用量的：英文「Buddies go together!」約 208 單位寬，固定夾在 100～260 的話最左邊會超出場地 4 單位（280 寬的螢幕會切到一點點）
+  const s=T('held');cx.save();cx.font=`900 ${Math.round(20*SC)}px ui-rounded,system-ui,sans-serif`;const hw=Math.min(C.W0/2,cx.measureText(s).width/SC/2+4);cx.restore();
+  const [x,y]=centroid(ids.map(id=>[st.g[id].x,st.g[id].y]));anims.push({k:'text',t:0,x:Math.max(hw,Math.min(C.W0-hw,x)),y:Math.max(44,y-30),s,col:'#ff6b8b'});
 }
 function nearestIdx(P,x,y){let b=0,bd=1e9;P.forEach((p,i)=>{const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;b=i;}});return b;}
 
@@ -300,6 +318,52 @@ function mirrorBg(){
   cx.restore();
   cx.strokeStyle='#e3a6cc';cx.lineWidth=Math.max(3,5*SC);rr(x+1.5,y+1.5,w-3,h-3,15*SC);cx.stroke();
 }
+// ---- 手牽手島（0.13.0）：野餐布地板（奶油色＋淡紅格子，橫條直條交叉的地方深一點）；跟圈圈島的薄荷綠、鏡子島的粉紫、漂漂島的水藍分得開 ----
+function buddyBg(){
+  const x=wx(0),y=wy(0),w=C.W0*SC,h=C.H0*SC;
+  const g=cx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'#fffaf0');g.addColorStop(1,'#fdecdc');
+  cx.fillStyle=g;rr(x,y,w,h,16*SC);cx.fill();
+  cx.save();rr(x,y,w,h,16*SC);cx.clip();cx.fillStyle='rgba(226,86,92,.11)';
+  for(let gx=0;gx<C.W0;gx+=60)cx.fillRect(wx(gx),y,30*SC,h);
+  for(let gy=0;gy<C.H0;gy+=60)cx.fillRect(x,wy(gy),w,30*SC);
+  cx.restore();
+  cx.strokeStyle='#e8a59a';cx.lineWidth=Math.max(3,5*SC);rr(x+1.5,y+1.5,w-3,h-3,15*SC);cx.stroke();
+}
+// 被拉住的軟糖（放手時只圈到一部分）：往同一組的中間一抖一抖，0.6 秒（只是畫面，軟糖的位置沒有動）
+function tugAt(id){for(const a of anims)if(a.k==='tug'&&a.c[id]){const k=Math.min(1,a.t/0.6),m=6*Math.abs(Math.sin(a.t*18))*(1-k);return [a.c[id][0]*m,a.c[id][1]*m];}return null;}
+// 糖繩：同一組相鄰的兩隻之間一條（深色外框＋那一組的顏色＋白色的扭紋），鬆鬆地往下垂、輕輕晃；
+//   畫線時預覽會把這一組拆開（只圈到一部分）→ 糖繩拉直、外框一閃一閃的紅（放手就會被拉回來）；被拉住的那一下也拉直
+function ropeDraw(now){
+  budN.ropes=0;budN.taut=0;budN.tug=0;if(!def||!def.links||!st)return;
+  const held=new Set(preview&&preview.held||[]);
+  for(const G of def.links){const h=hix(def,G[0]),taut=G.some(id=>held.has(id)||tugAt(id));
+    for(let k=1;k<G.length;k++){const A=st.g[G[k-1]],B=st.g[G[k]];if(!A.alive||!B.alive)continue;
+      const ta=tugAt(A.id)||[0,0],tb=tugAt(B.id)||[0,0],ax=A.x+ta[0],ay=A.y+ta[1],bx=B.x+tb[0],by=B.y+tb[1];
+      const L=Math.hypot(bx-ax,by-ay)||1,sag=taut?0:Math.min(22,L*0.14)*(1+0.12*Math.sin(now*2+k)),mx=(ax+bx)/2,my=(ay+by)/2+sag;
+      const P=[];for(let j=0;j<=18;j++){const u=j/18,v=1-u;P.push([v*v*ax+2*u*v*mx+u*u*bx,v*v*ay+2*u*v*my+u*u*by]);}
+      cx.save();cx.lineCap='round';cx.lineJoin='round';pathOf(P);
+      cx.strokeStyle=taut?`rgba(229,64,94,${0.65+0.35*Math.sin(now*16)})`:HUED[h];cx.lineWidth=Math.max(4,7.5*SC);cx.stroke();
+      cx.strokeStyle=HUES[h];cx.lineWidth=Math.max(2.5,4.5*SC);cx.stroke();
+      cx.setLineDash([3*SC,5*SC]);cx.lineDashOffset=0;cx.strokeStyle='rgba(255,255,255,.85)';cx.lineWidth=Math.max(1.2,1.8*SC);cx.stroke();
+      cx.restore();budN.ropes++;if(taut)budN.taut++;}}
+  for(const a of st.g)if(a.alive&&tugAt(a.id))budN.tug++;
+}
+// 示範圈（hintG）：把那幾隻包起來的圓角長圈＝凸包往外推 m（跟 tools/loop_bot.js 的長圈同一個做法）
+function hull2(P){P=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);if(P.length<3)return P;const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+  const lo=[],up=[];for(const p of P){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p);}
+  for(let i=P.length-1;i>=0;i--){const p=P[i];while(up.length>=2&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p);}up.pop();lo.pop();return lo.concat(up);}
+function hullPath(pts,m,step){const H=hull2(pts),O=[];if(H.length===1){const n=Math.max(12,Math.ceil(2*Math.PI*m/step));for(let i=0;i<n;i++){const a=i/n*Math.PI*2;O.push([H[0][0]+Math.cos(a)*m,H[0][1]+Math.sin(a)*m]);}return O;}
+  const n=H.length,seg=[];for(let i=0;i<n;i++){const a=H[i],b=H[(i+1)%n],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;seg.push({a,b,nx:dy/l,ny:-dx/l,l});}
+  for(let i=0;i<n;i++){const s0=seg[(i+n-1)%n],s1=seg[i],v=s1.a;let t0=Math.atan2(s0.ny,s0.nx),t1=Math.atan2(s1.ny,s1.nx);while(t1<t0)t1+=Math.PI*2;
+    const k=Math.max(1,Math.ceil((t1-t0)*m/step));for(let j=0;j<k;j++){const t=t0+(t1-t0)*j/k;O.push([v[0]+Math.cos(t)*m,v[1]+Math.sin(t)*m]);}
+    const kk=Math.max(1,Math.floor(s1.l/step));for(let j=0;j<kk;j++){const u=j/kk;O.push([s1.a[0]+(s1.b[0]-s1.a[0])*u+s1.nx*m,s1.a[1]+(s1.b[1]-s1.a[1])*u+s1.ny*m]);}}
+  return O;}
+const hintPath=()=>hullPath(def.hintG.map(id=>[st.g[id].x,st.g[id].y]),26,5);
+function hintBuddy(now){   // 手牽手島的示範：半透明的手指沿著長圈把一組好朋友（＋旁邊那隻）整組包起來（圓圈包不住隔很遠的好朋友，示範也不用圓圈）
+  const k=(now*0.4)%1,e=Math.min(1,k/0.7),fade=k<0.8?1:1-(k-0.8)/0.2,H=hintPath(),P=H.slice(0,Math.max(2,Math.round(H.length*e)));
+  goo(P,0.4*fade);const q=P[P.length-1];
+  cx.save();cx.globalAlpha=fade;cx.font='34px system-ui';cx.textAlign='center';cx.textBaseline='middle';cx.fillText('👆',wx(q[0])+8,wy(q[1])+PEN_UP-8);cx.restore();
+}
 function sparkle(X,Y,r,a){cx.globalAlpha=a;cx.fillStyle='#ffffff';cx.beginPath();cx.moveTo(X,Y-r);cx.lineTo(X+r*0.28,Y-r*0.28);cx.lineTo(X+r,Y);cx.lineTo(X+r*0.28,Y+r*0.28);cx.lineTo(X,Y+r);cx.lineTo(X-r*0.28,Y+r*0.28);cx.lineTo(X-r,Y);cx.lineTo(X-r*0.28,Y-r*0.28);cx.closePath();cx.fill();cx.globalAlpha=1;}
 function mirrorDraw(now){   // 鏡子上慢慢滑過的小星星（每面鏡子 3 顆）
   const m=mirOf(def);if(!m)return;
@@ -338,18 +402,19 @@ function waterDraw(){
 function buildStatic(){
   stc.width=cv.width;stc.height=cv.height;cx=stc.getContext('2d');dotsPattern=null;
   cx.setTransform(DPR,0,0,DPR,0,0);
-  const bg=cx.createLinearGradient(0,0,0,VH);if(def.flow){bg.addColorStop(0,'#2449a3');bg.addColorStop(1,'#0d1c4d');}else if(def.mirror){bg.addColorStop(0,'#8a2f68');bg.addColorStop(1,'#2e0b24');}else{bg.addColorStop(0,'#1b5a73');bg.addColorStop(1,'#0c2333');}cx.fillStyle=bg;cx.fillRect(0,0,VW,VH);
+  const bg=cx.createLinearGradient(0,0,0,VH);if(def.flow){bg.addColorStop(0,'#2449a3');bg.addColorStop(1,'#0d1c4d');}else if(def.mirror){bg.addColorStop(0,'#8a2f68');bg.addColorStop(1,'#2e0b24');}else if(def.links){bg.addColorStop(0,'#a8323e');bg.addColorStop(1,'#3a0c14');}else{bg.addColorStop(0,'#1b5a73');bg.addColorStop(1,'#0c2333');}cx.fillStyle=bg;cx.fillRect(0,0,VW,VH);
   cx.save();cx.fillStyle='rgba(4,16,26,.35)';rr(wx(0)+2,wy(0)+6,C.W0*SC,C.H0*SC,16*SC);cx.fill();cx.restore();
-  if(def.flow)waterBg();else if(def.mirror)mirrorBg();else roomBg();def.spikes.forEach(spikeBall);
+  if(def.flow)waterBg();else if(def.mirror)mirrorBg();else if(def.links)buddyBg();else roomBg();def.spikes.forEach(spikeBall);
   cx=MAIN;
 }
-function gummy(a,i,now,hot,look){
+function gummy(a,i,now,hot,look,h){   // h＝顏色編號（不給＝i%8，跟以前一樣）
+  if(h===undefined)h=i%8;
   const x=wx(a.x),y=wy(a.y),r=C.GR*SC,bob=Math.sin(now*5+i*1.7),sq=hot?0.1*Math.sin(now*18+i):0.04*bob;
   const hy=hot?-Math.abs(Math.sin(now*9+i))*3*SC:0;
   if(hot){cx.fillStyle='rgba(255,255,255,.75)';cx.beginPath();cx.arc(x,y+hy,r*1.45,0,7);cx.fill();}
   cx.save();cx.translate(x,y+hy);cx.scale(1+sq,1-sq);
-  const g=cx.createRadialGradient(-r*0.35,-r*0.4,r*0.1,0,0,r);g.addColorStop(0,'#fff');g.addColorStop(0.25,HUES[i%8]);g.addColorStop(1,HUES[i%8]);
-  cx.fillStyle=g;cx.beginPath();cx.arc(0,0,r,0,7);cx.fill();cx.strokeStyle=HUED[i%8];cx.lineWidth=Math.max(1.5,2*SC);cx.stroke();
+  const g=cx.createRadialGradient(-r*0.35,-r*0.4,r*0.1,0,0,r);g.addColorStop(0,'#fff');g.addColorStop(0.25,HUES[h]);g.addColorStop(1,HUES[h]);
+  cx.fillStyle=g;cx.beginPath();cx.arc(0,0,r,0,7);cx.fill();cx.strokeStyle=HUED[h];cx.lineWidth=Math.max(1.5,2*SC);cx.stroke();
   cx.restore();
   const lm=Math.hypot(look.x,look.y)||1,lx=look.x/lm*r*0.16,ly=look.y/lm*r*0.16;
   const blink=!hot&&((now+i*0.73)%4.1)<0.12;
@@ -421,15 +486,15 @@ function animsDraw(dt,now){
     else if(a.k==='catch'){
       const k=Math.min(1,a.t/0.42),e=1-Math.pow(1-k,3),s=1-0.85*e;
       if(k<1){const P=a.pts.map(p=>[a.cx+(p[0]-a.cx)*s,a.cy+(p[1]-a.cy)*s]);pathOf(P,true);cx.fillStyle=a.twin?`rgba(255,143,203,${0.25*(1-k)})`:`rgba(63,214,194,${0.25*(1-k)})`;cx.fill();goo(P.concat([P[0]]),1,a.twin?TWIN_COL:null,a.twin?TWIN_EDGE:null);
-        a.gs.forEach(g=>gummy({x:g.x+(a.cx-g.x)*e,y:g.y+(a.cy-g.y)*e},g.id,now,true,{x:a.cx-g.x,y:a.cy-g.y}));}
+        a.gs.forEach(g=>gummy({x:g.x+(a.cx-g.x)*e,y:g.y+(a.cy-g.y)*e},g.id,now,true,{x:a.cx-g.x,y:a.cy-g.y},hix(def,g.id)));}
       else{const f=Math.min(1,(a.t-0.42)/0.35),x=a.cx,y=a.cy-f*40,r=(9+3*a.n)*SC*(1-0.5*f);
-        if(!a.popped){a.popped=1;burst(a.cx,a.cy,10+a.n*3,'#3fd6c2',140+a.n*12,0.5);a.gs.forEach(g=>burst(a.cx,a.cy,3,HUES[g.id%8],120,0.45));}
+        if(!a.popped){a.popped=1;burst(a.cx,a.cy,10+a.n*3,'#3fd6c2',140+a.n*12,0.5);a.gs.forEach(g=>burst(a.cx,a.cy,3,HUES[hix(def,g.id)],120,0.45));}
         cx.globalAlpha=1-f;cx.fillStyle='#3fd6c2';cx.strokeStyle='#0f5e57';cx.lineWidth=2;cx.beginPath();cx.arc(wx(x),wy(y),r,0,7);cx.fill();cx.stroke();cx.globalAlpha=1;}}
     else if(a.k==='text'){const k=Math.min(1,a.t/(a.big?1.2:0.8)),y=wy(a.y)-k*24*SC;cx.globalAlpha=1-Math.max(0,k-0.6)/0.4;
       cx.font=`900 ${Math.round((a.big?28:20)*SC*(a.big?1+0.15*Math.max(0,1-a.t*5):1))}px ui-rounded,system-ui,sans-serif`;cx.textAlign='center';cx.textBaseline='middle';
       cx.lineWidth=5*SC;cx.strokeStyle='#0f3a4a';cx.lineJoin='round';cx.strokeText(a.s,wx(a.x),y);cx.fillStyle=a.col;cx.fillText(a.s,wx(a.x),y);cx.globalAlpha=1;}
   }
-  anims=anims.filter(a=>a.t<(a.k==='catch'?0.8:a.k==='text'?(a.big?1.2:0.8):0.4));
+  anims=anims.filter(a=>a.t<(a.k==='catch'?0.8:a.k==='text'?(a.big?1.2:0.8):a.k==='tug'?0.6:0.4));
 }
 function wrapLines(text,maxW){const words=LANG==='zh-Hant'?[...text]:text.split(' '),sep=LANG==='zh-Hant'?'':' ',out=[];let ln='';
   for(const w of words){const tryL=ln?ln+sep+w:w;if(cx.measureText(tryL).width>maxW&&ln){out.push(ln);ln=w;}else ln=tryL;}if(ln)out.push(ln);return out;}
@@ -439,6 +504,7 @@ function hintCenter(){if(def.flow&&def.flow.whirls.length)return {x:def.flow.whi
   let x=0,y=0;al.forEach(a=>{x+=a.x;y+=a.y});return {x:x/al.length,y:y/al.length};}
 function hintDraw(now){
   if(!hintOn())return;
+  if(def.hintG){hintBuddy(now);return;}
   // 第一次：半透明的手指在軟糖最多的地方畫一圈
   const c=hintCenter(),R=Math.min(90,def.ink*0.9/(2*Math.PI))*0.85,k=(now*0.45)%1,e=Math.min(1,k/0.7),fade=k<0.8?1:1-(k-0.8)/0.2;
   const P=[];for(let i=0;i<=40*e;i++){const a=-Math.PI/2+i/40*Math.PI*2;P.push([c.x+Math.cos(a)*R,c.y+Math.sin(a)*R*0.9]);}
@@ -454,7 +520,7 @@ function hintText(){
   if(bandB>=fs*2.6){cxT=VW/2;cyT=RY+C.H0*SC+bandB/2;maxW=VW-24;}
   else if(bandR>=140){cxT=RX+C.W0*SC+bandR/2+4;cyT=RY+C.H0*SC/2;maxW=bandR-16;}
   else{cxT=RX+C.W0*SC/2;cyT=RY+C.H0*SC*0.12;maxW=C.W0*SC-40;}
-  const Ls=wrapLines(T(def.flow?'hintFlow':def.mirror?'hintMirror':'hintDraw'),maxW),lh=fs*1.3;fit.hint=Math.max(...Ls.map(l=>cx.measureText(l).width));fit.hintMax=maxW;
+  const Ls=wrapLines(T(def.flow?'hintFlow':def.mirror?'hintMirror':def.links?'hintBuddy':'hintDraw'),maxW),lh=fs*1.3;fit.hint=Math.max(...Ls.map(l=>cx.measureText(l).width));fit.hintMax=maxW;
   Ls.forEach((ln,i)=>{const yy=cyT+(i-(Ls.length-1)/2)*lh;cx.lineWidth=5;cx.strokeStyle='rgba(8,30,44,.85)';cx.lineJoin='round';cx.strokeText(ln,cxT,yy);cx.fillStyle='#f3fffb';cx.fillText(ln,cxT,yy);});
   cx.restore();
 }
@@ -494,8 +560,9 @@ function draw(t,dt){
   waterDraw();mirrorDraw(t);
   hintDraw(t);
   const hot=new Set(preview&&preview.ok?preview.caught:[]),pen=line&&line.pts.length?line.pts[line.pts.length-1]:null;
+  ropeDraw(t);   // 手牽手島的糖繩：在線的下面、軟糖的下面
   lineDraw(t);
-  st.g.forEach((a,i)=>{if(!a.alive)return;const look=pen&&drawing?{x:pen[0]-a.x,y:pen[1]-a.y}:{x:a.vx,y:a.vy};gummy(a,i,t,hot.has(a.id),look);});
+  st.g.forEach((a,i)=>{if(!a.alive)return;const look=pen&&drawing?{x:pen[0]-a.x,y:pen[1]-a.y}:{x:a.vx,y:a.vy};const tg=tugAt(a.id,t);gummy(tg?{x:a.x+tg[0],y:a.y+tg[1]}:a,i,t,hot.has(a.id),look,def.links?hix(def,i):undefined);});
   const warn=!!(drawing&&line&&st.cut&&[line.pts,...twinsOf(line.pts)].some(Q=>Q.some(p=>Math.hypot(p[0]-st.cut.x,p[1]-st.cut.y)<C.CUT_R*3.2)));   // 鏡子島：雙胞胎線靠近也警告
   hazardDraw(t);
   cutter(t,warn||(preview&&preview.why==='cutIn'));
@@ -521,6 +588,7 @@ window.GL={
   get preview(){return preview},get lastLoop(){return lastLoop},get hint(){return hintOn()},get drawing(){return !!drawing},get line(){return line},
   get hold(){return holdNow()},get water(){return {t:wt,arrows:waterN}},get fit(){return {...fit}},
   get mirror(){return {...mirN}},twins:()=>line?twinsOf(line.pts):[],   // 測試：鏡子島這一幀畫了什麼（0.11.0）；現在這條線的雙胞胎
+  get buddy(){return {...budN}},get texts(){return anims.filter(a=>a.k==='text').map(a=>({x:a.x,y:a.y,s:a.s,big:!!a.big}))},hix:i=>hix(def,i),hullPath:(ids,m,step)=>hullPath(ids.map(id=>[st.g[id].x,st.g[id].y]),m||22,step||6),   // 測試：手牽手島這一幀畫了幾條糖繩（0.13.0）；一隻的顏色編號；把這幾隻包起來的長圈；飄起來的字（位置、內容）
   get parked(){const P=st&&PARKED.get(st);return P?P.size:0},   // 測試：這一間已經「咕嚕」過幾隻（0.9.1）
   waterTo:t=>{wt=t;},   // 測試：把水流動畫撥到某個時間（量「箭頭有在走」時不用真的等；真的等的話 CPU 忙時會剛好走滿一格、看起來沒動）
   get layout(){return {VW,VH,SC,RX,RY,PEN_UP}},get perf(){return {js:jsAvg,jsMax}},

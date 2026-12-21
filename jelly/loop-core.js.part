@@ -36,14 +36,26 @@ const ROOMS=[
  {key:'mi3',n:12,ink:460,seed:143,still:true,stars:[2,4],mirror:{x:180},hint:[92,170],at:[[77,162],[107,162],[92,186],[283,162],[253,162],[268,186],[85,358],[115,358],[100,334],[275,358],[245,358],[260,334]],spikes:[{x:330,y:100,r:14},{x:186,y:300,r:14}],cutter:null},
  {key:'mi4',n:12,ink:460,seed:149,still:true,stars:[3,5],mirror:{x:180},hint:[99,144],at:[[69,112],[99,112],[84,136],[231,176],[261,176],[246,152],[95,322],[125,322],[110,346],[267,386],[297,386],[282,362]],spikes:[{x:180,y:250,r:15}],cutter:null},
  {key:'mi5',n:10,ink:430,seed:155,still:true,stars:[3,5],mirror:{x:180},hint:[92,240],at:[[92,212],[92,240],[92,268],[268,212],[268,240],[268,268],[166,160],[194,160],[166,320],[194,320]],spikes:[],cutter:{speed:0,path:[[180,240]],dir:-1.5708}},
- {key:'mi6',n:15,ink:470,seed:161,still:true,stars:[3,5],mirror:{x:180,y:240},hint:[78,110],at:[[63,102],[93,102],[78,126],[241,132],[271,132],[256,156],[89,368],[119,368],[104,344],[275,388],[305,388],[290,364],[180,212],[180,240],[180,268]],spikes:[{x:334,y:448,r:14}],cutter:null}
+ {key:'mi6',n:15,ink:470,seed:161,still:true,stars:[3,5],mirror:{x:180,y:240},hint:[78,110],at:[[63,102],[93,102],[78,126],[241,132],[271,132],[256,156],[89,368],[119,368],[104,344],[275,388],[305,388],[290,364],[180,212],[180,240],[180,268]],spikes:[{x:334,y:448,r:14}],cutter:null},
+ // 手牽手島（0.13.0）：整間靜止（still，跟鏡子島一樣）。links＝誰跟誰手牽手（中間一條糖繩）：同一組要「整組」都在圈裡才抓得到，
+ //   只圈到一部分＝那一組被糖繩拉住、留在原地（這一圈其他軟糖照樣抓）。hintG＝第一次的示範圈要包住哪幾隻（拉長的圈，不是圓圈）。
+ //   stars 用 tools/loop_bot.js（ISLE=buddy WITHIN=1）＋求解器定（design/jelly-fling/history.md 0.13.0 的房間表）
+ // bu1 手牽手（教學：兩對好朋友，各自旁邊一隻）／bu2 把圈拉長（教學：好朋友隔很遠，圓圈包不住，要拉成長長的圈）
+ // bu3 中間有刺（糖繩中間有一顆刺：圈要胖一點或彎過去）／bu4 繞過剪剪蟲（剪剪蟲坐在糖繩上：圈要彎過去，不能把牠圈進來）
+ // bu5 三個好朋友（三隻牽成一串 L 形）／bu6 大家手牽手（一對、三隻一串、一對隔很遠，還有兩顆刺）
+ {key:'bu1',n:7,ink:600,seed:301,still:true,stars:[2,4],links:[[0,1],[3,4]],hintG:[0,1,2],at:[[96,140],[160,160],[116,206],[226,320],[282,356],[290,296],[214,384]],spikes:[],cutter:null},
+ {key:'bu2',n:6,ink:580,seed:303,still:true,stars:[2,4],links:[[0,1],[3,4]],hintG:[0,1,2],at:[[78,130],[282,130],[180,156],[100,262],[252,392],[190,310]],spikes:[],cutter:null},
+ {key:'bu3',n:6,ink:560,seed:307,still:true,stars:[4,6],links:[[0,1],[3,4]],hintG:[3,4],at:[[70,160],[230,160],[150,104],[120,330],[280,260],[290,340]],spikes:[{x:150,y:160,r:14},{x:200,y:295,r:14}],cutter:null},
+ {key:'bu4',n:6,ink:620,seed:311,still:true,stars:[3,5],links:[[0,1],[3,5]],hintG:[3,4,5],at:[[100,220],[260,220],[180,140],[90,380],[180,420],[270,380]],spikes:[],cutter:{speed:0,path:[[180,224]],dir:1.5708}},
+ {key:'bu5',n:8,ink:560,seed:313,still:true,stars:[3,5],links:[[0,1,2],[3,4]],hintG:[3,4],at:[[80,150],[80,262],[190,262],[250,130],[300,200],[150,200],[260,380],[130,400]],spikes:[{x:300,y:300,r:14}],cutter:null},
+ {key:'bu6',n:9,ink:600,seed:317,still:true,stars:[4,6],links:[[0,1],[2,3,4],[5,6]],hintG:[0,1],at:[[70,130],[190,104],[250,170],[300,240],[230,290],[60,360],[230,420],[130,250],[290,400]],spikes:[{x:130,y:117,r:14},{x:150,y:440,r:14}],cutter:null}
 ];
 // stars：[三星門檻, 兩星門檻]。0.5.0 起「三顆星才過關」→ 每一間的步數上限就是三星門檻 stars[0]（loop.js.part 的 LIM），
 //   第 1、2 間也一樣（超過就不可能三星，提早重來比讓你一直圈下去清楚）。三星門檻用 tools/loop_bot.js（WITHIN=1）定：
 //   三種打法（等聚集／馬上畫／隨便畫）裡最差的那種，每一回在門檻內抓完不到 10% 就加 1（0.5.0：r2 3→4、r6 4→5）。test_islands 第 3 節在真頁面上門檻內抓完。
 // 圈圈系的島（0.8.1）：同一個引擎可以開好幾座圈圈型的島。房間照 key 分島（跟彈系 fling.js.part 的 SETS 一樣）；
 //   ROOMS 是全部圈圈系的房間（新島的房間接在後面，圈圈島 r1～r6 的位置不動 → tools/loop_bot.js 的種子、數字不變）
-const SETS={loop:['r1','r2','r3','r4','r5','r6'],drift:['dr1','dr2','dr3','dr4','dr5','dr6'],mirror:['mi1','mi2','mi3','mi4','mi5','mi6']};
+const SETS={loop:['r1','r2','r3','r4','r5','r6'],drift:['dr1','dr2','dr3','dr4','dr5','dr6'],mirror:['mi1','mi2','mi3','mi4','mi5','mi6'],buddy:['bu1','bu2','bu3','bu4','bu5','bu6']};   // 0.13.0 第 10 座手牽手島
 // ---- 漂漂島（0.9.0）：會隨水流漂的軟糖 ----
 // 房間多一個 flow（有 flow 的房間不用 herd）：{streams:[{pts:[[x,y],…],w:水道寬,v:速度}], whirls:[{x,y,r:吸得到的範圍,v:速度,spin:1 順時針／-1 逆時針}]}
 // 水流只看「在哪裡」、不看「現在幾秒」：同一個位置永遠是同一個方向和速度（沒有漲退、沒有忽快忽慢）。
@@ -77,7 +89,8 @@ function newState(def){
     g.push({id:i,x,y,vx:0,vy:0,th:rnd()*Math.PI*2,alive:true});
   }
   const c=def.cutter?{x:def.cutter.path[0][0],y:def.cutter.path[0][1],i:1,dir:def.cutter.dir||0}:null;   // dir：鏡子島坐著不動的剪剪蟲面向哪裡（舊房間沒有這個欄位＝0，跟以前一樣）
-  return {t:0,g,cut:c,rnd,left:def.n};
+  const S={t:0,g,cut:c,rnd,left:def.n};if(def.links)S.links=def.links;   // 手牽手島（0.13.0）：誰跟誰手牽手（只有好朋友房間才多這個欄位，舊房間的狀態物件一模一樣）
+  return S;
 }
 function herdAt(def,t){const h=def.herd;if(!h)return {x:W0/2,y:H0/2,g:0};return {x:h.cx+h.ax*Math.sin(h.w1*t),y:h.cy+h.ay*Math.sin(h.w2*t+1.3),g:-Math.cos(2*Math.PI*t/h.period)};}
 function step(st,def){
@@ -155,8 +168,13 @@ function evaluate(line,st){
   if(P.length<3||line.len<MIN_LEN||enclosed(P)<MIN_AREA)return {ok:false,why:'small',caught:[]};
   const Ps=line.mir?[P,...twinsOf(line.mir,P)]:[P],inAny=(x,y)=>Ps.some(Q=>inside(Q,x,y));   // 鏡子島：自己的圈＋雙胞胎圈，圈在哪一個裡都算（聯集；同一隻只算一次）
   if(st.cut&&inAny(st.cut.x,st.cut.y))return {ok:false,why:'cutIn',caught:[]};
-  const caught=st.g.filter(a=>a.alive&&inAny(a.x,a.y)).map(a=>a.id);
-  return {ok:true,why:caught.length?null:'empty',caught};
+  let caught=st.g.filter(a=>a.alive&&inAny(a.x,a.y)).map(a=>a.id);
+  if(!st.links)return {ok:true,why:caught.length?null:'empty',caught};
+  // 手牽手島（0.13.0）：手牽手的一組（links 的每一組）要整組都在圈裡才抓得到；只圈到一部分＝那幾隻被糖繩拉住、留在原地（held），這一圈其他的照樣抓
+  const inS=new Set(caught),held=[];
+  for(const G of st.links){const live=G.filter(id=>st.g[id]&&st.g[id].alive);if(live.some(id=>inS.has(id))&&!live.every(id=>inS.has(id)))for(const id of live)if(inS.delete(id))held.push(id);}
+  caught=caught.filter(id=>inS.has(id));
+  return {ok:true,why:caught.length?null:held.length?'held':'empty',caught,held};
 }
 function capture(st,ids){for(const id of ids){const a=st.g[id];if(a.alive){a.alive=false;st.left--;}}}
 function starsFor(def,loops){return loops<=def.stars[0]?3:loops<=def.stars[1]?2:1;}

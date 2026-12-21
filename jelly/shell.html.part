@@ -30,6 +30,8 @@
   --soff:#a8577e;--txt:#fff0f6;--stk:#7a1e4c;--stk2:#4a1030;--hs:#2c0819;--sh1:rgba(140,34,88,.96);--sh2:rgba(92,20,56,.98);--note:#f7d6e5}
 [data-isl=film]{--ink:#2f3a06;--edge:#6b7f12;--plum:#2c3606;--b1:#fbfde9;--b2:#eef6c4;--b3:#f5fad8;--sh:#647a10;--off:#d2dca0;--offi:#e9efcd;
   --soff:#8a9a3e;--txt:#fbffe6;--stk:#4a5a08;--stk2:#2c3606;--hs:#1a2003;--sh1:rgba(86,104,14,.96);--sh2:rgba(56,68,8,.98);--note:#eef4cc}
+[data-isl=buddy]{--ink:#4d1216;--edge:#a8323e;--plum:#4a1015;--b1:#fff5f2;--b2:#ffdcd5;--b3:#ffeae5;--sh:#a8323e;--off:#e8b5ae;--offi:#f6dcd7;
+  --soff:#b0605a;--txt:#fff2ef;--stk:#7a1c24;--stk2:#4a1015;--hs:#2c080b;--sh1:rgba(150,36,44,.96);--sh2:rgba(96,22,28,.98);--note:#f9dcd6}
 html,body{margin:0;height:100%;background:var(--plum);overflow:hidden;touch-action:none;overscroll-behavior:none;
   -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
   font-family:ui-rounded,'Arial Rounded MT Bold','Segoe UI Rounded',system-ui,-apple-system,'Noto Sans TC','PingFang TC',sans-serif}

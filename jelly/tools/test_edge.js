@@ -16,10 +16,10 @@ const ROUTES={r1:[[272,0.9],[280,0.72]],r2:[[296,0.78],[248,0.66]],r3:[[284,0.72
   // 果凍膜島（0.12.0，tools/design.js solve 的 exampleAll，DEPTH=6）
   f1:[[279,0.6],[324,0.68]],f2:[[303,0.72],[276,0.76]],f3:[[0,0.12],[282,0.64],[276,0.84]],f4:[[246,0.64],[279,0.64]],f5:[[0,0.52],[267,0.88],[321,0.36]],f6:[[306,0.68],[276,0.92],[219,0.56]]};
 const SETS={fling:['r1','r2','r3','r4','b1','b2'],wind:['r5','r6','r7','w2','w1','w3'],door:['r8','r9','d1','r10','r11','r12'],cookie:['c1','c2','c3','c4','c5','c6'],pipe:['p1','p2','p3','p4','p5','p6'],film:['f1','f2','f3','f4','f5','f6']};
-const ISLES=['fling','loop','wind','door','cookie','drift','pipe','mirror','film'],BTN={fling:'#iFling',loop:'#iLoop',wind:'#iWind',door:'#iDoor',cookie:'#iCookie',drift:'#iDrift',pipe:'#iPipe',mirror:'#iMirror',film:'#iFilm'};   // 0.9.0：漂漂島放上地圖；0.10.0：糖管島；0.11.0：鏡子島；0.12.0：果凍膜島
-const UNLOCK=`try{if(!sessionStorage.getItem('ul')){sessionStorage.setItem('ul','1');localStorage.setItem('jfgame.hub',JSON.stringify({v:1,at:'fling',opened:0,pick:[],hops:0,cleared:{},unlocked:{wind:1,door:1,cookie:1,drift:1,pipe:1,mirror:1,film:1}}));}}catch(e){}`;   // 0.10.0 加 pipe（跟 test_islands 一樣）；0.11.0 加 mirror；0.12.0 加 film
+const ISLES=['fling','loop','wind','door','cookie','drift','pipe','mirror','film','buddy'],BTN={fling:'#iFling',loop:'#iLoop',wind:'#iWind',door:'#iDoor',cookie:'#iCookie',drift:'#iDrift',pipe:'#iPipe',mirror:'#iMirror',film:'#iFilm',buddy:'#iBuddy'};   // 0.9.0：漂漂島放上地圖；0.10.0：糖管島；0.11.0：鏡子島；0.12.0：果凍膜島；0.13.0：手牽手島
+const UNLOCK=`try{if(!sessionStorage.getItem('ul')){sessionStorage.setItem('ul','1');localStorage.setItem('jfgame.hub',JSON.stringify({v:1,at:'fling',opened:0,pick:[],hops:0,cleared:{},unlocked:{wind:1,door:1,cookie:1,drift:1,pipe:1,mirror:1,film:1,buddy:1}}));}}catch(e){}`;   // 0.10.0 加 pipe（跟 test_islands 一樣）；0.11.0 加 mirror；0.12.0 加 film；0.13.0 加 buddy
 // 0.9.0 漂漂島有門檻（★40）：GL.go(i,'drift') 跟 JF.go 一樣會被鎖擋住 → 要直接進漂漂島房間的測試先放這份「全部打開」的群島紀錄（用 o.seed）
-const HUB_OPEN=JSON.stringify({v:1,at:'fling',opened:0,pick:[],hops:0,cleared:{},unlocked:{wind:1,door:1,cookie:1,drift:1,pipe:1,mirror:1,film:1}});   // 0.10.0 加 pipe；0.11.0 加 mirror；0.12.0 加 film
+const HUB_OPEN=JSON.stringify({v:1,at:'fling',opened:0,pick:[],hops:0,cleared:{},unlocked:{wind:1,door:1,cookie:1,drift:1,pipe:1,mirror:1,film:1,buddy:1}});   // 0.10.0 加 pipe；0.11.0 加 mirror；0.12.0 加 film；0.13.0 加 buddy
 // 彈系島的紀錄：{key:best}（wins＝有星就算過）
 const flingSave=o=>`try{if(!sessionStorage.getItem('fs')){sessionStorage.setItem('fs','1');localStorage.setItem('jfgame.fling',JSON.stringify({v:3,plays:1,sec:0,rooms:Object.fromEntries(Object.entries(${JSON.stringify(o)}).map(([k,b])=>[k,{tries:1,wins:b?1:0,best:b,fewest:b?2:0,replays:0,pops:0}])),input:{screen:0,jelly:0,key:0}}));}}catch(e){}`;
 let pass=0,fail=0;const fails=[];
@@ -64,7 +64,7 @@ const MAPCHK=()=>{const J=e=>{const r=e.getBoundingClientRect();return {l:r.left
     return JI.stones()[i].filter(([x,y])=>[[0,0],[1,0],[-1,0],[0,1],[0,-1]].every(([dx,dy])=>see(x+dx*IR*0.1,y+dy*IR*0.065))).length;});
   JI.camTo(cam0);
   shown.forEach((v,i)=>{if(v<2)gap.push('path '+i+' shows '+v);});
-  return {shown:shown.join(),ok:ids.length===9&&gap.length===0&&pills.length===9&&seen.every(r=>inV(r)&&!ov(r,card))&&pairs&&inV(go)&&go.b<=card.b+0.5&&hud.length===4&&hp&&hud.every(r=>inV(r)&&r.w>=44&&r.h>=44)&&rb.scrollWidth<=rb.clientWidth+1,IR:JI.layout.IR,wide:JI.layout.wide,cam:JI.cam.max,pairs,hp,gap};};
+  return {shown:shown.join(),ok:ids.length===10&&gap.length===0&&pills.length===10&&seen.every(r=>inV(r)&&!ov(r,card))&&pairs&&inV(go)&&go.b<=card.b+0.5&&hud.length===4&&hp&&hud.every(r=>inV(r)&&r.w>=44&&r.h>=44)&&rb.scrollWidth<=rb.clientWidth+1,IR:JI.layout.IR,wide:JI.layout.wide,cam:JI.cam.max,pairs,hp,gap};};
 // 0.8.0 地圖會捲：一座一座捲過去（JI.camTo）再看——
 //   島整顆看得到：島心＋左右上下四點、名牌中心都打到「自己的」按鈕（沒被卡片、頂端按鈕、別座島的名牌蓋住）；島頂不鑽進頂端列、島和名牌不碰到卡片、名牌在畫面內
 //   每段跳石路捲到正中間：至少 2 顆整顆露出（中心＋四個邊點打到地圖畫布；透明的島按鈕不算蓋住），而且沒有任何一顆被名牌蓋到
@@ -143,7 +143,7 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
     await p.click('#bPlay');await toMapReady(p);await p.click('#cGo');await poll(p,()=>JI.cur==='fling'&&JF.state.mode==='stuck');
     const w=await flingRoom(p,'r1');await p.click('#bNext');await poll(p,()=>JF.room===1);await p.click('#bMap');await toMapReady(p);await hop(p,'loop');
     await p.click('#bRoad');const road=await poll(p,()=>JI.road);await p.click('#rClose');
-    ok(w&&road&&p._errs.length===0&&(await p.textContent('#iFling .pill i'))==='★ 3/18'&&(await p.textContent('#rN'))==='★ 3/162','storage blocked: still playable, star road opens',JSON.stringify(p._errs));
+    ok(w&&road&&p._errs.length===0&&(await p.textContent('#iFling .pill i'))==='★ 3/18'&&(await p.textContent('#rN'))==='★ 3/180','storage blocked: still playable, star road opens',JSON.stringify(p._errs));
     await p.context().close();
   }
 
@@ -609,8 +609,8 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
     const p=await open(b,{width:390,height:844},'?lang=zh-Hant',{init:flingSave(save)});await p.click('#bPlay');await toMapReady(p);await p.waitForTimeout(200);
     await hop(p,'cookie');
     const r=await p.evaluate(()=>({total:JI.total(),locked:JI.locked('cookie'),cele:JI.cele,q:JI.celeQ.length,pill:document.querySelector('#iCookie .pill i').textContent,how:document.getElementById('cHow').textContent,go:document.getElementById('cGo').textContent,card:document.getElementById('card').classList.contains('locked'),rn:document.getElementById('rN').textContent}));
-    const good=want?r.total===29&&r.locked&&r.card&&r.pill==='🔒 ★ 30'&&r.how==='再拿 1 顆 ★ 就能打開這座島'&&/^去.+拿星星$/.test(r.go)&&!/undefined|餅乾/.test(r.go)&&r.rn==='★ 29/162'
-      :r.total===30&&!r.locked&&!r.card&&r.pill==='★ 0/18'&&r.how==='餅乾只能站一次：從上面跳走，它就碎掉了'&&r.go==='開始第 1 間'&&r.rn==='★ 30/162';
+    const good=want?r.total===29&&r.locked&&r.card&&r.pill==='🔒 ★ 30'&&r.how==='再拿 1 顆 ★ 就能打開這座島'&&/^去.+拿星星$/.test(r.go)&&!/undefined|餅乾/.test(r.go)&&r.rn==='★ 29/180'
+      :r.total===30&&!r.locked&&!r.card&&r.pill==='★ 0/18'&&r.how==='餅乾只能站一次：從上面跳走，它就碎掉了'&&r.go==='開始第 1 間'&&r.rn==='★ 30/180';
     ok(good&&!r.cele&&r.q===0&&p._errs.length===0,`exactly ${nm} stars at boot: cookie island ${want?'locked (one more to go)':'open, no celebration'} (zh-Hant)`,JSON.stringify(r));
     await p.context().close();
   }
@@ -710,7 +710,8 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
     //   0.10.0：7 座（f l w d c d p）→ slots 最少 7、first 最大 3、mapSlots(5) 只能縮回 7 格
     //   0.11.0：8 座（f l w d c d p m）→ slots 最少 8、first 最大 2、mapSlots(5) 只能縮回 8 格
     //   0.12.0：9 座（f l w d c d p m f）→ slots 最少 9、first 最大 1、mapSlots(5) 只能縮回 9 格
-    ok(JSON.stringify(r)===JSON.stringify(['flwdcdpmf','flwdcdpmf_','flwdcdpmf_','_flwdcdpmf','_flwdcdpmf',{n10:10,n5:9,ph:0,ids:'fling,loop,wind,door,cookie,drift,pipe,mirror,film',st:8}]),'dev slots param: junk values clamp, no errors; going back down removes every placeholder (9 real islands)',JSON.stringify(r));
+    //   0.13.0：10 座（f l w d c d p m f b）＝SLOTS 10 格全滿 → 不管參數怎麼填都是 10 座真島、沒有佔位島（first 夾成 0）
+    ok(JSON.stringify(r)===JSON.stringify(['flwdcdpmfb','flwdcdpmfb','flwdcdpmfb','flwdcdpmfb','flwdcdpmfb',{n10:10,n5:10,ph:0,ids:'fling,loop,wind,door,cookie,drift,pipe,mirror,film,buddy',st:9}]),'dev slots param: junk values clamp, no errors; going back down removes every placeholder (10 real islands fill all 10 slots)',JSON.stringify(r));
   }
   {
     // 0.12.0：9 座島之後 1920×1080 也要捲（262 px）→ 捲不動的畫面換成 2560×1440（9 座島照樣一個畫面放得下）
@@ -719,7 +720,7 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
     await p.mouse.move(sea.x,sea.y);await p.mouse.down();for(let k=1;k<=8;k++)await p.mouse.move(sea.x,sea.y-20*k);const d=await p.evaluate(()=>JI.cam);await p.mouse.up();await p.mouse.wheel(0,200);await p.waitForTimeout(120);
     const c=await p.evaluate(()=>JI.cam),L=await p.evaluate(()=>JI.layout.pos.loop);
     await p.mouse.move(L.x,L.y);await p.mouse.down();await p.mouse.move(L.x+9,L.y+12);await p.mouse.up();const h=await poll(p,()=>JI.flow==='map'&&JI.at==='loop',null,4000);
-    ok(c.max===0&&c.y===0&&!d.drag&&!!h&&p._errs.length===0,'2560x1440 with 9 islands: nothing to scroll, drags and the wheel do nothing, a tap that slides 15 px still hops',JSON.stringify({max:c.max,y:c.y,drag:d.drag,h:!!h}));
+    ok(c.max===0&&c.y===0&&!d.drag&&!!h&&p._errs.length===0,'2560x1440 with 10 islands: nothing to scroll, drags and the wheel do nothing, a tap that slides 15 px still hops',JSON.stringify({max:c.max,y:c.y,drag:d.drag,h:!!h}));
     await p.context().close();
   }
 
@@ -818,19 +819,19 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
       r.ce=ce;r.mapN=r.save.mapN;r.unl=!!r.save.unlocked.drift;delete r.save;r.errs=p._errs.length;await p.context().close();return r;};
     // a.
     await safe('26a boot gate',async()=>{const a39=await boot(S39,hub({})),a40=await boot(S40,hub({})),n40=await boot(S40,hub({mapN:6}));
-      ok(a39.total===39&&a39.lk&&!a39.ce&&a39.mapN===9&&!a39.unl&&a40.total===40&&!a40.lk&&a40.ce==='drift:open'&&a40.mapN===9&&a40.unl&&n40.total===40&&!n40.lk&&!n40.ce&&n40.unl&&!a39.errs&&!a40.errs&&!n40.errs,
+      ok(a39.total===39&&a39.lk&&!a39.ce&&a39.mapN===10&&!a39.unl&&a40.total===40&&!a40.lk&&a40.ce==='drift:open'&&a40.mapN===10&&a40.unl&&n40.total===40&&!n40.lk&&!n40.ce&&n40.unl&&!a39.errs&&!a40.errs&&!n40.errs,
         'boot with an 0.8.1 hub: ★39 keeps Drift Island locked; ★40 opens it with a celebration on the first map; a 0.9.0 hub at ★40 opens it quietly (the 0.6.0 rule)',JSON.stringify({a39,a40,n40}));});
     // b.
     await safe('26b junk mapN',async()=>{const res=[];
       for(const v of ['"x"','-1','null','2.5','3','{}','true','99','[6]']){const h=hub({}).slice(0,-1)+`,"mapN":${v}}`;const r=await boot(S40,h);
-        const n=JSON.parse(v),want=typeof n==='number'&&n>=0&&n>=6?'quiet':'cele';res.push({v,want,ce:r.ce,mapN:r.mapN,unl:r.unl,errs:r.errs,ok:r.errs===0&&r.mapN===9&&r.unl&&!r.lk&&(want==='cele'?r.ce==='drift:open':!r.ce)});}
-      ok(res.every(x=>x.ok),'junk mapN in the hub save: no crash; saved as 9 after the first map (0.12.0); Drift Island opens (celebrated unless mapN already says 6+)',JSON.stringify(res));});
+        const n=JSON.parse(v),want=typeof n==='number'&&n>=0&&n>=6?'quiet':'cele';res.push({v,want,ce:r.ce,mapN:r.mapN,unl:r.unl,errs:r.errs,ok:r.errs===0&&r.mapN===10&&r.unl&&!r.lk&&(want==='cele'?r.ce==='drift:open':!r.ce)});}
+      ok(res.every(x=>x.ok),'junk mapN in the hub save: no crash; saved as 10 after the first map (0.13.0); Drift Island opens (celebrated unless mapN already says 6+)',JSON.stringify(res));});
     // c.
     for(const [nm,w,h] of [['fold',280,653],['se1',320,568],['square',600,600],['short-wide',740,360],['fhd',1920,1080],['ultrawide',2560,1080]])for(const lang of ['en','zh-Hant'])for(const open_ of [false,true]){
       await safe(`26c ${nm} ${lang} ${open_?'open':'fresh'}`,async()=>{
       const p=await open(b,{width:w,height:h},'?lang='+lang,{unlock:open_});await p.click('#bPlay');await toMapReady(p);await p.waitForTimeout(60);
       const s=await p.evaluate(MAPSCAN);const lk=await p.evaluate(()=>[...document.querySelectorAll('.isl-btn.locked')].map(e=>e.dataset.isl).join());
-      ok(s.n===9&&s.bad.length===0&&lk===(open_?'':'wind,door,cookie,drift,pipe,mirror,film')&&p._errs.length===0,`9 real islands on ${nm} ${w}x${h} ${lang} ${open_?'all open':'fresh'}: every island fully visible when scrolled to, 2+ whole stones per path, no stone or island under a name`,JSON.stringify({...s,lk}));
+      ok(s.n===10&&s.bad.length===0&&lk===(open_?'':'wind,door,cookie,drift,pipe,mirror,film,buddy')&&p._errs.length===0,`10 real islands on ${nm} ${w}x${h} ${lang} ${open_?'all open':'fresh'}: every island fully visible when scrolled to, 2+ whole stones per path, no stone or island under a name`,JSON.stringify({...s,lk}));
       if(lang==='en'&&!open_&&(nm==='fold'||nm==='short-wide'))await p.screenshot({path:`${OUT}/map6-${nm}.png`});
       await p.context().close();});}
     // d.
@@ -901,8 +902,8 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
     for(const [nm,w,h] of [['pixel',412,915],['iphone',390,844],['fold',280,653],['tablet',820,1180],['land',915,412],['fhd',1920,1080]])
       await safe('27a '+nm,async()=>{const p=await open(b,{width:w,height:h},'',{seed:OLD()});await p.click('#bPlay');await toMapReady(p);
         const m=await poll(p,CELECHK,null,9000);const v=m?await SEEN(p,m.fx):{want:0,seen:0};await p.screenshot({path:`${OUT}/cele-open-${nm}.png`});
-        // 0.11.0：★90 → 漂漂島、糖管島、鏡子島三則「開新島」排在一起（每則 2.7 秒＋鏡頭移動），6 秒等不到全部放完 → 12 秒；0.12.0：多一則果凍膜島 → 16 秒
-        const gone=await poll(p,()=>!JI.cele&&document.getElementById('fx').classList.contains('hide'),null,16000);
+        // 0.11.0：★90 → 漂漂島、糖管島、鏡子島三則「開新島」排在一起（每則 2.7 秒＋鏡頭移動），6 秒等不到全部放完 → 12 秒；0.12.0：多一則果凍膜島 → 16 秒；0.13.0：再多一則手牽手島 → 20 秒
+        const gone=await poll(p,()=>!JI.cele&&document.getElementById('fx').classList.contains('hide'),null,20000);
         const R={...m,fx:undefined,...v,ratio:v.want>=200?+(v.seen/v.want).toFixed(3):0,gone:!!gone};
         ok(!!m&&m.id==='drift'&&m.kind==='open'&&m.txt==='New island!'&&m.shown&&m.inF&&m.z&&m.op===1&&R.ratio>=0.95&&m.pills.length===0&&!m.hero&&m.inV&&!!gone&&p._errs.length===0,
           `"New island!" is not hidden by island pills ${nm}: own layer above the pills, ≥95% of the text visible in a screenshot, no pill or hero under it, on screen, layer hidden afterwards`,JSON.stringify(R));});
@@ -911,11 +912,11 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
     for(const [nm,w,h] of [['pixel',412,915],['land',915,412]])
       await safe('27d '+nm,async()=>{const p=await open(b,{width:w,height:h},'',{seed:NEW7()});await p.click('#bPlay');await toMapReady(p);
         const m=await poll(p,CELECHK,null,9000);const v=m?await SEEN(p,m.fx):{want:0,seen:0};const q=await p.evaluate(()=>JI.celeQ.map(c=>c.id+':'+c.kind).join());
-        const gone=await poll(p,()=>!JI.cele&&document.getElementById('fx').classList.contains('hide'),null,12000);   // 0.11.0：多一則鏡子島 → 9 秒；0.12.0：再多一則果凍膜島 → 12 秒
+        const gone=await poll(p,()=>!JI.cele&&document.getElementById('fx').classList.contains('hide'),null,16000);   // 0.11.0：多一則鏡子島 → 9 秒；0.12.0：再多一則果凍膜島 → 12 秒；0.13.0：再多一則手牽手島 → 16 秒
         const st=await p.evaluate(()=>({mapN:JSON.parse(localStorage.getItem('jfgame.hub')).mapN,lk:JI.locked('pipe')}));
         const R={...m,fx:undefined,...v,ratio:v.want>=200?+(v.seen/v.want).toFixed(3):0,q,gone:!!gone,...st};
-        ok(!!m&&m.id==='pipe'&&m.kind==='open'&&q==='pipe:open,mirror:open,film:open'&&m.shown&&m.op===1&&R.ratio>=0.95&&m.pills.length===0&&!m.hero&&m.inV&&!!gone&&st.mapN===9&&!st.lk&&p._errs.length===0,   // 0.11.0：★90 ≥ 60 → 鏡子島排在糖管島後面；0.12.0：★90 ≥ 70 → 果凍膜島再排後面
-          `a 0.9.2 player (map of 6 islands seen) gets "New island!" for Pipe Island (then, since 0.11.0 / 0.12.0, Mirror and Jelly Film Island; not Drift Island) ${nm}: fully visible, no pill or hero under it; the record now says 9 islands`,JSON.stringify(R));});
+        ok(!!m&&m.id==='pipe'&&m.kind==='open'&&q==='pipe:open,mirror:open,film:open,buddy:open'&&m.shown&&m.op===1&&R.ratio>=0.95&&m.pills.length===0&&!m.hero&&m.inV&&!!gone&&st.mapN===10&&!st.lk&&p._errs.length===0,   // 0.11.0：★90 ≥ 60 → 鏡子島排在糖管島後面；0.12.0：★90 ≥ 70 → 果凍膜島再排後面
+          `a 0.9.2 player (map of 6 islands seen) gets "New island!" for Pipe Island (then, since 0.11.0 / 0.12.0 / 0.13.0, Mirror, Jelly Film and Buddy Island; not Drift Island) ${nm}: fully visible, no pill or hero under it; the record now says 10 islands`,JSON.stringify(R));});
     // b.
     // ★69（彈系 54＋餅乾 15，圈圈島沒玩）→ 過了第 6 間 ★72＝金帽子的門檻：全破＋新帽子兩則慶祝排在一起
     //   0.10.0：mapN:99＝這份紀錄已經看過所有的島 → ★69 已過的新島（糖管島 ★50）開機時默默打開、不排「開新島」，這一節只看全破＋新帽子
@@ -1149,7 +1150,7 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
       for(let i=1;i<=36;i++){const a=i/36*Math.PI*2*0.97;await p.mouse.move(s.x+Math.cos(a)*r,s.y+Math.sin(a)*r);await p.waitForTimeout(8);}
       await p.mouse.up();await poll(p,()=>!GL.drawing);};
     // 0.10.1（基準）用同一套算法算出來的舊房間指紋：資料、SETS、600 步之後的狀態（node 的 loop-core.js.part；Chromium 的 Math.sin 跟 node 差最後一位，所以 600 步的狀態只在 node 比）
-    const OLD010={rooms:'fae5bded',sets:'aab1db06',step600:'29463c68',n:12};
+    const OLD010={rooms:'fae5bded',sets:'aab1db06',step600:'29463c68',n:12};   // 0.13.0：手牽手島的 bu1～bu6 加在鏡子島後面 → 「舊房間」也要排除 bu（比的還是同一批 12 間）
     const fnvS=`s=>{let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}return h.toString(16);}`;
 
     // a. 核心
@@ -1169,13 +1170,13 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
         const d6=D('mi6'),L6=C.newLine(d6);const seq=[[70,32],[60,32],[50,32],[40,32],[30,32],[26,32]];let res='';for(const [x,y] of seq){res=C.extend(L6,d6,x,y)||res;if(L6.broken)break;}
         const n6=L6.pts.length;o.diag={res,broken:L6.broken,more:C.extend(L6,d6,26,60),grew:L6.pts.length!==n6};
         // 舊房間
-        const old=C.ROOMS.filter(x=>!/^mi\d$/.test(x.key));
+        const old=C.ROOMS.filter(x=>!/^(mi|bu)\d$/.test(x.key));
         o.old={n:old.length,rooms:fnv(JSON.stringify(old)),sets:fnv(JSON.stringify({loop:C.SETS.loop,drift:C.SETS.drift})),line:[...new Set(old.map(x=>Object.keys(C.newLine(x)).join()))].join(' / '),
           dir:old.filter(x=>x.cutter).map(x=>x.key+':'+C.newState(x).cut.dir).join(),still:old.filter(x=>x.still||x.mirror||x.hint).map(x=>x.key).join()};
         o.mirSet=C.SETS.mirror.join();
         return o;},fnvS);
       const vm=require('vm'),cx={};vm.createContext(cx);vm.runInContext(fs.readFileSync(path.join(__dirname,'..','loop-core.js.part'),'utf8'),cx);const NC=cx.GLCORE,fnv=eval(fnvS);
-      const old=NC.ROOMS.filter(x=>!/^mi\d$/.test(x.key)),step600=fnv(old.map(x=>{const s=NC.newState(x);for(let i=0;i<600;i++)NC.step(s,x);return JSON.stringify(s);}).join('|'));
+      const old=NC.ROOMS.filter(x=>!/^(mi|bu)\d$/.test(x.key)),step600=fnv(old.map(x=>{const s=NC.newState(x);for(let i=0;i<600;i++)NC.step(s,x);return JSON.stringify(s);}).join('|'));
       ok(r.both===JSON.stringify([[[330,40],[180,240],[180,10]],[[30,440],[180,240],[180,470]],[[330,440],[180,240],[180,470]]])&&r.onAxis==='[[[180,77]]][[[12,240]]][]','core: two mirrors give 3 twins with the right coordinates; a point on the mirror maps onto itself; no mirror = no twin',JSON.stringify({both:r.both,onAxis:r.onAxis}));
       ok(r.cross.every(c=>c.ok&&!c.broken&&c.got===c.want&&c.uniq&&c.dropped===c.got.split(',').filter(Boolean).length&&c.got.length>0)&&r.cross[0].got==='1,4'&&r.cross[1].got==='12,13,14'&&r.cross[2].got==='6,7,8'&&r.cross[3].got==='12,13,14',
         'core: a loop across the mirror, and gummies standing on the mirror — caught = exactly the gummies inside any copy, each once; the count left goes down by exactly that',JSON.stringify(r.cross));
@@ -1226,14 +1227,14 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
     // e. 慶祝到一半轉螢幕；「新的島！」看得到（第 27 節的量法）
     await safe('29e rotate mid-celebration',async()=>{const p=await open(b,{width:412,height:915},'',{seed:{'jfgame.fling':FL72,'jfgame.loop':LPS([3,3,3,3,3,3]),'jfgame.hub':HUB7()}});
       await p.click('#bPlay');await toMapReady(p);
-      const on=await poll(p,()=>JI.cele&&JI.cele.id==='mirror'&&JI.cele.kind==='open'&&JI.cele.t>0.6&&!document.getElementById('fx').classList.contains('hide')&&JI.celeQ.length,null,8000);
+      const on=await poll(p,()=>JI.cele&&JI.cele.id==='mirror'&&JI.cele.kind==='open'&&JI.cele.t>0.6&&!document.getElementById('fx').classList.contains('hide')&&JI.celeQ.length,null,8000);   // 0.13.0：鏡子島、果凍膜島、手牽手島三則 → 3
       await p.setViewportSize({width:915,height:412});
       const after=await poll(p,()=>{const c=JI.cele,fx=document.getElementById('fx');if(!JI.layout.wide||!c||fx.classList.contains('hide'))return null;const r=fx.getBoundingClientRect();
         return r.left>=-0.5&&r.top>=-0.5&&r.right<=innerWidth+0.5&&r.bottom<=innerHeight+0.5&&{id:c.id,t:+c.t.toFixed(2),fx:[Math.round(r.left),Math.round(r.top),Math.round(r.right),Math.round(r.bottom)]};},null,4000);
-      const gone=await poll(p,()=>!JI.cele&&document.getElementById('fx').classList.contains('hide'),null,14000);   // 0.12.0：★90 ≥ 70 → 鏡子島後面多排一則果凍膜島 → 10→14 秒
+      const gone=await poll(p,()=>!JI.cele&&document.getElementById('fx').classList.contains('hide'),null,18000);   // 0.12.0：★90 ≥ 70 → 鏡子島後面多排一則果凍膜島 → 10→14 秒；0.13.0：★90 ≥ 80 → 再多一則手牽手島 → 18 秒
       const back=await poll(p,([s])=>new Function('id','return ('+s+')(id)')('fling'),[IVs],4000);const m=await p.evaluate(MAPCHK);const h=await p.evaluate(()=>JSON.parse(localStorage.getItem('jfgame.hub')));
       await p.screenshot({path:`${OUT}/mirror-cele-rotated.png`});
-      ok(on===2&&!!after&&after.id==='mirror'&&!!gone&&!!back&&m.ok&&m.wide&&h.mapN===9&&h.unlocked.mirror===1&&h.unlocked.film===1&&p._errs.length===0,'rotate to landscape in the middle of "New island!" for Mirror Island (Jelly Film Island queued after it since 0.12.0): the text layer stays on screen, finishes and hides, the camera goes back to the hero, map layout OK, mapN 9',JSON.stringify({on,after,gone:!!gone,back:!!back,m:{ok:m.ok,wide:m.wide,gap:m.gap}}));
+      ok(on===3&&!!after&&after.id==='mirror'&&!!gone&&!!back&&m.ok&&m.wide&&h.mapN===10&&h.unlocked.mirror===1&&h.unlocked.film===1&&h.unlocked.buddy===1&&p._errs.length===0,'rotate to landscape in the middle of "New island!" for Mirror Island (Jelly Film Island queued after it since 0.12.0, Buddy Island since 0.13.0): the text layer stays on screen, finishes and hides, the camera goes back to the hero, map layout OK, mapN 10',JSON.stringify({on,after,gone:!!gone,back:!!back,m:{ok:m.ok,wide:m.wide,gap:m.gap}}));
       // 「新的島！」整個看得到（量法照第 27 節：慶祝字完全不透明、鏡頭停好的那一刻；截圖同一個位置是黃色的比例）
       for(const [nm,w,hh] of [['pixel',412,915],['land',915,412]]){const q=await open(b,{width:w,height:hh},'',{seed:{'jfgame.fling':FL72,'jfgame.loop':LPS([3,3,3,3,3,3]),'jfgame.hub':HUB7()}});await q.click('#bPlay');await toMapReady(q);
         const M=await poll(q,()=>{const c=JI.cele,d=JI.celeDraw,fx=document.getElementById('fx');if(!c||!d||JI.hop||c.t<0.5||c.t>1.9)return null;
@@ -1251,8 +1252,8 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
             const Y=(d,i)=>d[i]>225&&d[i+1]>195&&d[i+2]<150;let want=0,seen=0;for(let i=0;i<f.length;i+=4)if(f[i+3]===255&&Y(f,i)){want++;if(Y(s,i))seen++;}return {want,seen};},buf.toString('base64'));}
         await q.screenshot({path:`${OUT}/mirror-cele-open-${nm}.png`});
         const ratio=v.want>=200?+(v.seen/v.want).toFixed(3):0;
-        ok(!!M&&M.id==='mirror'&&M.kind==='open'&&M.txt==='New island!'&&M.q==='mirror:open,film:open'&&M.op===1&&ratio>=0.95&&M.pills.length===0&&!M.hero&&M.inV&&q._errs.length===0,
-          `a 0.10.x player (map of 7 islands seen) gets one "New island!" for Mirror Island (then, since 0.12.0, one for Jelly Film Island) ${nm}: ≥95% of the text visible in a screenshot, no pill or hero under it, on screen`,JSON.stringify({...M,fx:undefined,...v,ratio}));
+        ok(!!M&&M.id==='mirror'&&M.kind==='open'&&M.txt==='New island!'&&M.q==='mirror:open,film:open,buddy:open'&&M.op===1&&ratio>=0.95&&M.pills.length===0&&!M.hero&&M.inV&&q._errs.length===0,
+          `a 0.10.x player (map of 7 islands seen) gets one "New island!" for Mirror Island (then, since 0.12.0 / 0.13.0, one for Jelly Film and one for Buddy Island) ${nm}: ≥95% of the text visible in a screenshot, no pill or hero under it, on screen`,JSON.stringify({...M,fx:undefined,...v,ratio}));
         await q.context().close();}});
 
     // f. 畫到一半：切到背景、回地圖、轉螢幕
@@ -1512,8 +1513,8 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
             const Y=(d,i)=>d[i]>225&&d[i+1]>195&&d[i+2]<150;let want=0,seen=0;for(let i=0;i<f.length;i+=4)if(f[i+3]===255&&Y(f,i)){want++;if(Y(s,i))seen++;}return {want,seen};},buf.toString('base64'));}
         await q.screenshot({path:`${OUT}/film-cele-open-${nm}.png`});
         const ratio=v.want>=200?+(v.seen/v.want).toFixed(3):0;
-        ok(!!M&&M.id==='film'&&M.kind==='open'&&M.txt==='New island!'&&M.q==='film:open'&&M.op===1&&ratio>=0.95&&M.pills.length===0&&!M.hero&&M.inV&&q._errs.length===0,
-          `a 0.11.x player (map of 8 islands seen) gets one "New island!" for Jelly Film Island ${nm}: ≥95% of the text visible in a screenshot, no pill or hero under it, on screen`,JSON.stringify({...M,fx:undefined,...v,ratio}));
+        ok(!!M&&M.id==='film'&&M.kind==='open'&&M.txt==='New island!'&&M.q==='film:open,buddy:open'&&M.op===1&&ratio>=0.95&&M.pills.length===0&&!M.hero&&M.inV&&q._errs.length===0,
+          `a 0.11.x player (map of 8 islands seen) gets one "New island!" for Jelly Film Island (then, since 0.13.0, one for Buddy Island) ${nm}: ≥95% of the text visible in a screenshot, no pill or hero under it, on screen`,JSON.stringify({...M,fx:undefined,...v,ratio}));
         await q.context().close();}
       const p=await open(b,{width:412,height:915},'',{seed:{'jfgame.fling':FL72,'jfgame.loop':LPS([3,3,3,3,3,3]),'jfgame.hub':HUB8()}});
       await p.click('#bPlay');await toMapReady(p);
@@ -1521,10 +1522,10 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
       await p.setViewportSize({width:915,height:412});
       const after=await poll(p,()=>{const c=JI.cele,fx=document.getElementById('fx');if(!JI.layout.wide||!c||fx.classList.contains('hide'))return null;const r=fx.getBoundingClientRect();
         return r.left>=-0.5&&r.top>=-0.5&&r.right<=innerWidth+0.5&&r.bottom<=innerHeight+0.5&&{id:c.id,t:+c.t.toFixed(2)};},null,4000);
-      const gone=await poll(p,()=>!JI.cele&&document.getElementById('fx').classList.contains('hide'),null,10000);
+      const gone=await poll(p,()=>!JI.cele&&document.getElementById('fx').classList.contains('hide'),null,14000);   // 0.13.0：★90 ≥ 80 → 果凍膜島後面多排一則手牽手島 → 10→14 秒
       const back=await poll(p,([s])=>new Function('id','return ('+s+')(id)')('fling'),[IVs],4000);const m=await p.evaluate(MAPCHK);const h=await p.evaluate(()=>JSON.parse(localStorage.getItem('jfgame.hub')));
       await p.screenshot({path:`${OUT}/film-cele-rotated.png`});
-      ok(on===1&&!!after&&after.id==='film'&&!!gone&&!!back&&m.ok&&m.wide&&h.mapN===9&&h.unlocked.film===1&&p._errs.length===0,'rotate to landscape in the middle of "New island!" for Jelly Film Island: the text layer stays on screen, finishes and hides, the camera goes back to the hero, map layout OK, mapN 9',JSON.stringify({on,after,gone:!!gone,back:!!back,m:{ok:m.ok,wide:m.wide,gap:m.gap}}));});
+      ok(on===2&&!!after&&after.id==='film'&&!!gone&&!!back&&m.ok&&m.wide&&h.mapN===10&&h.unlocked.film===1&&h.unlocked.buddy===1&&p._errs.length===0,'rotate to landscape in the middle of "New island!" for Jelly Film Island (Buddy Island queued after it since 0.13.0): the text layer stays on screen, finishes and hides, the camera goes back to the hero, map layout OK, mapN 10',JSON.stringify({on,after,gone:!!gone,back:!!back,m:{ok:m.ok,wide:m.wide,gap:m.gap}}));});
 
     // h. 跳島跳到一半轉螢幕；英雄站在還鎖著的果凍膜島
     await safe('31h rotate mid-hop, locked hero',async()=>{const p=await open(b,{width:412,height:915},'',{seed:{'jfgame.hub':OPEN9()}});await p.click('#bPlay');await toMapReady(p);
@@ -1541,6 +1542,271 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
       await q.click('#cGo');await poll(q,()=>JI.flow==='map'&&JI.at==='fling',null,5000);const h2=await q.evaluate(()=>({at:JI.at,flow:JI.flow}));
       ok(r.at==='film'&&r.lk&&r.card&&r.isl==='film'&&r.go==='Get stars on Fling Island'&&!r.cele&&v&&c1.cur===null&&c1.flow==='map'&&c1.film===null&&h2.at==='fling'&&q._errs.length===0,
         'hero standing on a still-locked Jelly Film Island (★0 save): camera on it, locked card, entering is refused (nothing saved), the big button hops to Fling Island',JSON.stringify({r,v,c1,h2}));});
+  }
+
+  // 32) 手牽手島的邊角（0.13.0）（第 33 節留給音樂組）
+  //     a. 核心（在合成後的 index.html 裡跑 GLCORE）：舊的 18 間圈圈系房間（圈圈島、漂漂島、鏡子島）資料、SETS 跟 0.12.0 逐字一樣（雜湊）、600 步之後的狀態一樣（node）；
+  //        舊房間的線物件、狀態物件沒有多欄位，evaluate 的結果沒有 held；手牽手島六間的資料本身合理（編號、每組 ≥2 隻、沒有一隻在兩組、stars＝[N,N+2]、
+  //        軟糖不壓在刺上、示範圈 hintG 不會把一組拆開）；先後順序：碰到刺（斷）、太小、圈到剪剪蟲都比「被拉住」先算；
+  //        一組裡有死掉的（正常玩不會發生）只看活著的；evaluate 不改狀態；每一間的示範長圈（GL.hullPath(hintG,26,5)，跟畫面上的示範同一個做法）
+  //        在核心裡照畫＝剛好抓到 hintG、不斷、墨水夠（不會畫到一半就沒墨水）、沒有被拉住的
+  //     b. 掃一遍（固定的圈表，每次一樣）：六間 × 825 個圓（格子上的圓心 × 5 種半徑，最小的那種一定太小）＋每 1～3 隻軟糖各包一個長圈（2 種外推）：
+  //        核心的結果跟「自己寫的參考答案」（自己的點在圈內判定＋手牽手規則照字面重寫）逐個一樣；不變量：抓到的跟被拉住的不重疊、抓到的從來不會把一組拆開、
+  //        被拉住的一定是有好朋友的；同一間接著圈（抓到就拿走）時，一組永遠是整組活著或整組被抓走；頁面跟 node 算出來的雜湊一樣
+  //     c. 量的工具本身要驗：故意弄壞核心（node 的 vm 裡改 loop-core.js.part 的原始碼）：不管手牽手、整組都拉住、被拉住的照樣算抓到、提示字的種類錯
+  //        → b 的掃描每一種都抓得到；舊房間的指紋改一個數字就會變（墨水 700→701；r1 的聚集週期 9→9.5 只改 600 步的狀態）
+  //     d. 壞掉／亂填的 jfgame.buddy → 不當機；壞的換成新的、好的留著；jfgame.loop／jfgame.drift／jfgame.mirror 逐字不變；
+  //        有過關紀錄但群島紀錄沒開手牽手島：直接開（跟舊島一樣「玩過的島直接開著」）、不慶祝
+  //     e. 開發用入口的參數亂填：room 夾到 1～6；isle 大小寫不對＝不認得；鏡子島的入口照舊；跟 lang 一起用；手牽手島照樣鎖著
+  //     f. 怪輸入：第 1 間連兩圈都只圈到一對的一隻（被拉住×2）→ 用完圈數 → 重來；點一下＝太小、不算一圈；預覽正在拆開一組的時候按 Esc → 糖繩鬆回去、不算一圈；
+  //        只圈到糖繩（兩隻都不在圈裡）＝沒圈到。極端螢幕 × 兩種語言（280 寬、320、橫向矮、1920）：「好朋友要一起抓！」整串字在場地裡、在畫面裡（最左邊、最右邊那隻被拉住時都量）；
+  //        頂端計數、六間房間名、第 1 間的提示放得下
+  //     g. 0.12.x 的玩家（mapN 9、★90）第一次看到 10 座島：「新的島！」只給手牽手島、整個看得到、不被名牌蓋、不蓋英雄（第 27 節的量法，直向、橫向各一次）；慶祝到一半轉螢幕照樣在畫面裡
+  //     h. 跳島跳到一半轉螢幕：落在手牽手島、橫向版面、鏡頭在手牽手島、圈圈引擎的落地音效；英雄站在還鎖著的手牽手島（★0 的紀錄 at:'buddy'）：卡片鎖著、進不去、大按鈕帶你去彈彈島
+  {
+    const safe=async(name,fn)=>{try{await fn();}catch(e){ok(false,name+' (threw)',String(e&&e.message||e).split('\n')[0].slice(0,240));}finally{for(const c of b.contexts())await c.close().catch(()=>{});}};
+    const IVs=INVIEW.toString(),inV=(p,id)=>p.evaluate(([id,s])=>new Function('id','return ('+s+')(id)')(id),[id,IVs]);
+    const LPS=a=>JSON.stringify({v:1,plays:2,sec:40,rooms:a.map(b=>({tries:1,wins:b?1:0,best:b,fewest:b?2:0,replays:0,loops:2,empty:0,snip:0,spike:0,big:0})),input:{touch:0,mouse:2,pen:0}});
+    const FLS=o=>JSON.stringify({v:3,plays:40,sec:3600,rooms:Object.fromEntries(Object.entries(o).map(([k,b])=>[k,{tries:2,wins:b?1:0,best:b,fewest:b?2:0,replays:0,pops:0}])),input:{screen:30,jelly:2,key:0}});
+    const all3=ks=>Object.fromEntries(ks.map(k=>[k,3]));
+    const FL72=FLS(all3([...SETS.fling,...SETS.wind,...SETS.door,...SETS.cookie]));
+    const LOOKS_ALL={bow:1,leaf:1,party:1,flower:1,prop:1,crown:1,gold:1};
+    const OPEN10=o=>JSON.stringify({...JSON.parse(HUB_OPEN),mapN:10,...o});
+    const HUB9=()=>JSON.stringify({v:1,at:'fling',opened:30,pick:['fling'],hops:12,cleared:{fling:1,loop:1,wind:1,door:1,cookie:1},unlocked:{wind:1,door:1,cookie:1,drift:1,pipe:1,mirror:1,film:1},seen:LOOKS_ALL,got:LOOKS_ALL,hat:'crown',mapN:9});   // 0.12.x 的老玩家
+    const J1=JSON.stringify;
+    const enterB=async(p,i)=>{await p.evaluate(i=>GL.go(i,'buddy'),i);return poll(p,i=>JI.cur==='buddy'&&GL.room===i&&GL.flow==='play',i);};
+    const circ=(x,y,R,turn)=>{const P=[];for(let i=0;i<=36;i++){const a=i/36*Math.PI*2*(turn||0.97);P.push([x+Math.cos(a)*R,y+Math.sin(a)*R]);}return P;};
+    // 真的滑鼠照房間座標的點畫（每一點等 8 ms）；hold＝不放開
+    const drawP=async(p,pts,o)=>{o=o||{};const S=await p.evaluate(P=>P.map(([x,y])=>GL.toScreen(x,y)),pts);
+      await p.mouse.move(S[0].x,S[0].y);await p.mouse.down();for(const s of S.slice(1)){await p.mouse.move(s.x,s.y);await p.waitForTimeout(8);}
+      if(o.hold)return;await p.mouse.up();await poll(p,()=>!GL.drawing);};
+    // 0.12.0（c6f6f28，基準）用同一支算法算出來的舊房間指紋（tools 外的 isle10-design/oldfp.js；改一個數字就會變——c 小節現場驗）
+    const OLD012={n:18,keys:'r1,r2,r3,r4,r5,r6,dr1,dr2,dr3,dr4,dr5,dr6,mi1,mi2,mi3,mi4,mi5,mi6',rooms:'2242b545',sets:'3e410e28',step600:'84c0db14'};
+    const fnvS=`s=>{let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}return h.toString(16);}`;
+    const OLDFP=`(C,fnv)=>{const old=C.ROOMS.filter(x=>/^(r|dr|mi)\\d$/.test(x.key));return {n:old.length,keys:old.map(x=>x.key).join(),rooms:fnv(JSON.stringify(old)),sets:fnv(JSON.stringify({loop:C.SETS.loop,drift:C.SETS.drift,mirror:C.SETS.mirror}))};}`;
+    const step600=(C,fnv)=>fnv(C.ROOMS.filter(x=>/^(r|dr|mi)\d$/.test(x.key)).map(x=>{const s=C.newState(x);for(let i=0;i<600;i++)C.step(s,x);return JSON.stringify(s);}).join('|'));
+    const vmSrc=src=>{const vm=require('vm'),cx={};vm.createContext(cx);vm.runInContext(src,cx);return cx.GLCORE;};
+    const CORE_SRC=fs.readFileSync(path.join(__dirname,'..','loop-core.js.part'),'utf8');
+    // b 的掃描（頁面、node、弄壞的核心都跑同一份；0.13.0 實測 11528 圈：被拉住 ~1590、有抓到也有拉住 ~740、太小 ~1900、斷 ~800、圈到剪剪蟲 ~110——門檻放在一半左右，確定「量得到」）。參考答案自己寫：點在圈內＝偶奇法（不用 GLCORE.inside）；手牽手規則照字面重寫
+    //   圈的點四捨五入到 1e-9（頁面跟 node 的 Math.cos 可能差最後一位）
+    const SWEEP=`C=>{
+      const fnv=${fnvS},r9=v=>Math.round(v*1e9)/1e9,srt=a=>a.slice().sort((x,y)=>x-y),J=JSON.stringify;
+      const pip=(P,x,y)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;};
+      const shoe=P=>{let s=0;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];s+=a[0]*b[1]-b[0]*a[1];}return Math.abs(s)/2;};
+      const circ=(x,y,R)=>{const P=[];for(let i=0;i<=36;i++){const a=i/36*Math.PI*2*0.97;P.push([r9(x+Math.cos(a)*R),r9(y+Math.sin(a)*R)]);}return P;};
+      // 長圈：每個方向取最外面那隻再往外推 m（凸包加圓盤的外框），畫 70/72 圈
+      const blob=(Q,m)=>{const P=[];for(let i=0;i<70;i++){const t=i/72*Math.PI*2,ux=Math.cos(t),uy=Math.sin(t);let b=Q[0],bv=-1e9;for(const q of Q){const v=q[0]*ux+q[1]*uy;if(v>bv){bv=v;b=q;}}P.push([r9(b[0]+ux*m),r9(b[1]+uy*m)]);}return P;};
+      const subsets=n=>{const o=[];for(let i=0;i<n;i++){o.push([i]);for(let j=i+1;j<n;j++){o.push([i,j]);for(let k=j+1;k<n;k++)o.push([i,j,k]);}}return o;};
+      const viol=[],cnt={n:0,held:0,mixed:0,caught:0,empty:0,small:0,broken:0,cutIn:0,seqSplit:0};let H='';
+      const bad=(k,i,what,info)=>{if(viol.length<6)viol.push(k+'#'+i+' '+what+' '+J(info));cnt.bad=(cnt.bad||0)+1;};
+      for(const key of C.SETS.buddy){const def=C.ROOMS.find(r=>r.key===key),links=def.links,grp=id=>links.find(G=>G.includes(id));
+        const shapes=[];for(let y=30;y<=450;y+=30)for(let x=30;x<=330;x+=30)for(const R of [5,28,48,72,100])shapes.push(circ(x,y,R));
+        const at0=C.newState(def).g.map(a=>[a.x,a.y]);for(const S of subsets(def.n))for(const m of [16,26])shapes.push(blob(S.map(i=>at0[i]),m));
+        const seq=C.newState(def);
+        const one=(st,P,i,tag)=>{const L=C.newLine(def);for(const [x,y] of P){C.extend(L,def,x,y);if(L.broken)break;}if(!L.broken)C.cutterHits(L,st);
+          const snap=J({g:st.g,cut:st.cut,left:st.left,links:st.links}),ev=C.evaluate(L,st);if(J({g:st.g,cut:st.cut,left:st.left,links:st.links})!==snap)bad(key,i,tag+' evaluate changed the state',{});
+          const caught=ev.caught||[],held=ev.held||[];cnt.n++;H+=(ev.why||'-')+':'+caught.join('.')+'/'+held.join('.')+';';
+          if(L.broken){cnt.broken++;if(ev.ok||ev.why!==L.broken.why||caught.length||held.length)bad(key,i,tag+' broken',ev);return ev;}
+          const A=shoe(L.pts);
+          if(ev.why==='small'){cnt.small++;if(caught.length||held.length||!(L.pts.length<3||L.len<C.MIN_LEN||A<C.MIN_AREA*1.0001))bad(key,i,tag+' small',{ev,len:L.len,A});return ev;}
+          if(L.pts.length<3||L.len<C.MIN_LEN){bad(key,i,tag+' should be small',{ev,len:L.len});return ev;}
+          if(st.cut&&pip(L.pts,st.cut.x,st.cut.y)){cnt.cutIn++;if(ev.ok||ev.why!=='cutIn'||caught.length||held.length)bad(key,i,tag+' cutIn',ev);return ev;}
+          if(!ev.ok){bad(key,i,tag+' not ok',ev);return ev;}
+          // 參考答案
+          const raw=st.g.filter(a=>a.alive&&pip(L.pts,a.x,a.y)).map(a=>a.id),R=new Set(raw),hr=[];
+          for(const G of links){const live=G.filter(id=>st.g[id].alive),inn=live.filter(id=>R.has(id));if(inn.length&&inn.length<live.length)hr.push(...inn);}
+          const cr=raw.filter(id=>!hr.includes(id)),why=cr.length?null:hr.length?'held':'empty';
+          if(J(srt(caught))!==J(srt(cr))||J(srt(held))!==J(srt(hr))||ev.why!==why)bad(key,i,tag+' differs from the reference',{ev,want:{caught:cr,held:hr,why}});
+          // 不變量（不看參考答案）
+          if(caught.some(id=>held.includes(id)))bad(key,i,tag+' caught and held overlap',ev);
+          for(const G of links){const live=G.filter(id=>st.g[id].alive),n=live.filter(id=>caught.includes(id)).length;if(n&&n<live.length)bad(key,i,tag+' a group split by a catch',{G,ev});}
+          for(const id of held){const G=grp(id);if(!G)bad(key,i,tag+' held without a buddy',{id,ev});else if(G.filter(j=>st.g[j].alive).every(j=>caught.includes(j)))bad(key,i,tag+' held although the group is caught',{id,ev});}
+          if(why==='held')cnt.held++;else if(why==='empty')cnt.empty++;else{cnt.caught++;if(hr.length)cnt.mixed++;}
+          return ev;};
+        shapes.forEach((P,i)=>{one(C.newState(def),P,i,'fresh');
+          // 同一間接著圈：抓到就拿走（一組永遠整組活著或整組被抓走）
+          const ev=one(seq,P,i,'seq');if(ev.ok&&ev.caught.length){const left=seq.left;C.capture(seq,ev.caught);if(seq.left!==left-ev.caught.length)bad(key,i,'capture count',{left,now:seq.left});}
+          for(const G of links){const n=G.filter(id=>seq.g[id].alive).length;if(n&&n<G.length){cnt.seqSplit++;bad(key,i,'a group half alive after a catch',{G});}}});
+        if(seq.left!==seq.g.filter(a=>a.alive).length)bad(key,-1,'left count',{left:seq.left});}
+      return {viol,cnt,hash:fnv(H)};}`;
+
+    // a. 核心
+    await safe('32a buddy core',async()=>{const p=await open(b,{width:412,height:915},'',{seed:{'jfgame.hub':OPEN10()}});
+      const r=await p.evaluate(([F,OF])=>{const C=GLCORE,fnv=eval(F),D=k=>C.ROOMS.find(x=>x.key===k),o={},J=JSON.stringify;
+        const circ=(x,y,R)=>{const P=[];for(let i=0;i<=36;i++){const a=i/36*Math.PI*2*0.97;P.push([x+Math.cos(a)*R,y+Math.sin(a)*R]);}return P;};
+        const draw=(def,P,st)=>{const L=C.newLine(def);for(const [x,y] of P){C.extend(L,def,x,y);if(L.broken)break;}if(st&&!L.broken)C.cutterHits(L,st);return L;};
+        o.fp=eval(OF)(C,fnv);
+        const old=C.ROOMS.filter(x=>/^(r|dr|mi)\d$/.test(x.key));
+        o.oldLine=[...new Set(old.filter(x=>!x.mirror).map(x=>Object.keys(C.newLine(x)).join()))].join(' / ');
+        o.oldState=[...new Set(old.map(x=>Object.keys(C.newState(x)).join()))].join(' / ');
+        o.oldEval=[...new Set(old.map(x=>{const st=C.newState(x);return Object.keys(C.evaluate(draw(x,circ(180,240,90)),st)).join();}))].join(' / ');
+        // 六間的資料
+        o.rooms=C.SETS.buddy.map(k=>{const d=D(k),ids=d.links.flat(),errs=[];
+          if(d.at.length!==d.n)errs.push('n');if(!d.still)errs.push('still');
+          if(ids.some(i=>!Number.isInteger(i)||i<0||i>=d.n))errs.push('id range');if(new Set(ids).size!==ids.length)errs.push('id in two groups');if(d.links.some(G=>G.length<2))errs.push('group of one');
+          if(d.stars[1]!==d.stars[0]+2)errs.push('stars');
+          if(!d.hintG||d.hintG.some(i=>i<0||i>=d.n))errs.push('hintG range');else if(d.links.some(G=>{const k2=G.filter(i=>d.hintG.includes(i)).length;return k2&&k2<G.length;}))errs.push('hintG splits a group');
+          if(d.at.some(([x,y])=>x<C.M+C.GR||x>C.W0-C.M-C.GR||y<C.M+C.GR||y>C.H0-C.M-C.GR))errs.push('out of field');
+          if(d.at.some(([x,y])=>d.spikes.some(s=>Math.hypot(s.x-x,s.y-y)<s.r+C.GR+4)))errs.push('on a spike');
+          if(d.cutter&&d.at.some(([x,y])=>Math.hypot(d.cutter.path[0][0]-x,d.cutter.path[0][1]-y)<C.CUT_R+C.GR+4))errs.push('on the snipper');
+          for(let i=0;i<d.n;i++)for(let j=i+1;j<d.n;j++)if(Math.hypot(d.at[i][0]-d.at[j][0],d.at[i][1]-d.at[j][1])<2*C.GR+4)errs.push('overlap '+i+'/'+j);
+          return k+':'+(errs.join('+')||'ok');}).join(' ');
+        // 先後順序：刺、太小、剪剪蟲 都比「被拉住」先
+        const b3=D('bu3');o.spike=C.evaluate(draw(b3,circ(85,160,52)),C.newState(b3));   // 圈住左邊那隻（一對的一隻）＋碰到中間的刺 (150,160)
+        const b1=D('bu1');o.small=C.evaluate(draw(b1,circ(96,140,5)),C.newState(b1));      // 一對的一隻、圈太小
+        const b4=D('bu4'),s4=C.newState(b4);o.cutIn=C.evaluate(draw(b4,circ(140,222,70),s4),s4);   // 左邊那隻（一對的一隻）＋剪剪蟲 (180,224)
+        // 一組裡有死掉的（正常玩不會發生）：bu5 的三隻一串 [0,1,2] 先硬拿掉 0 → 圈住 1、2 就抓得到
+        const blob=(Q,m)=>{const P=[];for(let i=0;i<70;i++){const t=i/72*Math.PI*2,ux=Math.cos(t),uy=Math.sin(t);let b=Q[0],bv=-1e9;for(const q of Q){const v=q[0]*ux+q[1]*uy;if(v>bv){bv=v;b=q;}}P.push([b[0]+ux*m,b[1]+uy*m]);}return P;};
+        const b5=D('bu5'),s5=C.newState(b5);C.capture(s5,[0]);o.dead=C.evaluate(draw(b5,blob([[80,262],[190,262]],20)),s5);   // 長圈只包住 1、2
+        const s5b=C.newState(b5);o.alive=C.evaluate(draw(b5,blob([[80,262],[190,262]],20)),s5b);
+        // evaluate 不改狀態（被拉住的那一圈）
+        const s1=C.newState(b1),before=J({g:s1.g,left:s1.left,links:s1.links}),lk=s1.links,ev1=C.evaluate(draw(b1,circ(96,140,30)),s1);
+        o.pure={same:J({g:s1.g,left:s1.left,links:s1.links})===before,sameRef:s1.links===lk&&lk===b1.links,ev:ev1};
+        return o;},[fnvS,OLDFP]);
+      const NC=vmSrc(CORE_SRC),s6=step600(NC,eval(fnvS));
+      ok(J1(r.fp)===J1({n:OLD012.n,keys:OLD012.keys,rooms:OLD012.rooms,sets:OLD012.sets})&&s6===OLD012.step600&&r.oldLine==='pts,len,ink,full,broken'&&r.oldState==='t,g,cut,rnd,left'&&r.oldEval==='ok,why,caught'&&p._errs.length===0,
+        'old loop-type rooms (loop, drift, mirror: 18) are untouched: data and sets hash the same as 0.12.0, 600 steps give the same state (node); line/state objects have no new field; evaluate has no held field',J1({fp:r.fp,step600:s6,want:OLD012,line:r.oldLine,state:r.oldState,ev:r.oldEval}));
+      ok(r.rooms==='bu1:ok bu2:ok bu3:ok bu4:ok bu5:ok bu6:ok','buddy room data is sane: ids in range, groups of ≥2, nobody in two groups, stars [N,N+2], the demo loop never splits a group, gummies inside the field, not on a spike or the snipper, not overlapping',r.rooms);
+      ok(J1(r.spike)==='{"ok":false,"why":"spike","caught":[]}'&&J1(r.small)==='{"ok":false,"why":"small","caught":[]}'&&J1(r.cutIn)==='{"ok":false,"why":"cutIn","caught":[]}'
+        &&J1(r.dead)==='{"ok":true,"why":null,"caught":[1,2],"held":[]}'&&J1(r.alive)==='{"ok":true,"why":"held","caught":[],"held":[1,2]}'&&r.pure.same&&r.pure.sameRef&&J1(r.pure.ev)==='{"ok":true,"why":"held","caught":[],"held":[0]}',
+        'core order: touching a spike, too small, and the snipper inside all come before "held" (no held field); a group with a dead member only counts the living; evaluate never changes the state',J1(r));
+      // 示範圈：每一間（第一次進的那一間就會示範，不一定是第 1 間）
+      const hint=[];
+      for(let i=0;i<6;i++){await enterB(p,i);hint.push(await p.evaluate(()=>{const C=GLCORE,d=GL.def,st=GL.state,P=GL.hullPath(d.hintG,26,5),L=C.newLine(d);for(const [x,y] of P){C.extend(L,d,x,y);if(L.broken)break;}
+        if(!L.broken)C.cutterHits(L,st);const ev=C.evaluate(L,st);return {key:d.key,want:d.hintG.slice().sort((a,b)=>a-b).join(),got:ev.ok?ev.caught.slice().sort((a,b)=>a-b).join():ev.why,held:(ev.held||[]).length,broken:!!L.broken,full:L.full,len:Math.round(L.len),ink:d.ink};}));}
+      ok(hint.every(h=>h.got===h.want&&!h.held&&!h.broken&&!h.full)&&p._errs.length===0,'the demo loop of every buddy room (the stretched loop the hand draws) catches exactly its demo group when drawn in the core: no spike, no snipper, enough ink, nobody held',J1(hint));});
+
+    // b. 掃一遍；c. 量的工具本身
+    await safe('32b sweep',async()=>{const p=await open(b,{width:390,height:844},'');
+      const pg=await p.evaluate(S=>eval(S)(GLCORE),SWEEP),nd=eval(SWEEP)(vmSrc(CORE_SRC));
+      ok(pg.viol.length===0&&nd.viol.length===0&&!pg.cnt.bad&&pg.hash===nd.hash&&pg.cnt.n===nd.cnt.n&&pg.cnt.n>=11000&&pg.cnt.held>=800&&pg.cnt.mixed>=350&&pg.cnt.caught>=700&&pg.cnt.small>=1000&&pg.cnt.broken>=400&&pg.cnt.cutIn>=50&&p._errs.length===0,
+        'sweep of the buddy rule (6 rooms × 825 circles (5 radii, one too small) + a stretched loop round every 1–3 gummies, fresh and one after another): the core equals an independent reference every time; caught and held never overlap; a catch never splits a group; held gummies always have a buddy; groups are always all alive or all caught; page and node give the same hash',J1({page:pg,node:{hash:nd.hash,viol:nd.viol}}));
+      // c. 故意弄壞（只在這裡的 vm 裡，不動檔案）
+      const rep=(a,c)=>{if(CORE_SRC.split(a).length!==2)throw new Error('mutation anchor not unique: '+a.slice(0,40));return CORE_SRC.replace(a,c);};
+      const MUT={ignoreLinks:rep("if(!st.links)return {ok:true,why:caught.length?null:'empty',caught};","return {ok:true,why:caught.length?null:'empty',caught};"),
+        holdWhole:rep("&&!live.every(id=>inS.has(id))",""),
+        keepHeldInCaught:rep("caught=caught.filter(id=>inS.has(id));",""),
+        wrongWhy:rep("held.length?'held':'empty'","'empty'")};
+      const mrows={};for(const [k,src] of Object.entries(MUT)){const m=eval(SWEEP)(vmSrc(src));mrows[k]={bad:m.cnt.bad||0,first:m.viol[0]};}
+      const fnv=eval(fnvS),fp=src=>{const C=vmSrc(src);return {...eval(OLDFP)(C,fnv),step600:step600(C,fnv)};};
+      const ink=fp(rep("{key:'r1',n:6,ink:700,","{key:'r1',n:6,ink:701,")),per=fp(rep("w1:0.29,w2:0.21,period:9}","w1:0.29,w2:0.21,period:9.5}"));
+      ok(Object.values(mrows).every(m=>m.bad>0)&&ink.rooms!==OLD012.rooms&&ink.step600===OLD012.step600&&per.rooms!==OLD012.rooms&&per.step600!==OLD012.step600&&ink.sets===OLD012.sets,
+        'the measuring tools are checked too: four deliberately broken cores (ignore links / hold whole groups / held still counted as caught / wrong message kind) are each caught by the sweep; one changed number in an old room changes its fingerprint (ink → data only; herd period → data and the 600-step state)',J1({mrows,ink,per}));});
+
+    // d. 壞掉的 jfgame.buddy
+    await safe('32d broken buddy saves',async()=>{const LOOP0=LPS([3,0,0,0,0,0]),DRIFT0=LPS([3,3,0,0,0,0]),MIR0=LPS([3,3,3,0,0,0]),res=[];
+      const half=JSON.stringify({v:1,plays:'x',sec:-1,rooms:[{best:3,wins:1,tries:1},{best:'3'},null,[],{},{loops:'NaN'}],input:[]});
+      for(const [bad,best,unl] of [['{bad json','000000',0],['{"v":1,"rooms":[1]}','000000',0],['{"v":2,"plays":1,"rooms":[],"input":{}}','000000',0],['[1,2,3]','000000',0],['null','000000',0],['""','000000',0],
+          [JSON.stringify({v:1,plays:1,sec:0,rooms:[0,0,0,0,0,0,0,0].map(()=>({best:3,wins:1})),input:{}}),'000000',0],[half,'300000',1]]){
+        const p=await open(b,{width:390,height:844},'',{seed:{'jfgame.loop':LOOP0,'jfgame.drift':DRIFT0,'jfgame.mirror':MIR0,'jfgame.buddy':bad,'jfgame.hub':JSON.stringify({v:1,at:'fling',opened:1,pick:[],hops:0,cleared:{},mapN:10})}});
+        await p.click('#bPlay');await toMapReady(p);await frames(p,10);
+        const r0=await p.evaluate(()=>({m:GL.stats('buddy'),lk:JI.locked('buddy'),q:JI.celeQ.length,cele:!!JI.cele,stars:JI.stars('buddy')}));
+        if(!r0.lk){await enterB(p,0);await p.click('#bMap');await toMapReady(p);}
+        const r1=await p.evaluate(()=>({loop:localStorage.getItem('jfgame.loop'),drift:localStorage.getItem('jfgame.drift'),mirror:localStorage.getItem('jfgame.mirror')}));
+        const M=r0.m,okRec=!!M&&M.v===1&&Array.isArray(M.rooms)&&M.rooms.length===6&&M.rooms.every(R=>R&&Object.values(R).every(v=>typeof v==='number'&&isFinite(v)))&&typeof M.plays==='number'&&isFinite(M.plays);
+        res.push({bad:bad.slice(0,40),best:M&&M.rooms?M.rooms.map(R=>R.best).join(''):'',okRec,lk:r0.lk,q:r0.q,cele:r0.cele,stars:r0.stars,same:r1.loop===LOOP0&&r1.drift===DRIFT0&&r1.mirror===MIR0,errs:p._errs.length,
+          ok:okRec&&M.rooms.map(R=>R.best).join('')===best&&r0.lk===!unl&&r0.q===0&&!r0.cele&&r1.loop===LOOP0&&r1.drift===DRIFT0&&r1.mirror===MIR0&&p._errs.length===0});
+        await p.context().close();}
+      ok(res.every(x=>x.ok),'broken or junk jfgame.buddy: no crash; bad records become a fresh 6-room record, good rooms are kept, junk numbers become 0; loop/drift/mirror saves stay byte for byte the same; a record with a won room opens Buddy Island quietly (★3 < 80)',J1(res));});
+
+    // e. 開發用入口的參數
+    await safe('32e dev params',async()=>{const res=[];
+      for(const [q,want] of [['?dev=1&isle=buddy&room=99',['buddy',5]],['?dev=1&isle=buddy&room=-5',['buddy',0]],['?dev=1&isle=buddy&room=abc',['buddy',0]],['?dev=1&isle=buddy',['buddy',0]],
+          ['?dev=1&isle=Buddy&room=2',[null,null]],['?dev=1&isle=BUDDY&room=2',[null,null]],['?dev=1&isle=mirror&room=2',['mirror',1]],['?dev=1&isle=buddy&room=4&lang=zh-Hant',['buddy',3,'第 4/6 間']]]){
+        const p=await open(b,{width:390,height:844},q);
+        const r=want[0]?await poll(p,w=>JI.cur===w&&GL.flow==='play'&&{cur:JI.cur,room:GL.room,key:GL.key,hud:document.getElementById('hRoom').textContent},want[0],6000):(await p.waitForTimeout(400),await p.evaluate(()=>({cur:JI.cur,room:null,flow:JI.flow})));
+        const lk=await p.evaluate(()=>JI.locked('buddy'));
+        res.push({q,r,lk,ok:!!(r&&r.cur===want[0]&&r.room===want[1]&&(want[0]||r.flow==='title')&&(!want[2]||r.hud===want[2])&&lk),errs:p._errs});await p.context().close();}
+      ok(res.every(x=>x.ok&&x.errs.length===0),'buddy dev entry parameters: room clamped to 1~6, a wrongly capitalised island is ignored, the mirror entry still works, works together with lang; Buddy Island stays locked',J1(res));});
+
+    // f. 怪輸入（412×915）
+    await safe('32f odd input',async()=>{const p=await open(b,{width:412,height:915},'',{seed:{'jfgame.hub':OPEN10()}});await p.click('#bPlay');await toMapReady(p);
+      await enterB(p,0);await poll(p,()=>GL.banner===0,null,8000);
+      // 1. 第 1 間（最多 2 圈）連兩圈都只圈到左上那一對的一隻 → 兩圈都被拉住 → 用完 → 自己重來
+      await drawP(p,circ(96,140,30));const h1=await p.evaluate(()=>({last:GL.lastLoop,loops:GL.loops,hs:document.getElementById('hStatus').textContent}));
+      await drawP(p,circ(96,140,30));const h2=await p.evaluate(()=>({last:GL.lastLoop,loops:GL.loops,out:GL.out}));
+      const reset=await poll(p,()=>GL.loops===0&&!GL.out&&GL.state.left===7&&GL.flow==='play'&&{left:GL.state.left,st:GL.stats('buddy').rooms[0]},null,8000);
+      // 2. 點一下（動 2 px）＝太小、不算一圈
+      const s=await p.evaluate(()=>GL.toScreen(300,60));await p.mouse.move(s.x,s.y);await p.mouse.down();await p.mouse.move(s.x+2,s.y+1);await p.mouse.up();await poll(p,()=>!GL.drawing);
+      const tap=await p.evaluate(()=>({last:GL.lastLoop,loops:GL.loops}));
+      // 3. 預覽正在拆開一組（糖繩拉直）的時候按 Esc → 這一筆取消、糖繩鬆回去、不算一圈；之後放開滑鼠也沒事
+      await drawP(p,circ(96,140,30),{hold:true});const pv=await poll(p,()=>GL.preview&&GL.preview.why==='held'&&GL.buddy.taut===1&&{why:GL.preview.why,held:GL.preview.held,taut:GL.buddy.taut},null,3000);
+      await p.keyboard.press('Escape');await frames(p,4);const esc=await p.evaluate(()=>({drawing:GL.drawing,taut:GL.buddy.taut,ropes:GL.buddy.ropes,loops:GL.loops,last:GL.lastLoop,preview:GL.preview}));
+      await p.mouse.up();await frames(p,4);const esc2=await p.evaluate(()=>({drawing:GL.drawing,loops:GL.loops,last:GL.lastLoop,left:GL.state.left}));
+      // 4. 只圈到糖繩：第 2 間上面那一對 (78,130)～(282,130) 的糖繩在 u＝0.25 的地方（往下垂 22 → y≈138）；兩隻都不在圈裡
+      await enterB(p,1);await poll(p,()=>GL.banner===0,null,8000);await drawP(p,circ(129,138,16));const rope=await p.evaluate(()=>({last:GL.lastLoop,loops:GL.loops,left:GL.state.left}));
+      ok(h1.last.why==='held'&&h1.last.held===1&&h1.loops===1&&/Last loop!/.test(h1.hs)&&h2.last.why==='held'&&h2.loops===2&&h2.out&&!!reset&&reset.st.empty===2&&reset.st.loops===2
+        &&tap.last.why==='small'&&!tap.last.counted&&tap.loops===0&&!!pv&&J1(pv.held)==='[0]'&&!esc.drawing&&esc.taut===0&&esc.ropes===2&&esc.loops===0&&esc.preview===null&&J1(esc.last)===J1(tap.last)&&!esc2.drawing&&esc2.loops===0&&J1(esc2.last)===J1(tap.last)&&esc2.left===7
+        &&rope.last.why==='empty'&&rope.last.caught===0&&rope.last.held===0&&rope.last.counted&&rope.left===6&&p._errs.length===0,
+        'odd input on Buddy Island: two held loops in a row use up room 1 and it restarts by itself (saved as 2 missed); a tap is too small and not counted; Esc while the preview splits a pair cancels the stroke and the rope slackens again; a loop round only the rope catches nothing',J1({h1,h2,reset,tap,pv,esc,esc2,rope}));});
+
+    // f（續）極端螢幕 × 兩種語言：「好朋友要一起抓！」在場地裡、在畫面裡；計數、房間名、提示放得下
+    for(const [nm,w,h] of [['fold',280,653],['se1',320,568],['short-wide',740,360],['fhd',1920,1080]])for(const lang of ['en','zh-Hant'])
+      await safe(`32f ${nm} ${lang}`,async()=>{const p=await open(b,{width:w,height:h},'?lang='+lang,{seed:{'jfgame.hub':OPEN10()}});await p.click('#bPlay');await toMapReady(p);
+        const want=lang==='en'?'Buddies go together!':'好朋友要一起抓！';
+        // 量剛冒出來的那串字：字型跟畫的時候一樣（900、20×SC px）；房間單位、畫面座標都要在裡面
+        const txt=()=>poll(p,want=>{const T0=GL.texts.find(t=>t.s===want);if(!T0)return null;const L=GL.layout,c=document.createElement('canvas').getContext('2d');c.font=`900 ${Math.round(20*L.SC)}px ui-rounded,system-ui,sans-serif`;
+          const hw=c.measureText(T0.s).width/L.SC/2,a=GL.toScreen(T0.x-hw,T0.y),z=GL.toScreen(T0.x+hw,T0.y);
+          return {x:+T0.x.toFixed(1),y:+T0.y.toFixed(1),hw:+hw.toFixed(1),inField:T0.x-hw>=-0.5&&T0.x+hw<=GLCORE.W0+0.5&&T0.y-14>=0,inView:a.x>=-0.5&&z.x<=innerWidth+0.5&&a.y-12*L.SC>=0};},want,4000);
+        const names=[];let row={};
+        for(let i=0;i<6;i++){await enterB(p,i);const f=await poll(p,()=>GL.fit.name>0&&GL.fit,null,6000);names.push(f&&f.name<=f.field+0.5);
+          if(i===0){const hn=await poll(p,()=>GL.hint&&GL.fit.hint>0&&GL.fit,null,6000);await poll(p,()=>GL.banner===0,null,8000);
+            const H=await p.evaluate(()=>{const e=document.getElementById('hStatus'),btn=[...document.querySelectorAll('#hud button')].filter(x=>x.offsetParent).map(x=>x.getBoundingClientRect());
+              return {t:e.textContent,clip:e.scrollWidth>e.clientWidth+1,fits:btn.every(r=>r.right<=innerWidth&&r.left>=0)};});
+            await drawP(p,circ(96,140,30));const left=await txt();
+            if(nm==='fold'||nm==='short-wide')await p.screenshot({path:`${OUT}/buddy-held-${nm}-${lang}.png`});
+            row={hint:hn&&hn.hint<=hn.hintMax+0.5,H,left};}
+          if(i===1){await poll(p,()=>GL.banner===0,null,8000);await drawP(p,circ(282,130,30));row.right=await txt();}}
+        const cnt=lang==='en'?'2 loops left · 🍬 0/7':'還能圈 2 次 · 🍬 0/7';
+        ok(names.every(Boolean)&&row.hint&&row.H.t===cnt&&row.H.fits&&(w<320||!row.H.clip)&&!!row.left&&row.left.inField&&row.left.inView&&!!row.right&&row.right.inField&&row.right.inView&&p._errs.length===0,
+          `buddy island on ${nm} ${w}x${h} ${lang}: "${want}" stays inside the field and the screen (held at the far left and the far right); counter, 6 room names and the room 1 hint fit`,J1({names,...row}));});
+
+    // g. 「新的島！」（0.12.x 的玩家第一次看到 10 座島）；慶祝到一半轉螢幕
+    await safe('32g new island text',async()=>{
+      for(const [nm,w,hh] of [['pixel',412,915],['land',915,412]]){const q=await open(b,{width:w,height:hh},'',{seed:{'jfgame.fling':FL72,'jfgame.loop':LPS([3,3,3,3,3,3]),'jfgame.hub':HUB9()}});await q.click('#bPlay');await toMapReady(q);
+        const M=await poll(q,()=>{const c=JI.cele,d=JI.celeDraw,fx=document.getElementById('fx');if(!c||!d||JI.hop||c.t<0.5||c.t>1.9)return null;
+          if(JI.cam.drag||JI.cam.y!==(window.__cy??-1)){window.__cy=JI.cam.y;return null;}
+          const J=e=>{const r=e.getBoundingClientRect();return {l:r.left,t:r.top,r:r.right,b:r.bottom};},ov=(a,b)=>a.l<b.r&&b.l<a.r&&a.t<b.b&&b.t<a.b;
+          const box={l:d.left-8,r:d.right+8,t:d.top,b:d.top+d.fs*1.2};
+          const pills=[...document.querySelectorAll('.isl-btn .pill')].filter(e=>ov(J(e),box)).map(e=>e.parentElement.dataset.isl);
+          const L=JI.layout,P=L.pos[JI.at],S=JI.geo.SPOT[JI.at],r=Math.max(12,Math.min(30,L.IR*0.26)),hx=P.x+L.IR*S[0],hy=P.y+L.IR*S[1],hero=ov({l:hx-r,r:hx+r,t:hy-r*2.2,b:hy+r},box);
+          const card=document.getElementById('card'),cT=card.classList.contains('hide')||L.wide?innerHeight:J(card).t,top=J(document.getElementById('bRoad')).b;
+          return {id:c.id,kind:c.kind,txt:d.txt,fx:J(fx),op:+fx.style.opacity,pills,hero,inV:box.l>=0&&box.r<=innerWidth&&box.t>=top&&box.b<=cT,q:JI.celeQ.map(x=>x.id+':'+x.kind).join()};},null,9000);
+        let v={want:0,seen:0};if(M){const F=M.fx,buf=await q.screenshot({clip:{x:F.l,y:F.t,width:F.r-F.l,height:F.b-F.t}});
+          v=await q.evaluate(async b64=>{const img=new Image();img.src='data:image/png;base64,'+b64;await img.decode();const fx=document.getElementById('fx'),W=fx.width,H=fx.height;
+            if(img.width!==W||img.height!==H)return {want:0,seen:0,size:[img.width,img.height,W,H]};
+            const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(img,0,0);const s=g.getImageData(0,0,W,H).data,f=fx.getContext('2d').getImageData(0,0,W,H).data;
+            const Y=(d,i)=>d[i]>225&&d[i+1]>195&&d[i+2]<150;let want=0,seen=0;for(let i=0;i<f.length;i+=4)if(f[i+3]===255&&Y(f,i)){want++;if(Y(s,i))seen++;}return {want,seen};},buf.toString('base64'));}
+        await q.screenshot({path:`${OUT}/buddy-cele-open-${nm}.png`});
+        const ratio=v.want>=200?+(v.seen/v.want).toFixed(3):0;
+        ok(!!M&&M.id==='buddy'&&M.kind==='open'&&M.txt==='New island!'&&M.q==='buddy:open'&&M.op===1&&ratio>=0.95&&M.pills.length===0&&!M.hero&&M.inV&&q._errs.length===0,
+          `a 0.12.x player (map of 9 islands seen, ★90) gets exactly one "New island!", for Buddy Island ${nm}: ≥95% of the text visible in a screenshot, no pill or hero under it, on screen`,J1({...M,fx:undefined,...v,ratio}));
+        await q.context().close();}
+      const p=await open(b,{width:412,height:915},'',{seed:{'jfgame.fling':FL72,'jfgame.loop':LPS([3,3,3,3,3,3]),'jfgame.hub':HUB9()}});
+      await p.click('#bPlay');await toMapReady(p);
+      const on=await poll(p,()=>JI.cele&&JI.cele.id==='buddy'&&JI.cele.kind==='open'&&JI.cele.t>0.6&&!document.getElementById('fx').classList.contains('hide')&&JI.celeQ.length,null,8000);
+      await p.setViewportSize({width:915,height:412});
+      const after=await poll(p,()=>{const c=JI.cele,fx=document.getElementById('fx');if(!JI.layout.wide||!c||fx.classList.contains('hide'))return null;const r=fx.getBoundingClientRect();
+        return r.left>=-0.5&&r.top>=-0.5&&r.right<=innerWidth+0.5&&r.bottom<=innerHeight+0.5&&{id:c.id,t:+c.t.toFixed(2)};},null,4000);
+      const gone=await poll(p,()=>!JI.cele&&document.getElementById('fx').classList.contains('hide'),null,10000);
+      const back=await poll(p,([s])=>new Function('id','return ('+s+')(id)')('fling'),[IVs],4000);const m=await p.evaluate(MAPCHK);const h=await p.evaluate(()=>JSON.parse(localStorage.getItem('jfgame.hub')));
+      await p.screenshot({path:`${OUT}/buddy-cele-rotated.png`});
+      ok(on===1&&!!after&&after.id==='buddy'&&!!gone&&!!back&&m.ok&&m.wide&&h.mapN===10&&h.unlocked.buddy===1&&p._errs.length===0,'rotate to landscape in the middle of "New island!" for Buddy Island: the text layer stays on screen, finishes and hides, the camera goes back to the hero, map layout OK, mapN 10',J1({on,after,gone:!!gone,back:!!back,m:{ok:m.ok,wide:m.wide,gap:m.gap},h:{mapN:h.mapN,unlocked:h.unlocked}}));});
+
+    // h. 跳島跳到一半轉螢幕；英雄站在還鎖著的手牽手島
+    await safe('32h rotate mid-hop, locked hero',async()=>{const p=await open(b,{width:412,height:915},'',{seed:{'jfgame.hub':OPEN10()}});await p.click('#bPlay');await toMapReady(p);
+      const t0=await p.evaluate(()=>((GLAUDIO.stats()||{counts:{}}).counts.touch||0)),f0=await p.evaluate(()=>((JFAUDIO.stats()||{counts:{}}).counts.stick||0));
+      await p.evaluate(()=>JI.camTo('buddy'));await p.click('#iBuddy');await p.waitForTimeout(150);const mid=await p.evaluate(()=>JI.flow);await p.setViewportSize({width:915,height:412});
+      const landed=await poll(p,()=>JI.flow==='map'&&JI.at==='buddy',null,5000);const seen=await poll(p,([s])=>new Function('id','return ('+s+')(id)')('buddy'),[IVs],3000);
+      const m=await p.evaluate(MAPCHK),t1=await p.evaluate(()=>((GLAUDIO.stats()||{counts:{}}).counts.touch||0)),f1=await p.evaluate(()=>((JFAUDIO.stats()||{counts:{}}).counts.stick||0));
+      ok(mid==='hop'&&!!landed&&!!seen&&m.ok&&m.wide&&t1===t0+1&&f1===f0&&p._errs.length===0,'rotate mid-hop to Buddy Island: lands there, landscape layout, camera on Buddy Island, loop-engine landing sound',J1({mid,landed:!!landed,seen:!!seen,t0,t1,f0,f1,m}));
+      await p.screenshot({path:`${OUT}/rotated-buddy.png`});await p.context().close();
+      const q=await open(b,{width:412,height:915},'',{seed:{'jfgame.hub':JSON.stringify({v:1,at:'buddy',opened:2,pick:['fling'],hops:1,cleared:{},mapN:10})}});await q.click('#bPlay');await toMapReady(q);await frames(q,10);
+      const r=await q.evaluate(()=>({at:JI.at,lk:JI.locked('buddy'),card:document.getElementById('card').classList.contains('locked'),isl:document.getElementById('card').dataset.isl,go:document.getElementById('cGo').textContent,cele:JI.cele}));const v=await inV(q,'buddy');
+      await q.evaluate(()=>{JI.enter('buddy',0);GL.go(0,'buddy');});await frames(q,5);const c1=await q.evaluate(()=>({cur:JI.cur,flow:JI.flow,buddy:localStorage.getItem('jfgame.buddy')}));
+      await q.click('#cGo');await poll(q,()=>JI.flow==='map'&&JI.at==='fling',null,5000);const h2=await q.evaluate(()=>({at:JI.at,flow:JI.flow}));
+      ok(r.at==='buddy'&&r.lk&&r.card&&r.isl==='buddy'&&r.go==='Get stars on Fling Island'&&!r.cele&&v&&c1.cur===null&&c1.flow==='map'&&c1.buddy===null&&h2.at==='fling'&&q._errs.length===0,
+        'hero standing on a still-locked Buddy Island (★0 save): camera on it, locked card, entering is refused (nothing saved), the big button hops to Fling Island',J1({r,v,c1,h2}));});
   }
 
   await b.close();
