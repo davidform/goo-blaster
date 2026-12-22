@@ -2940,6 +2940,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
   //        開機那一批一片都沒算過（warm.slices＝0：木琴音只會由這一跳的急件算——不然「早就算好了」也會是 0）。
   //        沒發生（掉幀掉到落地晚了、錯過那一刻）＝換一頁再來，最多 3 頁；3 頁都沒發生＝紅（沒測到就不能算過）。
   //        判準同 39b：急件清單清空了還得當場算＝猜錯，不管 CPU 都紅；CPU 滿了、落地時急件還沒算完才只記錄。
+  //     c、d（jelly 0.16.1）：在地圖上閒著時，還沒建的那一套引擎先建好（不開始、不出聲），點擊那一下就不用建引擎、不用當場算 ui 音；先建好的引擎放出來的音跟以前一模一樣（做法寫在 c、d 上面）
   {
     const HUB42=at=>JSON.stringify({v:1,at,opened:1,pick:['fling'],hops:0,cleared:{},mapN:10,unlocked:{wind:1,door:1,cookie:1,drift:1,pipe:1,mirror:1,film:1,buddy:1}});
     const P42=`(()=>{const W=window,R=W.__p42={cb:[],on:false,tick:false,pin:true,inJ:false,jac:null,cur:false,st:[],pr:[],sx:[]};
@@ -2997,6 +2998,88 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
         dem:L&&L.dem,uj:L&&L.uj,valid,cpu,pass:valid&&(L.dem===0||cpu.busy&&L.uj>0),errs:p._errs.slice()};
       B42.push(rec);if(valid)BV=rec;await p.context().close();}
     ok(!!BV&&BV.pass&&B42.every(x=>x.errs.length===0),'42b two islands sharing a song (Candy Door → Candy Pipe, engine running): a hop asked right after a chord change and landing in that same chord renders nothing on demand (the marimba for the current chord was queued)',JSON.stringify(B42));
+    // c. 0.16.1：在地圖上閒著，還沒建的那一套引擎先建好（不開始、不出聲）；之後點擊那一下不再建引擎、不再當場算按鈕的「叮」
+    //    情境：英雄在圈圈島（圈圈型引擎在跑、彈系引擎還沒建），什麼都不做；等彈系引擎建好、它的第一個 ui 音也一片一片算好，再真的點風車島。
+    //    決定性：看個數和狀態（建了幾個 AudioContext、是不是在點擊的那一個工作裡、當場算了幾個音、排了幾格、放了幾個音），不看毫秒。
+    //      「要等現在這套引擎開機那一批算完」也是決定性的：開機前就把圈圈型引擎的預先算音停住（busy(true)，再包 GLAUDIO.busy 釘住），在地圖上閒 3 秒（至少 40 幀）→ 不能建；放開之後才建。
+    //    要過：停住時一次都沒建；建的那一刻在地圖上、沒在跳、圈圈型引擎開機那一批已經算完；建好之後沒開始（started＝false、held、AudioContext suspended）、
+    //      還是彈彈島的歌（還不知道會跳去哪）、沒排任何一格、沒放任何一個音、沒被 resume 過；
+    //      點風車島：點擊裡沒有新的 AudioContext、ui 音當場算 0 個而且真的放了；落地後是風車島的歌、沒有「換歌」（switchLog 是空的＝當成第一首）、在跑
+    const P42C=`(()=>{const W=window,R=W.__p42c={ctxs:[],acClk:0,clk:false,jac:null,st:0,res:0,pre:[],ui:[],glPin:true};
+      let G=null;Object.defineProperty(W,'GLAUDIO',{configurable:true,get(){return G;},set(v){G=v;const bz=G.busy;G.busy=function(v){return bz.call(this,R.glPin?true:v);};}});
+      const K0=W.AudioContext;if(K0){W.AudioContext=class extends K0{constructor(...a){super(...a);R.ctxs.push(this);if(R.clk)R.acClk++;}};
+        const rs=K0.prototype.resume;K0.prototype.resume=function(){if(this===R.jac)R.res++;return rs.apply(this,arguments);};}
+      document.addEventListener('click',()=>{R.clk=true;},true);W.addEventListener('click',()=>{R.clk=false;});
+      const os=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(){try{if(R.jac&&this.context===R.jac)R.st++;}catch(e){}return os.apply(this,arguments);};
+      let A=null;Object.defineProperty(W,'JFAUDIO',{configurable:true,get(){return A;},set(v){A=v;
+        if(A.prebuild){const pb=A.prebuild;A.prebuild=function(){const n0=R.ctxs.length,g=W.GLAUDIO&&W.GLAUDIO.stats(),rec={flow:W.JI?W.JI.flow:null,hop:W.JI?!!W.JI.hop:null,gl:g?g.warm.left:null};
+          const r=pb.apply(this,arguments);rec.ret=r;if(R.ctxs.length>n0)R.jac=R.ctxs[R.ctxs.length-1];R.pre.push(rec);return r;};}
+        const sx=A.sfx;A.sfx=function(n){const s0=A.stats(),d0=s0?s0.warm.demand:null,k=R.st;
+          try{return sx.apply(this,arguments);}finally{if(n==='ui'){const s1=A.stats();R.ui.push({dem:s1&&d0!==null?s1.warm.demand-d0:null,clk:R.clk,played:R.st-k});}}};}});})();`;
+    {const p=await open(b,{width:412,height:915},'',{seed:{'jfgame.hub':HUB42('loop')},init:P42C});
+      await p.evaluate(()=>GLAUDIO.busy(true));await p.click('#bPlay');await toMapReady(p);await inView(p,'wind');
+      await frames(p,40);const tw=Date.now();while(Date.now()-tw<3000)await p.waitForTimeout(100);   // 圈圈型引擎開機那一批停著，在地圖上閒 3 秒以上
+      const paused=await p.evaluate(()=>({built:!!JFAUDIO.stats(),pre:__p42c.pre.length,left:GLAUDIO.stats().warm.left,flow:JI.flow}));
+      await p.evaluate(()=>{__p42c.glPin=false;GLAUDIO.busy(false);});
+      const built=await poll(p,()=>{const s=JFAUDIO.stats(),R=__p42c;return s&&s.warm.left===0&&R.pre.length>0&&{state:s.state,held:JFAUDIO.held,bars:s.bars,scheduled:s.scheduled,
+        sfx:Object.values(s.counts).reduce((a,b)=>a+b,0),cached:s.cached,theme:s.theme,au:JI.audio().fling,st:R.st,res:R.res,acs:R.ctxs.length,acClk:R.acClk,pre:R.pre.slice()};},null,60000);
+      const susp=built?await poll(p,()=>JFAUDIO.stats().state==='suspended',null,4000):null;
+      await frames(p,2);const c0=PRE_CPU();
+      await p.click(BTN.wind);
+      const L=await poll(p,()=>{const s=JFAUDIO.stats();return JI.flow==='map'&&JI.at==='wind'&&s.state==='running'&&s.bars>=1&&{theme:s.theme,sw:s.switchLog.length,switches:s.switches,au:JI.audio().fling};},null,15000);
+      const r=await p.evaluate(()=>({acs:__p42c.ctxs.length,acClk:__p42c.acClk,ui:__p42c.ui.slice()}));const cpu=PRE_BUSY(c0,PRE_CPU());
+      const q=built&&built.pre[0],u=r.ui[0];
+      ok(!paused.built&&paused.pre===0&&paused.left>0&&paused.flow==='map'&&!!built&&built.pre.length===1&&q.ret===true&&q.flow==='map'&&q.hop===false&&q.gl===0&&!!susp&&built.au.started===false&&built.held===true&&built.theme==='fling'
+        &&built.bars===0&&built.scheduled===0&&built.sfx===0&&built.st===0&&built.res===0&&built.acs===2&&built.cached>=1&&p._errs.length===0,
+        '42c idle on the map (hero on the loop island): the fling-type engine is built ahead (only once the loop engine\'s boot batch is done), not started, silent: nothing scheduled, nothing played, its AudioContext suspended',
+        JSON.stringify({paused,built,susp:!!susp,errs:p._errs}));
+      ok(!!built&&!!L&&r.acs===built.acs&&r.acClk===built.acClk&&r.ui.length===1&&u.clk===true&&u.dem===0&&u.played>=1&&L.theme==='wind'&&L.sw===0&&L.switches===0&&L.au.started===true&&p._errs.length===0,
+        '42c then a real tap on Windmill: no AudioContext is created in the tap, the tap\'s "ui" sound is not rendered on demand (and plays), and the Windmill song starts as the first song (no switch)',
+        JSON.stringify({acs:r.acs,acClk:r.acClk,ui:r.ui,landed:L,cpu,errs:p._errs}));
+      await p.context().close();}
+    // d. 先建好的引擎放出來的音，跟點擊裡當場建的引擎一模一樣（0.16.1 只改「什麼時候建」）。兩套引擎各一組：
+    //      英雄在圈圈島、真的點餅乾島（彈系引擎；先建時是彈彈島的歌，點了才換成餅乾島的歌）；英雄在彈彈島、真的點漂漂島（圈圈型引擎；先建時是圈圈島的歌）。
+    //    每組兩頁：cold＝不准先建（init script 把 prebuild 換成什麼都不做＝以前那條路）；pre＝等先建好、ui 音算好。
+    //    決定性：點島那一刻起畫面停住（init script 包 requestAnimationFrame：點島之後的幀都不跑）——英雄停在跳島的第一幀、不會落地（落地會改 mood、放音效），
+    //      只剩音樂排程（25 ms 計時器、急件工作）在走，mood 從頭到尾是 calm；等音訊時鐘走到起點後 1.2 秒（漂漂島的歌很稀，等 4 秒）。
+    //    比的是被叫起來那套引擎的 AudioContext 上每一個音（AudioBufferSourceNode.start）：buffer 的雜湊、playbackRate、那個音自己的音量、往輸出走的路（同 LOOP090 的量法），
+    //      照放的順序（PQ 照排的順序放，所以順序是決定性的）比兩頁共同的前 N 個（N ≥ 6）；ui 音（sfx 裡放的）另外比。
+    //      先建好的那一頁，點擊裡的「叮」要當場算 0 個（兩套引擎都驗：42c 只驗彈系；整合時弄壞圈圈型先算的音，當時整套沒有一項會紅）。
+    //      離起點幾秒（start 的時間）只比兩頁都準時的音——晚放的音 playNow 會用「現在」（start 的時間＝叫 start 那一刻的 currentTime，頁面裡一個一個標出來），那是 CPU 的事，不是音的事。
+    //      （第一版用 stats() 的 late／warm.lateN 判斷「有沒有晚放」：圈圈型引擎沒有 lateN，高負載下以前那條路晚放的音被拿去比時間，假紅過——量的工具自己的洞）
+    const P42D=`(()=>{const W=window,R=W.__p42d={ctxs:[],arm:false,fz:false,q:[],L:[],ui:[],inS:false,off:false,pre:0,dem:[]};
+      const K0=W.AudioContext;if(K0)W.AudioContext=class extends K0{constructor(...a){super(...a);R.ctxs.push(this);}};
+      const raf=W.requestAnimationFrame.bind(W);W.requestAnimationFrame=f=>raf(t=>{if(R.fz){R.q.push(f);return;}f(t);});
+      document.addEventListener('click',()=>{if(R.arm)R.fz=true;},true);   // 只有點島那一下（測試先 arm；開始鈕那一下不停）
+      const fnv=(h,x)=>{h^=x;return Math.imul(h,16777619)>>>0;},H=new WeakMap(),hb=b=>{let h=H.get(b);if(h===undefined){h=0x811c9dc5>>>0;const u=new Uint32Array(b.getChannelData(0).buffer);for(let i=0;i<u.length;i++)h=fnv(h,u[i]);h=b.length+':'+h.toString(16);H.set(b,h);}return h;};
+      const oc=AudioNode.prototype.connect;AudioNode.prototype.connect=function(d,...a){if(!this.__to)this.__to=d;return oc.call(this,d,...a);};
+      const sig=n=>{const o=[];for(let k=0;n&&k<4;k++){if(n instanceof GainNode&&n.gain.value===1){n=n.__to;k--;continue;}
+        if(n instanceof GainNode)o.push('g'+n.gain.value.toFixed(4));else if(n instanceof BiquadFilterNode)o.push('f'+n.frequency.value);else if(typeof StereoPannerNode!=='undefined'&&n instanceof StereoPannerNode)o.push('p'+n.pan.value.toFixed(3));else{o.push(n.constructor.name);break;}n=n.__to;}return o.join('>');};
+      const os=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(w,...a){try{const j=R.ctxs[1];if(j&&this.context===j&&this.buffer){const v=this.__to;
+        const e=[+(+w).toFixed(6),hb(this.buffer),this.playbackRate.value,v&&v.gain?+v.gain.value.toFixed(6):null,sig(v&&v.__to),+w<=j.currentTime+1e-6?1:0];(R.inS?R.ui:R.L).push(e);}}catch(x){}return os.call(this,w,...a);};   // 最後一欄：晚放（start 的時間就是現在）
+      const hook=name=>{let A=null;Object.defineProperty(W,name,{configurable:true,get(){return A;},set(v){A=v;
+        if(A.prebuild){const pb=A.prebuild;A.prebuild=function(){if(R.off)return false;const r=pb.apply(this,arguments);if(r)R.pre++;return r;};}
+        const sx=A.sfx;A.sfx=function(n){const s0=R.arm&&n==='ui'?A.stats():null;R.inS=true;try{return sx.apply(this,arguments);}finally{R.inS=false;if(s0)R.dem.push(A.stats().warm.demand-s0.warm.demand);}};}});};
+      hook('JFAUDIO');hook('GLAUDIO');})();`;
+    const D42=[];
+    for(const [at,to,eng,th,win] of [['loop','cookie','JFAUDIO','cookie',1.2],['fling','drift','GLAUDIO','drift',4]]){const G={at,to,th};
+      for(const mode of ['cold','pre']){const p=await open(b,{width:412,height:915},'',{seed:{'jfgame.hub':HUB42(at)},init:P42D});
+        if(mode==='cold')await p.evaluate(()=>{__p42d.off=true;});
+        await p.click('#bPlay');await toMapReady(p);await inView(p,to);
+        const ready=mode==='pre'?await poll(p,e=>{const s=window[e].stats();return s&&s.warm.left===0&&__p42d.pre===1&&s.state==='suspended';},eng,60000):await frames(p,2);
+        const before=await p.evaluate(e=>{__p42d.arm=true;return {built:!!window[e].stats(),pre:__p42d.pre};},eng);
+        await p.click(BTN[to]);
+        const done=await poll(p,([e,w])=>{const s=window[e].stats(),j=__p42d.ctxs[1];return !!s&&!!j&&s.state==='running'&&j.currentTime>=s.startShift.at+w&&{at:s.startShift.at,shift:s.startShift.n,theme:s.theme,late:s.late,lateN:s.warm.lateN||0,forced:s.warm.forced||0,flow:JI.flow,frozen:__p42d.q.length};},[eng,win],20000);
+        const r=await p.evaluate(()=>({L:__p42d.L.slice(),ui:__p42d.ui.slice(),dem:__p42d.dem.slice()}));
+        G[mode]={dem:r.dem,ready:!!ready,before,done,L:done?r.L.map(e=>[+(e[0]-done.at).toFixed(4),...e.slice(1)]):[],ui:r.ui.map(e=>e.slice(1,5)),errs:p._errs.slice()};await p.context().close();}
+      const C=G.cold,P=G.pre;G.N=Math.min(C.L.length,P.L.length);G.timed=0;G.late=[C.L.filter(e=>e[5]).length,P.L.filter(e=>e[5]).length];G.diff=null;
+      for(let i=0;i<G.N&&!G.diff;i++){const a=C.L[i],c=P.L[i],both=!a[5]&&!c[5];if(both)G.timed++;if(a.slice(1,5).join('|')!==c.slice(1,5).join('|')||both&&a[0]!==c[0])G.diff={i,cold:a,pre:c};}
+      G.uiSame=C.ui.length===1&&P.ui.length===1&&C.ui[0].join('|')===P.ui[0].join('|');
+      G.pass=C.ready&&!C.before.built&&P.ready&&P.before.built&&P.before.pre===1&&!!C.done&&!!P.done&&C.done.theme===th&&P.done.theme===th&&C.done.flow==='hop'&&P.done.flow==='hop'
+        &&G.N>=6&&!G.diff&&G.uiSame&&P.dem.length===1&&P.dem[0]===0&&C.errs.length===0&&P.errs.length===0;
+      D42.push(G);}
+    ok(D42.every(G=>G.pass),'42d an engine built ahead sounds exactly like one built in the tap (both engines: loop island → Cookie, Fling → Drift; screen frozen from the tap, mood calm throughout): every note on its AudioContext (buffer hash, rate, its own gain, the path to the output; the start time too for notes on time in both) and the tap\'s "ui" sound are the same (and with the engine built ahead that "ui" is not rendered on demand)',
+      JSON.stringify(D42.map(G=>({to:G.to,pass:G.pass,dem:[G.cold.dem,G.pre.dem],N:G.N,timed:G.timed,late:G.late,diff:G.diff,uiSame:G.uiSame,cold:{before:G.cold.before,done:G.cold.done,n:G.cold.L.length,ui:G.cold.ui,first:G.cold.L.slice(0,2)},pre:{before:G.pre.before,done:G.pre.done,n:G.pre.L.length,ui:G.pre.ui,first:G.pre.L.slice(0,2)},errs:[...G.cold.errs,...G.pre.errs]}))));
   }
 
   // 35) 第 10 座島：手牽手島（0.13.0，圈圈型；新東西「手牽手的軟糖」：同一組（中間一條糖繩）要整組都在同一個圈裡才抓得到；

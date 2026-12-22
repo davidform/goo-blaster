@@ -1204,7 +1204,7 @@ function Engine(ctx,th0){
   E.scheduleUntil=scheduleUntil;
   // 換島（風車島、糖果門島、餅乾島各有自己的歌）：還沒開始排程就直接換；在跑就等下一拍；引擎停著（now）就在醒來後的第一格換
   E.theme=(id,now)=>{id=THEMES[id]?id:'fling';
-    if(!running){useTheme(id,ctx.currentTime);pend=null;return;}
+    if(!running){if(K!==kits[id]){if(K)K.g.gain.value=0;K=null;useTheme(id,ctx.currentTime);}pend=null;return;}   // 0.16.1：還沒開始排音樂（閒置時先建好的引擎，見 API.prebuild）＝當成第一首歌：直接開、不淡入（跟建引擎時就是這首歌的輸出一樣）
     if(id===TH.id){pend=null;pendNow=false;return;}
     pend=id;pendNow=!!now;warmTheme(id);   // 0.9.3：一要求就開始算新歌的音（以前要等真的換過去才排，第一格的音一定來不及＝當場算）
     if(warmOn&&Object.prototype.hasOwnProperty.call(THEMES,id)){UJ.unshift(...themeJobs(id,true));kick();}};   // 0.11.2：新歌第一格要用的音改走急件（見 drain 上面）；最新要求的排最前面（不是自己的歌名＝不排，跟 warmTheme 一樣不多一種當掉的方式）
@@ -1384,6 +1384,7 @@ function Engine(ctx,th0){
     jobs.push(j1('wh',S_whoosh),j1('th',S_thud),j1('su',S_suck),j1('pl',S_plop),j1('po',S_pop),j1('bk',S_bonk));
     warm(jobs);
   };
+  E.preUi=()=>warm([jm(84)]);   // 0.16.1：先建好的引擎（API.prebuild）：開始之後第一個 ui 音一定是 m84（還沒排任何一格、和弦時間線是空的＝C；nearestIn(ladder(C),84)）——閒置時一片一片先算好
   E.warmReset=()=>{Object.assign(WS,{slices:0,maxN:0,maxMs:0,demand:0,demandN:0,demandMs:0,defer:0,urg:0,uSlices:0,uMaxN:0,uMaxMs:0,forced:0,lateN:0,lateMs:0,burst:0});};   // 測試：從現在開始重新記
   E.stats=()=>({state:ctx.state,active:voicesAt(ctx.currentTime)+(stretchN?3:0),peak,scheduled,late,skipped,bars,counts:{...counts},cached:cache.size,ahead:running?Math.round((barStart+slotOff(slot)-ctx.currentTime)*1000):0,musicOn,sfxOn,idle,reed,calm,cachedSec:+[...cache.values()].reduce((a,b)=>a+b.duration,0).toFixed(1),theme:TH.id,pending:pend,switches,switchLog:SWL.slice(),kits:Object.keys(kits),barLen:BAR,startShift:{n:shiftN,ms:Math.round(shiftMs),from:startFrom,at:startAt},warm:{...WS,left:WQ.length,pq:PQ.length,uj:UJ.length,rate:Math.round(RATE)}});
   const mbuf=new Float32Array(1024);
@@ -1394,13 +1395,19 @@ function Engine(ctx,th0){
 
 // ---- 對外介面 ----
 let AC=null,E=null,timer=null,musicOn=true,sfxOn=true,held=false,busy=false,want='fling';
+function mk(K){AC=new K({latencyHint:'interactive'});E=Engine(AC,want);E.setMusic(musicOn);E.setSfx(sfxOn);}
 const API={
   start(){
     const K=root.AudioContext||root.webkitAudioContext;if(!K)return;
-    if(!AC){AC=new K({latencyHint:'interactive'});E=Engine(AC,want);E.setMusic(musicOn);E.setSfx(sfxOn);E.startMusic(AC.currentTime+0.15);
-      timer=setInterval(()=>E.tick(),25);E.prewarm();}
+    if(!AC)mk(K);
+    if(!timer){E.startMusic(AC.currentTime+0.15);timer=setInterval(()=>E.tick(),25);E.prewarm();}   // 沒先建好的引擎：跟以前同一個工作、同一個順序
     held=false;if(AC.state!=='running')AC.resume();
   },
+  // 0.16.1：閒置時先把引擎建好、先不開始（hub 在地圖上閒著時叫，見 hub.js.part 的 prebuildIdle）。
+  //   以前第一次跳到彈系島，點擊那一個工作裡要 new AudioContext＋Engine（殘響 IR、convolver、匯流排）＋按鈕的「叮」當場算（節流 4 倍 83～140 ms；history.md 0.16.1）。
+  //   建好就停住（held＝true、AudioContext suspend）：不排音樂、不出聲；start() 才開始排（startMusic／排程計時器／開機那一批跟以前同一個時間點）。
+  //   第一個 ui 音（m84）交給預先算音一片一片算（跳島中照樣先停）
+  prebuild(){const K=root.AudioContext||root.webkitAudioContext;if(!K||AC)return false;mk(K);held=true;AC.suspend();E.preUi();return true;},
   // 群島：離開這座島就整個停住（不排程、不耗 CPU）；再 start() 從原處接著（排程器會自己對齊拍子，不補放）
   hold(){held=true;if(AC){if(E)E.stretchEnd();AC.suspend();}},
   get held(){return held;},
@@ -1770,7 +1777,7 @@ function Engine(ctx,th0,mute){
   E.scheduleUntil=scheduleUntil;
   // 換島（漂漂島有自己的歌）：還沒開始排程就直接換；在跑就等舊歌的下一拍；引擎停著（now）就在醒來後的第一格換
   E.theme=(id,now)=>{id=thOf(id);
-    if(!running){useTheme(id,ctx.currentTime);pend=null;return;}
+    if(!running){if(K!==kits[id]){if(K)K.g.gain.value=0;K=null;useTheme(id,ctx.currentTime);}pend=null;return;}   // 0.16.1：還沒開始排音樂（閒置時先建好的引擎）＝當成第一首歌：直接開、不淡入
     if(id===TH.id){pend=null;pendNow=false;return;}
     pend=id;pendNow=!!now;warmTheme(id);};   // 要求換歌的那一刻就開始預先算新歌的音（真的換是下一拍）
   E.realign=()=>{   // 落後（分頁被藏起來、計時器被節流）就跳到下一個小節線，不補放積欠的音
@@ -1867,6 +1874,7 @@ function Engine(ctx,th0,mute){
       j1('gl',S_gloop),j1('fw',S_fwoop),j1('sn',S_snip),j1('po',S_pop),j1('tk',S_tink),j1('bk',S_bonk),j1('sq',S_squish));
     warm(jobs);
   };
+  E.preUi=()=>warm([jk(86)]);   // 0.16.1：先建好的引擎：開始之後第一個 ui 音一定是 k86（和弦時間線是空的＝D；nearestIn(ladder(D,62,98),86)）
   E.warmReset=()=>{Object.assign(WS,{slices:0,maxN:0,maxMs:0,demand:0,demandN:0,demandMs:0});};   // 測試：從現在開始重新記
   E.stats=()=>({state:ctx.state,active:voicesAt(ctx.currentTime),peak,scheduled,late,skipped,bars,counts:{...counts},cached:cache.size,ahead:running?Math.round((barStart+slotOff(slot)-ctx.currentTime)*1000):0,musicOn,sfxOn,idle,calm,
     theme:TH.id,pending:pend,switches,switchLog:SWL.slice(),kits:Object.keys(kits),barLen:BAR,startShift:{n:shiftN,ms:Math.round(shiftMs),from:startFrom,at:startAt},beatLen:U*TH.beatSlots,gulpHeard:gul.heard,warm:{...WS,left:WQ.length},cachedSec:+[...cache.values()].reduce((a,b)=>a+b.duration,0).toFixed(1)});
@@ -1878,13 +1886,16 @@ function Engine(ctx,th0,mute){
 
 // ---- 對外介面 ----
 let AC=null,E=null,timer=null,musicOn=true,sfxOn=true,held=false,busy=false,want='loop';
+function mk(K){AC=new K({latencyHint:'interactive'});E=Engine(AC,want);E.setMusic(musicOn);E.setSfx(sfxOn);}
 const API={
   start(){
     const K=root.AudioContext||root.webkitAudioContext;if(!K)return;
-    if(!AC){AC=new K({latencyHint:'interactive'});E=Engine(AC,want);E.setMusic(musicOn);E.setSfx(sfxOn);E.startMusic(AC.currentTime+0.15);
-      timer=setInterval(()=>E.tick(),25);E.prewarm();}
+    if(!AC)mk(K);
+    if(!timer){E.startMusic(AC.currentTime+0.15);timer=setInterval(()=>E.tick(),25);E.prewarm();}   // 沒先建好的引擎：跟以前同一個工作、同一個順序
     held=false;if(AC.state!=='running')AC.resume();
   },
+  // 0.16.1：閒置時先把引擎建好、先不開始（跟彈系引擎同一套，見 fling-audio.js.part 的 prebuild）
+  prebuild(){const K=root.AudioContext||root.webkitAudioContext;if(!K||AC)return false;mk(K);held=true;AC.suspend();E.preUi();return true;},
   // 群島：離開這座島就整個停住（不排程、不耗 CPU）；再 start() 從原處接著（排程器會自己對齊拍子，不補放）
   hold(){held=true;if(AC){if(E)E.shakerEnd();AC.suspend();}},
   get held(){return held;},
@@ -3561,7 +3572,7 @@ const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};   // 
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 
 // ---- 版本號（正式版自己的版本，跟 GOO BLASTER 的 v0.9.xx 分開；顯示在標題畫面）----
-const BUILD='0.16.0';
+const BUILD='0.16.1';
 // ---- 文字（0.16.0 起 11 種語言；預設英文，永遠不看系統語言自動切換——GOO BLASTER 踩過：自動偵測害使用者的手機連開三版中文）----
 //   每種語言的 key 一定跟 en 一樣多（測試 41a 會數）；{0} {1} 是數字或名字，翻譯可以換位置但不能少。俄文避開數字的變格（用「名詞：數字」）
 const L={
@@ -3904,6 +3915,21 @@ function sound(id){
   A.start();for(const k of ORDER)if(IS[k].AU===A)started[k]=true;
 }
 const engines=()=>[...new Set(ORDER.map(k=>IS[k].AU))];
+// 0.16.1：在地圖上閒著（PRE_IDLE 秒沒在跳、沒在拖地圖、鏡頭沒在滑、沒有慶祝、沒開面板〔星星路、設定、語言選單：之後加新面板這裡也要加〕；現在這套引擎也不在算開機那一批）就把還沒建的那一套引擎先建好（還不開始、不出聲；見 fling-audio.js.part 的 prebuild）。
+//   以前第一次跳到另一種島（例如英雄在圈圈島、點彈系島）：那一下點擊的工作裡要建引擎＋當場算按鈕的「叮」（節流 4 倍 83～140 ms，history.md 0.16.1）。
+//   建引擎本身還是一個長工作（搬到玩家沒在操作的時候）；沒閒著就跳過去＝跟以前一樣在點擊裡建（不會比以前慢）。一次建一套；建過（或已經開始）的不再建。
+//   在島裡（flow＝isle）主迴圈不會叫到這裡，所以回地圖時歸零（showMap）
+const PRE_IDLE=2;let preT=0,preDone=false,preWait=0;
+function prebuildIdle(dt){
+  if(preDone)return;
+  if(flow!=='map'||hop||!started[at]||drag||camV||kbdFocus||celeQ.length||roadOpen()||setOpen()||langOpen()){preT=0;return;}
+  if((preT+=dt)<PRE_IDLE)return;
+  if((preWait-=dt)>0)return;preWait=0.25;   // stats() 不便宜：每 0.25 秒看一次就好
+  const s=IS[at].AU.stats();if(!s||s.warm.left)return;   // 現在這套引擎還在算開機那一批（或換歌的那一批）：先讓它算完
+  const todo=engines().filter(A=>A.prebuild&&!A.stats());
+  if(!todo.length){preDone=true;return;}
+  todo[0].prebuild();preT=0;
+}
 
 // ---- 版面 ----
 const cv=$('cv'),cx=cv.getContext('2d'),stc=document.createElement('canvas'),bgc=document.createElement('canvas');let staticKey='';
@@ -4271,7 +4297,7 @@ function notesText(){
 // ---- 流程 ----
 function setBody(m,isl){const c=document.body.classList;c.remove('title','map','isle');c.add(m);document.body.dataset.isl=isl;}
 function showMap(){
-  flow='map';cur=null;setBody('map','sea');
+  flow='map';cur=null;preT=0;setBody('map','sea');   // preT：0.16.1 閒置先建引擎，從回到地圖這一刻重新算
   $('isles').classList.remove('hide');$('card').classList.remove('hide');$('sheet').classList.add('hide');
   checkUnlocks();if(H.mapN!==ORDER.length){H.mapN=ORDER.length;saveH();}   // 0.9.0：記下這份紀錄看過幾座島（之後新加的島才補慶祝）
   pills();hudMap();card();gearRow();camSnap();   // 打開地圖：英雄所在的島放在可視區中間（0.8.0）；0.15.0 齒輪放哪一排（可能動到可視區）
@@ -4616,6 +4642,7 @@ function loop(now){
   const j0=performance.now();let dt=Math.min(0.1,Math.max(0,(now-last)/1000));last=now;
   drawMap(now/1000,dt);
   if(started[at])IS[at].AU.frame(false);
+  prebuildIdle(dt);
   const js=performance.now()-j0;jsAvg=jsAvg*0.95+js*0.05;jsMax=Math.max(jsMax*0.995,js);
   PF.js.push(js);PF.dt.push(dt);if(PF.js.length>600){PF.js.shift();PF.dt.shift();}
   if(DEV){fpsA.push(dt);if(fpsA.length>60)fpsA.shift();worst=Math.max(worst*0.98,dt*1000);

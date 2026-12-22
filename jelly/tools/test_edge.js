@@ -1818,6 +1818,7 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
   //     a. 換歌走「停著醒來就換」那條路（pendNow）：英雄在彈彈島 → 跳到圈圈島（彈系引擎停住＝hold）→ 再跳餅乾島。
   //        island() 在 hold 的時候叫（E.theme(id,true)），新歌第一格照樣先排進急件；落地的音要排在它們後面（同 42a：停住排程計時器、清單清空才點、看 createBuffer 的順序）
   //     b. 同一首歌的另一對島：風車 → 果凍膜（3/4 拍，半小節在第 3 格＝1.5 拍）；和弦剛換時要求跳島、落地還在這個和弦裡 → 落地當場算 0 個（同 42b，最多 3 頁）
+  //     c（jelly 0.16.1）：閒置時先建引擎的邊角——島裡不算閒著、分頁藏起來再回來、建好之後才關音樂音效、再叫一次、手指壓在地圖上不算閒著（做法寫在 c 上面）
   {
     const CPU=()=>{try{const a=fs.readFileSync('/proc/stat','utf8').split('\n')[0].trim().split(/\s+/).slice(1,9).map(Number);return {idle:a[3]+a[4],total:a.reduce((x,y)=>x+y,0)};}catch(e){return null;}};
     const BUSY=(a,b)=>{if(!a||!b||b.total<=a.total)return false;return (b.idle-a.idle)/(b.total-a.total)<0.25;};   // 同 islands 的 PRE_BUSY
@@ -1879,6 +1880,93 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
         dem:L&&L.dem,uj:L&&L.uj,valid,busy,pass:valid&&(L.dem===0||busy&&L.uj>0),errs:p._errs.slice()};
       B37.push(rec);if(valid)BV=rec;await p.context().close();}
     ok(!!BV&&BV.pass&&B37.every(x=>x.errs.length===0),'37b Windmill → Jelly Film (same waltz, engine running): a hop asked right after a chord change and landing in that same chord renders nothing on demand',J(B37));
+    // c. 0.16.1 閒置時先建引擎的邊角（主要的在 islands 42c、42d）
+    //    1. 在島裡待著不算閒著：英雄在圈圈島，地圖上只閒 1.2 秒（不到 2 秒）就進第 1 間；在島裡等到圈圈型引擎開機那一批算完、再多 3 秒（而且至少 40 幀）→ 彈系引擎還沒建。
+    //       回地圖之後才重新算：建的那一刻在地圖上、離回地圖至少 1.85 秒（每一幀最多算 0.1 秒，2 秒的閒置至少要 1.9 秒牆鐘；回地圖沒有歸零的話，進島前那 1.2 秒會被算進去、早到）
+    //    2. 分頁藏起來再回來（document.hidden 假的 true → false）：先建好的引擎不能被 resume（還是停著、沒排任何一格、沒放任何一個音）
+    //    3. 先建好之後才關掉音樂和音效（設定面板的兩個開關），再真的點風車島：彈系引擎一個音都不放（ui、落地、音樂都沒有）；打開音樂，音樂才開始放
+    //    4. 再叫一次 prebuild、對已經開始的引擎叫 prebuild：都回 false，不會多建 AudioContext
+    const P37C=`(()=>{const W=window,R=W.__p37c={ctxs:[],jac:null,st:0,res:0,pre:[]};
+      const K0=W.AudioContext;if(K0){W.AudioContext=class extends K0{constructor(...a){super(...a);R.ctxs.push(this);}};
+        const rs=K0.prototype.resume;K0.prototype.resume=function(){if(this===R.jac)R.res++;return rs.apply(this,arguments);};}
+      const os=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(){try{if(R.jac&&this.context===R.jac)R.st++;}catch(e){}return os.apply(this,arguments);};
+      let A=null;Object.defineProperty(W,'JFAUDIO',{configurable:true,get(){return A;},set(v){A=v;
+        if(A.prebuild){const pb=A.prebuild;A.prebuild=function(){const n0=R.ctxs.length,r=pb.apply(this,arguments);if(R.ctxs.length>n0)R.jac=R.ctxs[R.ctxs.length-1];
+          R.pre.push({t:performance.now(),flow:W.JI?W.JI.flow:null,hop:W.JI?!!W.JI.hop:null,ret:r});return r;};}}});})();`;
+    {const p=await open(b,{width:412,height:915},'',{seed:{'jfgame.hub':HUB37('loop')},init:P37C});
+      await p.click('#bPlay');await toMapReady(p);
+      const t0=Date.now();while(Date.now()-t0<1200)await p.waitForTimeout(100);   // 準備步驟（不是檢查）：在地圖上閒一下、不到 2 秒
+      const pre0=await p.evaluate(()=>__p37c.pre.length);
+      await p.evaluate(()=>JI.enter('loop',0));const inIsle=await poll(p,()=>JI.flow==='isle'&&JI.cur==='loop',null,8000);
+      const warm=await poll(p,()=>{const s=GLAUDIO.stats();return !!s&&s.warm.left===0;},null,60000);
+      await frames(p,40);const t1=Date.now();while(Date.now()-t1<3000)await p.waitForTimeout(100);
+      const inRoom=await p.evaluate(()=>({built:!!JFAUDIO.stats(),pre:__p37c.pre.length,flow:JI.flow}));
+      const tm=await p.evaluate(()=>{JI.toMap();return performance.now();});
+      const built=await poll(p,()=>{const s=JFAUDIO.stats();return __p37c.pre.length>0&&!!s&&s.warm.left===0&&{...__p37c.pre[0],n:__p37c.pre.length};},null,60000);
+      const gap=built?Math.round(built.t-tm):null;
+      ok(pre0===0&&!!inIsle&&!!warm&&!inRoom.built&&inRoom.pre===0&&inRoom.flow==='isle'&&!!built&&built.ret===true&&built.flow==='map'&&built.n===1&&gap>=1850&&p._errs.length===0,
+        '37c time inside an island does not count as idle: the fling-type engine is not built in there (loop engine\'s boot batch done + 3 s), and after going back to the map it is built only after 2 s of map idle again',
+        J({pre0,inIsle:!!inIsle,warm:!!warm,inRoom,built,gapMs:gap,errs:p._errs}));
+      // 2. 分頁藏起來再回來
+      const vis=await p.evaluate(async()=>{const R=__p37c,set=v=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>v});document.dispatchEvent(new Event('visibilitychange'));};
+        const r0=R.res;set(true);set(false);delete document.hidden;await new Promise(r=>setTimeout(r,100));const s=JFAUDIO.stats()||{};return {res:R.res-r0,state:s.state,bars:s.bars,st:R.st,held:JFAUDIO.held};}).catch(e=>({err:String(e)}));
+      // 3. 先建好之後才關音樂、音效，再跳
+      const off=await p.evaluate(()=>{const m=document.getElementById('bMusic'),f=document.getElementById('bSfx'),a0=[m.getAttribute('aria-pressed'),f.getAttribute('aria-pressed')];
+        m.click();f.click();return {a0,a1:[m.getAttribute('aria-pressed'),f.getAttribute('aria-pressed')]};});
+      await p.evaluate(([id,IV])=>{if(!new Function('id','return ('+IV+')(id)')(id))JI.camTo(id);},['wind',INVIEW.toString()]);await frames(p,2);
+      await p.click(BTN.wind);
+      const quiet=await poll(p,()=>{const s=JFAUDIO.stats();return JI.flow==='map'&&JI.at==='wind'&&s.state==='running'&&s.bars>=2&&{st:__p37c.st,ui:s.counts.ui||0,stick:s.counts.stick||0,theme:s.theme};},null,20000);
+      await p.evaluate(()=>document.getElementById('bMusic').click());
+      const back=await poll(p,()=>__p37c.st>0&&{st:__p37c.st,music:document.getElementById('bMusic').getAttribute('aria-pressed')},null,10000);
+      // 4. 再叫一次
+      const api=await p.evaluate(()=>{const n0=__p37c.ctxs.length,f=A=>typeof A.prebuild==='function'?A.prebuild():'none';return {jf:f(JFAUDIO),gl:f(GLAUDIO),newCtx:__p37c.ctxs.length-n0};}).catch(e=>({err:String(e)}));
+      ok(vis.res===0&&vis.state==='suspended'&&vis.held===true&&vis.bars===0&&vis.st===0&&off.a0.join()==='true,true'&&off.a1.join()==='false,false'&&!!quiet&&quiet.st===0&&quiet.ui===0&&quiet.stick===0&&quiet.theme==='wind'
+        &&!!back&&back.music==='true'&&api.jf===false&&api.gl===false&&api.newCtx===0&&p._errs.length===0,
+        '37c the engine built ahead stays asleep when the tab is hidden and shown again; music and sound effects switched off after it was built are off when it starts (not a single note), music on → it plays; prebuild again / on a running engine does nothing',
+        J({vis,off,quiet,back,api,errs:p._errs}));
+      await p.context().close();}
+    //    5. 手指壓在地圖上（拖地圖的開始，還沒動）也不算閒著：一進地圖就壓著，壓到圈圈型引擎開機那一批算完、再多 3 秒（至少 40 幀）→ 還沒建；
+    //       放開之後才重新算：建的那一刻離放開至少 1.85 秒（理由同 1；放開的時間由頁面裡的 pointerup 記，不是測試這邊的時鐘）。
+    //       放開 1.5 秒後真的點鏡子島（跳 0.75 秒）：跳島中不能建（跳島要把閒置歸零；不歸零的話 1.5＋0.75 秒會在跳到一半時建）——建的那一刻在地圖上、沒在跳。
+    //       跳鏡子島是因為它借圈圈島的歌：圈圈型引擎不換歌、預先算音沒有新的一批，「現在這套引擎還在算」擋不住（跳漂漂島會換歌，那一批會先把它擋住，測不到）
+    {const p=await open(b,{width:412,height:915},'',{seed:{'jfgame.hub':HUB37('loop')},init:P37C+`;addEventListener('pointerup',()=>{window.__p37c.up=performance.now();},true);`});
+      await p.click('#bPlay');await toMapReady(p);
+      const pt=await p.evaluate(()=>{const cv=document.getElementById('cv');for(let y=0.35;y<=0.8;y+=0.05)for(let x=0.1;x<=0.9;x+=0.1){const X=innerWidth*x,Y=innerHeight*y;if(document.elementFromPoint(X,Y)===cv)return {x:X,y:Y};}return null;});
+      let down=null,held=null,gap=null,built=null,upT=null;
+      if(pt){await p.mouse.move(pt.x,pt.y);await p.mouse.down();
+        down=await poll(p,()=>{const s=GLAUDIO.stats();return !!s&&s.warm.left===0;},null,60000);
+        await frames(p,40);const t1=Date.now();while(Date.now()-t1<3000)await p.waitForTimeout(100);
+        held=await p.evaluate(()=>({built:!!JFAUDIO.stats(),pre:__p37c.pre.length,flow:JI.flow,drag:JI.cam.drag}));
+        await p.mouse.up();upT=await poll(p,()=>window.__p37c.up||null,null,4000);const t2=Date.now();while(Date.now()-t2<1500)await p.waitForTimeout(50);
+        await p.evaluate(([id,IV])=>{if(!new Function('id','return ('+IV+')(id)')(id))JI.camTo(id);},['mirror',INVIEW.toString()]);await p.click(BTN.mirror);
+        built=await poll(p,()=>{const s=JFAUDIO.stats();return __p37c.pre.length>0&&!!s&&{...__p37c.pre[0],at:JI.at};},null,60000);
+        gap=built&&upT?Math.round(built.t-upT):null;}
+      ok(!!pt&&!!down&&!!upT&&!!held&&!held.built&&held.pre===0&&held.flow==='map'&&!!built&&built.ret===true&&built.flow==='map'&&built.hop===false&&gap>=1850&&p._errs.length===0,
+        '37c a finger held down on the map does not count as idle (loop engine\'s boot batch done + 3 s held: not built); after letting go it is built only after 2 s of idle, never in the middle of a hop',
+        J({pt,down:!!down,held,upT,built,gapMs:gap,errs:p._errs}));
+      await p.context().close();}
+    //    6. 開著面板也不算閒著（整合時補：0.16.1 是在 0.15.1 上做的，0.16.0 的語言選單漏在「沒開面板」的條件外——選語言選到一半地圖卡一下）。
+    //       語言選單、設定、星星路依序真的打開：第一個開到圈圈型引擎開機那一批算完、再多 3 秒；後兩個各開 3 秒（都至少 40 幀）→ 都沒建（而且那個面板真的還開著）。
+    //       面板之間真的按「關」、馬上開下一個（不到 2 秒）；最後一個關掉之後才重新算：建的那一刻離關掉至少 1.85 秒（理由同 1；關的時間由頁面裡的 click 記）
+    //    7. 音樂、音效在建引擎「之前」就關掉（同一頁，開面板之前按）：建出來的引擎也要是關著的——跳過去一個音都不放，打開音樂才放（3 只驗建好之後才關）
+    {const p=await open(b,{width:412,height:915},'',{seed:{'jfgame.hub':HUB37('loop')},init:P37C+`;addEventListener('click',()=>{window.__p37c.ck=performance.now();},true);`});
+      await p.click('#bPlay');await toMapReady(p);const seen=[];let warm=null;await p.click('#bMusic');await p.click('#bSfx');
+      for(const [btn,box,cl] of [['#bLang','lgm','#lgClose'],['#bSet','set','#kClose'],['#bRoad','road','#rClose']]){
+        await p.click(btn);if(!warm)warm=await poll(p,()=>{const s=GLAUDIO.stats();return !!s&&s.warm.left===0;},null,60000);
+        await frames(p,40);const t1=Date.now();while(Date.now()-t1<3000)await p.waitForTimeout(100);
+        seen.push(await p.evaluate(b=>({box:b,open:!document.getElementById(b).classList.contains('hide'),built:!!JFAUDIO.stats(),pre:__p37c.pre.length,flow:JI.flow}),box));
+        await p.click(cl);}
+      const ck=await p.evaluate(()=>__p37c.ck);
+      const built=await poll(p,()=>{const s=JFAUDIO.stats();return __p37c.pre.length>0&&!!s&&{...__p37c.pre[0],n:__p37c.pre.length};},null,60000),gap=built?Math.round(built.t-ck):null;
+      ok(!!warm&&seen.length===3&&seen.every(x=>x.open&&!x.built&&x.pre===0&&x.flow==='map')&&!!built&&built.ret===true&&built.flow==='map'&&built.n===1&&gap>=1850&&p._errs.length===0,
+        '37c an open panel (language menu, settings, star road) does not count as idle: nothing is built behind it; after the last one is closed the engine is built only after 2 s of idle',
+        J({warm:!!warm,seen,built,gapMs:gap,errs:p._errs}));
+      await p.evaluate(([id,IV])=>{if(!new Function('id','return ('+IV+')(id)')(id))JI.camTo(id);},['wind',INVIEW.toString()]);await frames(p,2);await p.click(BTN.wind);
+      const quiet=await poll(p,()=>{const s=JFAUDIO.stats();return JI.flow==='map'&&JI.at==='wind'&&s.state==='running'&&s.bars>=2&&{st:__p37c.st,ui:s.counts.ui||0,stick:s.counts.stick||0,musicOn:s.musicOn,sfxOn:s.sfxOn};},null,20000);
+      await p.click('#bMusic');const back=await poll(p,()=>__p37c.st>0&&{st:__p37c.st},null,10000);
+      ok(!!built&&!!quiet&&quiet.st===0&&quiet.ui===0&&quiet.stick===0&&quiet.musicOn===false&&quiet.sfxOn===false&&!!back&&p._errs.length===0,
+        '37c music and sound effects switched off before the engine is built ahead: it is built switched off too (hop to Windmill: not a single note), music on → it plays',J({quiet,back,errs:p._errs}));
+      await p.context().close();}
   }
 
   // 34) 試玩紀錄移到開發面板的邊角（jelly 0.14.0；33 留給音樂組）。「看不到」的定義同 islands 第 38 節：沒有 #notes 這個元素，body 的文字節點和屬性

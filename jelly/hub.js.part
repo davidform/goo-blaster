@@ -20,7 +20,7 @@ const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};   // 
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 
 // ---- 版本號（正式版自己的版本，跟 GOO BLASTER 的 v0.9.xx 分開；顯示在標題畫面）----
-const BUILD='0.16.0';
+const BUILD='0.16.1';
 // ---- 文字（0.16.0 起 11 種語言；預設英文，永遠不看系統語言自動切換——GOO BLASTER 踩過：自動偵測害使用者的手機連開三版中文）----
 //   每種語言的 key 一定跟 en 一樣多（測試 41a 會數）；{0} {1} 是數字或名字，翻譯可以換位置但不能少。俄文避開數字的變格（用「名詞：數字」）
 const L={
@@ -363,6 +363,21 @@ function sound(id){
   A.start();for(const k of ORDER)if(IS[k].AU===A)started[k]=true;
 }
 const engines=()=>[...new Set(ORDER.map(k=>IS[k].AU))];
+// 0.16.1：在地圖上閒著（PRE_IDLE 秒沒在跳、沒在拖地圖、鏡頭沒在滑、沒有慶祝、沒開面板〔星星路、設定、語言選單：之後加新面板這裡也要加〕；現在這套引擎也不在算開機那一批）就把還沒建的那一套引擎先建好（還不開始、不出聲；見 fling-audio.js.part 的 prebuild）。
+//   以前第一次跳到另一種島（例如英雄在圈圈島、點彈系島）：那一下點擊的工作裡要建引擎＋當場算按鈕的「叮」（節流 4 倍 83～140 ms，history.md 0.16.1）。
+//   建引擎本身還是一個長工作（搬到玩家沒在操作的時候）；沒閒著就跳過去＝跟以前一樣在點擊裡建（不會比以前慢）。一次建一套；建過（或已經開始）的不再建。
+//   在島裡（flow＝isle）主迴圈不會叫到這裡，所以回地圖時歸零（showMap）
+const PRE_IDLE=2;let preT=0,preDone=false,preWait=0;
+function prebuildIdle(dt){
+  if(preDone)return;
+  if(flow!=='map'||hop||!started[at]||drag||camV||kbdFocus||celeQ.length||roadOpen()||setOpen()||langOpen()){preT=0;return;}
+  if((preT+=dt)<PRE_IDLE)return;
+  if((preWait-=dt)>0)return;preWait=0.25;   // stats() 不便宜：每 0.25 秒看一次就好
+  const s=IS[at].AU.stats();if(!s||s.warm.left)return;   // 現在這套引擎還在算開機那一批（或換歌的那一批）：先讓它算完
+  const todo=engines().filter(A=>A.prebuild&&!A.stats());
+  if(!todo.length){preDone=true;return;}
+  todo[0].prebuild();preT=0;
+}
 
 // ---- 版面 ----
 const cv=$('cv'),cx=cv.getContext('2d'),stc=document.createElement('canvas'),bgc=document.createElement('canvas');let staticKey='';
@@ -730,7 +745,7 @@ function notesText(){
 // ---- 流程 ----
 function setBody(m,isl){const c=document.body.classList;c.remove('title','map','isle');c.add(m);document.body.dataset.isl=isl;}
 function showMap(){
-  flow='map';cur=null;setBody('map','sea');
+  flow='map';cur=null;preT=0;setBody('map','sea');   // preT：0.16.1 閒置先建引擎，從回到地圖這一刻重新算
   $('isles').classList.remove('hide');$('card').classList.remove('hide');$('sheet').classList.add('hide');
   checkUnlocks();if(H.mapN!==ORDER.length){H.mapN=ORDER.length;saveH();}   // 0.9.0：記下這份紀錄看過幾座島（之後新加的島才補慶祝）
   pills();hudMap();card();gearRow();camSnap();   // 打開地圖：英雄所在的島放在可視區中間（0.8.0）；0.15.0 齒輪放哪一排（可能動到可視區）
@@ -1075,6 +1090,7 @@ function loop(now){
   const j0=performance.now();let dt=Math.min(0.1,Math.max(0,(now-last)/1000));last=now;
   drawMap(now/1000,dt);
   if(started[at])IS[at].AU.frame(false);
+  prebuildIdle(dt);
   const js=performance.now()-j0;jsAvg=jsAvg*0.95+js*0.05;jsMax=Math.max(jsMax*0.995,js);
   PF.js.push(js);PF.dt.push(dt);if(PF.js.length>600){PF.js.shift();PF.dt.shift();}
   if(DEV){fpsA.push(dt);if(fpsA.length>60)fpsA.shift();worst=Math.max(worst*0.98,dt*1000);
