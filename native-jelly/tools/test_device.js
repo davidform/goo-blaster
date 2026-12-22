@@ -23,12 +23,13 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
     const o=await inset();await sh(`input tap ${Math.round(r.x*r.d+o.x)} ${Math.round(r.y*r.d+o.y)}`);};
   // WebView 在螢幕上的左上角（避開瀏海時不是 0,0）
   const inset=async()=>{const x=await sh(`uiautomator dump /sdcard/u.xml >/dev/null 2>&1; cat /sdcard/u.xml`);const m=/class="android\.webkit\.WebView"[^>]*bounds="\[(\d+),(\d+)\]/.exec(x);return m?{x:+m[1],y:+m[2]}:{x:0,y:0};};
+  await sh('settings put secure immersive_mode_confirmations confirmed');   // 系統第一次進全螢幕會蓋一張「怎麼離開全螢幕」的說明（每支手機一次），會把第一下點擊吃掉
   await sh(`pm uninstall ${APP}`);execFileSync('adb',['install','-r',APK],{stdio:'inherit'});
   const pk=await sh(`dumpsys package ${APP}`);
   ok(pk.includes('versionName='+BUILD)&&/targetSdk=36/.test(pk),'2 installed: version name is the game version, target API 36',{v:/versionName=\S+/.exec(pk),c:/versionCode=\S+ .*targetSdk=\d+/.exec(pk)});
   let p=await start();const s0=await state(p);await sleep(1500);await shot('1-title');
   ok(s0.native&&s0.ready==='push'&&s0.stars===0&&s0.lang==='en','3 first start: the real Preferences plugin is found and answered',s0);
-  await tap(p,'#bPlay');const m0=await wait(p,()=>JI.flow==='map');await sleep(1500);await shot('2-map');
+  await tap(p,'#bPlay');const m0=await wait(p,()=>JI.flow==='map',null,8000);await sleep(1500);await shot('2-map');
   const au=await p.evaluate(()=>JI.audio().fling);ok(!!m0&&au.state==='running','4 a real finger tap on Start opens the map and the audio engine runs',{m0,au});
   await tap(p,'#cGo');const in1=await wait(p,()=>JI.flow==='isle'&&JF.state.mode==='stuck');await sleep(500);await shot('3-room');
   for(const [a,w] of [[272,0.9],[280,0.72]]){await wait(p,()=>JF.state.mode==='stuck');await p.evaluate(([a,w])=>JF.shoot(a,w),[a,w]);await wait(p,()=>JF.state.mode!=='fly');}
