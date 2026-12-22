@@ -68,7 +68,7 @@
 - itch.io：要開一個新的遊戲頁（需要負責人已登入的瀏覽器建立），之後才能自動推版本。
 - Android：建議用**新的 appId**（例如 `com.demjastudio.jellyfling`），不要沿用 GOO BLASTER 的 `com.demjastudio.gooblaster`：
   名字和遊戲都不一樣，沿用會讓舊玩家的更新變成另一款遊戲。**這是商店決定，要負責人另外授權。**
-- **還沒查**：英文名「Jelly Fling」有沒有跟商店上的遊戲撞名（這個環境連不到商店）。送審前要查。
+- 英文名「Jelly Fling」撞名：2026-12-22 查過，很可能已經有人用，見 `03-launch-readiness.md`「撞名」。
 
 ## 7. 版本號與紀錄
 - 正式版自己的版本號：`jelly/` 裡的 `const BUILD`，從 **0.1.0** 開始，顯示在標題畫面。跟 GOO BLASTER 的 v0.9.xx 分開。

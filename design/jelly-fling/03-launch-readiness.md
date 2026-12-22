@@ -17,7 +17,7 @@
 | 7 | 小孩試玩：第 1 間、手牽手島第 2 間會不會卡住 | ❌ 從來沒有 | 負責人 |
 | 8 | 隱私政策寫到這款遊戲 | 📝 草稿在 `04-store-draft.md`，還沒公開 | 團隊寫，負責人看過 |
 | 9 | 商店素材：圖示、主圖、截圖、介紹文字 | 📝 草稿都有了：`04-store-draft.md`、`store/` | 負責人看過再定稿 |
-| 10 | 英文名「Jelly Fling」沒有撞名 | ❓ 還沒查 | 負責人同意後團隊查，或自己在 Play 商店搜尋 |
+| 10 | 英文名「Jelly Fling」沒有撞名 | ⚠️ 2026-12-22 上網查過：**很可能已經有人用**（見下面「撞名」） | 負責人在兩個商店各搜尋一次確認，再決定要不要改名 |
 | 11 | Play Console：帳號、簽章金鑰、兒童類問卷、資料安全表 | ❌ | 負責人（金鑰和帳號只能本人處理） |
 | 12 | 封閉測試：至少 12 位測試者、連續 14 天 | ❌ 2023/11/13 之後開的個人帳號才需要；組織帳號不用 | 負責人找人 |
 
@@ -39,3 +39,13 @@
 ✅ 0.16.1（點島不再卡）→ ✅ 0.17.0 原生存檔 → ✅ 0.18.0 返回鍵＋測試安裝檔 → **負責人真機＋小孩試玩（現在在這裡）** → 修 → 隱私政策＋商店素材定稿 → 封閉測試 14 天 → 送審。
 
 規定出處：[封閉測試 12 人 14 天](https://support.google.com/googleplay/android-developer/answer/14151465)、[目標 API 等級](https://support.google.com/googleplay/android-developer/answer/11926878)、[兒童與家庭類規定](https://support.google.com/googleplay/android-developer/answer/9893335)。兒童類規定對「付費下載」有沒有額外要求還沒查到，送審前要再讀一次原文。
+
+## 撞名（2026-12-22，負責人同意後只用遊戲名稱上網查）
+
+- **App Store 很可能已經有同名遊戲**：搜尋結果的摘要說，別的 App 頁面的推薦欄裡出現「Jelly Fling: Merge Puzzle」（Fling, match & grow jellies）和「Jelly Fling」（Squishy physics puzzle game）。可能是同一款，也可能是兩款。
+- **Google Play 不確定**：同一位開發者的頁面文字裡也出現「Jelly Fling」，但沒找到它自己的商店頁。
+- **沒有親眼確認**：從團隊的環境連不到 apps.apple.com、play.google.com、itunes.apple.com，以上都是搜尋摘要，不是商店頁原文。
+- 美國商標：一般搜尋沒看到「Jelly Fling」的登記；這**不是**正式的商標檢索。
+- 中文名「果凍彈彈」：沒找到完全同名的。
+- 備用英文名（同樣只是一般搜尋）：「Wobble Isles」沒找到同名（團隊建議）；「Plop Islands」沒找到同名，但很像現有的「Pop Island」；「Jelly Isles」太像現有的「Jelly Island」，不建議。
+- 要改名的話上架前改最便宜：遊戲裡的標題（11 種語言一起看）、`native-jelly/` 的名字和 appId、主圖、商店文案、隱私政策。存檔鍵 `jfgame.*` 和備份碼的格式不用動。

@@ -75,7 +75,7 @@
 - **負責人 12/22：「做到什麼程度可以上架賺錢？可以就停下來告訴我，不行就繼續運作」→ 還不行，繼續做。** 缺口、誰做、順序：`design/jelly-fling/03-launch-readiness.md`。
 - **Android 測試安裝檔有了**：`native-jelly/` 由 GitHub Actions 建，Android 16、12 模擬器全過（真的存檔、返回鍵、聲音、不要任何權限）。下載：GitHub → Actions →「Jelly Fling Android test build」最新一次成功的執行 → Artifacts。
 - 下一步：**負責人真機＋小孩試玩**（安裝檔就等這個）；隱私政策、商店文案、主圖與截圖草稿（`design/jelly-fling/04-store-draft.md`、`store/`）等負責人看。
-- 等負責人決定（不阻擋寫程式）：①收費方式（建議照原本定的「付費下載完整版」，不做免費切點）②Android 新 appId `com.demjastudio.jellyfling` ③第一版語言（建議只上英文＋繁中，或找人審）④查「Jelly Fling」撞名要不要由團隊上網查 ⑤找 12 位封閉測試者（個人帳號才需要，要連續 14 天，越早越好）。
+- 等負責人決定（不阻擋寫程式）：①收費方式（建議照原本定的「付費下載完整版」，不做免費切點）②Android 新 appId `com.demjastudio.jellyfling` ③第一版語言（建議只上英文＋繁中，或找人審）④英文名要不要改（查過了，App Store 很可能已有同名遊戲，見 03 的「撞名」；建議「Wobble Isles」） ⑤找 12 位封閉測試者（個人帳號才需要，要連續 14 天，越早越好）。
 - 負責人佇列：真機試備份碼、試聽、小孩試玩、跳島順暢度、ja/ko 真機字型。之後待辦：01-team 第 26～33 條。
 - 要停下來問負責人：超過 Astra 上限、上架／定價／簽章、改負責人定的規則（三星過關、一次買斷、兒童規則、預設英文）、砍島或大改玩法、不可逆操作。
 - Commit Summary：遊戲 `jelly 0.x.y: …`、其他 `docs:`／`test:`；歷史各筆見 history.md 與 git log。
