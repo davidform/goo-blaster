@@ -294,15 +294,16 @@ body.wide #lgm .box{width:min(640px,100%)}body.wide #lgList{grid-template-column
 //   App 在寫進 Preferences 之前被系統關掉：localStorage 的 rev 比較大 → 用 localStorage 的、補寫回去。
 // Preferences 是非同步的：讀完之前（ready）「開始」鈕先不能按（hub），也絕對不寫 Preferences——不然 localStorage 被清掉的那次開機會用空的進度蓋掉好的。
 //   讀失敗、外掛壞了、等超過 WAIT 毫秒：這一次只用 localStorage（照樣能玩），整次都不寫 Preferences（裡面那份可能是好的）。
+//   localStorage 是空的（第一次玩、或被系統清掉）→ 改等 WAIT0（0.18.2）：這時候放棄等待，玩家會看到 0 顆星。Android 16 模擬器慢的時候真的發生過；第一次玩的人 Preferences 馬上回「沒有」，不會多等。
 (function(root){
 'use strict';
-const PFX='jfgame.',REV='jfgame.~rev',NKEY='jfgame',WAIT=4000,LAG=200;
+const PFX='jfgame.',REV='jfgame.~rev',NKEY='jfgame',WAIT=4000,WAIT0=15000,LAG=200;
 const plug=(()=>{try{const c=root.Capacitor,p=c&&c.Plugins&&c.Plugins.Preferences;return p&&typeof p.get==='function'&&typeof p.set==='function'?p:null;}catch(e){return null;}})();
 const lget=k=>{try{return localStorage.getItem(k)}catch(e){return null}};   // 無痕模式／iframe 可能整個擋掉 localStorage
 const lset=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const isKey=k=>typeof k==='string'&&k.startsWith(PFX)&&k[PFX.length]!=='~';   // ~rev、~probe 不是進度
 function lsnap(){const m={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(isKey(k))m[k]=localStorage.getItem(k);}}catch(e){}return m;}
-let mem=null,rev=0,state=plug?'wait':'web',dirty=false,timer=0,chain=Promise.resolve(),writes=0;   // mem＝App 裡的整份進度（localStorage 寫不進去也不會少）
+let mem=null,rev=0,state=plug?'wait':'web',dirty=false,timer=0,chain=Promise.resolve(),writes=0,ms=null,why='';   // mem＝App 裡的整份進度（localStorage 寫不進去也不會少）
 const revOf=v=>Number.isSafeInteger(v)&&v>0?v:0;
 // 只收看得懂的：{v:1,rev,m:{jfgame.*:字串}}；壞掉的當作沒有
 function parse(raw){try{const o=JSON.parse(raw);if(!o||o.v!==1||!o.m||typeof o.m!=='object'||Array.isArray(o.m))return null;
@@ -320,7 +321,7 @@ const API={
   flush,
   // 'web'＝網頁版；'same'＝兩份一樣新；'push'＝用 localStorage 的、補寫回 Preferences；'native'＝用 Preferences 的（localStorage 已換好，引擎要重新讀）；'off'＝這次不用 Preferences
   ready:null,
-  get debug(){return {state,rev,dirty,writes,native:!!plug,keys:mem?Object.keys(mem).sort():null};}
+  get debug(){return {state,rev,dirty,writes,native:!!plug,keys:mem?Object.keys(mem).sort():null,ms,why};}   // ms＝Preferences 幾毫秒後回答（太晚回答也記）；why＝這次為什麼不用它（timeout／error）
 };
 function settle(raw){
   const nat=parse(raw),web=lsnap(),wr=revOf(+lget(REV));
@@ -333,10 +334,10 @@ function settle(raw){
   touch();flush();return 'push';
 }
 API.ready=!plug?Promise.resolve('web'):new Promise(res=>{
-  const off=()=>{if(state!=='wait')return;state='off';rev=revOf(+lget(REV));mem=null;res('off');};
-  const t=setTimeout(off,WAIT);
+  const t0=performance.now(),off=w=>{if(state!=='wait')return;state='off';why=w;rev=revOf(+lget(REV));mem=null;res('off');};
+  const t=setTimeout(()=>off('timeout'),revOf(+lget(REV))?WAIT:WAIT0);
   let q;try{q=Promise.resolve(plug.get({key:NKEY}));}catch(e){q=Promise.reject(e);}
-  q.then(r=>{if(state!=='wait')return;clearTimeout(t);res(settle(r&&typeof r.value==='string'?r.value:null));}).catch(()=>{clearTimeout(t);off();});
+  q.then(r=>{ms=Math.round(performance.now()-t0);if(state!=='wait')return;clearTimeout(t);res(settle(r&&typeof r.value==='string'?r.value:null));}).catch(()=>{clearTimeout(t);off('error');});
 });
 if(plug){document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();});root.addEventListener('pagehide',flush);}
 root.JFSTORE=API;
@@ -3630,7 +3631,7 @@ const lsGet=k=>JFSTORE.get(k);   // 0.17.0：存檔都走 store.js.part（網頁
 const lsSet=(k,v)=>JFSTORE.set(k,v);
 
 // ---- 版本號（正式版自己的版本，跟 GOO BLASTER 的 v0.9.xx 分開；顯示在標題畫面）----
-const BUILD='0.18.1';
+const BUILD='0.18.2';
 // ---- 文字（0.16.0 起 11 種語言；預設英文，永遠不看系統語言自動切換——GOO BLASTER 踩過：自動偵測害使用者的手機連開三版中文）----
 //   每種語言的 key 一定跟 en 一樣多（測試 41a 會數）；{0} {1} 是數字或名字，翻譯可以換位置但不能少。俄文避開數字的變格（用「名詞：數字」）
 const L={
@@ -4763,7 +4764,7 @@ if(DEV){$('dev').classList.remove('hide');JI.mapSlots=mapSlots;JI.devEnter=devEn
 layout();
 if(DEV&&Q.has('slots'))mapSlots(+Q.get('slots'),+Q.get('first')||0);
 texts();requestAnimationFrame(loop);
-// 0.17.0 App 版：原生存檔讀完之前「開始」先不能按（通常幾毫秒；最多等 4 秒，見 store.js.part）。原生那一份比較新（例如 localStorage 被系統清掉）→ 引擎、群島紀錄、語言照開機的步驟重新讀
+// 0.17.0 App 版：原生存檔讀完之前「開始」先不能按（通常幾毫秒；最多等 4 秒，localStorage 是空的時候 15 秒，見 store.js.part）。原生那一份比較新（例如 localStorage 被系統清掉）→ 引擎、群島紀錄、語言照開機的步驟重新讀
 if(JFSTORE.native){$('bPlay').disabled=true;JFSTORE.ready.then(r=>{
   if(r==='native'){loadAll();if(!qLang)LANG=canon(lsGet('jfgame.lang'))||'en';texts();}
   $('bPlay').disabled=false;});}

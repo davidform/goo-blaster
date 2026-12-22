@@ -17,7 +17,7 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
   const start=async()=>{await sh(`am start -W -n ${APP}/.MainActivity`);const v=await dev.webView({pkg:APP}),p=await v.page();
     if(!p._j){p._j=1;p.on('pageerror',e=>errs.push(String(e)));/* WebView 自己會去要 /favicon.ico（404），跟遊戲無關 */p.on('console',m=>{if(m.type()==='error'&&!/\/favicon\.ico$/.test((m.location()||{}).url||''))errs.push(m.text()+' '+(m.location()||{}).url);});p.on('request',r=>{if(/^https?:/.test(r.url())&&new URL(r.url()).hostname!=='localhost')ext.push(r.url());});}
     await wait(p,()=>!!window.JI&&!!window.JFSTORE);return p;};
-  const state=p=>p.evaluate(async()=>({native:JFSTORE.native,ready:await JFSTORE.ready,flow:JI.flow,stars:JI.stars('fling'),lang:document.documentElement.lang,at:JI.at,w:innerWidth,h:innerHeight}));
+  const state=p=>p.evaluate(async()=>({native:JFSTORE.native,ready:await JFSTORE.ready,flow:JI.flow,stars:JI.stars('fling'),lang:document.documentElement.lang,at:JI.at,w:innerWidth,h:innerHeight,ms:JFSTORE.debug.ms,why:JFSTORE.debug.why}));
   // 用真的手指點（adb input tap）：DOM 座標 → 螢幕像素
   const tap=async(p,sel)=>{const r=await p.evaluate(s=>{const b=document.querySelector(s).getBoundingClientRect();return {x:b.left+b.width/2,y:b.top+b.height/2,d:devicePixelRatio};},sel);
     await p.evaluate(()=>{window.__tap=[];if(!window.__tapOn){window.__tapOn=1;for(const t of ['pointerdown','pointercancel','click'])addEventListener(t,e=>__tap.push([t,Math.round(e.clientX),Math.round(e.clientY),e.target.id||e.target.tagName]),true);}});
@@ -66,6 +66,10 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
   await sh(`am force-stop ${APP}`);await sleep(500);const ls=await sh(`run-as ${APP} find . -type d -name "Local Storage"`);await sh(`run-as ${APP} sh -c 'find . -type d -name "Local Storage" -exec rm -rf {} +'`);const ls2=await sh(`run-as ${APP} find . -type d -name "Local Storage"`);
   p=await start();const s2=await state(p);await sleep(1000);await shot('6-after-wipe');
   ok(!!ls&&!ls2&&s2.ready==='native'&&s2.stars===3,'8 localStorage deleted by hand, app opened again: the stars come back from Preferences',{ls,ls2,s2});
+  // 同一件事再做兩次，第二次整台機器很忙（8 個空轉的程序 25 秒，假裝很慢的手機）：看 Preferences 多久才回答（2026-12-22 有一次超過 4 秒，那一版顯示 0 顆星 → 0.18.2）
+  const again=[];for(const busy of [0,1]){await sh(`am force-stop ${APP}`);await sleep(500);await sh(`run-as ${APP} sh -c 'find . -type d -name "Local Storage" -exec rm -rf {} +'`);
+    if(busy)await sh("for i in 1 2 3 4 5 6 7 8; do (timeout 25 sh -c 'while :; do :; done' >/dev/null 2>&1 &) ; done");p=await start();again.push({busy,...await state(p)});if(busy)await sleep(20000);}
+  ok(again.every(s=>s.ready==='native'&&s.stars===3),'8b the same twice more, once with the whole machine busy: the stars are there',again.map(s=>({busy:s.busy,ready:s.ready,stars:s.stars,ms:s.ms,why:s.why})));
   await sh(`am force-stop ${APP}`);p=await start();const s3=await state(p);ok(s3.ready==='same'&&s3.stars===3,'9 plain cold restart: both copies agree',s3);
   // 背景要安靜。⚠ 不能用上面那條連線量：Playwright 連著的時候頁面永遠當作在前景（focus emulation），document.hidden 不會變、音樂也不會停。
   //   所以拔掉所有連線，用 adb 點、直接問 Android 這個 App 有沒有在出聲（dumpsys audio 裡 state:started 的播放器）

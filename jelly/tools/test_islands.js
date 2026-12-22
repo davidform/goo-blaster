@@ -4320,6 +4320,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
   //     c. 寫進 Preferences 之前就被關掉（set 卡住）→ 再打開用 localStorage 的（比較新）、補寫回去；localStorage 被還原成舊的 → 用 Preferences 的
   //     d. 用備份碼救回（刻意換成比較少的進度）→ Preferences 也換掉：清掉 localStorage 再打開是救回的進度，不會混回舊的
   //     e. 讀完之前「開始」不能按（用座標真的點也沒用），讀完才能按、進度已經是對的
+  //     f. 讀得很慢（6 秒，0.18.2）：localStorage 被清掉 → 等到它回答，進度是對的（不是 0 顆星）；localStorage 還在 → 4 秒就能玩、進度也是對的
   {
     const nat43=()=>({db:{},get:0,set:0,mode:'ok',delay:0});
     const openN=async(N,q)=>{const ctx=await b.newContext({viewport:{width:412,height:915}});
@@ -4362,6 +4363,9 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       await p.mouse.click(q0.x,q0.y);const f0=await p.evaluate(()=>({flow:JI.flow,st:JFSTORE.debug.state}));
       const en=await poll(p,()=>!document.getElementById('bPlay').disabled&&{stars:JI.stars('fling'),lang:document.documentElement.lang});await p.mouse.click(q0.x,q0.y);const m2=await toMapReady(p);N.delay=0;
       ok(q0.dis&&q0.st==='wait'&&f0.flow==='title'&&f0.st==='wait'&&!!en&&en.stars===6&&en.lang==='ja'&&!!m2&&p._errs.length===0,'43e while the native store is still being read the start button does nothing; once it is read the progress is already right and the button works',JSON.stringify({q0,f0,en,m2,errs:p._errs}));
+      // f. 讀得很慢（Android 模擬器上真的超過 4 秒）
+      await synced(p,N);await p.evaluate(()=>localStorage.clear());N.delay=6000;const F1=await boot(p),f1=await p.evaluate(()=>JFSTORE.debug);await synced(p,N);const F2=await boot(p),f2=await p.evaluate(()=>JFSTORE.debug);N.delay=0;
+      ok(F1.ready==='native'&&F1.stars===6&&!F1.dis&&f1.ms>=5900&&f1.why===''&&F2.ready==='off'&&F2.stars===6&&!F2.dis&&f2.why==='timeout'&&p._errs.length===0,'43f the native store answers after 6 s: with localStorage wiped the game waits for it (right stars, not 0); with localStorage still there it starts after 4 s, also with the right stars',JSON.stringify({F1,f1,F2,f2,errs:p._errs}));
       await p.context().close();}
   }
 

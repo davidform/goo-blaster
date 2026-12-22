@@ -1970,7 +1970,7 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
   }
 
   // 38) 原生存檔的邊角（jelly 0.17.0；主要的在 islands 第 43 節）：外掛壞掉時照樣能玩，而且絕對不蓋掉原生那一份好的
-  //     a. 讀失敗（reject／直接丟例外）、卡住（永遠不回；等 4 秒）→「開始」能按、照 localStorage 玩得下去、整次一個字都不寫進原生；
+  //     a. 讀失敗（reject／直接丟例外）、卡住（永遠不回；等 4 秒，localStorage 是空的等 15 秒（0.18.2））→「開始」能按、照 localStorage 玩得下去、整次一個字都不寫進原生；
   //        外掛好了之後再打開：localStorage 一直在＝這次玩的補寫回去；localStorage 那次是空的＝原生那份好的還在、用它
   //     b. 原生那份是壞的字（不是 JSON、別的格式、鍵或值不對）→ 當作沒有，不當掉，用 localStorage 的補寫一份好的；鍵不是 jfgame.* 的、值不是字串的不收
   //     c. 寫失敗一次 → 切到背景時再試、下一次存檔也把整份寫進去；localStorage 整個被擋（App 裡）→ 照樣從原生讀回進度、玩完照樣存得住
@@ -1986,7 +1986,7 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
       await ctx.addInitScript(init||`window.Capacitor={Plugins:{Preferences:{get:({key})=>window.__ng(key).then(value=>({value})),set:({key,value})=>window.__ns(key,value)}}};`);
       const p=await ctx.newPage();p._errs=[];p.on('pageerror',e=>p._errs.push(e.message));p.on('console',m=>{if(m.type()==='error')p._errs.push(m.text())});
       await p.goto(HTML);await poll(p,()=>!!window.JI);return p;};
-    const boot=async p=>{const t0=Date.now();await p.reload();await poll(p,()=>!!window.JI);const r=await p.evaluate(async()=>({ready:await Promise.race([JFSTORE.ready,new Promise(r=>setTimeout(()=>r('never'),15000))]),dis:document.getElementById('bPlay').disabled,stars:JI.stars('fling')}));r.ms=Date.now()-t0;return r;};
+    const boot=async p=>{const t0=Date.now();await p.reload();await poll(p,()=>!!window.JI);const r=await p.evaluate(async()=>({ready:await Promise.race([JFSTORE.ready,new Promise(r=>setTimeout(()=>r('never'),40000))]),dis:document.getElementById('bPlay').disabled,stars:JI.stars('fling'),why:JFSTORE.debug.why}));r.ms=Date.now()-t0;return r;};
     const DB=N=>{try{return JSON.parse(N.db.jfgame);}catch(e){return null;}},best=(N,k)=>{const d=DB(N);try{return JSON.parse(d.m['jfgame.fling']).rooms[k].best;}catch(e){return null;}};
     const quietW=async(p,N)=>{const t0=Date.now();for(;;){const g=await p.evaluate(()=>JFSTORE.debug),d=DB(N);if(!g.dirty&&d&&d.rev===g.rev)return true;if(Date.now()-t0>6000)return false;await p.waitForTimeout(50);}};
     const play=async p=>{await p.click('#bPlay',{timeout:10000}).catch(()=>null);return toMapReady(p);};
@@ -1996,8 +1996,8 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
       if(wiped)await p.evaluate(()=>localStorage.clear());N.getM=m;const B1=await boot(p),pl=await play(p);const w2=await win(p,wiped?0:1,wiped?'r1':'r2');await p.waitForTimeout(500);
       const kept=N.db.jfgame===v0&&N.set===s0,st=await p.evaluate(()=>({st:JFSTORE.debug.state,stars:JI.stars('fling')}));
       N.getM='ok';const B2=await boot(p);if(B2.ready==='push')await quietW(p,N);
-      ok(w1&&q1&&B1.ready==='off'&&!B1.dis&&B1.stars===(wiped?0:3)&&(m==='fail'||B1.ms>=3900&&B1.ms<15000)&&!!pl&&w2&&kept&&st.st==='off'&&st.stars===(wiped?3:6)&&B2.ready===(wiped?'native':'push')&&B2.stars===(wiped?3:6)&&best(N,'r1')===3&&(wiped||best(N,'r2')===3)&&p._errs.length===0,
-        `38a reading the native store ${m==='fail'?'fails':'never answers (4 s limit)'}${wiped?', localStorage wiped too':''}: the game still starts and plays, the native copy is not touched that time; next time ${wiped?'the good native copy is used':'what was played is written to it'}`,J({w1,B1,w2,kept,st,B2,errs:p._errs}));
+      ok(w1&&q1&&B1.ready==='off'&&!B1.dis&&B1.stars===(wiped?0:3)&&B1.why===(m==='fail'?'error':'timeout')&&(m==='fail'||(wiped?B1.ms>=14900&&B1.ms<38000:B1.ms>=3900&&B1.ms<14000))&&!!pl&&w2&&kept&&st.st==='off'&&st.stars===(wiped?3:6)&&B2.ready===(wiped?'native':'push')&&B2.stars===(wiped?3:6)&&best(N,'r1')===3&&(wiped||best(N,'r2')===3)&&p._errs.length===0,
+        `38a reading the native store ${m==='fail'?'fails':`never answers (${wiped?15:4} s limit)`}${wiped?', localStorage wiped too':''}: the game still starts and plays, the native copy is not touched that time; next time ${wiped?'the good native copy is used':'what was played is written to it'}`,J({w1,B1,w2,kept,st,B2,errs:p._errs}));
       await p.context().close();}
     // b
     {const N=nat(),p=await openN(N);await play(p);const w1=await win(p,0,'r1');await quietW(p,N);const R=[];
