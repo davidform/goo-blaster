@@ -1171,7 +1171,8 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
       for(let i=1;i<=36;i++){const a=i/36*Math.PI*2*0.97;await p.mouse.move(s.x+Math.cos(a)*r,s.y+Math.sin(a)*r);await p.waitForTimeout(8);}
       await p.mouse.up();await poll(p,()=>!GL.drawing);};
     // 0.10.1（基準）用同一套算法算出來的舊房間指紋：資料、SETS、600 步之後的狀態（node 的 loop-core.js.part；Chromium 的 Math.sin 跟 node 差最後一位，所以 600 步的狀態只在 node 比）
-    const OLD010={rooms:'fae5bded',sets:'aab1db06',step600:'29463c68',n:12};   // 0.13.0：手牽手島的 bu1～bu6 加在鏡子島後面 → 「舊房間」也要排除 bu（比的還是同一批 12 間）
+    // 0.19.0：漂漂島的房間重擺過 → 分開釘：圈圈島 r1～r6 還是 0.10.1 的值（用 0.10.1、0.18.2 的舊程式各算過一次）；漂漂島釘 0.19.0 的值
+    const OLD010={rooms:'e85bd046',sets:'aab1db06',step600:'958a5951',n:12,drift:'f14f6d7a',drift600:'401813f7'};   // 0.13.0：手牽手島的 bu1～bu6 加在鏡子島後面 → 「舊房間」也要排除 bu（比的還是同一批 12 間）
     const fnvS=`s=>{let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}return h.toString(16);}`;
 
     // a. 核心
@@ -1192,18 +1193,18 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
         const n6=L6.pts.length;o.diag={res,broken:L6.broken,more:C.extend(L6,d6,26,60),grew:L6.pts.length!==n6};
         // 舊房間
         const old=C.ROOMS.filter(x=>!/^(mi|bu)\d$/.test(x.key));
-        o.old={n:old.length,rooms:fnv(JSON.stringify(old)),sets:fnv(JSON.stringify({loop:C.SETS.loop,drift:C.SETS.drift})),line:[...new Set(old.map(x=>Object.keys(C.newLine(x)).join()))].join(' / '),
+        o.old={n:old.length,rooms:fnv(JSON.stringify(old.filter(x=>/^r\d$/.test(x.key)))),drift:fnv(JSON.stringify(old.filter(x=>/^dr\d$/.test(x.key)))),sets:fnv(JSON.stringify({loop:C.SETS.loop,drift:C.SETS.drift})),line:[...new Set(old.map(x=>Object.keys(C.newLine(x)).join()))].join(' / '),
           dir:old.filter(x=>x.cutter).map(x=>x.key+':'+C.newState(x).cut.dir).join(),still:old.filter(x=>x.still||x.mirror||x.hint).map(x=>x.key).join()};
         o.mirSet=C.SETS.mirror.join();
         return o;},fnvS);
       const vm=require('vm'),cx={};vm.createContext(cx);vm.runInContext(fs.readFileSync(path.join(__dirname,'..','loop-core.js.part'),'utf8'),cx);const NC=cx.GLCORE,fnv=eval(fnvS);
-      const old=NC.ROOMS.filter(x=>!/^(mi|bu)\d$/.test(x.key)),step600=fnv(old.map(x=>{const s=NC.newState(x);for(let i=0;i<600;i++)NC.step(s,x);return JSON.stringify(s);}).join('|'));
+      const old=NC.ROOMS.filter(x=>!/^(mi|bu)\d$/.test(x.key)),S600=re=>fnv(old.filter(x=>re.test(x.key)).map(x=>{const s=NC.newState(x);for(let i=0;i<600;i++)NC.step(s,x);return JSON.stringify(s);}).join('|')),step600=S600(/^r\d$/),drift600=S600(/^dr\d$/);
       ok(r.both===JSON.stringify([[[330,40],[180,240],[180,10]],[[30,440],[180,240],[180,470]],[[330,440],[180,240],[180,470]]])&&r.onAxis==='[[[180,77]]][[[12,240]]][]','core: two mirrors give 3 twins with the right coordinates; a point on the mirror maps onto itself; no mirror = no twin',JSON.stringify({both:r.both,onAxis:r.onAxis}));
       ok(r.cross.every(c=>c.ok&&!c.broken&&c.got===c.want&&c.uniq&&c.dropped===c.got.split(',').filter(Boolean).length&&c.got.length>0)&&r.cross[0].got==='1,4'&&r.cross[1].got==='12,13,14'&&r.cross[2].got==='6,7,8'&&r.cross[3].got==='12,13,14',
         'core: a loop across the mirror, and gummies standing on the mirror — caught = exactly the gummies inside any copy, each once; the count left goes down by exactly that',JSON.stringify(r.cross));
       ok(r.diag.res==='spike'&&!!r.diag.broken&&r.diag.broken.tw===3&&r.diag.broken.x===334&&r.diag.broken.y===448&&r.diag.more===null&&!r.diag.grew,'core: only the diagonal twin (two mirrors) touches the corner spike → broken with tw 3; drawing on afterwards adds nothing',JSON.stringify(r.diag));
-      ok(r.old.n===OLD010.n&&r.old.rooms===OLD010.rooms&&r.old.sets===OLD010.sets&&step600===OLD010.step600&&r.old.line==='pts,len,ink,full,broken'&&r.old.dir==='r2:0,r5:0,r6:0,dr5:0,dr6:0'&&r.old.still===''&&r.mirSet==='mi1,mi2,mi3,mi4,mi5,mi6'&&p._errs.length===0,
-        'old loop/drift rooms are untouched: room data and sets hash the same as 0.10.1, 600 steps give the same state (node), line objects have no new field, old snippers still face 0',JSON.stringify({old:r.old,step600,want:OLD010}));});
+      ok(r.old.n===OLD010.n&&r.old.rooms===OLD010.rooms&&r.old.sets===OLD010.sets&&step600===OLD010.step600&&r.old.drift===OLD010.drift&&drift600===OLD010.drift600&&r.old.line==='pts,len,ink,full,broken'&&r.old.dir==='r2:0,r5:0,r6:0,dr5:0,dr6:0'&&r.old.still===''&&r.mirSet==='mi1,mi2,mi3,mi4,mi5,mi6'&&p._errs.length===0,
+        'old loop rooms are untouched since 0.10.1 and drift rooms since 0.19.0: room data and sets hash the same, 600 steps give the same state (node), line objects have no new field, old snippers still face 0',JSON.stringify({old:r.old,step600,drift600,want:OLD010}));});
 
     // b. 壞掉的 jfgame.mirror
     await safe('29b broken mirror saves',async()=>{const LOOP0=LPS([3,0,0,0,0,0]),DRIFT0=LPS([3,3,0,0,0,0]),res=[];
@@ -1602,10 +1603,10 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
       await p.mouse.move(S[0].x,S[0].y);await p.mouse.down();for(const s of S.slice(1)){await p.mouse.move(s.x,s.y);await p.waitForTimeout(8);}
       if(o.hold)return;await p.mouse.up();await poll(p,()=>!GL.drawing);};
     // 0.12.0（c6f6f28，基準）用同一支算法算出來的舊房間指紋（tools 外的 isle10-design/oldfp.js；改一個數字就會變——c 小節現場驗）
-    const OLD012={n:18,keys:'r1,r2,r3,r4,r5,r6,dr1,dr2,dr3,dr4,dr5,dr6,mi1,mi2,mi3,mi4,mi5,mi6',rooms:'2242b545',sets:'3e410e28',step600:'84c0db14'};
+    const OLD012={n:18,keys:'r1,r2,r3,r4,r5,r6,dr1,dr2,dr3,dr4,dr5,dr6,mi1,mi2,mi3,mi4,mi5,mi6',rooms:'4fc52586',sets:'3e410e28',step600:'c908fc79',drift:'f14f6d7a'};   // 0.19.0：漂漂島重擺 → rooms／step600 只算圈圈島＋鏡子島（舊程式的 18 間指紋先對過 0.12.0 的 2242b545／84c0db14，再拆出這兩個值）；漂漂島釘 0.19.0
     const fnvS=`s=>{let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}return h.toString(16);}`;
-    const OLDFP=`(C,fnv)=>{const old=C.ROOMS.filter(x=>/^(r|dr|mi)\\d$/.test(x.key));return {n:old.length,keys:old.map(x=>x.key).join(),rooms:fnv(JSON.stringify(old)),sets:fnv(JSON.stringify({loop:C.SETS.loop,drift:C.SETS.drift,mirror:C.SETS.mirror}))};}`;
-    const step600=(C,fnv)=>fnv(C.ROOMS.filter(x=>/^(r|dr|mi)\d$/.test(x.key)).map(x=>{const s=C.newState(x);for(let i=0;i<600;i++)C.step(s,x);return JSON.stringify(s);}).join('|'));
+    const OLDFP=`(C,fnv)=>{const old=C.ROOMS.filter(x=>/^(r|dr|mi)\\d$/.test(x.key));return {n:old.length,keys:old.map(x=>x.key).join(),rooms:fnv(JSON.stringify(old.filter(x=>!/^dr/.test(x.key)))),sets:fnv(JSON.stringify({loop:C.SETS.loop,drift:C.SETS.drift,mirror:C.SETS.mirror})),drift:fnv(JSON.stringify(old.filter(x=>/^dr/.test(x.key))))};}`;
+    const step600=(C,fnv)=>fnv(C.ROOMS.filter(x=>/^(r|mi)\d$/.test(x.key)).map(x=>{const s=C.newState(x);for(let i=0;i<600;i++)C.step(s,x);return JSON.stringify(s);}).join('|'));
     const vmSrc=src=>{const vm=require('vm'),cx={};vm.createContext(cx);vm.runInContext(src,cx);return cx.GLCORE;};
     const CORE_SRC=fs.readFileSync(path.join(__dirname,'..','loop-core.js.part'),'utf8');
     // b 的掃描（頁面、node、弄壞的核心都跑同一份；0.13.0 實測 11528 圈：被拉住 ~1590、有抓到也有拉住 ~740、太小 ~1900、斷 ~800、圈到剪剪蟲 ~110——門檻放在一半左右，確定「量得到」）。參考答案自己寫：點在圈內＝偶奇法（不用 GLCORE.inside）；手牽手規則照字面重寫
@@ -1685,8 +1686,8 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
         o.pure={same:J({g:s1.g,left:s1.left,links:s1.links})===before,sameRef:s1.links===lk&&lk===b1.links,ev:ev1};
         return o;},[fnvS,OLDFP]);
       const NC=vmSrc(CORE_SRC),s6=step600(NC,eval(fnvS));
-      ok(J1(r.fp)===J1({n:OLD012.n,keys:OLD012.keys,rooms:OLD012.rooms,sets:OLD012.sets})&&s6===OLD012.step600&&r.oldLine==='pts,len,ink,full,broken'&&r.oldState==='t,g,cut,rnd,left'&&r.oldEval==='ok,why,caught'&&p._errs.length===0,
-        'old loop-type rooms (loop, drift, mirror: 18) are untouched: data and sets hash the same as 0.12.0, 600 steps give the same state (node); line/state objects have no new field; evaluate has no held field',J1({fp:r.fp,step600:s6,want:OLD012,line:r.oldLine,state:r.oldState,ev:r.oldEval}));
+      ok(J1(r.fp)===J1({n:OLD012.n,keys:OLD012.keys,rooms:OLD012.rooms,sets:OLD012.sets,drift:OLD012.drift})&&s6===OLD012.step600&&r.oldLine==='pts,len,ink,full,broken'&&r.oldState==='t,g,cut,rnd,left'&&r.oldEval==='ok,why,caught'&&p._errs.length===0,
+        'old loop-type rooms (loop, drift, mirror: 18) are untouched (loop, mirror since 0.12.0; drift since 0.19.0): data and sets hash the same, 600 steps give the same state (node); line/state objects have no new field; evaluate has no held field',J1({fp:r.fp,step600:s6,want:OLD012,line:r.oldLine,state:r.oldState,ev:r.oldEval}));
       ok(r.rooms==='bu1:ok bu2:ok bu3:ok bu4:ok bu5:ok bu6:ok','buddy room data is sane: ids in range, groups of ≥2, nobody in two groups, stars [N,N+2], the demo loop never splits a group, gummies inside the field, not on a spike or the snipper, not overlapping',r.rooms);
       ok(J1(r.spike)==='{"ok":false,"why":"spike","caught":[]}'&&J1(r.small)==='{"ok":false,"why":"small","caught":[]}'&&J1(r.cutIn)==='{"ok":false,"why":"cutIn","caught":[]}'
         &&J1(r.dead)==='{"ok":true,"why":null,"caught":[1,2],"held":[]}'&&J1(r.alive)==='{"ok":true,"why":"held","caught":[],"held":[1,2]}'&&r.pure.same&&r.pure.sameRef&&J1(r.pure.ev)==='{"ok":true,"why":"held","caught":[],"held":[0]}',

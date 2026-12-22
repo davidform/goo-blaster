@@ -1350,7 +1350,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       const a0=await snap();await frames(p,40);const a1=await snap();   // 空等
       const s=await p.evaluate(()=>GL.toScreen(180,420));await p.mouse.move(s.x,s.y);await p.mouse.down();await p.mouse.move(s.x+20,s.y-6);await poll(p,()=>GL.hold);const h0=await snap();await frames(p,20);const h1=await snap();
       await p.mouse.up();await frames(p,10);const sm=await snap();   // 太小的圈
-      const S=await driftState(p),want=await p.evaluate(()=>GL.ahead());await mouseRing(p,driftEmpty(S.def,S.st));const why=await p.evaluate(()=>GL.lastLoop.why),p0=await snap();await driftRest(p);const e0=await snap();await frames(p,30);const e1=await snap();
+      await driftRest(p);const S=await driftState(p),want=await p.evaluate(()=>GL.ahead()||{g:GL.state.g.map(()=>[999,999]),c:[999,999]});await mouseRing(p,driftEmpty(S.def,S.st));const why=await p.evaluate(()=>GL.lastLoop.why),p0=await snap();await driftRest(p);const e0=await snap();await frames(p,30);const e1=await snap();
       const off=await p.evaluate(w=>Math.max(...GL.state.g.map((a,i)=>Math.hypot(a.x-w.g[i][0],a.y-w.g[i][1])),Math.hypot(GL.state.cut.x-w.c[0],GL.state.cut.y-w.c[1])),want);
       ok(a0.t===0&&a1.t===0&&a0.g===a1.g&&a0.c===a1.c&&a1.w>a0.w&&a1.loops===0,'drift: just waiting changes nothing (gummies and snipper stay, only the arrows drift)',JSON.stringify({t:[a0.t,a1.t],w:[a0.w,a1.w]}));
       ok(h0.hold&&h1.hold&&h0.w===h1.w&&h1.t===0&&!sm.hold&&sm.t===0&&sm.loops===0&&sm.push===0,'drift: drawing holds even the arrows; a scribble too small to count does not move the water',JSON.stringify({h0,h1:h1.w,sm}));
@@ -1372,7 +1372,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       for(let i=0;i<6;i++){await p.evaluate(i=>GL.go(i,'drift'),i);await poll(p,i=>JI.cur==='drift'&&GL.room===i&&GL.flow==='play'&&GL.loops===0,i);const log=[];let g=0,r=null;
         while(g++<8){await driftRest(p);const S=await driftState(p);r={left:S.left,out:S.out,loops:S.loops,flow:S.flow};if(S.out||!S.left||S.flow!=='play')break;
           const moving=S.g.some(a=>a.alive&&DS.C.flowAt(S.def,a.x,a.y).k==='stream');   // 還有軟糖在水道上＝還沒全部進漩渦
-          if(moving){const w=await p.evaluate(()=>GL.ahead());await frames(p,2);const n=await p.evaluate(()=>GL.water.ahead),lastOne=S.loops===S.limit-1;await mouseRing(p,driftEmpty(S.def,S.st));log.push('wait');
+          if(moving){const w=await p.evaluate(()=>GL.ahead()||{g:GL.state.g.map(()=>[999,999]),c:[999,999]});await frames(p,2);const n=await p.evaluate(()=>GL.water.ahead),lastOne=S.loops===S.limit-1;await mouseRing(p,driftEmpty(S.def,S.st));log.push('wait');
             if(!lastOne){await driftRest(p);const off=await p.evaluate(w=>Math.max(...GL.state.g.map((a,i)=>Math.hypot(a.x-w.g[i][0],a.y-w.g[i][1]))),w);pre.push({k:S.key,n,off:+off.toFixed(3),ok:n>0&&off<0.01});}else pre.push({k:S.key,n,last:1,ok:n===0});}
           else{const T=DS.sets(S.def,S.st)[0];await mouseRing(p,T.P);log.push(T.ids.length);}}
         res.push({k:'dr'+(i+1),...r,log:log.join()});await poll(p,()=>!GL.out,null,8000);}
