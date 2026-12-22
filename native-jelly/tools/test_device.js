@@ -9,15 +9,16 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
 (async()=>{
   ok(sha(execFileSync('unzip',['-p',APK,'assets/public/index.html'],{maxBuffer:1<<26}))===sha(html),'1 the game inside the APK is byte for byte jelly/index.html',BUILD);
   const [dev]=await _android.devices();if(!dev)throw new Error('no device');dev.setDefaultTimeout(90000);
-  const sh=async c=>(await dev.shell(c)).toString().trim(),errs=[],ext=[];
+  const lim=(q,ms,what)=>{let t;return Promise.race([q,new Promise((_,no)=>{t=setTimeout(()=>no(new Error('stuck for '+ms/1000+' s: '+what)),ms);})]).finally(()=>clearTimeout(t));};   // 卡住就說卡在哪一步，不要無聲等到整支逾時
+  const sh=async c=>(await lim(dev.shell(c),60000,'adb shell '+c.slice(0,120))).toString().trim(),errs=[],ext=[];
   const shot=async n=>{fs.writeFileSync(path.join(OUT,n+'.png'),await dev.screenshot());};
   const top=async()=>/(?:topResumedActivity|mResumedActivity|ResumedActivity).*/.exec(await sh('dumpsys activity activities | grep -E "ResumedActivity" | head -3'))||[''];
   const front=async()=>(await sh('dumpsys activity activities | grep -E "ResumedActivity"')).includes(APP+'/');
-  const wait=async(p,f,a,ms)=>{const t=Date.now();for(;;){const v=await p.evaluate(f,a).catch(()=>null);if(v)return v;if(Date.now()-t>(ms||20000))return null;await sleep(100);}};
-  const start=async()=>{await sh(`am start -W -n ${APP}/.MainActivity`);const v=await dev.webView({pkg:APP}),p=await v.page();
+  const wait=async(p,f,a,ms)=>{const t=Date.now();for(;;){const v=await lim(p.evaluate(f,a),30000,'evaluate '+String(f).slice(0,80)).catch(e=>{if(/^stuck/.test(e.message))throw e;return null;});if(v)return v;if(Date.now()-t>(ms||20000))return null;await sleep(100);}};
+  const start=async()=>{await sh(`am start -W -n ${APP}/.MainActivity`);const v=await lim(dev.webView({pkg:APP}),60000,'dev.webView'),p=await lim(v.page(),60000,'webview.page');
     if(!p._j){p._j=1;p.on('pageerror',e=>errs.push(String(e)));/* WebView 自己會去要 /favicon.ico（404），跟遊戲無關 */p.on('console',m=>{if(m.type()==='error'&&!/\/favicon\.ico$/.test((m.location()||{}).url||''))errs.push(m.text()+' '+(m.location()||{}).url);});p.on('request',r=>{if(/^https?:/.test(r.url())&&new URL(r.url()).hostname!=='localhost')ext.push(r.url());});}
     await wait(p,()=>!!window.JI&&!!window.JFSTORE);return p;};
-  const state=p=>p.evaluate(async()=>({native:JFSTORE.native,ready:await JFSTORE.ready,flow:JI.flow,stars:JI.stars('fling'),lang:document.documentElement.lang,at:JI.at,w:innerWidth,h:innerHeight,ms:JFSTORE.debug.ms,why:JFSTORE.debug.why}));
+  const state=p=>lim(p.evaluate(async()=>({native:JFSTORE.native,ready:await JFSTORE.ready,flow:JI.flow,stars:JI.stars('fling'),lang:document.documentElement.lang,at:JI.at,w:innerWidth,h:innerHeight,ms:JFSTORE.debug.ms,why:JFSTORE.debug.why})),40000,'state (JFSTORE.ready)');
   // 用真的手指點（adb input tap）：DOM 座標 → 螢幕像素
   const tap=async(p,sel)=>{const r=await p.evaluate(s=>{const b=document.querySelector(s).getBoundingClientRect();return {x:b.left+b.width/2,y:b.top+b.height/2,d:devicePixelRatio};},sel);
     await p.evaluate(()=>{window.__tap=[];if(!window.__tapOn){window.__tapOn=1;for(const t of ['pointerdown','pointercancel','click'])addEventListener(t,e=>__tap.push([t,Math.round(e.clientX),Math.round(e.clientY),e.target.id||e.target.tagName]),true);}});
@@ -49,15 +50,16 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
   await sh('input keyevent 4');const b1=await wait(p,()=>JI.flow==='map');ok(!!b1&&await front(),'6 the real back button: finished room -> map, the app stays open');
   await sleep(1000);await p.evaluate(()=>JI.enter('fling',1));await wait(p,()=>JI.flow==='isle');await sh('input keyevent 4');ok(!!await wait(p,()=>JI.flow==='map')&&await front(),'6 the real back button: playing -> map, the app stays open');
   // 邊緣滑手勢（Android 的「返回」手勢）：孩子在邊緣拉彈弓，第一下只會叫出導覽列、不會離開房間；馬上再滑一次才是返回
-  //   導覽列只露出約 2 秒：模擬器慢的時候第二下可能太晚到、變成「又叫出導覽列」，所以最多再滑 3 下，每一下都輪詢並記下滑了幾下、等了多久（2026-12-22：原本固定等 0.6 秒，同一份遊戲一次過一次紅）
+  //   導覽列只露出約 2 秒：模擬器慢的時候第二下可能太晚到、變成「又叫出導覽列」。所以一組＝快速連滑兩下、輪詢 3 秒；沒回去就等導覽列藏好再來一組，最多 3 組，記下第幾組、等了多久
+  //   （2026-12-22：原本固定等 0.6 秒就檢查，同一份遊戲一次過一次紅；量到要 0.86～2 秒）。「只滑一下不會離開」每一次都要成立，不重試
   const [W,Hh]=/(\d+)x(\d+)/.exec(await sh('wm size')).slice(1).map(Number),swipe=()=>sh(`input swipe 2 ${Hh>>1} ${W>>1} ${Hh>>1} 200`),flow=()=>p.evaluate(()=>JI.flow);
   const room=async()=>{await p.evaluate(()=>JI.enter('fling',1));await wait(p,()=>JI.flow==='isle'&&JF.state.mode==='stuck');await sleep(1500);};
   await room();await swipe();await sleep(4500);const alone=await flow(),pairs=[];   // 只滑一下、等很久：還在房間（不是「還沒來得及離開」）
-  for(let k=0;k<3;k++){if(k)await room();await swipe();await sleep(700);const r={first:await flow(),more:0,ms:null};
-    while(r.first==='isle'&&r.more<3&&r.ms===null){r.more++;const t=Date.now();await swipe();if(await wait(p,()=>JI.flow==='map',null,2500))r.ms=Date.now()-t;}
-    pairs.push(r);await sleep(4000);}
+  for(let k=0;k<3;k++){const r={first:[],tries:0,ms:null};
+    while(r.tries<3&&r.ms===null){r.tries++;await room();await swipe();await sleep(400);r.first.push(await flow());const t=Date.now();await swipe();if(await wait(p,()=>JI.flow==='map',null,3000))r.ms=Date.now()-t;await sleep(4000);}
+    pairs.push(r);}
   const nav=await sh('settings get secure navigation_mode');
-  ok(nav==='2'&&alone==='isle'&&pairs.every(r=>r.first==='isle'&&r.ms!==null)&&await front(),'6 gesture navigation: one swipe from the edge never leaves the room, swiping again goes back to the map (3 times)',{nav,alone,pairs});
+  ok(nav==='2'&&alone==='isle'&&pairs.every(r=>r.first.every(x=>x==='isle')&&r.ms!==null)&&await front(),'6 gesture navigation: one swipe from the edge never leaves the room, two quick swipes go back to the map (3 times)',{nav,alone,pairs});
   await p.evaluate(()=>JI.flow==='isle'&&JI.toMap());
   await sleep(1000);await sh('input keyevent 4');await sleep(1500);const gone=!(await front()),susp=await p.evaluate(()=>({hidden:document.hidden,audio:JI.audio().fling.state})).catch(e=>String(e));await shot('5-home');
   ok(gone,'7 the real back button on the map leaves the app',{susp,top:(await top())[0]});
@@ -66,10 +68,9 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
   await sh(`am force-stop ${APP}`);await sleep(500);const ls=await sh(`run-as ${APP} find . -type d -name "Local Storage"`);await sh(`run-as ${APP} sh -c 'find . -type d -name "Local Storage" -exec rm -rf {} +'`);const ls2=await sh(`run-as ${APP} find . -type d -name "Local Storage"`);
   p=await start();const s2=await state(p);await sleep(1000);await shot('6-after-wipe');
   ok(!!ls&&!ls2&&s2.ready==='native'&&s2.stars===3,'8 localStorage deleted by hand, app opened again: the stars come back from Preferences',{ls,ls2,s2});
-  // 同一件事再做兩次，第二次整台機器很忙（8 個空轉的程序 25 秒，假裝很慢的手機）：看 Preferences 多久才回答（2026-12-22 有一次超過 4 秒，那一版顯示 0 顆星 → 0.18.2）
-  const again=[];for(const busy of [0,1]){await sh(`am force-stop ${APP}`);await sleep(500);await sh(`run-as ${APP} sh -c 'find . -type d -name "Local Storage" -exec rm -rf {} +'`);
-    if(busy)await sh("for i in 1 2 3 4 5 6 7 8; do (timeout 25 sh -c 'while :; do :; done' >/dev/null 2>&1 &) ; done");p=await start();again.push({busy,...await state(p)});if(busy)await sleep(20000);}
-  ok(again.every(s=>s.ready==='native'&&s.stars===3),'8b the same twice more, once with the whole machine busy: the stars are there',again.map(s=>({busy:s.busy,ready:s.ready,stars:s.stars,ms:s.ms,why:s.why})));
+  // 同一件事再做兩次：看 Preferences 多久才回答（2026-12-22 有一次超過 4 秒，那一版顯示 0 顆星 → 0.18.2；「讀得很慢」的邏輯在 test_islands 43f）
+  const again=[];for(let k=0;k<2;k++){await sh(`am force-stop ${APP}`);await sleep(500);await sh(`run-as ${APP} sh -c 'find . -type d -name "Local Storage" -exec rm -rf {} +'`);p=await start();again.push(await state(p));}
+  ok(again.every(s=>s.ready==='native'&&s.stars===3),'8b the same twice more: the stars are there',again.map(s=>({ready:s.ready,stars:s.stars,ms:s.ms,why:s.why})));
   await sh(`am force-stop ${APP}`);p=await start();const s3=await state(p);ok(s3.ready==='same'&&s3.stars===3,'9 plain cold restart: both copies agree',s3);
   // 背景要安靜。⚠ 不能用上面那條連線量：Playwright 連著的時候頁面永遠當作在前景（focus emulation），document.hidden 不會變、音樂也不會停。
   //   所以拔掉所有連線，用 adb 點、直接問 Android 這個 App 有沒有在出聲（dumpsys audio 裡 state:started 的播放器）
