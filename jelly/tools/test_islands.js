@@ -136,23 +136,21 @@ const MAPSCAN=()=>{const L0=JI.layout,ids=L0.ids,IR=L0.IR,cam0=JI.cam.y,cv=docum
 // 一座島現在整顆在可視區裡嗎（幾何：島頂＋英雄 1.05 個半徑、名牌底下 24 px；畫面座標）
 const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&&p.y-IR*1.05>=c.top-1&&p.y+IR+24<=c.bottom+1;};
 
-// 漂漂島（第 23 節、第 25 節共用；0.9.0 整合時從第 23 節搬出來，內容沒改）
-const BESTD=`(()=>{const C=GLCORE,st=GL.state,d=GL.def,al=st.g.filter(a=>a.alive),W=d.flow.whirls;let best=null;
-  const R0=Math.min(100,d.ink*0.9/(2*Math.PI))*0.95;
-  for(const R of [R0,R0*0.85,R0*0.7,40]){
-    const cands=[];al.forEach(a=>{cands.push([a.x,a.y]);al.forEach(b=>{if(b.id>a.id)cands.push([(a.x+b.x)/2,(a.y+b.y)/2]);});});
-    W.forEach(w=>{cands.push([w.x,w.y]);al.forEach(a=>{if(C.flowAt(d,a.x,a.y).k==='')cands.push([(a.x+w.x)/2,(a.y+w.y)/2]);});});
-    for(let [x,y] of cands){x=Math.max(C.M+R+2,Math.min(C.W0-C.M-R-2,x));y=Math.max(C.M+R+2,Math.min(C.H0-C.M-R-2,y));
-      if(d.spikes.some(s=>Math.abs(Math.hypot(s.x-x,s.y-y)-R)<s.r+9))continue;
-      if(st.cut&&Math.hypot(st.cut.x-x,st.cut.y-y)<R+C.CUT_R+10)continue;
-      const ids=al.filter(a=>Math.hypot(a.x-x,a.y-y)<R-6).map(a=>a.id),amb=al.some(a=>Math.abs(Math.hypot(a.x-x,a.y-y)-R)<6);
-      if(ids.length&&!amb&&(!best||ids.length>best.ids.length))best={x,y,R,ids};}
-    if(best)return best;}
-  return null;})()`;
-// 等水流把軟糖送到地方（每隻都在漩渦中心、或停在靜水裡，連續 1 秒）；同一套固定步長的模擬往前推
-const SETTLE=()=>{const C=GLCORE,d=GL.def;let calm=0;for(let i=0;i<200&&calm<1;i++){GL.advance(0.1);
-  const ok=GL.state.g.every(a=>{if(!a.alive)return true;const f=C.flowAt(d,a.x,a.y);return f.k==='whirl'?Math.hypot(a.x-f.w.x,a.y-f.w.y)<f.w.r*0.5:f.k===''&&Math.hypot(a.vx,a.vy)<1.5;});calm=ok?calm+0.1:0;}
-  return +GL.state.t.toFixed(1);};
+// 漂漂島（第 23 節、第 25 節共用；0.19.0 水只在圈完一圈之後流一段）：讀頁面現在的狀態 → 求解器（tools/drift_solve.js，同一套 GLCORE）算「剩下的圈數內抓得完」的下一圈
+const DS=require('./drift_solve.js');
+const driftDef=key=>DS.C.ROOMS.find(r=>r.key===key),driftState=async p=>{const s=await p.evaluate(()=>({key:GL.key,g:GL.state.g.map(a=>({...a})),cut:GL.state.cut&&{...GL.state.cut},left:GL.state.left,loops:GL.loops,limit:GL.limit,out:GL.out,flow:GL.flow,t:GL.state.t}));
+  return {...s,def:driftDef(s.key),st:{t:0,g:s.g,cut:s.cut,left:s.left,rnd:()=>0.5}};};
+const driftRest=p=>poll(p,()=>GL.water.push===0,null,15000);   // 等這一段水流完
+async function driftNext(p){const s=await driftState(p);if(!s.left||s.out)return null;const path=DS.opt(s.def,s.st,s.limit-s.loops);if(!path)return null;return DS.sets(s.def,s.st).find(t=>t.ids.join()===path[0].join());}
+// 真的滑鼠沿著一串房間座標畫一圈（最後回到起點附近）；回傳放手前的預覽
+async function mouseRing(p,P){const Q=await p.evaluate(P=>P.map(q=>GL.toScreen(q[0],q[1])),P);await p.mouse.move(Q[0].x,Q[0].y);await p.mouse.down();for(const q of Q.slice(1))await p.mouse.move(q.x,q.y);
+  const pv=await p.evaluate(()=>GL.preview);await p.mouse.up();await poll(p,()=>!GL.drawing);return pv;}
+// 照求解器的規劃把這一間玩完；回傳 {loops, exact（預覽＝抓到＝規劃的有幾圈）, log}
+async function driftPlay(p){let loops=0,exact=0,g=0;const log=[];while(g++<8){await driftRest(p);const n=await driftNext(p);if(!n)break;const pv=await mouseRing(p,n.P),last=await p.evaluate(()=>GL.lastLoop);loops++;
+    if(pv&&pv.ok&&[...pv.caught].sort((a,b)=>a-b).join()===n.ids.join()&&last.caught===n.ids.length)exact++;log.push(n.ids.join('+')+'='+last.caught);}
+  return {loops,exact,log};}
+// 角落的空圈（什麼都沒圈到，也算一圈 → 水流一段）：找一個離軟糖、刺、剪剪蟲都遠的地方
+function driftEmpty(def,st){let b=null;for(let x=38;x<=322;x+=8)for(let y=38;y<=442;y+=8){let m=1e9;for(const a of st.g)if(a.alive)m=Math.min(m,Math.hypot(a.x-x,a.y-y));for(const q of def.spikes)m=Math.min(m,Math.hypot(q.x-x,q.y-y)-q.r);if(st.cut)m=Math.min(m,Math.hypot(st.cut.x-x,st.cut.y-y)-10);if(!b||m>b.m)b={x,y,m};}return DS.ring([[b.x,b.y]],16);}
 
 // 預先算音「每一片、每一次當場算 ≤ 50 ms」的量法（2026-12-21 測試：高負載下不再假紅，第二批；第 24h、28 節共用）。為什麼這樣量見第 24h 節的說明。
 //   PRE_MARK(p,'GLAUDIO'|'JFAUDIO',[會當場算的 API])：包住 25 ms 排程計時器和那幾個 API，呼叫完 warm.demand 有增加就 console.timeStamp 做記號（開機前裝：計時器是引擎 start() 時才建）
@@ -1281,11 +1279,12 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
   //     0.9.0 整合（放上地圖，第 25 節）：漂漂島有門檻 ★40，GL.go 跟 JF.go 一樣會被鎖擋住 → b／c／e／g 先放「全部打開」的群島紀錄（HUB_OPEN）；
   //     b 的「英雄留在原本的島、不慶祝、不插旗」改成放上地圖後的期望（英雄在漂漂島、全破慶祝＋旗子）；開發用入口（a）不看門檻，不用改
   //     a. ?dev=1&isle=drift&room=3 直接進第 3 間；沒有 dev 就不理（停在標題）
-  //     b. 六間在真頁面上用滑鼠畫圈三星過關（等水流把軟糖送到漩渦、用同一套模擬往前推；每一圈至少抓「剩下的 ÷ 還能圈幾次」），最後一間「完成」回地圖、英雄留在原本的島
+  //     b. 六間在真頁面上用滑鼠照求解器的規劃三星過關（每一圈抓到的＝預覽的＝規劃的），最後一間「完成」回地圖
   //     c. 存檔各自獨立：漂漂島寫 'jfgame.drift'（跟圈圈島同一個格式），圈圈島的存檔逐字不變；反過來也一樣；兩座島各自記得暫停在哪
-  //     d. 水流的物理是確定性的：同一間在頁面裡跑兩次、在 node 裡跑一次，位置逐位元相同；每一間 12 秒內每隻軟糖都停在漩渦中心或靜水裡（不會一直漂）
-  //     e. 畫線時整間停住（軟糖、水流動畫、剪剪蟲），放手才繼續；圈圈島照舊不停
-  //     f. 設計規則（tools/loop_bot.js，ISLE=drift、每種打法 1000 回、固定種子）：每間的上限 N＝三種打法裡最差的那種 N 圈內抓完 ≥10%（教學房 dr1、dr2 ≥25%）的最小 N
+  //     d. 水流的物理是確定性的：同一間在頁面裡跑兩次、在 node 裡跑一次，位置逐位元相同；水要是一直流，每隻軟糖 9 秒內都停在漩渦中心或靜水裡（水道沒有死角）
+  //     e. 0.19.0 水只在圈完一圈之後流一段：空等＝什麼都不動；畫線時連箭頭都停；太小的圈不算、水也不流；算數的圈（沒圈到也算）→ 剛好流 PUSH_N 步，停在小泡泡預告的地方；圈圈島照舊一直動
+  //     f. 設計規則（tools/drift_solve.js，直接算、沒有亂數）：上限 N＝最少要幾圈；先空等一次就一定不夠；「每次圈最多的」「亂挑」的過關機率在範圍內；畫得鬆一點也過得了
+  //     h. 負責人 12/22 的打法（等軟糖全部漂進漩渦再圈）六間都過不了——真的滑鼠玩；預告：六間都跟真的流完的位置一樣、最後一圈不畫
   //     g. 畫面（讀畫素）：水道是藍色帶子、靜水是淡藍、跟圈圈島的薄荷綠分得出來；箭頭會往前走；文字 en／zh-Hant 都有、英文模式沒有中文字
   {
     // a. 開發用入口
@@ -1296,18 +1295,13 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
     // b. 六間三星過關（真的滑鼠）
     {const p=await open(b,{width:412,height:915},'',{dsf:2,seed:{'jfgame.hub':HUB_OPEN}});await p.click('#bPlay');await toMapReady(p);
       for(let i=0;i<6;i++){
-        await p.evaluate(i=>{GL.freeze(true);if(i===0)GL.go(0,'drift');},i);await poll(p,i=>JI.cur==='drift'&&GL.room===i&&GL.flow==='play',i);
-        const settle=await p.evaluate(SETTLE);let guard=0,exact=0,loops=0;const log=[];
-        while(guard++<10&&await p.evaluate(()=>GL.state.left>0&&!GL.out)){
-          const best=await p.evaluate(B=>eval(B),BESTD);if(!best)break;   // 水流已經把牠們送到地方了，不用再等
-          const pv=await mouseCircle(p,best.x,best.y,best.R);await poll(p,()=>!GL.drawing);const last=await p.evaluate(()=>GL.lastLoop);loops++;
-          if(pv&&pv.ok&&last.caught===best.ids.length&&[...pv.caught].sort().join()===[...best.ids].sort().join())exact++;log.push([best.ids.length,pv&&pv.caught.length,last.caught]);}
-        await p.evaluate(()=>GL.freeze(false));
+        if(i===0)await p.evaluate(()=>GL.go(0,'drift'));await poll(p,i=>JI.cur==='drift'&&GL.room===i&&GL.flow==='play',i);
+        const {loops,exact,log}=await driftPlay(p);
         const won=await poll(p,()=>GL.flow==='won'&&!document.getElementById('sheet').classList.contains('hide'),null,4000);
         const s=await p.evaluate(()=>({key:GL.key,limit:GL.limit,loops:GL.loops,stars:document.querySelectorAll('#sStars i.on').length,hud:document.getElementById('hRoom').textContent,next:document.getElementById('bNext').textContent}));
-        ok(won&&exact===loops&&s.loops<=s.limit&&s.stars===3&&s.hud===`Room ${i+1}/6`&&s.key==='dr'+(i+1)&&s.next===(i<5?'Next':'Finish'),`drift room ${i+1} (${s.key}): water settles in ${settle}s, real mouse, ${s.loops} of ${s.limit} loops, 3 stars`,JSON.stringify({log,...s}));
+        ok(won&&loops>0&&exact===loops&&s.loops===loops&&s.loops===s.limit&&s.stars===3&&s.hud===`Room ${i+1}/6`&&s.key==='dr'+(i+1)&&s.next===(i<5?'Next':'Finish'),`drift room ${i+1} (${s.key}): planned order, real mouse, ${s.loops} of ${s.limit} loops, 3 stars, every loop catches what the preview showed`,JSON.stringify({log,...s}));
         if(i===0)await p.screenshot({path:`${OUT}/drift-won1.png`});
-        await p.click('#bNext');}
+        if(!won)break;await p.click('#bNext');}   // 沒過關就停（後面的項目會紅），不要卡在按不到的「下一間」
       const back=await poll(p,()=>JI.flow==='map');
       const r=await p.evaluate(()=>({at:JI.at,q:JI.celeQ.map(c=>c.id+':'+c.kind+(c.arg?':'+c.arg:'')).join(),cleared:JI.stats().cleared,best:GL.stats('drift').rooms.map(R=>R.best).join(''),loopSave:localStorage.getItem('jfgame.loop'),drift:!!localStorage.getItem('jfgame.drift'),card:document.getElementById('card').dataset.isl}));
       // 0.9.0 放上地圖：英雄站在漂漂島（卡片也是）、全破慶祝＋插旗；★18 → 蝴蝶結（★5）、小嫩芽（★12）排在全破後面（原本：英雄留在原島、不慶祝、cleared 沒有 drift）
@@ -1349,30 +1343,42 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
         const okk=st.g.every(a=>{const f=NC.flowAt(def,a.x,a.y);return f.k==='whirl'?Math.hypot(a.x-f.w.x,a.y-f.w.y)<f.w.r*0.5:f.k===''&&Math.hypot(a.vx,a.vy)<1.5;});if(okk&&t<0)t=+st.t.toFixed(1);if(!okk)t=-1;}return k+':'+t;});
       ok(settle.every(x=>+x.split(':')[1]>0&&+x.split(':')[1]<=9),'drift: in every room every gummy ends up in a whirlpool or in still water within 9 s and stays there',JSON.stringify(settle));
       ok(p._errs.length===0,'no errors in the physics check',JSON.stringify(p._errs));await p.context().close();}
-    // e. 畫線時整間停住
+    // e. 水只在圈完一圈之後流一段
     {const p=await open(b,{width:412,height:915},'',{seed:{'jfgame.hub':HUB_OPEN}});await p.click('#bPlay');await toMapReady(p);
-      await p.evaluate(()=>GL.go(4,'drift'));await poll(p,()=>JI.cur==='drift'&&GL.room===4&&GL.flow==='play');await p.waitForTimeout(300);
-      const L=await p.evaluate(()=>GL.layout),s=await p.evaluate(()=>GL.toScreen(180,420));
-      await p.mouse.move(s.x,s.y);await p.mouse.down();await p.mouse.move(s.x+30,s.y-10);await poll(p,()=>GL.drawing);
-      const h0=await p.evaluate(()=>({t:GL.state.t,w:GL.water.t,c:GL.state.cut&&[GL.state.cut.x,GL.state.cut.y],g:GL.state.g.map(a=>a.x+','+a.y).join(' '),hold:GL.hold}));
-      await frames(p,30);await p.mouse.move(s.x+50,s.y-20);await frames(p,10);
-      const h1=await p.evaluate(()=>({t:GL.state.t,w:GL.water.t,c:GL.state.cut&&[GL.state.cut.x,GL.state.cut.y],g:GL.state.g.map(a=>a.x+','+a.y).join(' '),hold:GL.hold}));
-      await p.mouse.up();await frames(p,20);const h2=await p.evaluate(()=>({t:GL.state.t,w:GL.water.t,hold:GL.hold}));
-      // 圈圈島照舊：畫線時軟糖照樣在動
+      await p.evaluate(()=>GL.go(4,'drift'));await poll(p,()=>JI.cur==='drift'&&GL.room===4&&GL.flow==='play');await frames(p,5);
+      const snap=()=>p.evaluate(()=>({t:GL.state.t,w:GL.water.t,push:GL.water.push,c:JSON.stringify([GL.state.cut.x,GL.state.cut.y]),g:GL.state.g.map(a=>a.x+','+a.y).join(' '),hold:GL.hold,loops:GL.loops}));
+      const a0=await snap();await frames(p,40);const a1=await snap();   // 空等
+      const s=await p.evaluate(()=>GL.toScreen(180,420));await p.mouse.move(s.x,s.y);await p.mouse.down();await p.mouse.move(s.x+20,s.y-6);await poll(p,()=>GL.hold);const h0=await snap();await frames(p,20);const h1=await snap();
+      await p.mouse.up();await frames(p,10);const sm=await snap();   // 太小的圈
+      const S=await driftState(p),want=await p.evaluate(()=>GL.ahead());await mouseRing(p,driftEmpty(S.def,S.st));const why=await p.evaluate(()=>GL.lastLoop.why),p0=await snap();await driftRest(p);const e0=await snap();await frames(p,30);const e1=await snap();
+      const off=await p.evaluate(w=>Math.max(...GL.state.g.map((a,i)=>Math.hypot(a.x-w.g[i][0],a.y-w.g[i][1])),Math.hypot(GL.state.cut.x-w.c[0],GL.state.cut.y-w.c[1])),want);
+      ok(a0.t===0&&a1.t===0&&a0.g===a1.g&&a0.c===a1.c&&a1.w>a0.w&&a1.loops===0,'drift: just waiting changes nothing (gummies and snipper stay, only the arrows drift)',JSON.stringify({t:[a0.t,a1.t],w:[a0.w,a1.w]}));
+      ok(h0.hold&&h1.hold&&h0.w===h1.w&&h1.t===0&&!sm.hold&&sm.t===0&&sm.loops===0&&sm.push===0,'drift: drawing holds even the arrows; a scribble too small to count does not move the water',JSON.stringify({h0,h1:h1.w,sm}));
+      ok(why==='empty'&&p0.loops===1&&p0.push>0&&Math.abs(e0.t-1.6)<1e-6&&e0.push===0&&e0.g!==a0.g&&e0.c!==a0.c&&e1.t===e0.t&&e1.g===e0.g&&off<0.01,'drift: every counted loop (a miss too) moves the water exactly one push (1.6 s), then it stops where the bubbles said',JSON.stringify({why,p0:p0.push,t:e0.t,off}));
+      // 圈圈島照舊：不等圈、畫線時軟糖照樣在動
       await p.evaluate(()=>GL.go(0));await poll(p,()=>JI.cur==='loop'&&GL.room===0&&GL.flow==='play');const s2=await p.evaluate(()=>GL.toScreen(180,420));
-      await p.mouse.move(s2.x,s2.y);await p.mouse.down();await p.mouse.move(s2.x+30,s2.y-10);await poll(p,()=>GL.drawing);const l0=await p.evaluate(()=>({t:GL.state.t,hold:GL.hold}));await frames(p,20);
+      await p.mouse.move(s2.x,s2.y);await p.mouse.down();await p.mouse.move(s2.x+30,s2.y-10);await poll(p,()=>GL.drawing);const l0=await p.evaluate(()=>({t:GL.state.t,hold:GL.hold,ahead:GL.water.ahead}));await frames(p,20);
       const l1=await p.evaluate(()=>GL.state.t);await p.mouse.up();
-      ok(h0.hold&&h1.hold&&h0.t===h1.t&&h0.w===h1.w&&JSON.stringify(h0.c)===JSON.stringify(h1.c)&&h0.g===h1.g&&!h2.hold&&h2.t>h1.t&&h2.w>h1.w&&!l0.hold&&l1>l0.t,
-        'drawing on the drift island holds the room (gummies, water arrows, snipper); letting go starts it again; the loop island still moves while you draw',JSON.stringify({t:[h0.t,h1.t,h2.t],w:[h0.w,h1.w,h2.w],loop:[l0.t,l1]}));
-      ok(p._errs.length===0,'no errors while holding',JSON.stringify(p._errs));await p.context().close();}
-    // f. 設計規則（bot）
-    {const {spawn}=require('child_process');const run=S=>new Promise(res=>{let o='';const c=spawn('node',[path.join(__dirname,'loop_bot.js'),'1000',S],{env:{...process.env,ISLE:'drift',WITHIN:'1'}});
-        c.stdout.on('data',d=>o+=d);c.on('close',()=>res(o.trim().split('\n').filter(l=>l.startsWith('{')).map(l=>JSON.parse(l))));});
-      const [P,N,K]=await Promise.all(['patient','now','careless'].map(run));const TEACH=['dr1','dr2'],rows=[],bad=[];
-      for(const r of P){const n=N.find(x=>x.key===r.key),k=K.find(x=>x.key===r.key),L=r.stars[0],bar=TEACH.includes(r.key)?25:10,worst=j=>Math.min(r.within[j],n.within[j],k.within[j]);
-        rows.push(`${r.key}:N${L} worst ${worst(L)}%/${L>1?worst(L-1):'-'}% patient ${r.within[L]}% careless ${k.within[L]}%`);
-        if(!(worst(L)>=bar&&(L===1||worst(L-1)<bar)&&r.within[L]>=90&&r.stars[1]===L+2))bad.push(r.key);}
-      ok(P.length===6&&bad.length===0,'drift design rule: each limit N is the smallest N where the worst of the three bots clears ≥10% (teaching rooms 25%); the water-wise bot ≥90%',JSON.stringify({rows,bad}));}
+      ok(!l0.hold&&l1>l0.t&&l0.ahead===0,'the loop island still moves all the time, also while you draw',JSON.stringify({l0,l1}));
+      ok(p._errs.length===0,'no errors while the water starts and stops',JSON.stringify(p._errs));await p.context().close();}
+    // f. 設計規則（求解器，沒有亂數）
+    {const rows=[],bad=[];for(const key of DS.C.SETS.drift){const def=driftDef(key),st=DS.C.newState(def),N=def.stars[0],teach=key==='dr1'||key==='dr2',o=DS.opt(def,st,N),w=DS.wait(def,st).best,g=DS.chance(def,st,N,'greedy'),bl=DS.chance(def,st,N,'blind'),f=DS.firsts(def,st,N),easy=DS.opt(def,st,N,{slack:0.8,ms:[22]});
+        rows.push(`${key}:N${N} opt ${o&&o.length} wait ${w} greedy ${Math.round(g*100)}% blind ${Math.round(bl*100)}% first ${f.ok.length}/${f.all}`);
+        if(!(o&&o.length===N&&def.stars[1]===N+2&&w>N&&!!easy&&f.ok.length<f.all&&(teach?bl>=0.4:g<=0.5&&bl>=0.1&&bl<=0.4)))bad.push(key);}
+      const gr=['dr4','dr5','dr6'].map(k=>DS.chance(driftDef(k),DS.C.newState(driftDef(k)),driftDef(k).stars[0],'greedy'));
+      ok(rows.length===6&&bad.length===0&&gr.every(x=>x===0),'drift design rule: the limit is the fewest loops possible, waiting once already costs the room, always taking the biggest group fails rooms 4-6, a loose hand still makes it',JSON.stringify({rows,bad}));}
+    // h. 負責人的打法＋預告
+    {const p=await open(b,{width:412,height:915},'',{seed:{'jfgame.hub':HUB_OPEN}});await p.click('#bPlay');await toMapReady(p);const res=[],pre=[];
+      for(let i=0;i<6;i++){await p.evaluate(i=>GL.go(i,'drift'),i);await poll(p,i=>JI.cur==='drift'&&GL.room===i&&GL.flow==='play'&&GL.loops===0,i);const log=[];let g=0,r=null;
+        while(g++<8){await driftRest(p);const S=await driftState(p);r={left:S.left,out:S.out,loops:S.loops,flow:S.flow};if(S.out||!S.left||S.flow!=='play')break;
+          const moving=S.g.some(a=>a.alive&&DS.C.flowAt(S.def,a.x,a.y).k==='stream');   // 還有軟糖在水道上＝還沒全部進漩渦
+          if(moving){const w=await p.evaluate(()=>GL.ahead());await frames(p,2);const n=await p.evaluate(()=>GL.water.ahead),lastOne=S.loops===S.limit-1;await mouseRing(p,driftEmpty(S.def,S.st));log.push('wait');
+            if(!lastOne){await driftRest(p);const off=await p.evaluate(w=>Math.max(...GL.state.g.map((a,i)=>Math.hypot(a.x-w.g[i][0],a.y-w.g[i][1]))),w);pre.push({k:S.key,n,off:+off.toFixed(3),ok:n>0&&off<0.01});}else pre.push({k:S.key,n,last:1,ok:n===0});}
+          else{const T=DS.sets(S.def,S.st)[0];await mouseRing(p,T.P);log.push(T.ids.length);}}
+        res.push({k:'dr'+(i+1),...r,log:log.join()});await poll(p,()=>!GL.out,null,8000);}
+      ok(res.length===6&&res.every(x=>x.out&&x.left>0&&x.loops===driftDef(x.k).stars[0]),'the trick "wait until every gummy is in a whirlpool, then loop" runs out of loops in all six drift rooms',JSON.stringify(res));
+      ok(pre.length>=8&&pre.every(x=>x.ok),'the bubbles show exactly where every gummy stops next; before the last loop there are no bubbles (the water will not move again)',JSON.stringify(pre));
+      ok(p._errs.length===0,'no errors losing on the drift island',JSON.stringify(p._errs));await p.context().close();}
     // g. 畫面與文字
     {const p=await open(b,{width:412,height:915},'',{dsf:2,seed:{'jfgame.hub':HUB_OPEN}});await p.click('#bPlay');await toMapReady(p);
       // 房間座標 (x,y) 附近 n×n 個房間單位的平均顏色
@@ -1380,7 +1386,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       await p.evaluate(()=>{GL.freeze(true);GL.go(1,'drift');});await poll(p,()=>JI.cur==='drift'&&GL.room===1&&GL.flow==='play');await frames(p,5);
       const river=await patch(108,100),still=await patch(320,250),whirl=await patch(98,384),stillBig=await patch(320,250,50);
       // 箭頭會往前走：水流動畫撥到 0 秒、0.2 秒（往前 12 px，不到箭頭間距的一半）各量一次。真的等 20 幀的話，CPU 忙時剛好走滿一格（34 px）會看起來沒動（0.9.0 量到過一次）
-      await poll(p,()=>GL.banner===0,null,8000);const L=await p.evaluate(()=>({a:GL.toScreen(100,64),b:GL.toScreen(150,130)})),strip={x:L.a.x,y:L.a.y,w:L.b.x-L.a.x,h:L.b.y-L.a.y};
+      await poll(p,()=>GL.banner===0,null,8000);const L=await p.evaluate(()=>({a:GL.toScreen(92,284),b:GL.toScreen(134,322)})),strip={x:L.a.x,y:L.a.y,w:L.b.x-L.a.x,h:L.b.y-L.a.y};
       await p.evaluate(()=>GL.waterTo(0));await frames(p,3);const A=await grab(p,strip);await p.evaluate(()=>GL.waterTo(0.2));await frames(p,3);const B=await grab(p,strip);
       await p.evaluate(()=>GL.waterTo(0));await frames(p,3);const A2=await grab(p,strip);const moved=diff(A,B),same=diff(A,A2),arrows=await p.evaluate(()=>GL.water.arrows);
       await p.evaluate(()=>{GL.freeze(true);GL.go(0);});await poll(p,()=>JI.cur==='loop'&&GL.room===0&&GL.flow==='play');await frames(p,5);const mint=await patch(40,430,60);
@@ -1490,10 +1496,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
     await safe('25d last drift room',async()=>{const hub=JSON.stringify({v:1,at:'drift',opened:30,pick:['fling'],hops:40,cleared:{fling:1,loop:1,wind:1,door:1,cookie:1},unlocked:{wind:1,door:1,cookie:1,drift:1,pipe:1,mirror:1,film:1,buddy:1},mapN:10,got:LOOKS_ALL,seen:LOOKS_ALL,hat:'crown'});
       const p=await open(b,{width:412,height:915},'',{seed:{'jfgame.fling':FL72,'jfgame.loop':LPS([3,3,3,3,3,3]),'jfgame.drift':LPS([3,3,3,3,3,0]),'jfgame.hub':hub}});
       await p.click('#bPlay');await toMapReady(p);await frames(p,10);const c0=await cardInfo(p);const cele0=await p.evaluate(()=>JI.celeQ.length);
-      await p.click('#cGo');await poll(p,()=>JI.cur==='drift'&&GL.room===5&&GL.flow==='play');await p.evaluate(()=>GL.freeze(true));
-      const settle=await p.evaluate(SETTLE);let guard=0;
-      while(guard++<10&&await p.evaluate(()=>GL.state.left>0&&!GL.out)){const best=await p.evaluate(B=>eval(B),BESTD);if(!best)break;await mouseCircle(p,best.x,best.y,best.R);await poll(p,()=>!GL.drawing);}
-      await p.evaluate(()=>GL.freeze(false));
+      await p.click('#cGo');await poll(p,()=>JI.cur==='drift'&&GL.room===5&&GL.flow==='play');await driftPlay(p);
       const won=await poll(p,()=>GL.flow==='won'&&!document.getElementById('sheet').classList.contains('hide')&&{stars:document.querySelectorAll('#sStars i.on').length,next:document.getElementById('bNext').textContent},null,4000);
       const cnt=()=>p.evaluate(()=>{const g=(GLAUDIO.stats()||{counts:{}}).counts,f=(JFAUDIO.stats()||{counts:{}}).counts;return {gCatch:g.catch||0,gJar:g.jar||0,fJar:f.jar||0};});
       const k0=await cnt();await p.click('#bNext');await poll(p,()=>JI.flow==='map');
@@ -1501,7 +1504,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       const r=await p.evaluate(()=>({rn:document.getElementById('rN').textContent,cleared:JI.stats().cleared,best:GL.stats('drift').rooms.map(R=>R.best).join(''),total:JI.total()}));
       ok(c0.isl==='drift'&&c0.go==='Play room 6'&&c0.t==='OOOOON'&&c0.rn==='★ 105/180'&&cele0===0&&!!won&&won.stars===3&&won.next==='Finish'&&!!ce&&ce.q==='drift:clear'&&ce.at==='drift'
         &&k1.gCatch>=k0.gCatch+1&&k1.gJar===k0.gJar&&k1.fJar===k0.fJar&&r.rn==='★ 108/180'&&r.total===108&&r.cleared.drift===1&&r.best==='333333'&&p._errs.length===0,
-        `last drift room from the card (water settles in ${settle}s) → Finish → Drift Island cleared; the cheer uses the loop engine (catch, not jar); ★ 108/180`,JSON.stringify({c0,won,ce,k0,k1,r}));
+        `last drift room from the card → Finish → Drift Island cleared; the cheer uses the loop engine (catch, not jar); ★ 108/180`,JSON.stringify({c0,won,ce,k0,k1,r}));
       await p.context().close();});
     // e. 地圖上的裝飾（讀畫素）：每座島的島面（橢圓）裡，「水道藍」跟「淡紫島面」各佔多少
     await safe('25e map decoration',async()=>{const p=await open(b,{width:412,height:915},'',{dsf:2,seed:{'jfgame.hub':JSON.stringify({...JSON.parse(HUB_OPEN),mapN:6})}});await p.click('#bPlay');await toMapReady(p);await frames(p,5);
@@ -1638,8 +1641,8 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
     //     每隻軟糖停好只咕嚕一次：水流用同一套固定步長的模擬往前推（GL.advance，CPU 忙也一樣），每推一點等兩幀（偵測在主迴圈裡）
     {const p=await open(b,{width:412,height:915},'?dev=1&isle=drift&room=1');
       const s0=await poll(p,()=>JI.cur==='drift'&&GL.room===0&&GL.flow==='play'&&GLAUDIO.stats()&&{theme:GLAUDIO.stats().theme,switches:GLAUDIO.stats().switches,kits:GLAUDIO.stats().kits.join(),fling:JFAUDIO.stats(),want:GLAUDIO.theme});
-      await p.evaluate(()=>GL.freeze(true));const n=await p.evaluate(()=>GL.def.n);
-      const park=async()=>{for(let i=0;i<80&&await p.evaluate(()=>GL.parked<GL.def.n);i++){await p.evaluate(()=>GL.advance(0.25));await frames(p,2);}return p.evaluate(()=>({parked:GL.parked,req:GLAUDIO.stats().counts.gulp||0,heard:GLAUDIO.stats().gulpHeard,t:+GL.state.t.toFixed(2)}));};
+      await p.evaluate(()=>GL.freeze(true));const n=4;   // 0.19.0：dr1 有 7 隻，漂進漩渦的是水道上的 4 隻（中間上面那 3 隻在靜水裡不動，不會咕嚕）
+      const park=async()=>{for(let i=0;i<80&&await p.evaluate(()=>GL.parked<4);i++){await p.evaluate(()=>GL.advance(0.25));await frames(p,2);}return p.evaluate(()=>({parked:GL.parked,req:GLAUDIO.stats().counts.gulp||0,heard:GLAUDIO.stats().gulpHeard,t:+GL.state.t.toFixed(2)}));};
       const k1=await park();await p.evaluate(()=>GL.advance(8));await frames(p,4);
       const k2=await p.evaluate(()=>({parked:GL.parked,req:GLAUDIO.stats().counts.gulp||0,t:+GL.state.t.toFixed(2)}));
       await p.keyboard.press('r');await poll(p,()=>GL.parked===0&&GL.state.t<0.5);const k3=await park();
@@ -1647,7 +1650,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       for(let i=0;i<20;i++){await p.evaluate(()=>GL.advance(0.5));await frames(p,1);}
       const k4=await p.evaluate(()=>({parked:GL.parked,req:GLAUDIO.stats().counts.gulp||0}));
       ok(!!s0&&s0.theme==='drift'&&s0.switches===0&&s0.kits==='drift'&&s0.fling===null&&s0.want==='drift','opening the drift island directly plays the drift song from the first note (no loop song first)',JSON.stringify(s0));
-      ok(n===5&&k1.parked===n&&k1.req===n&&k1.heard>=1&&k1.heard<=n&&k2.parked===n&&k2.req===n&&k2.t>=k1.t+7.9&&k3.parked===n&&k3.req===2*n&&k4.parked===0&&k4.req===2*n,
+      ok(k1.parked===n&&k1.req===n&&k1.heard>=1&&k1.heard<=n&&k2.parked===n&&k2.req===n&&k2.t>=k1.t+7.9&&k3.parked===n&&k3.req===2*n&&k4.parked===0&&k4.req===2*n,
         'live gulps: each gummy that settles in a whirlpool gulps exactly once (waiting longer adds none), restarting the room gulps again, the loop island never gulps',JSON.stringify({n,k1,k2,k3,k4}));
       ok(p._errs.length===0,'no errors while gummies gulp',JSON.stringify(p._errs));await p.context().close();}
     // g2) 真的玩、換來換去：圈圈島房間 → GL.go(0,'drift') 換漂漂島的歌 → GL.go(0) 換回圈圈島 → 回地圖關音樂、進漂漂島（音樂還是關著）→ 跳到彈彈島（圈圈引擎停著）→ 進漂漂島，醒來就是漂漂島的歌
@@ -4458,11 +4461,11 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       const w2=await p.evaluate(()=>JF.perfWindow());await cdp.send('Emulation.setCPUThrottlingRate',{rate:1});await p.mouse.up();
       ok(w2.fps>=30&&w2.jsMean<8,`CPU x4 ${id} room ${ri+1} (${key}), pulling with preview, dsf 1`,JSON.stringify({fps:+w2.fps.toFixed(0),jsMean:+w2.jsMean.toFixed(2),jsP95:+w2.jsP95.toFixed(2),prev:+w2.prevMean.toFixed(2)}));
     }
-    // 0.9.0 漂漂島：水道＋漩渦＋會動的箭頭最多的 dr6（剛進房間、軟糖還在漂的時候；畫線時整間停住，所以不畫線）
+    // 0.9.0 漂漂島：水道＋漩渦＋會動的箭頭最多的 dr6（0.19.0：停著的時候最重——箭頭＋漩渦＋9 條預告的小泡泡；水流的時候不畫預告）
     await p.evaluate(()=>GL.go(5,'drift'));await poll(p,()=>JI.cur==='drift'&&GL.key==='dr6'&&GL.flow==='play');
     await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});await p.evaluate(()=>GL.perfReset());await p.waitForTimeout(3000);
     const dw=await p.evaluate(()=>GL.perfWindow());await cdp.send('Emulation.setCPUThrottlingRate',{rate:1});
-    ok(dw.fps>=30&&dw.jsMean<8,'CPU x4 drift room 6 (dr6), water flowing, dsf 1',JSON.stringify({fps:+dw.fps.toFixed(0),jsMean:+dw.jsMean.toFixed(2),jsP95:+dw.jsP95.toFixed(2)}));
+    ok(dw.fps>=30&&dw.jsMean<8,'CPU x4 drift room 6 (dr6), arrows and preview bubbles, dsf 1',JSON.stringify({fps:+dw.fps.toFixed(0),jsMean:+dw.jsMean.toFixed(2),jsP95:+dw.jsP95.toFixed(2)}));
     // 0.11.0 鏡子島：兩面鏡子的 mi6（一條線＝4 個圈：每幀畫自己的線＋3 條雙胞胎線＋預覽＋鏡子上的小星星），畫著一條長長的弧不放、筆尖一直動
     await p.evaluate(()=>GL.go(5,'mirror'));await poll(p,()=>JI.cur==='mirror'&&GL.key==='mi6'&&GL.flow==='play');
     const MP=[];for(let i=0;i<=60;i++){const s=i/60*Math.PI*2*0.85;MP.push(await p.evaluate(([x,y])=>GL.toScreen(x,y),[96+58*Math.cos(s),116+58*Math.sin(s)]));}

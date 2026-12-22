@@ -62,3 +62,5 @@
 37. Android 測試在 GitHub Actions 的模擬器上跑（16、12 正常玩、11 的舊核心顯示「請更新」）；最低支援 Android 8，8～10 沒跑過。Android 12 有一次第一下點「開始」沒反應（之後沒再發生）→ 真機試玩時留意
 38. ✅ 0.18.1 改名 Wobble Isles、0.18.2 等原生存檔的時間（空的 localStorage 等 15 秒）。改名時要一起改：`hub.js.part` 11 種語言的 title／bkBad／bkNew、`shell.html.part` 的 title、`capacitor.config.json`、`update.html`、`make_store.js`；**不能改**：`jfgame.*`、備份碼的 `MAGIC`
 39. 日文、韓文的新名字（ウォブルアイルズ、워블 아일즈）是音譯，要請母語者看
+40. ✅ 0.19.0 漂漂島重做（負責人 12/22：「全部進入漩渦再圈起來就可以了，一點難度都沒有」）。擺關卡用 `tools/drift_solve.js`（`PATCH` 可以試擺）；規則在 history 0.19.0
+41. 其他圈圈系的島可能也太鬆（12/22 用「懂規則的機器人」量，各 200 回，還沒改）：上限再少一圈照樣幾乎都過的有 mi4 100%、bu4 100%、r2 99%、mi6 94.5%、bu3 75.5%。等負責人玩過漂漂島的新版，再決定要不要一起收緊

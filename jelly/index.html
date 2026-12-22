@@ -608,14 +608,16 @@ const ROOMS=[
    cutter:{speed:42,path:[[40,240],[320,240]]},stars:[4,6]},
  {key:'r6',n:10,ink:460,seed:89,herd:{cx:180,cy:240,ax:90,ay:120,w1:0.31,w2:0.26,period:9},spikes:[{x:180,y:120,r:16},{x:180,y:360,r:16},{x:70,y:240,r:14},{x:290,y:240,r:14}],
    cutter:{speed:44,path:[[60,70],[300,70],[300,410],[60,410]]},stars:[5,6]},
- // 漂漂島（0.9.0）：dr1～dr6（教學 2 間＋組合 4 間）。at＝每隻軟糖出發的位置（設計好的水道上，或刻意放在靜水裡）；flow 見下面 flowAt。
- //   stars＝三星門檻＝步數上限，用 tools/loop_bot.js（ISLE=drift WITHIN=1）照同一條規則定（三種打法裡最差的那種門檻內抓完 <10% 就加 1；教學房間 25%）
- {key:'dr1',n:5,ink:600,seed:101,stars:[2,4],at:[[120,98],[170,106],[216,126],[250,166],[262,214]],flow:{streams:[{pts:[[24,100],[110,96],[190,108],[246,140],[264,196],[248,252],[216,296]],w:64,v:60}],whirls:[{x:194,y:346,r:76,v:34,spin:1}]},spikes:[],cutter:null},
- {key:'dr2',n:6,ink:400,seed:103,stars:[2,4],at:[[126,150],[236,196],[120,240],[240,286],[116,318],[244,372]],flow:{streams:[{pts:[[128,60],[122,200],[112,320]],w:62,v:60},{pts:[[234,440],[240,290],[250,170]],w:62,v:60}],whirls:[{x:98,y:384,r:70,v:34,spin:1},{x:262,y:100,r:70,v:34,spin:-1}]},spikes:[],cutter:null},
- {key:'dr3',n:7,ink:430,seed:107,stars:[3,5],at:[[124,124],[100,164],[92,206],[106,246],[146,282],[196,300],[210,432]],flow:{streams:[{pts:[[336,64],[240,70],[160,90],[104,140],[90,206],[128,268],[196,298],[244,334]],w:64,v:60}],whirls:[{x:262,y:380,r:66,v:34,spin:-1}]},spikes:[{x:62,y:112,r:15},{x:146,y:332,r:15},{x:320,y:330,r:16}],cutter:null},
- {key:'dr4',n:8,ink:440,seed:109,stars:[2,4],at:[[56,68],[100,84],[304,68],[260,84],[218,108],[70,422],[118,398],[290,422]],flow:{streams:[{pts:[[20,56],[100,84],[150,124],[170,180]],w:60,v:60},{pts:[[340,56],[260,84],[210,124],[190,180]],w:60,v:60},{pts:[[36,442],[120,400],[166,340]],w:56,v:60},{pts:[[324,442],[240,400],[194,340]],w:56,v:60}],whirls:[{x:180,y:256,r:92,v:34,spin:1}]},spikes:[{x:180,y:256,r:18}],cutter:null},
- {key:'dr5',n:8,ink:470,seed:113,stars:[4,6],at:[[50,80],[60,146],[68,212],[310,80],[300,146],[292,212],[88,446],[272,446]],flow:{streams:[{pts:[[40,30],[56,120],[68,220],[80,300]],w:60,v:60},{pts:[[320,30],[304,120],[292,220],[280,300]],w:60,v:60}],whirls:[{x:88,y:360,r:64,v:34,spin:1},{x:272,y:360,r:64,v:34,spin:-1}]},spikes:[{x:180,y:300,r:16}],cutter:{speed:40,path:[[124,110],[236,110]]}},
- {key:'dr6',n:9,ink:400,seed:127,stars:[3,5],at:[[300,48],[256,58],[212,74],[170,92],[60,440],[104,434],[150,418],[192,396],[76,188]],flow:{streams:[{pts:[[344,40],[250,58],[180,86],[140,104]],w:58,v:60},{pts:[[16,450],[110,434],[180,404],[214,384]],w:58,v:60}],whirls:[{x:90,y:122,r:58,v:34,spin:-1},{x:260,y:350,r:84,v:34,spin:1}]},spikes:[{x:260,y:350,r:16},{x:200,y:120,r:14},{x:120,y:330,r:14}],cutter:{speed:36,path:[[176,150],[330,150]]}},
+ // 漂漂島（0.9.0 做、0.19.0 重擺）：dr1～dr6。at＝每隻軟糖出發的位置（水道上，或放在不會動的靜水裡）；flow 見下面 flowAt；水只在圈完一圈之後流一段（PUSH_N）。
+ //   stars[0]＝三星門檻＝步數上限＝**最少要幾圈**（tools/drift_solve.js 算的）：每一圈都要有用，先空等一次就不夠了。擺法的規則寫成測試第 23f 節。
+ // dr1 先圈不會動的那一群，水把左右兩邊的送到一起（教學，示範圈 hintG）／dr2 兩條反方向的水道：先圈哪一邊？（教學）
+ // dr3～dr6 每次都圈「現在最多」的會不夠用：要看小泡泡，讓水先把後面的送到一起
+ {key:'dr1',n:7,ink:480,seed:101,stars:[2,4],hintG:[0,1,2],at:[[162,110],[198,110],[180,142],[54,262],[92,280],[306,262],[268,280]],flow:{streams:[{pts:[[16,250],[70,268],[128,306]],w:62,v:60},{pts:[[344,250],[290,268],[232,306]],w:62,v:60}],whirls:[{x:180,y:340,r:72,v:34,spin:1}]},spikes:[],cutter:null},
+ {key:'dr2',n:6,ink:460,seed:103,stars:[2,4],at:[[227,416],[119,186],[239,348],[135,109],[184,312],[188,274]],flow:{streams:[{pts:[[128,60],[122,200],[112,320]],w:62,v:60},{pts:[[234,440],[240,290],[250,170]],w:62,v:60}],whirls:[{x:98,y:384,r:70,v:34,spin:1},{x:262,y:100,r:70,v:34,spin:-1}]},spikes:[],cutter:null},
+ {key:'dr3',n:7,ink:430,seed:107,stars:[3,5],at:[[236,79],[150,284],[139,118],[102,136],[102,210],[50,257],[184,371]],flow:{streams:[{pts:[[336,64],[240,70],[160,90],[104,140],[90,206],[128,268],[196,298],[244,334]],w:64,v:60}],whirls:[{x:262,y:380,r:66,v:34,spin:-1}]},spikes:[{x:62,y:112,r:15},{x:146,y:332,r:15},{x:320,y:330,r:16}],cutter:null},
+ {key:'dr4',n:8,ink:440,seed:109,stars:[3,5],at:[[58,75],[145,147],[307,438],[217,379],[141,379],[262,82],[281,374],[251,350]],flow:{streams:[{pts:[[20,56],[100,84],[150,124],[170,180]],w:60,v:60},{pts:[[340,56],[260,84],[210,124],[190,180]],w:60,v:60},{pts:[[36,442],[120,400],[166,340]],w:56,v:60},{pts:[[324,442],[240,400],[194,340]],w:56,v:60}],whirls:[{x:180,y:256,r:92,v:34,spin:1}]},spikes:[{x:180,y:256,r:18}],cutter:null},
+ {key:'dr5',n:8,ink:470,seed:113,stars:[3,5],at:[[73,184],[75,242],[298,130],[298,203],[297,170],[55,78],[67,443],[228,290]],flow:{streams:[{pts:[[40,30],[56,120],[68,220],[80,300]],w:60,v:60},{pts:[[320,30],[304,120],[292,220],[280,300]],w:60,v:60}],whirls:[{x:88,y:360,r:64,v:34,spin:1},{x:272,y:360,r:64,v:34,spin:-1}]},spikes:[{x:180,y:300,r:16}],cutter:{speed:40,path:[[124,110],[236,110]]}},
+ {key:'dr6',n:9,ink:440,seed:127,stars:[3,5],at:[[164,80],[129,432],[305,55],[264,63],[43,438],[220,77],[47,270],[46,232],[42,194]],flow:{streams:[{pts:[[344,40],[250,58],[180,86],[140,104]],w:58,v:60},{pts:[[16,450],[110,434],[180,404],[214,384]],w:58,v:60}],whirls:[{x:90,y:122,r:58,v:34,spin:-1},{x:260,y:350,r:84,v:34,spin:1}]},spikes:[{x:260,y:350,r:16},{x:200,y:120,r:14},{x:120,y:330,r:14}],cutter:{speed:36,path:[[176,150],[330,150]]}},
  // 鏡子島（0.11.0）：mi1～mi6（教學 2 間＋組合 4 間）。mirror＝糖玻璃鏡子的位置（{x:180} 直的、{y:240} 橫的、兩個都給＝兩面鏡子、四個圈）；
  //   still＝軟糖站著不動（只在原地晃，中心點不動）、剪剪蟲也坐著不動 → 整間房間完全靜止，沒有任何要等、要抓的時機。stars 用 tools/loop_bot.js（ISLE=mirror WITHIN=1）定
  // mi1 鏡子鏡子（教學：直的鏡子，兩對左右對稱的小群——圈一邊，另一邊自己被圈到）／mi2 躺下來的鏡子（教學：橫的鏡子；右邊那群站在鏡子上，圈過鏡子也可以）
@@ -648,10 +650,8 @@ const ROOMS=[
 const SETS={loop:['r1','r2','r3','r4','r5','r6'],drift:['dr1','dr2','dr3','dr4','dr5','dr6'],mirror:['mi1','mi2','mi3','mi4','mi5','mi6'],buddy:['bu1','bu2','bu3','bu4','bu5','bu6']};   // 0.13.0 第 10 座手牽手島
 // ---- 漂漂島（0.9.0）：會隨水流漂的軟糖 ----
 // 房間多一個 flow（有 flow 的房間不用 herd）：{streams:[{pts:[[x,y],…],w:水道寬,v:速度}], whirls:[{x,y,r:吸得到的範圍,v:速度,spin:1 順時針／-1 逆時針}]}
-// 水流只看「在哪裡」、不看「現在幾秒」：同一個位置永遠是同一個方向和速度（沒有漲退、沒有忽快忽慢）。
+// 水流只看「在哪裡」、不看「現在幾秒」：同一個位置永遠是同一個方向和速度（沒有漲退、沒有忽快忽慢）。水什麼時候流見 PUSH_N（0.19.0）。
 //   水道裡順著箭頭走、被拉回水道中線；進了漩渦的範圍就被吸到中心、慢慢繞著轉；水道和漩渦以外是靜水，軟糖停在原地不動。
-//   → 軟糖最後一定停在漩渦裡（或靜水裡）不再跑掉：看懂箭頭、等牠們漂到，再圈，永遠來得及（不是搶時機）。
-//   畫線的時候整間房間停住（loop.js.part 的 hold；tools/loop_bot.js 也一樣）：手慢也不會有軟糖從快畫好的圈裡漂走、剪剪蟲也不會自己跑來剪線。
 const FLOW_EDGE=10,VMAX_FLOW=72;
 function nearOnPath(P,x,y){let b=null;for(let i=1;i<P.length;i++){const ax=P[i-1][0],ay=P[i-1][1],vx=P[i][0]-ax,vy=P[i][1]-ay,l=vx*vx+vy*vy;
   let t=l?((x-ax)*vx+(y-ay)*vy)/l:0;t=Math.max(0,Math.min(1,t));const qx=ax+vx*t,qy=ay+vy*t,d=Math.hypot(x-qx,y-qy);
@@ -668,6 +668,13 @@ function flowAt(def,x,y){
   const {s,q,h}=best,u=Math.min(1,q.d/h),pull=q.d>0.01?s.v*(0.3*u+0.6*u*u)/q.d:0;   // 拉回中線：越靠岸邊拉得越用力（轉彎時不會被甩出水道）
   return {x:(q.tx*s.v+(q.qx-x)*pull)*bf,y:(q.ty*s.v+(q.qy-y)*pull)*bf,k:'stream',s};
 }
+// 漂漂島（0.19.0）：水只在「圈完一圈」之後流一段（PUSH_N 步＝1.6 秒的水），流完整間停住。
+//   之前是一直流：什麼都不看，等軟糖全部漂進漩渦再圈就過關（負責人 12/22：「一點難度都沒有」）。現在空等不會發生任何事，要想的是「先圈誰、讓誰漂過去會合」。
+//   停下來的時候速度歸零 → 下一段從靜止開始，所以「現在的位置＋抓走了誰」就決定下一次大家在哪（畫面上的小泡泡預告、求解器都算得出來）。
+const PUSH_N=96;
+function rest(st){for(const a of st.g){a.vx=0;a.vy=0;}}
+function push(st,def,n){for(let i=0;i<(n||PUSH_N);i++)step(st,def);rest(st);return st;}
+function cloneState(st){const q={...st,g:st.g.map(a=>({...a})),cut:st.cut?{...st.cut}:null,rnd:()=>0.5};return q;}   // 漂漂島的軟糖不看亂數（只看水流）→ 假的亂數就夠，真的那一份不會被多抽
 function rngOf(seed){let s=(seed>>>0)||1;return ()=>((s=(s*1664525+1013904223)>>>0)/4294967296);}
 function newState(def){
   const rnd=rngOf(def.seed),g=[];
@@ -768,7 +775,7 @@ function evaluate(line,st){
 }
 function capture(st,ids){for(const id of ids){const a=st.g[id];if(a.alive){a.alive=false;st.left--;}}}
 function starsFor(def,loops){return loops<=def.stars[0]?3:loops<=def.stars[1]?2:1;}
-root.GLCORE={W0,H0,M,GR,DT,STEP_PX,MIN_LEN,MIN_AREA,CUT_R,ROOMS,SETS,newState,step,herdAt,flowAt,nearOnPath,newLine,extend,cutterHits,inside,area,enclosed,evaluate,capture,starsFor,segDist,twinsOf};
+root.GLCORE={W0,H0,M,GR,DT,STEP_PX,MIN_LEN,MIN_AREA,CUT_R,ROOMS,SETS,PUSH_N,newState,step,push,rest,cloneState,herdAt,flowAt,nearOnPath,newLine,extend,cutterHits,inside,area,enclosed,evaluate,capture,starsFor,segDist,twinsOf};
 })(typeof window!=='undefined'?window:globalThis);
 </script>
 <script id="fling-audio">
@@ -2863,7 +2870,7 @@ const L={
    win:'All caught!',next:'Next',again:'Try again',last:'Finish',loops:'{0} loops',loop1:'1 loop',
    big:'Big catch!',snip:'Snip!',spike:'Pop!',empty:'Missed',
    dr1:'Go with the flow',dr2:'Which whirlpool?',dr3:'Spikes by the river',dr4:'Round the spike',dr5:'Snipper by the river',dr6:'Everything flows',
-   hintFlow:'The water carries the gummies to the whirlpool. Loop them there!',
+   hintFlow:'The water moves after every loop. The bubbles show where they go next!',
    mi1:'Mirror, mirror',mi2:'Lying-down mirror',mi3:'Mind the twin',mi4:'Almost twins',mi5:'Snipper on the mirror',mi6:'Two mirrors',
    hintMirror:'The mirror copies your loop. Catch both sides at once!',
    bu1:'Hold hands',bu2:'Stretch the loop',bu3:'Spike in the middle',bu4:'Round the snipper',bu5:'Three friends',bu6:'Everybody together',
@@ -2875,7 +2882,7 @@ const L={
    win:'全部抓到！',next:'下一間',again:'再玩一次',last:'完成',loops:'圈了 {0} 次',loop1:'圈了 1 次',
    big:'大豐收！',snip:'喀擦！',spike:'啵！',empty:'沒圈到',
    dr1:'順著水流',dr2:'去哪個漩渦？',dr3:'河邊的尖刺',dr4:'繞著尖刺轉',dr5:'河邊的剪剪蟲',dr6:'全部一起漂',
-   hintFlow:'水會把軟糖帶到漩渦，在那裡把牠們圈起來！',
+   hintFlow:'每圈完一次，水就流一下。小泡泡是牠們的下一站！',
    mi1:'鏡子鏡子',mi2:'躺下來的鏡子',mi3:'小心雙胞胎',mi4:'差一點的雙胞胎',mi5:'鏡子上的剪剪蟲',mi6:'兩面鏡子',
    hintMirror:'鏡子會照出一模一樣的圈，兩邊一起抓！',
    bu1:'手牽手',bu2:'把圈拉長',bu3:'中間有刺',bu4:'繞過剪剪蟲',bu5:'三個好朋友',bu6:'大家手牽手',
@@ -2887,7 +2894,7 @@ const L={
    win:'全部抓到！',next:'下一间',again:'再玩一次',last:'完成',loops:'圈了 {0} 次',loop1:'圈了 1 次',
    big:'大丰收！',snip:'咔嚓！',spike:'啵！',empty:'没圈到',
    dr1:'顺着水流',dr2:'去哪个漩涡？',dr3:'河边的尖刺',dr4:'绕着尖刺转',dr5:'河边的剪剪虫',dr6:'全部一起漂',
-   hintFlow:'水会把软糖带到漩涡，在那里把它们圈起来！',
+   hintFlow:'每圈完一次，水就流一下。小泡泡是它们的下一站！',
    mi1:'镜子镜子',mi2:'躺下来的镜子',mi3:'小心双胞胎',mi4:'差一点的双胞胎',mi5:'镜子上的剪剪虫',mi6:'两面镜子',
    hintMirror:'镜子会照出一模一样的圈，两边一起抓！',
    bu1:'手牵手',bu2:'把圈拉长',bu3:'中间有刺',bu4:'绕过剪剪虫',bu5:'三个好朋友',bu6:'大家手牵手',
@@ -2899,7 +2906,7 @@ const L={
    win:'ぜんぶつかまえた！',next:'つぎへ',again:'もういちど',last:'おわり',loops:'{0}回かこんだ',loop1:'1回かこんだ',
    big:'大りょう！',snip:'チョキン！',spike:'パン！',empty:'からぶり',
    dr1:'流れにのって',dr2:'どのうずまき？',dr3:'川べのトゲ',dr4:'トゲのまわり',dr5:'川べのチョキチョキ虫',dr6:'ぜんぶ流れる',
-   hintFlow:'水がグミをうずまきへはこぶよ。そこでかこもう！',
+   hintFlow:'かこむたびに水が流れるよ。あわが つぎの場所！',
    mi1:'かがみよかがみ',mi2:'ねころんだかがみ',mi3:'ふたごに注意',mi4:'ほとんどふたご',mi5:'かがみの上のチョキチョキ虫',mi6:'2まいのかがみ',
    hintMirror:'かがみが同じわっかを作るよ。両がわいっしょにつかまえよう！',
    bu1:'手をつないで',bu2:'わっかをのばそう',bu3:'まん中にトゲ',bu4:'チョキチョキ虫をよけて',bu5:'3人のなかよし',bu6:'みんないっしょ',
@@ -2911,7 +2918,7 @@ const L={
    win:'다 잡았어요!',next:'다음',again:'다시 하기',last:'끝내기',loops:'{0}번 그림',loop1:'1번 그림',
    big:'대박!',snip:'싹둑!',spike:'펑!',empty:'놓쳤어요',
    dr1:'물결 따라',dr2:'어느 소용돌이?',dr3:'강가의 가시',dr4:'가시 둘레',dr5:'강가의 싹둑벌레',dr6:'모두 흘러가요',
-   hintFlow:'물이 구미를 소용돌이로 데려가요. 거기서 동그라미를 그려요!',
+   hintFlow:'동그라미를 그릴 때마다 물이 흘러요. 거품이 다음 자리예요!',
    mi1:'거울아 거울아',mi2:'누운 거울',mi3:'쌍둥이 조심',mi4:'거의 쌍둥이',mi5:'거울 위 싹둑벌레',mi6:'거울 두 개',
    hintMirror:'거울이 동그라미를 똑같이 그려 줘요. 양쪽을 한 번에 잡아요!',
    bu1:'손잡기',bu2:'동그라미 늘이기',bu3:'가운데 가시',bu4:'싹둑벌레 피하기',bu5:'세 친구',bu6:'다 같이',
@@ -2923,7 +2930,7 @@ const L={
    win:'Alle gefangen!',next:'Weiter',again:'Noch mal',last:'Fertig',loops:'{0} Kreise',loop1:'1 Kreis',
    big:'Großer Fang!',snip:'Schnipp!',spike:'Peng!',empty:'Daneben',
    dr1:'Mit dem Strom',dr2:'Welcher Strudel?',dr3:'Stacheln am Fluss',dr4:'Um den Stachel',dr5:'Schnippler am Fluss',dr6:'Alles fließt',
-   hintFlow:'Das Wasser bringt die Gummis zum Strudel. Kreis sie dort ein!',
+   hintFlow:'Nach jedem Kreis fließt das Wasser. Die Blasen zeigen, wohin!',
    mi1:'Spieglein, Spieglein',mi2:'Liegender Spiegel',mi3:'Achtung, Zwilling!',mi4:'Fast Zwillinge',mi5:'Schnippler am Spiegel',mi6:'Zwei Spiegel',
    hintMirror:'Der Spiegel kopiert deinen Kreis. Fang beide Seiten auf einmal!',
    bu1:'Hand in Hand',bu2:'Kreis lang ziehen',bu3:'Stachel in der Mitte',bu4:'Um den Schnippler',bu5:'Drei Freunde',bu6:'Alle zusammen',
@@ -2935,7 +2942,7 @@ const L={
    win:'Tous attrapés\u00a0!',next:'Suivante',again:'Rejouer',last:'Terminer',loops:'{0} boucles',loop1:'1 boucle',
    big:'Belle prise\u00a0!',snip:'Clac\u00a0!',spike:'Paf\u00a0!',empty:'Raté',
    dr1:'Suis le courant',dr2:'Quel tourbillon\u00a0?',dr3:'Pics au bord de l’eau',dr4:'Autour du pic',dr5:'Coupeur au bord de l’eau',dr6:'Tout coule',
-   hintFlow:'L’eau emporte les bonbons vers le tourbillon. Entoure-les là-bas\u00a0!',
+   hintFlow:'L’eau avance après chaque boucle. Les bulles montrent où ils vont\u00a0!',
    mi1:'Miroir, mon beau miroir',mi2:'Miroir couché',mi3:'Attention au jumeau',mi4:'Presque jumeaux',mi5:'Coupeur sur le miroir',mi6:'Deux miroirs',
    hintMirror:'Le miroir copie ta boucle. Attrape les deux côtés à la fois\u00a0!',
    bu1:'Main dans la main',bu2:'Étire la boucle',bu3:'Un pic au milieu',bu4:'Autour du coupeur',bu5:'Trois copains',bu6:'Tous ensemble',
@@ -2947,7 +2954,7 @@ const L={
    win:'¡Todas atrapadas!',next:'Siguiente',again:'Otra vez',last:'Terminar',loops:'{0} lazos',loop1:'1 lazo',
    big:'¡Gran captura!',snip:'¡Chas!',spike:'¡Pum!',empty:'Fallo',
    dr1:'Sigue la corriente',dr2:'¿Qué remolino?',dr3:'Pinchos junto al río',dr4:'Alrededor del pincho',dr5:'Cortador junto al río',dr6:'Todo fluye',
-   hintFlow:'El agua lleva las gomitas al remolino. ¡Rodéalas allí!',
+   hintFlow:'El agua avanza tras cada lazo. ¡Las burbujas muestran adónde van!',
    mi1:'Espejito, espejito',mi2:'Espejo acostado',mi3:'Cuidado con el gemelo',mi4:'Casi gemelos',mi5:'Cortador en el espejo',mi6:'Dos espejos',
    hintMirror:'El espejo copia tu lazo. ¡Atrapa los dos lados a la vez!',
    bu1:'De la mano',bu2:'Estira el lazo',bu3:'Pincho en el medio',bu4:'Alrededor del cortador',bu5:'Tres amigos',bu6:'Todos juntos',
@@ -2959,7 +2966,7 @@ const L={
    win:'Prese tutte!',next:'Avanti',again:'Riprova',last:'Fine',loops:'{0} cerchi',loop1:'1 cerchio',
    big:'Bella presa!',snip:'Zac!',spike:'Bum!',empty:'Mancato',
    dr1:'Segui la corrente',dr2:'Quale vortice?',dr3:'Spine sul fiume',dr4:'Intorno alla spina',dr5:'Tagliatore sul fiume',dr6:'Tutto scorre',
-   hintFlow:'L’acqua porta le caramelle nel vortice. Cerchiale lì!',
+   hintFlow:'L’acqua scorre dopo ogni cerchio. Le bolle mostrano dove vanno!',
    mi1:'Specchio, specchio',mi2:'Specchio sdraiato',mi3:'Occhio al gemello',mi4:'Quasi gemelli',mi5:'Tagliatore sullo specchio',mi6:'Due specchi',
    hintMirror:'Lo specchio copia il tuo cerchio. Prendi tutti e due i lati insieme!',
    bu1:'Mano nella mano',bu2:'Allunga il cerchio',bu3:'Spina in mezzo',bu4:'Intorno al tagliatore',bu5:'Tre amici',bu6:'Tutti insieme',
@@ -2971,7 +2978,7 @@ const L={
    win:'Pegou todas!',next:'Próxima',again:'De novo',last:'Terminar',loops:'{0} círculos',loop1:'1 círculo',
    big:'Grande captura!',snip:'Tchac!',spike:'Pof!',empty:'Errou',
    dr1:'Siga a correnteza',dr2:'Qual redemoinho?',dr3:'Espinhos no rio',dr4:'Em volta do espinho',dr5:'Cortador no rio',dr6:'Tudo flui',
-   hintFlow:'A água leva as balinhas até o redemoinho. Circule-as lá!',
+   hintFlow:'A água anda depois de cada círculo. As bolhas mostram aonde elas vão!',
    mi1:'Espelho, espelho meu',mi2:'Espelho deitado',mi3:'Cuidado com o gêmeo',mi4:'Quase gêmeos',mi5:'Cortador no espelho',mi6:'Dois espelhos',
    hintMirror:'O espelho copia seu círculo. Pegue os dois lados de uma vez!',
    bu1:'De mãos dadas',bu2:'Estique o círculo',bu3:'Espinho no meio',bu4:'Em volta do cortador',bu5:'Três amigos',bu6:'Todos juntos',
@@ -2983,7 +2990,7 @@ const L={
    win:'Все пойманы!',next:'Дальше',again:'Ещё раз',last:'Готово',loops:'Кругов: {0}',loop1:'1 круг',
    big:'Отличный улов!',snip:'Чик!',spike:'Хлоп!',empty:'Мимо',
    dr1:'По течению',dr2:'Какой водоворот?',dr3:'Шипы у реки',dr4:'Вокруг шипа',dr5:'Стригунок у реки',dr6:'Всё плывёт',
-   hintFlow:'Вода несёт мармеладки к водовороту. Обведи их там!',
+   hintFlow:'Вода течёт после каждого круга. Пузырьки покажут, куда!',
    mi1:'Свет мой, зеркальце',mi2:'Лежачее зеркало',mi3:'Осторожно, близнец',mi4:'Почти близнецы',mi5:'Стригунок на зеркале',mi6:'Два зеркала',
    hintMirror:'Зеркало повторяет твой круг. Лови с обеих сторон сразу!',
    bu1:'За руки',bu2:'Растяни круг',bu3:'Шип посередине',bu4:'Вокруг стригунка',bu5:'Три друга',bu6:'Все вместе',
@@ -3037,8 +3044,17 @@ const wx=x=>RX+x*SC, wy=y=>RY+y*SC;
 // ---- 狀態 ----
 let active=false,flow='idle',ri=0,def=null,st=null,acc=0,loops=0,banner=0,firstHint=true,frozen=false;
 let line=null,drawing=null,preview=null,anims=[],parts=[],winT=-1,lastInput=0,lastLoop=null,penPos=null,outT=-1;
-// 漂漂島（0.9.0）：畫線的時候整間房間停住（hold：軟糖、水流的動畫、剪剪蟲都不動）→ 手慢也不會有軟糖從快畫好的圈裡漂走；wt＝水流動畫的時間（停住時不走）
-let wt=0;const holdNow=()=>!!(def&&(def.flow||def.still)&&drawing);   // 鏡子島（0.11.0，still）本來就整間靜止；畫線時一樣算「停住」
+// 漂漂島（0.19.0）：水只在「圈完一圈」之後流一段（pushN＝這一段還剩幾步），其他時候整間停住：慢慢想、不用搶時機，空等也不會有事發生。
+//   水還在流就開始畫：剩下的快轉（6 倍，最多 0.3 秒）；放手時還沒流完就直接流完再算——判定用的永遠是停好的位置（＝小泡泡預告的那裡）
+//   ahead＝預告：每隻軟糖（和剪剪蟲）下一次會漂過的路，停好的時候算一次。wt＝水流動畫的時間（流的時候照實走、停著慢慢晃、畫線時不動）
+let pushN=0,ahead=null;
+function startPush(){ahead=null;if(def.flow&&st.left>0&&loops<LIM()){pushN=C.PUSH_N;acc=0;}}
+function flushPush(){while(pushN>0){C.step(st,def);pushN--;}endPush();}
+function endPush(){pushN=0;acc=0;ahead=null;C.rest(st);}
+function lookAhead(){if(ahead||!def.flow||pushN>0)return ahead;const q=C.cloneState(st),g=q.g.map(a=>[[a.x,a.y]]),c=q.cut?[[q.cut.x,q.cut.y]]:null;
+  for(let i=1;i<=C.PUSH_N;i++){C.step(q,def);if(i%8===0){q.g.forEach((a,k)=>g[k].push([a.x,a.y]));if(c)c.push([q.cut.x,q.cut.y]);}}
+  return ahead={g,c};}
+let wt=0;const holdNow=()=>!!(def&&drawing&&(def.still||def.flow&&line&&pushN===0));   // 鏡子島（0.11.0，still）本來就整間靜止；畫線時一樣算「停住」
 const fit={name:0,field:0,hint:0,hintMax:0,max:0,out:0,outSub:0,float:0};   // 測試用：畫在畫面上的字有多寬
 // 步數上限（0.3.0）：第 N 圈放手後還沒抓完 → 「沒有次數了」→ 1.3 秒後整間重來（沒有命、不扣星）。
 // 0.5.0 三顆星才過關：N＝三星門檻（每一間都有；超過就不可能三星）
@@ -3057,7 +3073,7 @@ function hix(d,i){if(!d||!d.links)return i%8;let H=HIXS.get(d);if(!H){H=[];const
 let budN={ropes:0,taut:0,tug:0};   // 測試用：這一幀畫了幾條糖繩、幾條被拉直（預覽會拆開那一組）、幾隻正在被拉回去
 const groupOf=(d,id)=>d&&d.links?d.links.find(G=>G.includes(id))||null:null;
 function loadRoom(i,isReplay){
-  ri=i;def=roomDef(isle,i);st=C.newState(def);acc=0;loops=0;banner=1.6;wt=0;line=null;drawing=null;preview=null;anims=[];parts=[];winT=-1;outT=-1;
+  ri=i;def=roomDef(isle,i);st=C.newState(def);acc=0;loops=0;banner=1.6;wt=0;line=null;drawing=null;preview=null;anims=[];parts=[];winT=-1;outT=-1;pushN=0;ahead=null;
   AU.shakerEnd();
   const R=ST.rooms[i];R.tries++;if(isReplay)R.replays++;saveST();
   $('sheet').classList.add('hide');hud();
@@ -3122,13 +3138,14 @@ function breakLine(why){
   anims.push({k:'text',t:0,x:b.x,y:b.y-22,s:T(why==='spike'?'spike':'snip'),col:'#e5405e'});
   AU.sfx(why==='spike'?'spike':'snip');AU.shakerEnd();
   lastLoop={why:why==='spike'?'spike':'cut',caught:0,counted,len:Math.round(ln.len)};
-  line=null;preview=null;checkOut();
+  line=null;preview=null;if(counted)startPush();checkOut();
 }
 function finish(cancel){
   const d=drawing;AU.shakerEnd();
   const ln=line;line=null;preview=null;
   if(!ln||ln.broken){drawing=null;return;}
   if(cancel){anims.push({k:'fade',t:0,pts:ln.pts.slice()});for(const Q of tw(def,ln.pts))anims.push({k:'fade',t:0,pts:Q,twin:1});drawing=null;return;}
+  if(pushN>0)flushPush();   // 漂漂島：水還沒流完就放手 → 先流完再算
   const ev=C.evaluate(ln,st);
   lastLoop={why:ev.why,caught:ev.caught.length,counted:ev.why!=='small',len:Math.round(ln.len)};if(ev.held)lastLoop.held=ev.held.length;   // 手牽手島：被糖繩拉住幾隻（舊房間沒有這個欄位）
   if(ev.why==='small'){anims.push({k:'fade',t:0,pts:ln.pts.slice()});for(const Q of tw(def,ln.pts))anims.push({k:'fade',t:0,pts:Q,twin:1});drawing=null;return;}   // 點一下、畫太小：不算一圈
@@ -3156,7 +3173,7 @@ function finish(cancel){
     if(st.left===0)winT=0;
     hud();
   }
-  drawing=null;checkOut();
+  drawing=null;startPush();checkOut();
 }
 function heldFx(ids){   // 手牽手島：被拉住的那幾隻往自己那一組的中間抖一抖＋「好朋友要一起抓！」
   const c={};for(const id of ids){const G=groupOf(def,id)||[id];let x=0,y=0;G.forEach(j=>{x+=st.g[j].x;y+=st.g[j].y;});x/=G.length;y/=G.length;
@@ -3347,6 +3364,17 @@ function waterDraw(){
       cx.strokeStyle='rgba(30,90,180,.45)';cx.lineWidth=Math.max(3,5*SC);cx.stroke();cx.strokeStyle='#ffffff';cx.lineWidth=Math.max(2,2.6*SC);cx.stroke();waterN++;}}
   cx.restore();
 }
+// 預告（0.19.0）：從軟糖到「下一次會停的地方」一串小點，盡頭一顆那隻軟糖顏色的空心泡泡；剪剪蟲是紅色的。
+//   幾乎不會動的（靜水裡的）不畫；已經圈在線裡面的淡掉（牠等一下就被抓走了）。aheadN＝測試用，這一幀畫了幾條
+let aheadN=0;
+function trail(P,col,edge,r,al){const e=P[P.length-1],s=P[0];if(Math.hypot(e[0]-s[0],e[1]-s[1])<8)return;aheadN++;
+  cx.save();cx.globalAlpha=al;let d=0;for(let i=1;i<P.length;i++){d+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);if(d<9||Math.hypot(P[i][0]-s[0],P[i][1]-s[1])<C.GR+3||Math.hypot(P[i][0]-e[0],P[i][1]-e[1])<r+3)continue;d=0;
+    cx.beginPath();cx.arc(wx(P[i][0]),wy(P[i][1]),2.6*SC,0,7);cx.fillStyle=col;cx.fill();cx.strokeStyle=edge;cx.lineWidth=Math.max(1,1.2*SC);cx.stroke();}
+  cx.beginPath();cx.arc(wx(e[0]),wy(e[1]),r*SC,0,7);cx.fillStyle='rgba(255,255,255,.38)';cx.fill();cx.strokeStyle='#ffffff';cx.lineWidth=Math.max(3,4.6*SC);cx.stroke();cx.strokeStyle=edge;cx.lineWidth=Math.max(1.6,2.4*SC);cx.stroke();
+  cx.fillStyle='rgba(255,255,255,.95)';cx.beginPath();cx.arc(wx(e[0]-r*0.38),wy(e[1]-r*0.38),r*0.2*SC,0,7);cx.fill();cx.restore();}
+function aheadDraw(hot){aheadN=0;if(!def.flow||flow!=='play'||winT>=0||outT>=0||loops>=LIM()-1)return;const A=lookAhead();   // 最後一圈之後水不會再流 → 不畫
+ if(!A)return;
+  st.g.forEach((a,i)=>{if(a.alive)trail(A.g[i],HUES[i%8],HUED[i%8],8,hot.has(a.id)?0.25:1);});if(A.c)trail(A.c,'#ff9aa5','#c2203f',10,1);}
 function buildStatic(){
   stc.width=cv.width;stc.height=cv.height;cx=stc.getContext('2d');dotsPattern=null;
   cx.setTransform(DPR,0,0,DPR,0,0);
@@ -3475,13 +3503,14 @@ function wrapLines(text,maxW){
 }
 // 說明文字（好幾行）：換行之後還有一行比 maxW 寬（一個字詞就太長）就縮字再換；回傳 {L:行, fs:字級}
 function wrapFit(text,w,fs,maxW){for(;;){cx.font=`${w} ${fs}px ${cfont()}`;const L=wrapLines(text,maxW);if(fs<=11||L.every(l=>cx.measureText(l).width<=maxW))return {L,fs};fs--;}}
-function hintCenter(){if(def.flow&&def.flow.whirls.length)return {x:def.flow.whirls[0].x,y:def.flow.whirls[0].y};
-  if(def.hint)return {x:def.hint[0],y:def.hint[1]};   // 鏡子島：示範圈畫在一群軟糖上（雙胞胎圈會同時圈住鏡子另一邊那群）   // 漂漂島：手指在漩渦上畫圈（軟糖等一下會聚到那裡）
+function hintCenter(){
+  if(def.hint)return {x:def.hint[0],y:def.hint[1]};   // 鏡子島：示範圈畫在一群軟糖上（雙胞胎圈會同時圈住鏡子另一邊那群）
   const H=C.herdAt(def,st.t),al=st.g.filter(a=>a.alive);if(!al.length)return {x:H.x,y:H.y};
   let x=0,y=0;al.forEach(a=>{x+=a.x;y+=a.y});return {x:x/al.length,y:y/al.length};}
 function hintDraw(now){
   if(!hintOn())return;
   if(def.hintG){hintBuddy(now);return;}
+  if(def.flow)return;   // 漂漂島：示範圈只有第 1 間有（hintG）；其他間先圈誰就是謎題，只放說明文字
   // 第一次：半透明的手指在軟糖最多的地方畫一圈
   const c=hintCenter(),R=Math.min(90,def.ink*0.9/(2*Math.PI))*0.85,k=(now*0.45)%1,e=Math.min(1,k/0.7),fade=k<0.8?1:1-(k-0.8)/0.2;
   const P=[];for(let i=0;i<=40*e;i++){const a=-Math.PI/2+i/40*Math.PI*2;P.push([c.x+Math.cos(a)*R,c.y+Math.sin(a)*R*0.9]);}
@@ -3513,9 +3542,12 @@ function frame(now){   // hub 的主迴圈只呼叫目前這座島的 frame
     ST.sec+=dt;banner=Math.max(0,banner-dt);
     const s0=performance.now();
     const hold=holdNow();
-    if(!frozen&&!hold){acc+=dt;while(acc>=C.DT){C.step(st,def);acc-=C.DT;if(line&&drawing&&C.cutterHits(line,st)){breakLine('cut');}}}
+    if(def.flow){   // 漂漂島：只有「圈完一圈」之後的那一段會動
+      if(pushN>0&&!frozen){const k=line?6:1;acc+=dt*k;while(acc>=C.DT&&pushN>0){C.step(st,def);acc-=C.DT;pushN--;}wt+=dt*k;if(pushN<=0)endPush();}
+      else if(!line&&!frozen)wt+=dt*0.25;
+      if(pushN===0&&line&&C.cutterHits(line,st))breakLine('cut');
+    }else if(!frozen&&!hold){acc+=dt;while(acc>=C.DT){C.step(st,def);acc-=C.DT;if(line&&drawing&&C.cutterHits(line,st)){breakLine('cut');}}}
     else if(hold&&line&&C.cutterHits(line,st))breakLine('cut');   // 停住時剪剪蟲不動，但線畫到牠身上一樣會斷
-    if(!hold&&!frozen)wt+=dt;
     preview=line&&drawing&&!line.broken?C.evaluate(line,st):null;
     if(flow==='play'&&winT<0)parkSounds();
     simMs=performance.now()-s0;
@@ -3537,6 +3569,7 @@ function draw(t,dt){
   waterDraw();mirrorDraw(t);
   hintDraw(t);
   const hot=new Set(preview&&preview.ok?preview.caught:[]),pen=line&&line.pts.length?line.pts[line.pts.length-1]:null;
+  aheadDraw(hot);   // 漂漂島的預告：在線和軟糖的下面
   ropeDraw(t);   // 手牽手島的糖繩：在線的下面、軟糖的下面
   lineDraw(t);
   st.g.forEach((a,i)=>{if(!a.alive)return;const look=pen&&drawing?{x:pen[0]-a.x,y:pen[1]-a.y}:{x:a.vx,y:a.vy};const tg=tugAt(a.id,t);gummy(tg?{x:a.x+tg[0],y:a.y+tg[1]}:a,i,t,hot.has(a.id),look,def.links?hix(def,i):undefined);});
@@ -3563,7 +3596,7 @@ window.GL={
   get flow(){return flow},get room(){return ri},get state(){return st},get def(){return def},get loops(){return loops},
   get limit(){return LIM()},get out(){return outT>=0},get banner(){return banner},
   get preview(){return preview},get lastLoop(){return lastLoop},get hint(){return hintOn()},get drawing(){return !!drawing},get line(){return line},
-  get hold(){return holdNow()},get water(){return {t:wt,arrows:waterN}},get fit(){return {...fit}},
+  get hold(){return holdNow()},get water(){return {t:wt,arrows:waterN,push:pushN,ahead:aheadN}},ahead:()=>{const A=lookAhead();return A&&{g:A.g.map(P=>P[P.length-1]),c:A.c&&A.c[A.c.length-1]};},flush:()=>{if(pushN>0)flushPush();},get fit(){return {...fit}},
   get mirror(){return {...mirN}},twins:()=>line?twinsOf(line.pts):[],   // 測試：鏡子島這一幀畫了什麼（0.11.0）；現在這條線的雙胞胎
   get buddy(){return {...budN}},get texts(){return anims.filter(a=>a.k==='text').map(a=>({x:a.x,y:a.y,s:a.s,big:!!a.big}))},hix:i=>hix(def,i),hullPath:(ids,m,step)=>hullPath(ids.map(id=>[st.g[id].x,st.g[id].y]),m||22,step||6),   // 測試：手牽手島這一幀畫了幾條糖繩（0.13.0）；一隻的顏色編號；把這幾隻包起來的長圈；飄起來的字（位置、內容）
   get parked(){const P=st&&PARKED.get(st);return P?P.size:0},   // 測試：這一間已經「咕嚕」過幾隻（0.9.1）
@@ -3574,7 +3607,7 @@ window.GL={
     return {frames:PF.js.length,fps:1/m(PF.dt),jsMean:m(PF.js),jsP95:q(PF.js,0.95),dtP95:q(PF.dt,0.95)*1000};},
   stats:id=>JSON.parse(JSON.stringify(STS[id||isle])),   // 不給島＝目前這座（圈圈島：跟 0.8.0 以前一樣）
   freeze:on=>{frozen=!!on;},   // 測試：讓軟糖停住，畫圈的結果才能逐顆比對
-  advance:sec=>{for(let i=0;i<Math.round(sec/C.DT);i++)C.step(st,def);},   // 測試：同一套固定步長的模擬往前推（等軟糖聚起來不用真的等；CPU 忙時真的等會等很久）
+  advance:sec=>{for(let i=0;i<Math.round(sec/C.DT);i++)C.step(st,def);ahead=null;},   // 測試：同一套固定步長的模擬往前推（等軟糖聚起來不用真的等；CPU 忙時真的等會等很久）
   toScreen:(x,y)=>({x:wx(x),y:wy(y)}),
   go:(i,id)=>{lastLoop=null;window.JI.enter(id||'loop',i);},get isle(){return isle},get key(){return def?def.key:''},sets:SETS,
   L10N:L,get lang(){return LANG},font:()=>cfont(),fonts:CFONT,wrap:(s,maxW,px)=>{cx.save();cx.font=`800 ${px||16}px ${cfont()}`;const r=wrapLines(s,maxW);cx.restore();return r;},   // 0.16.0 測試用：字典、換行規則
@@ -3584,6 +3617,7 @@ window.GL={
 function exit(){   // 離開島：正在玩就暫停（再進來接著玩，記在那座島身上）；畫到一半的線收掉不算；剛抓完還沒跳結算就先記下來
   if(drawing)finish(true);
   if(flow==='play'&&winT>=0)showWin();
+  if(pushN>0)flushPush();   // 漂漂島：水流到一半回地圖 → 先流完，回來時就是停好的樣子
   if(flow==='play')paused[isle]={ri,def,st,acc,loops,banner,anims,parts,winT,outT};else delete paused[isle];
   flow=flow==='play'?'paused':'idle';active=false;$('sheet').classList.add('hide');
 }
@@ -3597,7 +3631,7 @@ for(const id of Object.keys(SETS)){   // 每座圈圈系的島一份介面（跟
     name:i=>T(SETS[id][i]),best:i=>STS[id].rooms[i].best,won:i=>STS[id].rooms[i].wins>0,notes:()=>notes(id),
     enter(i,replay){delete paused[id];isle=id;ST=STS[id];active=true;last=performance.now();ST.plays++;flow='play';loadRoom(i,!!replay);},
     resume(){const P=paused[id];if(!P)return false;delete paused[id];isle=id;ST=STS[id];
-      ({ri,def,st,acc,loops,banner,anims,parts,winT,outT}=P);active=true;last=performance.now();flow='play';hud();return true;},
+      ({ri,def,st,acc,loops,banner,anims,parts,winT,outT}=P);ahead=null;active=true;last=performance.now();flow='play';hud();return true;},
     exit,frame,next,again,restart,setLang(l){LANG=l;hud();},
     // 0.15.0 存檔備份碼：peek＝用碼裡的字（get）算這座島每一間的 best／有沒有過關，不碰現在的紀錄；reload＝救回進度之後重新讀一次（整套引擎一起）
     peek:get=>loadST(id,get).rooms.map(R=>({b:R.best,w:R.wins>0})),reload:reloadSaves
@@ -3631,7 +3665,7 @@ const lsGet=k=>JFSTORE.get(k);   // 0.17.0：存檔都走 store.js.part（網頁
 const lsSet=(k,v)=>JFSTORE.set(k,v);
 
 // ---- 版本號（正式版自己的版本，跟 GOO BLASTER 的 v0.9.xx 分開；顯示在標題畫面）----
-const BUILD='0.18.2';
+const BUILD='0.19.0';
 // ---- 文字（0.16.0 起 11 種語言；預設英文，永遠不看系統語言自動切換——GOO BLASTER 踩過：自動偵測害使用者的手機連開三版中文）----
 //   每種語言的 key 一定跟 en 一樣多（測試 41a 會數）；{0} {1} 是數字或名字，翻譯可以換位置但不能少。俄文避開數字的變格（用「名詞：數字」）
 const L={

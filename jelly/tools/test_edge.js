@@ -1,7 +1,7 @@
 // 第二輪：邊角案例（極端螢幕、跳島途中轉向、儲存被擋、沒有音訊、壞掉的紀錄、觸控、狂點、沒全破的島按完成…）
 // 用法：node tools/test_edge.js [輸出資料夾]
 const {chromium}=require('playwright');
-const fs=require('fs'),path=require('path');
+const fs=require('fs'),path=require('path'),DS=require('./drift_solve.js');   // DS：漂漂島的求解器（跟遊戲同一套 GLCORE）
 const BUILD=fs.readFileSync(path.join(__dirname,'..','hub.js.part'),'utf8').match(/const BUILD='([^']+)'/)[1];
 const HTML='file://'+path.resolve(__dirname,'..','index.html');
 const OUT=process.argv[2]||'/tmp/ji-edge';fs.mkdirSync(OUT,{recursive:true});fs.writeFileSync(path.join(OUT,'blank.html'),'<!DOCTYPE html><title>blank</title>');
@@ -748,10 +748,23 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
       await p.mouse.move(s.x+r,s.y);await p.mouse.down();
       for(let i=1;i<=36;i++){const a=i/36*Math.PI*2*0.97;await p.mouse.move(s.x+Math.cos(a)*r,s.y+Math.sin(a)*r);await p.waitForTimeout(8);}
       await p.mouse.up();await poll(p,()=>!GL.drawing);};
-    const empty=async p=>{const e=await p.evaluate(EMPTY);await circle(p,e.x,e.y,e.R);return p.evaluate(()=>GL.lastLoop&&GL.lastLoop.why);};
+    const empty=async p=>{await p.evaluate(()=>GL.flush());const e=await p.evaluate(EMPTY);await circle(p,e.x,e.y,e.R);return p.evaluate(()=>GL.lastLoop&&GL.lastLoop.why);};
     const enterD=async(p,i)=>{await p.evaluate(i=>{GL.freeze(true);GL.go(i,'drift');},i);await poll(p,i=>JI.cur==='drift'&&GL.room===i&&GL.flow==='play',i);};
     const H=p=>p.evaluate(()=>{const e=document.getElementById('hStatus'),btn=[...document.querySelectorAll('#hud button')].filter(x=>x.offsetParent).map(x=>x.getBoundingClientRect());
       return {t:e.textContent,last:e.classList.contains('last'),clip:e.scrollWidth>e.clientWidth+1,fits:btn.every(r=>r.right<=innerWidth&&r.left>=0),fit:GL.fit,arrows:GL.water.arrows,hint:GL.hint};});
+    // g. h. 0.19.0：水還在流的時候就畫下一圈（用預告的位置規劃）→ 跟等水停了才畫一樣；水流到一半回地圖再回來＝流完停好的樣子
+    const flowEdges=async p=>{
+      const ring=async P=>{const Q=await p.evaluate(P=>P.map(q=>GL.toScreen(q[0],q[1])),P);await p.mouse.move(Q[0].x,Q[0].y);await p.mouse.down();for(const q of Q.slice(1))await p.mouse.move(q.x,q.y);await p.mouse.up();await poll(p,()=>!GL.drawing);};
+      const st0=async()=>{const s=await p.evaluate(()=>({g:GL.state.g.map(a=>({...a})),cut:GL.state.cut&&{...GL.state.cut},left:GL.state.left}));return {t:0,rnd:()=>0.5,...s};},out=[];
+      for(const i of [2,3,4,5]){await enterD(p,i);await p.evaluate(()=>GL.freeze(false));const def=DS.C.ROOMS.find(r=>r.key==='dr'+(i+1)),s=await st0(),path=DS.opt(def,s,3);
+        let q=s;const plan=[];for(const ids of path){plan.push(DS.sets(def,q).find(t=>t.ids.join()===ids.join()));q=DS.after(def,q,ids);}   // 三圈都先規劃好，畫的時候完全不等
+        const mid=[];for(const t of plan){await ring(t.P);mid.push(await p.evaluate(()=>[GL.lastLoop.caught,GL.water.push]));}
+        const won=await poll(p,()=>GL.flow==='won',null,4000);out.push({k:def.key,won:!!won,want:path.map(a=>a.length).join(),got:mid.map(m=>m[0]).join(),fast:mid[0][1]>0});}
+      ok(out.every(o=>o.won&&o.want===o.got&&o.fast),'drift: drawing the next loop while the water is still moving works on the spots the bubbles showed (rooms 3-6 cleared without waiting once)',JSON.stringify(out));
+      await enterD(p,2);await p.evaluate(()=>GL.freeze(false));const s=await st0(),def=DS.C.ROOMS.find(r=>r.key==='dr3'),t=DS.sets(def,s)[0],want=DS.after(def,s,t.ids);await ring(t.P);const b0=await p.evaluate(()=>GL.water.push);
+      await p.click('#bMap');await toMapReady(p);await p.evaluate(()=>JI.enter('drift','resume'));await poll(p,()=>JI.cur==='drift'&&GL.flow==='play');await frames(p,10);const z=await p.evaluate(()=>({push:GL.water.push,t:GL.state.t,ahead:GL.water.ahead,loops:GL.loops,g:GL.state.g.map(a=>[a.x,a.y,a.alive])}));
+      const off=Math.max(...z.g.map((a,k)=>a[2]?Math.hypot(a[0]-want.g[k].x,a[1]-want.g[k].y):0));
+      ok(b0>0&&z.push===0&&z.loops===1&&Math.abs(z.t-1.6)<1e-6&&z.ahead>0&&off<0.01&&p._errs.length===0,'drift: leaving for the map while the water moves, coming back: the push is finished and the room waits for you',JSON.stringify({b0,push:z.push,t:z.t,ahead:z.ahead,off}));};
     // a.
     for(const [nm,w,h] of [['fold',280,653],['se1',320,568],['short-wide',740,360],['fhd',1920,1080]])for(const lang of ['en','zh-Hant']){
       const p=await open(b,{width:w,height:h},'?lang='+lang,{seed:{'jfgame.hub':HUB_OPEN}});await p.click('#bPlay');await toMapReady(p);
@@ -780,8 +793,9 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
       ok(w.join()==='empty,empty'&&o.out&&o.loops===2&&fl==='paused'&&!!back&&w2==='empty'&&a2.loops===1&&!a2.out,'leaving the drift island during "out of loops" comes back to a fresh room you can draw in',JSON.stringify({w,o,fl,a2}));
       // d. 畫到一半按 Esc：取消這一筆、不再停住
       await p.evaluate(()=>GL.freeze(false));const s=await scr(p,180,440);await p.mouse.move(s.x,s.y);await p.mouse.down();await p.mouse.move(s.x+40,s.y-10);await poll(p,()=>GL.hold);
-      const t0=await p.evaluate(()=>GL.state.t);await p.keyboard.press('Escape');const rel=await poll(p,()=>!GL.drawing&&!GL.hold);await frames(p,15);const t1=await p.evaluate(()=>GL.state.t);await p.mouse.up();
-      ok(!!rel&&t1>t0&&p._errs.length===0,'Esc while drawing on the drift island cancels the line and lets the water move again',JSON.stringify({t0,t1}));
+      const t0=await p.evaluate(()=>GL.state.t);const w0=await p.evaluate(()=>[GL.water.t,GL.loops]);await p.keyboard.press('Escape');const rel=await poll(p,()=>!GL.drawing&&!GL.hold);await frames(p,15);const t1=await p.evaluate(()=>GL.state.t),w1=await p.evaluate(()=>[GL.water.t,GL.loops]);await p.mouse.up();
+      // 0.19.0：取消的線不算一圈 → 水不流（軟糖不動）、箭頭又開始慢慢走
+      ok(!!rel&&t1===t0&&w1[0]>w0[0]&&w1[1]===w0[1]&&p._errs.length===0,'Esc while drawing on the drift island cancels the line: no loop used, the water does not move, the arrows drift again',JSON.stringify({t0,t1,w0,w1}));
       // e. dr5：剪剪蟲停住的時候線畫過牠 → 斷掉、夠長算一圈
       await enterD(p,4);await p.evaluate(()=>GL.freeze(false));await frames(p,5);
       // 先在空的地方按下去（房間停住）→ 讀剪剪蟲停在哪 → 從牠左下畫到右上
@@ -789,8 +803,10 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
       const c=await p.evaluate(()=>({x:GL.state.cut.x,y:GL.state.cut.y}));const a=await scr(p,c.x-60,c.y+30),z=await scr(p,c.x+60,c.y-30);
       for(let i=1;i<=12;i++){await p.mouse.move(s5.x+6+(a.x-s5.x-6)*i/12,s5.y+(a.y-s5.y)*i/12);await p.waitForTimeout(8);}
       for(let i=1;i<=24;i++){await p.mouse.move(a.x+(z.x-a.x)*i/24,a.y+(z.y-a.y)*i/24);await p.waitForTimeout(8);}
-      const cut=await poll(p,()=>GL.lastLoop&&GL.lastLoop.why==='cut'&&GL.lastLoop);const c2=await p.evaluate(()=>({x:GL.state.cut.x,y:GL.state.cut.y,loops:GL.loops}));await p.mouse.up();
-      ok(!!cut&&cut.counted&&c2.loops===1&&Math.abs(c2.x-c.x)<0.01&&Math.abs(c2.y-c.y)<0.01&&p._errs.length===0,'the held snipper does not move, but a line drawn over it still breaks (and counts as a loop)',JSON.stringify({c,c2,cut}));
+      const cut=await poll(p,()=>GL.lastLoop&&GL.lastLoop.why==='cut'&&GL.lastLoop);await poll(p,()=>GL.water.push===0);const c2=await p.evaluate(()=>({x:GL.state.cut.x,y:GL.state.cut.y,loops:GL.loops,t:GL.state.t}));await p.mouse.up();
+      // 0.19.0：線斷掉也算一圈 → 水流一段，剪剪蟲照牠的路線走 40×1.6＝64 單位
+      ok(!!cut&&cut.counted&&c2.loops===1&&Math.abs(c2.t-1.6)<1e-6&&Math.abs(Math.hypot(c2.x-c.x,c2.y-c.y)-64)<0.5&&p._errs.length===0,'the snipper waits while you draw, a line drawn over it breaks and counts as a loop, then it walks exactly one push',JSON.stringify({c,c2,cut}));
+      await flowEdges(p);
       await p.context().close();}
     // f.
     {const res=[];

@@ -9,7 +9,7 @@
 
 ## 三輪測試（遊戲改動必跑；效能單獨跑）
 - **第一輪**：在 `jelly/` 裡兩支同時跑：
-  `SKIP_PERF=1 node tools/test_islands.js <輸出夾>` 與 `node tools/test_edge.js <輸出夾>`。0.18.2 時是 islands 631、edge 338 項。
+  `SKIP_PERF=1 node tools/test_islands.js <輸出夾>` 與 `node tools/test_edge.js <輸出夾>`。0.18.2 時是 islands 631、edge 338 項；0.19.0 是 islands @NI@、edge @NE@。
 - **第二輪**：針對改動自己寫破壞測試（mutation）：在 scratch 副本故意弄壞一處，只跑相關的節，要看到紅；同批一定放一份沒改的對照組。
   加手機實點：Playwright `devices['Pixel 7']`（視窗高 839，點超過的座標等於沒點）。附截圖。
 - **第三輪**：上面兩支各 3 份、6 支同時跑。⚠ 在 Claude Code 背景執行要把 timeout 設成 7200000：預設 30 分鐘上限會中途砍掉（0.16.0 第一次第三輪就這樣作廢）。
@@ -17,6 +17,10 @@
   只跑某幾節：`node jelly/tools/ops/only.js jelly/tools/test_islands.js jelly/tools/_only_p.js 10`，再在 `jelly/` 裡 `node tools/_only_p.js <輸出夾>`。
   產生的 `_only*.js` 一定放在 `jelly/tools/`（測試用相對路徑），用完刪掉（已列入 .gitignore）。edge 選第 35 節會連第 36 節一起跑。
 - 自己開 HTTP 伺服器用不固定的埠、綁 127.0.0.1，用完關掉。
+
+## 擺關卡的工具
+- 彈系：`node tools/design.js`；圈圈島／鏡子島／手牽手島：`node tools/loop_bot.js`；**漂漂島：`node tools/drift_solve.js`**（直接算，`PATCH='{"dr3":{"ink":400}}'` 試擺）。
+- 看數字時先問「機器人贏在哪裡」：只靠等就 100% 的房間是漏洞（0.19.0 的教訓）。
 
 ## 效能鎖 PERF.lock（多個代理共用一台機器）
 - 跑**任何**瀏覽器測試前，先看 `<scratchpad>/team/PERF.lock`；存在就等它消失。跑效能時自己建鎖（寫上誰、時間、pid），跑完刪掉。
