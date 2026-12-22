@@ -9,7 +9,7 @@
 
 ## 三輪測試（遊戲改動必跑；效能單獨跑）
 - **第一輪**：在 `jelly/` 裡兩支同時跑：
-  `SKIP_PERF=1 node tools/test_islands.js <輸出夾>` 與 `node tools/test_edge.js <輸出夾>`。0.17.0 時是 islands 625、edge 332 項。
+  `SKIP_PERF=1 node tools/test_islands.js <輸出夾>` 與 `node tools/test_edge.js <輸出夾>`。0.18.0 時是 islands 630、edge 338 項。
 - **第二輪**：針對改動自己寫破壞測試（mutation）：在 scratch 副本故意弄壞一處，只跑相關的節，要看到紅；同批一定放一份沒改的對照組。
   加手機實點：Playwright `devices['Pixel 7']`（視窗高 839，點超過的座標等於沒點）。附截圖。
 - **第三輪**：上面兩支各 3 份、6 支同時跑。⚠ 在 Claude Code 背景執行要把 timeout 設成 7200000：預設 30 分鐘上限會中途砍掉（0.16.0 第一次第三輪就這樣作廢）。
@@ -38,3 +38,8 @@
 ## GPT Astra（創意顧問）
 - `python3 jelly/tools/ops/astra.py <提示檔> <輸出.json> [最多輸出 token]`。金鑰由雲端環境 goo-blaster 的 proxy 注入，腳本不帶金鑰。
 - 每次呼叫自動追加 `jelly/tools/ops/astra_ledger.txt`（估算）；核准上限 US$4，超過要先問負責人。用完記得把帳檔一起 commit。
+
+## Android（`native-jelly/`，0.18.0 起）
+- 推到 `claude/**` 而且動到 `native-jelly/` 或那個 workflow → GitHub Actions 自動建 debug 安裝檔＋Android 16、12、11 模擬器測試（約 6 分鐘）。只改 `jelly/` 不會自動跑：到 Actions 頁手動按，或順手動一下 `native-jelly/`。
+- 雲端容器連不到 Android SDK（dl.google.com）和 Artifacts 的下載主機，所以結果看執行紀錄：`gh api repos/davidform/goo-blaster/actions/jobs/<job id>/logs`；截圖拼圖以 base64 印在裡面（`B64:` 開頭的行，接起來解碼就是 JPG）。
+- 背景／前景行為不要用連著 Playwright 的頁面量（永遠當作在前景），用 `dumpsys audio`。

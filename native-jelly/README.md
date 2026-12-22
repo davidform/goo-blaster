@@ -7,6 +7,7 @@
 | `capacitor.config.json` | appId（**暫定** `com.demjastudio.jellyfling`，要負責人點頭；上架之後不能再改）、名字 |
 | `prepare.js` | 從頭做出 `android/`（不進 git）：版本號照遊戲的 `BUILD`、目標 API 36、圖示、拿掉網路權限（遊戲完全離線） |
 | `android-src/MainActivity.java` | 全螢幕，邊緣滑第一下只叫出導覽列，孩子拉彈弓不會誤觸「返回」 |
+| `update.html` | 手機的瀏覽器核心太舊、畫不出遊戲時顯示的「請更新」 |
 | `icon/`、`tools/make_icons.js` | 圖示草稿，用遊戲裡的英雄畫的 |
 | `tools/test_device.js` | 在真的 Android 上裝、玩一間、按返回鍵、清掉 localStorage 再打開（只能用在測試機） |
 
