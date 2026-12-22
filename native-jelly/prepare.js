@@ -7,6 +7,7 @@ const cfg=JSON.parse(fs.readFileSync(path.join(N,'capacitor.config.json'),'utf8'
 const html=fs.readFileSync(path.join(R,'jelly/index.html'));
 const m=/const BUILD='(\d+)\.(\d+)\.(\d+)'/.exec(html.toString('utf8'));if(!m)throw new Error('jelly/index.html: no BUILD');
 const version=m.slice(1).join('.'),code=+m[1]*10000+ +m[2]*100+ +m[3];   // 0.18.0 → 1800；1.0.0 → 10000。Play 只收越來越大的號碼
+const title=(/<title>([^<]*)<\/title>/.exec(html.toString('utf8'))||[])[1];if(title!==cfg.appName)throw new Error(`App 名稱 ${cfg.appName} ≠ 遊戲標題 ${title}`);   // 改名時兩邊要一起改
 const run=(...a)=>execFileSync('npx',['cap',...a],{cwd:N,stdio:'inherit'});
 const edit=(f,pairs)=>{f=path.join(A,f);let s=fs.readFileSync(f,'utf8');for(const [re,to] of pairs){const n=(s.match(new RegExp(re.source,re.flags.replace('g','')+'g'))||[]).length;if(n!==1)throw new Error(`${f}: ${re} matched ${n} times`);s=s.replace(re,to);}fs.writeFileSync(f,s);};
 fs.rmSync(path.join(N,'www'),{recursive:true,force:true});fs.mkdirSync(path.join(N,'www'));fs.writeFileSync(path.join(N,'www/index.html'),html);

@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#123a5e">
-<title>Jelly Fling</title>
-<!-- 《果凍彈彈》（Jelly Fling）正式版。起點是試玩版⑤（proto/jelly-islands/）：一座島一種玩法，用星星開島。
+<title>Wobble Isles</title>
+<!-- 《果凍彈彈》（英文名 Wobble Isles；0.18.0 以前叫 Jelly Fling）正式版。起點是試玩版⑤（proto/jelly-islands/）：一座島一種玩法，用星星開島。
      獨立單一檔案、完全離線、不連任何網路。原始碼是同資料夾的 *.part，用 build.py 合成；不要直接改這個 index.html。
      製作計畫：design/jelly-fling/00-production-plan.md；每一版的紀錄：design/jelly-fling/history.md -->
 <style>
@@ -95,7 +95,7 @@ body.map #hInfo{visibility:hidden}
 .ov h1{margin:0;font-size:clamp(38px,11vw,64px);font-weight:900;font-style:italic;letter-spacing:-1px;color:#fff8fc;
   -webkit-text-stroke:3px var(--stk);paint-order:stroke fill;text-shadow:0 3px var(--stk),0 6px var(--stk2)}
 /* 0.16.0：日文的標題是七個片假名（ゼリーフリング），38px 在 280 寬會斷成「ゼリーフリン／グ」→ 日文標題小一點；萬一哪個語言還是要兩行，兩行一樣長 */
-.ov h1{text-wrap:balance}.ov h1:lang(ja){font-size:clamp(32px,10.5vw,64px)}
+.ov h1{text-wrap:balance}.ov h1:lang(ja){font-size:clamp(28px,10vw,64px)}
 .ov p{margin:0;max-width:30em;font-size:16px;line-height:1.45;color:var(--txt)}
 .ov .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .ov .big,.big{font-size:22px;min-height:60px;padding:0 34px;border-radius:20px}

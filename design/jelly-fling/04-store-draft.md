@@ -5,10 +5,10 @@
 
 ## 1. 隱私政策（英文，正式版）
 
-> **Privacy Policy — Jelly Fling**
+> **Privacy Policy — Wobble Isles**
 > Last updated: (date of publication)
 >
-> Jelly Fling is made by DemjaStudio. It is a game for children and it works completely offline.
+> Wobble Isles is made by DemjaStudio. It is a game for children and it works completely offline.
 >
 > **What we collect: nothing.** The game has no account, no ads, no analytics, no tracking and no in-app purchases. The Android app does not request any Android permission, not even network access, so it cannot send anything from your device.
 >
@@ -54,7 +54,7 @@
 
 | 欄位（Play 上限） | English | 繁體中文 |
 |---|---|---|
-| 名稱（30 字） | Jelly Fling | 果凍彈彈 |
+| 名稱（30 字） | Wobble Isles | 果凍彈彈 |
 | 簡短說明（80 字） | Pull, let go, and fling the jelly into the jar. 60 rooms, no ads, fully offline. | 往後拉、放手，把果凍彈進罐子！60 間關卡，沒有廣告，完全離線。 |
 
 **Full description (English)**

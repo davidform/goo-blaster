@@ -1,6 +1,6 @@
 {
-  "appId": "com.demjastudio.jellyfling",
-  "appName": "Jelly Fling",
+  "appId": "com.demjastudio.wobbleisles",
+  "appName": "Wobble Isles",
   "webDir": "www",
   "backgroundColor": "#123a5e",
   "android": { "allowMixedContent": false, "adjustMarginsForEdgeToEdge": "force", "minWebViewVersion": 87 },

@@ -1,8 +1,8 @@
 {
-  "name": "jelly-fling",
+  "name": "wobble-isles",
   "version": "1.0.0",
   "private": true,
-  "description": "Jelly Fling - native shell (Capacitor)",
+  "description": "Wobble Isles - native shell (Capacitor)",
   "scripts": {
     "prepare-android": "node prepare.js"
   },

@@ -4,7 +4,7 @@
 
 | 檔案 | 做什麼 |
 |---|---|
-| `capacitor.config.json` | appId（**暫定** `com.demjastudio.jellyfling`，要負責人點頭；上架之後不能再改）、名字 |
+| `capacitor.config.json` | appId（**暫定** `com.demjastudio.wobbleisles`，要負責人點頭；上架之後不能再改）、名字 |
 | `prepare.js` | 從頭做出 `android/`（不進 git）：版本號照遊戲的 `BUILD`、目標 API 36、圖示、拿掉網路權限（遊戲完全離線） |
 | `android-src/MainActivity.java` | 全螢幕，邊緣滑第一下只叫出導覽列，孩子拉彈弓不會誤觸「返回」 |
 | `update.html` | 手機的瀏覽器核心太舊、畫不出遊戲時顯示的「請更新」 |

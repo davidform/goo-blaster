@@ -30,7 +30,7 @@ const poll=async(p,f,a,ms)=>{const t=Date.now();for(;;){const v=await p.evaluate
   const src=fs.readFileSync(path.join(__dirname,'../../jelly/hub.js.part'),'utf8'),cut=(a,z)=>{const i=src.indexOf(a);return src.slice(i,src.indexOf(z,i)+z.length);};
   const q=await (await b.newContext({viewport:{width:1024,height:500}})).newPage();await q.goto(HTML);await q.evaluate(S=>{for(const k in S)localStorage.setItem(k,S[k]);},seed('en'));await q.reload();await poll(q,()=>!!window.JI);await q.waitForTimeout(500);
   const bg=await q.evaluate(()=>document.getElementById('cv').toDataURL('image/png'));
-  for(const [f,title] of [['en','Jelly Fling'],['zh-Hant','果凍彈彈']]){
+  for(const [f,title] of [['en','Wobble Isles'],['zh-Hant','果凍彈彈']]){
     await q.setContent('<body style="margin:0"><canvas id="c" width="1024" height="500" style="display:block"></canvas></body>');
     await q.evaluate(async([bg,title,code])=>{const hero=new Function(code+';return hero;')(),c=document.getElementById('c').getContext('2d'),im=new Image();im.src=bg;await im.decode();
       c.filter='blur(3px)';c.drawImage(im,0,0,1024,500);c.filter='none';const g=c.createLinearGradient(0,0,0,500);g.addColorStop(0,'rgba(30,120,180,.35)');g.addColorStop(1,'rgba(18,58,94,.75)');c.fillStyle=g;c.fillRect(0,0,1024,500);

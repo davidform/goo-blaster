@@ -202,7 +202,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
     const init=`try{if(!sessionStorage.getItem('pr')){sessionStorage.setItem('pr','1');localStorage.setItem('jellyislands.fling',${JSON.stringify(proto)});localStorage.setItem('jellyislands.hub',${JSON.stringify(protoHub)});localStorage.setItem('jellyislands.lang','zh-Hant');}}catch(e){}`;
     const p=await open(b,{width:412,height:915},'',{init});
     const t=await p.evaluate(()=>({title:document.getElementById('tTitle').textContent,sub:document.getElementById('tSub').textContent,doc:document.title,ver:document.getElementById('tVer').textContent,all:document.getElementById('ovStart').textContent,lang:document.documentElement.lang}));
-    ok(t.title==='Jelly Fling'&&t.doc==='Jelly Fling'&&t.sub==='10 islands · 60 rooms'&&t.ver==='v'+BUILD&&!/prototype|試玩/i.test(t.all)&&t.lang==='en','title screen: Jelly Fling, version shown, no prototype wording, prototype language not used',JSON.stringify(t));
+    ok(t.title==='Wobble Isles'&&t.doc==='Wobble Isles'&&t.sub==='10 islands · 60 rooms'&&t.ver==='v'+BUILD&&!/prototype|試玩/i.test(t.all)&&t.lang==='en','title screen: Wobble Isles, version shown, no prototype wording, prototype language not used',JSON.stringify(t));
     await p.click('#bPlay');await toMapReady(p);
     const m=await p.evaluate(()=>({total:JI.total(),lw:JI.locked('wind'),ld:JI.locked('door'),at:JI.at,hat:JI.hat}));
     ok(m.total===0&&m.lw&&m.ld&&m.at==='fling'&&m.hat==='','prototype save is not read: fresh start',JSON.stringify(m));
@@ -3817,7 +3817,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
         // 壞碼被收下了（不該發生）：按取消回到貼碼那一步，繼續檢查下一個（才看得到是哪幾個溜過去，不會卡在找不到文字框）
         if(s.step==='ask'){await p.click('#kNo');await poll(p,()=>JI.backup.step==='main');}if(await p.evaluate(()=>JI.backup.step)!=='paste')await toPaste(p);}
       const bad=res.filter(x=>!x.ok);
-      ok(!bad.length&&p._errs.length===0,`40b ${BAD.length} kinds of bad code are refused with the right friendly message (damaged / not a Jelly Fling code / empty / another game / newer version / too long), the panel stays on the paste step, the save is byte-for-byte unchanged, no errors`,
+      ok(!bad.length&&p._errs.length===0,`40b ${BAD.length} kinds of bad code are refused with the right friendly message (damaged / not a Wobble Isles code / empty / another game / newer version / too long), the panel stays on the paste step, the save is byte-for-byte unchanged, no errors`,
         J1({bad,errs:p._errs.slice(0,2),n:res.length}));
       const GOOD=[['"My code:" in front, a new line and spaces every 50 letters','My code: '+C1.replace(/(.{50})/g,'$1\n  ')+'  \n'],['invisible zero-width characters and a tab','\u200B'+C1.slice(0,40)+'\uFEFF\t'+C1.slice(40)+'\u2060']];
       const gres=[];for(const [nm,code] of GOOD){await check(p,code);const s=await STEP(p),v=await p.evaluate(()=>document.getElementById('kCodeV').textContent);gres.push({nm,ok:s.step==='ask'&&v===T40('en','bkProg',44,6,10)});
@@ -4042,13 +4042,14 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
 
   // 41) 11 種語言（jelly 0.16.0；39 是音樂、40 是存檔備份碼）。預設英文、永遠不看系統語言；語言鈕打開選單（11 個語言名用各自的文字寫）。
   //     a. 字典（不開瀏覽器，直接讀三個 .part 的 const L）：每種語言的 key＝en 的 key（不少、不多）、沒有空字串、頭尾沒空白、{0}{1}… 跟 en 一樣；
-  //        跟英文一字不差的只能是白名單（標題 Jelly Fling、★ 數字、OK、逗號冒號）；非中日韓語言的字典裡沒有中日韓字、韓文沒有漢字假名、日文沒有韓文、
+  //        跟英文一字不差的只能是白名單（標題 Wobble Isles、★ 數字、OK、逗號冒號）；非中日韓語言的字典裡沒有中日韓字、韓文沒有漢字假名、日文沒有韓文、
   //        简中沒有繁體字、繁中沒有简体字、日文沒有简体字（抽樣字表）；中日韓字典裡的拉丁字母只有 Ctrl／C／Mac（「按 Ctrl+C（Mac 按 ⌘C）」）。
   //        頁面上 JI.i18n.dict／JF.L10N／GL.L10N＝讀到的字典；三份畫布字型表一樣；語言清單＝這 11 個
+  //        遊戲名（0.18.1 改名 Wobble Isles）：三本字典每種語言都沒有舊名字（Jelly Fling／ゼリーフリング／젤리 플링）；備份碼的兩句話用的名字＝那種語言的標題；做好的網頁 <title>＝英文標題
   //     b. 畫面上的字種（跟 c 同一批頁面收集）：DOM 文字＋屬性（aria-label、title、placeholder）＋畫布上畫過的每一段字（fillText／strokeText）＋document.title：
   //        非中日韓語言沒有任何中日韓字；中日韓語言沒有「兩個以上的英文字連在一起」（＝一句英文；Ctrl+C 這種不算）；韓文沒有漢字假名、日文沒有韓文。
   //        語言選單裡的 11 個語言名有自己的 lang（「日本語」是日文），不算在畫面語言裡
-  //     c. 版面：11 種語言 × 280×653、412×915、844×390 × ★0／★180：標題（一行：日文的ゼリーフリング在 280 寬曾斷成兩行）、地圖頂端列（≥44、在畫面內、不疊、星星路按鈕的字沒被切）、
+  //     c. 版面：11 種語言 × 280×653、412×915、844×390 × ★0／★180：標題（一行：日文的舊名ゼリーフリング在 280 寬曾斷成兩行）、地圖頂端列（≥44、在畫面內、不疊、星星路按鈕的字沒被切）、
   //        島的卡片、地圖（MAPSCAN：名牌不出畫面不疊、每座島看得到）、語言選單、星星路面板、島裡的頂端列（房間名、狀態字不被切）＋畫布上的房間名／目標／提示字放得進房間、
   //        過關面板、設定面板每一步（main／copy＋「沒辦法自動複製」／paste＋錯誤／ask（★180 有「進度比較少」的提醒）／done）：字沒被切、在畫面內（捲得到）、按鈕 ≥44、不疊
   //     d. 真的觸控（hasTouch）：點地球鈕 → 選單 → 點 Deutsch → 換好、存起來（jfgame.lang='de'）→ 重新整理還是德文；標題畫面點語言鈕 → 選日本語 → 標題是日文、按開始進地圖還是日文
@@ -4096,6 +4097,10 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
             if(l==='zh-Hant'&&SIMPONLY.some(c=>v.includes(c)))bad.push(`${mod} zh-Hant ${k} simplified: ${SIMPONLY.filter(c=>v.includes(c)).join('')}`);
             if(l==='ja'&&JA_NO.some(c=>v.includes(c)))bad.push(`${mod} ja ${k} simplified: ${JA_NO.filter(c=>v.includes(c)).join('')}`);
             if(CJKL.includes(l)){const lat=(v.match(/[A-Za-z]+/g)||[]).filter(w=>!['Ctrl','C','Mac'].includes(w));if(lat.length)bad.push(`${mod} ${l} ${k} latin: ${lat.join(' ')}`);}}}}
+      // 遊戲名：沒有舊名字、備份碼的話裡的名字＝標題、網頁 <title>＝英文標題
+      for(const [mod,L] of Object.entries(D41))for(const l of LANGS)for(const [k,v] of Object.entries(L[l]||{}))if(/jelly\s*-?fling|ゼリーフリング|젤리\s*플링/i.test(v))bad.push(`${mod} ${l} ${k} old name: ${v}`);
+      for(const l of LANGS)for(const k of ['bkBad','bkNew'])if(!D41.hub[l][k].includes(D41.hub[l].title))bad.push(`hub ${l} ${k} does not say the title ${D41.hub[l].title}`);
+      const HT=(fs.readFileSync(path.join(__dirname,'../index.html'),'utf8').match(/<title>([^<]*)<\/title>/)||[])[1];if(HT!==D41.hub.en.title||HT!=='Wobble Isles')bad.push('page title '+HT);
       // 頁面上用的就是這三本字典；三份畫布字型表一樣；語言清單＝11 種
       const p=await open(b,{width:412,height:915},'');
       const pg=await p.evaluate(()=>({langs:JI.i18n.langs,names:JI.i18n.names,short:JI.i18n.short,hub:JSON.stringify(JI.i18n.dict),fling:JSON.stringify(JF.L10N),loop:JSON.stringify(GL.L10N),
@@ -4240,8 +4245,8 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       const m2=await p.evaluate(()=>({card:document.getElementById('cName').textContent,c:document.getElementById('bLangC').textContent,focus:document.activeElement&&document.activeElement.id,hud2:JI.layout.hud2}));
       const dur=await (async()=>{const q=await ctx.newPage();await q.goto('file://'+path.join(OUT,'blank.html'));const v=await poll(q,()=>localStorage.getItem('jfgame.lang')==='de',null,4000);await q.close();return !!v;})();
       await p.reload();await poll(p,()=>!!window.JI);const r=await p.evaluate(()=>({lang:document.documentElement.lang,play:document.getElementById('bPlay').textContent,n:document.getElementById('bLangTN').textContent,doc:document.title}));
-      ok(t0.play==='Play'&&t0.n==='English'&&t0.lab==='Language: English'&&!!o1&&t1.title==='ゼリーフリング'&&t1.play==='あそぶ'&&t1.n==='日本語'&&t1.focus==='bLangT'&&m1.card==='ぽんぽん島'&&m1.c==='日'&&m1.lab==='言語：日本語'
-        &&m2.card==='Schleuder-Insel'&&m2.c==='DE'&&m2.focus==='bLang'&&dur&&r.lang==='de'&&r.play==='Spielen'&&r.n==='Deutsch'&&r.doc==='Jelly Fling'&&p._errs.length===0,
+      ok(t0.play==='Play'&&t0.n==='English'&&t0.lab==='Language: English'&&!!o1&&t1.title==='ウォブルアイルズ'&&t1.play==='あそぶ'&&t1.n==='日本語'&&t1.focus==='bLangT'&&m1.card==='ぽんぽん島'&&m1.c==='日'&&m1.lab==='言語：日本語'
+        &&m2.card==='Schleuder-Insel'&&m2.c==='DE'&&m2.focus==='bLang'&&dur&&r.lang==='de'&&r.play==='Spielen'&&r.n==='Deutsch'&&r.doc==='Wobble Isles'&&p._errs.length===0,
         '41d real touch: title language button → menu (focus on the current language) → 日本語: the title is Japanese, Play keeps it on the map; globe button → Deutsch: switched, focus back on the globe, saved as jfgame.lang=de and still German after a reload',
         J1({t0,o1,t1,m1,m2,dur,r,errs:p._errs.slice(0,2)}));
       await ctx.close();

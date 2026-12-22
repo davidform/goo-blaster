@@ -1,6 +1,6 @@
 # 《果凍彈彈》Android 測試安裝檔：建 debug APK，在模擬器上真的裝、真的玩一間、真的按返回鍵。
 # 不簽正式版、不上傳到任何商店；安裝檔只放在這次執行的 Artifacts（30 天）。
-name: Jelly Fling Android test build
+name: Wobble Isles Android test build
 
 on:
   workflow_dispatch:
@@ -36,11 +36,11 @@ jobs:
       - name: 收好安裝檔
         run: |
           mkdir -p out && v=$(grep -o "const BUILD='[^']*'" jelly/index.html | cut -d"'" -f2)
-          cp native-jelly/android/app/build/outputs/apk/debug/app-debug.apk "out/jelly-fling-$v-debug.apk"
+          cp native-jelly/android/app/build/outputs/apk/debug/app-debug.apk "out/wobble-isles-$v-debug.apk"
           (cd out && sha256sum *.apk | tee sha256.txt)
           "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging out/*.apk | grep -E "^package|targetSdk|^uses-permission|application-label:|launchable" | tee out/badging.txt
       - uses: actions/upload-artifact@v4
-        with: { name: jelly-fling-debug-apk, path: out, retention-days: 30 }
+        with: { name: wobble-isles-debug-apk, path: out, retention-days: 30 }
   device:
     needs: apk
     runs-on: ubuntu-latest
@@ -55,7 +55,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/download-artifact@v4
-        with: { name: jelly-fling-debug-apk, path: out }
+        with: { name: wobble-isles-debug-apk, path: out }
       - name: 模擬器
         timeout-minutes: 12
         run: |
@@ -96,4 +96,4 @@ jobs:
           PY
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: 'jelly-fling-device-test-${{ matrix.api }}', path: shots, retention-days: 30 }
+        with: { name: 'wobble-isles-device-test-${{ matrix.api }}', path: shots, retention-days: 30 }

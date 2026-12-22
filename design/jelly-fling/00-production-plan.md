@@ -1,4 +1,4 @@
-# 《果凍彈彈》（Jelly Fling）正式版製作計畫（2026-12-18）
+# 《果凍彈彈》（Wobble Isles，0.18.0 以前叫 Jelly Fling）正式版製作計畫（2026-12-18）
 
 負責人 12/18 決定：**把「果凍群島」整款當成正式遊戲來做，名字叫《果凍彈彈》。**
 起點是試玩版⑤（`proto/jelly-islands/`，4 座島 × 6 間、星星開島、星星路），不是從零重寫。
@@ -66,9 +66,9 @@
 ## 6. 發佈
 - 開發中：GitHub Pages `https://davidform.github.io/goo-blaster/jelly/`，負責人用 Pixel 玩。
 - itch.io：要開一個新的遊戲頁（需要負責人已登入的瀏覽器建立），之後才能自動推版本。
-- Android：建議用**新的 appId**（例如 `com.demjastudio.jellyfling`），不要沿用 GOO BLASTER 的 `com.demjastudio.gooblaster`：
+- Android：建議用**新的 appId**（例如 `com.demjastudio.wobbleisles`），不要沿用 GOO BLASTER 的 `com.demjastudio.gooblaster`：
   名字和遊戲都不一樣，沿用會讓舊玩家的更新變成另一款遊戲。**這是商店決定，要負責人另外授權。**
-- 英文名「Jelly Fling」撞名：2026-12-22 查過，很可能已經有人用，見 `03-launch-readiness.md`「撞名」。
+- 英文名：「Jelly Fling」很可能已經有人用，負責人 2026-12-22 決定改成「**Wobble Isles**」（0.18.1），見 `03-launch-readiness.md`「撞名」。
 
 ## 7. 版本號與紀錄
 - 正式版自己的版本號：`jelly/` 裡的 `const BUILD`，從 **0.1.0** 開始，顯示在標題畫面。跟 GOO BLASTER 的 v0.9.xx 分開。
@@ -93,4 +93,4 @@
 ## 9. 要負責人決定的（都不擋現在的工作）
 - 一座島幾間：等你玩⑤的回饋。
 - Android 用新 appId（我建議新的）。
-- 英文名要不要沿用「Jelly Fling」（送審前查撞名）。
+- ~~英文名要不要沿用「Jelly Fling」~~ → 2026-12-22 改成「Wobble Isles」。
