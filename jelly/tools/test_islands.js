@@ -4364,8 +4364,9 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       const en=await poll(p,()=>!document.getElementById('bPlay').disabled&&{stars:JI.stars('fling'),lang:document.documentElement.lang});await p.mouse.click(q0.x,q0.y);const m2=await toMapReady(p);N.delay=0;
       ok(q0.dis&&q0.st==='wait'&&f0.flow==='title'&&f0.st==='wait'&&!!en&&en.stars===6&&en.lang==='ja'&&!!m2&&p._errs.length===0,'43e while the native store is still being read the start button does nothing; once it is read the progress is already right and the button works',JSON.stringify({q0,f0,en,m2,errs:p._errs}));
       // f. 讀得很慢（Android 模擬器上真的超過 4 秒）
-      await synced(p,N);await p.evaluate(()=>localStorage.clear());N.delay=6000;const F1=await boot(p),f1=await p.evaluate(()=>JFSTORE.debug);await synced(p,N);const F2=await boot(p),f2=await p.evaluate(()=>JFSTORE.debug);N.delay=0;
-      ok(F1.ready==='native'&&F1.stars===6&&!F1.dis&&f1.ms>=5900&&f1.why===''&&F2.ready==='off'&&F2.stars===6&&!F2.dis&&f2.why==='timeout'&&p._errs.length===0,'43f the native store answers after 6 s: with localStorage wiped the game waits for it (right stars, not 0); with localStorage still there it starts after 4 s, also with the right stars',JSON.stringify({F1,f1,F2,f2,errs:p._errs}));
+      await synced(p,N);await p.evaluate(()=>localStorage.clear());N.delay=6000;const F1=await boot(p),f1=await p.evaluate(()=>JFSTORE.debug);await synced(p,N);const F2=await boot(p),f2=await p.evaluate(()=>JFSTORE.debug),n2=N.set;
+      const f3=await poll(p,()=>JFSTORE.debug.ms!==null&&JFSTORE.debug,null,9000);await p.evaluate(()=>JFSTORE.set('jfgame.lang','ja'));await p.waitForTimeout(500);const f4=await p.evaluate(()=>JFSTORE.debug.state),n4=N.set;N.delay=0;   // 太晚到的回答不算：這一次照樣不用、不寫 Preferences
+      ok(F1.ready==='native'&&F1.stars===6&&!F1.dis&&f1.ms>=5900&&f1.why===''&&F2.ready==='off'&&F2.stars===6&&!F2.dis&&f2.why==='timeout'&&!!f3&&f3.ms>=5900&&f3.state==='off'&&f4==='off'&&n4===n2&&p._errs.length===0,'43f the native store answers after 6 s: with localStorage wiped the game waits for it (right stars, not 0); with localStorage still there it starts after 4 s, also with the right stars, and the late answer is ignored',JSON.stringify({F1,f1,F2,f2,f3,f4,sets:[n2,n4],errs:p._errs}));
       await p.context().close();}
   }
 
