@@ -8,14 +8,21 @@ let fail=0,lastTap=null;const ok=(c,n,i)=>{console.log(c?'PASS':'FAIL',n,i===und
 const sleep=t=>new Promise(r=>setTimeout(r,t));
 (async()=>{
   ok(sha(execFileSync('unzip',['-p',APK,'assets/public/index.html'],{maxBuffer:1<<26}))===sha(html),'1 the game inside the APK is byte for byte jelly/index.html',BUILD);
-  const [dev]=await _android.devices();if(!dev)throw new Error('no device');dev.setDefaultTimeout(90000);
+  let [dev]=await _android.devices();if(!dev)throw new Error('no device');dev.setDefaultTimeout(90000);
   const lim=(q,ms,what)=>{let t;return Promise.race([q,new Promise((_,no)=>{t=setTimeout(()=>no(new Error('stuck for '+ms/1000+' s: '+what)),ms);})]).finally(()=>clearTimeout(t));};   // 卡住就說卡在哪一步，不要無聲等到整支逾時
   const sh=async c=>(await lim(dev.shell(c),60000,'adb shell '+c.slice(0,120))).toString().trim(),errs=[],ext=[];
   const shot=async n=>{fs.writeFileSync(path.join(OUT,n+'.png'),await dev.screenshot());};
   const top=async()=>/(?:topResumedActivity|mResumedActivity|ResumedActivity).*/.exec(await sh('dumpsys activity activities | grep -E "ResumedActivity" | head -3'))||[''];
   const front=async()=>(await sh('dumpsys activity activities | grep -E "ResumedActivity"')).includes(APP+'/');
   const wait=async(p,f,a,ms)=>{const t=Date.now();for(;;){const v=await lim(p.evaluate(f,a),30000,'evaluate '+String(f).slice(0,80)).catch(e=>{if(/^stuck/.test(e.message))throw e;return null;});if(v)return v;if(Date.now()-t>(ms||20000))return null;await sleep(100);}};
-  const start=async()=>{await sh(`am start -W -n ${APP}/.MainActivity`);const v=await lim(dev.webView({pkg:APP}),60000,'dev.webView'),p=await lim(v.page(),60000,'webview.page');
+  // 找 App 的 WebView。Playwright 偶爾等不到（2026-12-22 重開 App 那一步卡住兩次）→ 用另一條 adb 直接問：App 在前景、除錯插座也開著＝工具沒接上，重新連線再找一次（最多一次，會印出來）；App 沒起來＝真的失敗
+  const view=async()=>{try{return await lim(dev.webView({pkg:APP}),30000,'dev.webView');}catch(e){
+    const q=c=>{try{return execFileSync('adb',['shell',c],{timeout:20000}).toString().trim();}catch(x){return 'adb: '+String(x.message).slice(0,80);}},pid=q(`pidof ${APP} || true`).split(' ')[0];
+    const d={pid,top:q('dumpsys activity activities | grep -E "ResumedActivity" | head -2'),sock:q('cat /proc/net/unix | grep -o "webview_devtools_remote_[0-9]*" | sort -u').split(/\s+/),crash:q(`logcat -d -t 3000 | grep -E "FATAL|ANR in|has died|Force finishing|chromium.*(ERROR|FATAL)" | tail -8`)};
+    console.log('   (no web view from Playwright) '+JSON.stringify(d));
+    if(!pid||!d.top.includes(APP+'/')||!d.sock.includes('webview_devtools_remote_'+pid))throw new Error('the app did not come up: '+e.message);
+    [dev]=await _android.devices();dev.setDefaultTimeout(90000);const v=await lim(dev.webView({pkg:APP}),30000,'dev.webView, second connection');console.log('   (connected again)');return v;}};
+  const start=async()=>{await sh(`am start -W -n ${APP}/.MainActivity`);const v=await view(),p=await lim(v.page(),60000,'webview.page');
     if(!p._j){p._j=1;p.on('pageerror',e=>errs.push(String(e)));/* WebView 自己會去要 /favicon.ico（404），跟遊戲無關 */p.on('console',m=>{if(m.type()==='error'&&!/\/favicon\.ico$/.test((m.location()||{}).url||''))errs.push(m.text()+' '+(m.location()||{}).url);});p.on('request',r=>{if(/^https?:/.test(r.url())&&new URL(r.url()).hostname!=='localhost')ext.push(r.url());});}
     await wait(p,()=>!!window.JI&&!!window.JFSTORE);return p;};
   const state=p=>lim(p.evaluate(async()=>({native:JFSTORE.native,ready:await JFSTORE.ready,flow:JI.flow,stars:JI.stars('fling'),lang:document.documentElement.lang,at:JI.at,w:innerWidth,h:innerHeight,ms:JFSTORE.debug.ms,why:JFSTORE.debug.why})),40000,'state (JFSTORE.ready)');
