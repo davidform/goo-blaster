@@ -22,3 +22,6 @@ Thumbs.db
 # 那是商業機密，不該躺在公開 repo 裡。
 _private/
 docs/
+
+# 只跑部分測試節時產生的暫存檔（jelly/tools/ops/only.js）
+jelly/tools/_only*.js

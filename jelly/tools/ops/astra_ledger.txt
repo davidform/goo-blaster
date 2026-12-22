@@ -1,0 +1,10 @@
+# GPT Astra 費用帳（估算；核准上限 US$4）。2026-12-15～17 重做合作未逐筆記錄，約 US$1.00；以下為 12/20 起逐筆。
+2026-12-20T08:07:36 astra-isle5-response.json status=completed in=587 out=1165 est=$0.051
+2026-12-20T08:08:46 astra-response.json status=completed in=725 out=2245 est=$0.096
+2026-12-20T09:16:14 astra-cookie-response.json status=completed in=812 out=2183 est=$0.094
+2026-12-20T12:43:49 astra-drift-response.json status=completed in=683 out=886 est=$0.041
+2026-12-20T14:31:44 astra-drift-music-response.json status=completed in=1086 out=2212 est=$0.097
+2026-12-20T19:11:42 astra-pipe-response.json status=completed in=463 out=184 est=$0.011
+2026-12-20T22:16:32 astra-isle8-response.json status=completed in=605 out=618 est=$0.030
+2026-12-21T03:50:52 astra-isle9-response.json status=completed in=413 out=384 est=$0.019
+2026-12-21T14:02:57 astra-backup-response.json status=completed in=552 out=244 est=$0.014

@@ -1,5 +1,5 @@
 # GOO BLASTER — 目前交接
-更新：2026-12-21；本檔只保留現況，不複製完整對話。詳細歷史在 docs-14-history.md。
+更新：2026-12-22；本檔只保留現況，不複製完整對話。詳細歷史在 docs-14-history.md（果凍彈彈在 design/jelly-fling/history.md）。
 
 ## 接手方式
 - 先完整讀 AGENTS.md 與本檔，再核對 git status、git log、BUILD 與本次任務。
@@ -24,14 +24,9 @@
 - 負責人目前的電腦 DEMJA 沒有本機副本；要本機開發就 clone 本 repo 到 C:\Workspace\goo-blaster。`tools/merge_cloud_branch.py` 已用不到，保留備用。
 
 ## 目前狀態：GOO BLASTER v0.9.104（設定頁也換成 B 果凍群島，三輪測試通過；滿載 py_test9 逾時已證明非迴歸）；main 51d458b＋Pages 成功；itch.io 已上線
-- v0.9.84～92（視覺／打擊感系列，純繪圖或極小數值，細節見 docs-14）：84 戰鬥立體感、85 關卡卡片小場景、86 糖果按鈕、
-  87 小手機矮版場景、88～90 中彈抖動／星芒／擊殺噴濺、91 擊殺頓幀 0.03 秒（凍結 +1.5%）、92 結算糖果幣數上去。
-  測試：py_depth_fx、py_stage_view、py_candy_buttons、py_hit_jiggle、py_hit_spark、py_kill_splat、py_kill_stop（A/B 工具 py_ab_killstop）、py_coin_count。Pixel 實機未測（蹦跳、小場景）。
-- v0.9.93～99（細節見 docs-14）：93 導覽標籤不在單字中間切斷（280 寬 it/ru 仍有 3 個要三行）、94 第一次點擊就有聲音、
-  95 關卡縮短（第10關 215→150 秒，Boss／波次比例提早；第5關以後通關率工具分辨不出）、96 FPS 監視器（主畫面連點版本號 5 下，沒做優化）、
-  97 結算畫面不再畫戰鬥 HUD、98 庭院換存檔不丟錯、99 庭院重畫不丟鍵盤焦點（裝飾磁磚等仍會掉，記為缺口）。
-- 舊遊戲待辦（重做後優先度降低）：負責人 v0.9.93 回饋有點卡／關卡太長／美術音效排版不滿意 → v0.9.95 縮短、v0.9.96 FPS 面板
-  （主畫面連點版本號 5 下；判讀方式見 docs-14 v0.9.96）；第 10 關卡頓的 Pixel 截圖仍未收到。
+- v0.9.84～99（細節見 docs-14）：84～92 視覺／打擊感系列（純繪圖或極小數值）；93～99 導覽標籤不切單字、第一次點擊就有聲音、關卡縮短（第10關 215→150 秒）、
+  FPS 監視器（主畫面連點版本號 5 下）、結算不畫戰鬥 HUD、庭院換存檔／重畫的兩個錯誤（裝飾磁磚仍會掉焦點，記為缺口）。
+- 舊遊戲待辦（重做後優先度降低）：負責人 v0.9.93 回饋有點卡／關卡太長／美術音效排版不滿意；第 10 關卡頓的 Pixel 截圖仍未收到。
 - 團隊會議（2026-12-15，報告含營收預估，負責人要求不放在公開 repo；只在對話中交付）CEO 順序：測試修綠（已完成）→ 以 GitHub 為主要版本（已定）→ Pixel 真機 A/B → Play 付費上架。
 - B「果凍群島」逐頁換裝（負責人 12/16 選定，設計稿 design/home-2026-12-15/；只換顏色／外框／陰影，版面尺寸、點擊路徑、存檔、數值不變；
   測試都會拿掉新樣式比對版面）：v0.9.100 主畫面＋底部導覽（py_home_jelly）、v0.9.101 冒險頁（py_adventure_jelly）、
@@ -56,8 +51,7 @@
 
 ## 測試套件（2026-12-15 修綠＋補回舊分支測試）
 - 預設套件 **110 支**（101 py＋8 js＋1 效能；含 py_home／adventure／upgrades／garden／settings_jelly）。v0.9.104：110/110；滿載 109/110（py_test9 逾時，單獨重跑綠）。
-- ⚠ 自己寫腳本翻 folio 頁：點分頁後要先等兩幀（`ui_pages.reveal` 的做法），不然會用到舊的分頁名單（v0.9.102 一樣會發生，見 docs-14 v0.9.103）。
-- ⚠ 自己開測試用的 HTTP 伺服器時不要用 8731 等固定埠（py_touch_real 會撞埠），用完要關。
+- ⚠ 自己寫腳本翻 folio 頁：點分頁後要先等兩幀（`ui_pages.reveal` 的做法），不然會用到舊的分頁名單（v0.9.102 一樣會發生，見 docs-14 v0.9.103）。；自己開 HTTP 伺服器不要用 8731 等固定埠，用完要關。
 - `run_tests.sh` 有同時上限 `GOO_JOBS`（預設核心數×3）：101 支同時開，4 核容器不加負載也 59 紅（量到的是機器）。
 - ⚠ 滿載時 py_test9 偶爾陣亡或逾時（v0.9.97、v0.9.99、v0.9.104 各一次，都非迴歸）。再紅：單獨重跑＋
   `tests/diag_replay_lv1.py`（固定種子重播第 1 關，兩版同種子逐欄相同＝碰不到戰鬥；不受機器忙碌影響）。
@@ -71,10 +65,16 @@
   ⚠ butler push 之後要**開遊戲頁按 Run game** 才會解壓（推測 itch 改成按需解壓）；embed-upload 頁不觸發、也不代表玩家看到的版本。
   未做：Devlog、遊戲頁介紹與截圖（要已登入瀏覽器）。詳見 docs-14 最後兩節。
 - OpenAI API（2026-12-15）：GPT-6.3 Astra（`gpt-6.3-astra`）金鑰存在雲端環境 goo-blaster，由 proxy 注入，不在 repo。已實測連通。
-  用途：設計稿、音樂／關卡建議。12/20 起在 **US$4 核准上限內可直接呼叫**（重做合作累計約 US$1.44，估算；12/20 起團隊 8 次共 US$0.44），超過上限要先問負責人。
+  用途：設計稿、音樂／關卡建議。12/20 起在 **US$4 核准上限內可直接呼叫**（累計約 US$1.45，估算；逐筆帳 `jelly/tools/ops/astra_ledger.txt`，呼叫用 `jelly/tools/ops/astra.py`），超過上限要先問負責人。
   第一份：主畫面設計稿 A/B/C 在 `design/home-2026-12-15/`（約 US$1.35）。負責人選 B，v0.9.100 已做進遊戲。
   ⚠ 長請求要用 `"background": true` 再輪詢：代理 5 分鐘會切斷連線（502）。
   金鑰只存在雲端環境 goo-blaster 的設定，不在 repo；流程文件只在舊分支 native/ITCH-PUBLISHING.md。Pixel 10 Pro 卡頓仍未定位（docs-15）；隱私政策 /privacy.html。
 
-## 本輪 Commit Summary
-- 歷史各筆見 docs-14 與 git log。本輪：`jelly 0.9.1: …`／`jelly 0.9.2: celebration text sits above the island name tags and clear of them`／`jelly 0.10.0: island 7, Candy Pipe Island (6 rooms, pipes keep the jelly's speed)`／`test: Jelly Fling celebration checks wait for a stopped camera; 0.9.2 players see Pipe Island open`／`docs: Jelly Fling 0.10.0 notes and handoff`／`jelly 0.10.1: fling-type islands pre-render their sounds in small slices (no hitch on first island entry)`／`docs: Jelly Fling 0.10.1 notes and handoff`／`test: Jelly Fling music-after-switch, out-of-loops and hop-prewarm checks no longer go red under heavy load`／`jelly 0.11.0: island 8, Mirror Island (6 rooms, your loop gets a free mirrored twin)`／`docs: Jelly Fling 0.11.0 notes and handoff`／`jelly 0.11.1: music no longer skips a bar when an island's engine wakes up or the tab comes back while the main thread is busy`／`docs: Jelly Fling 0.11.1 notes and handoff`／`test: Jelly Fling fling-engine hop pause is now tested; pre-render timing checks and the Pipe Island camera check no longer go red under heavy load`／`docs: Jelly Fling test notes (pre-render check catches a real cookie-song hitch)`／`jelly 0.11.2: switching to Cookie Island no longer renders several notes on demand in one task`／`docs: Jelly Fling 0.11.2 notes and handoff`／`jelly 0.12.0: island 9, Jelly Film Island (6 rooms, jelly film lets you through one way and catches you on the other side)`／`docs: Jelly Fling 0.12.0 notes and handoff`／`jelly 0.12.1: on a slow device the music no longer skips its first bar at startup`／`docs: Jelly Fling 0.12.1 notes and handoff`／`jelly 0.13.0: island 10, Buddy Island (6 rooms, buddies holding hands must be looped together)`／`docs: Jelly Fling 0.13.0 notes and handoff`／`jelly 0.14.0: playtest notes no longer show on the island card; only in dev mode (?dev=1)`／`test: Jelly Fling slow-boot check no longer goes red when the first tick is exactly 30 ms late (rounding)`／`docs: Jelly Fling 0.14.0 notes and handoff`／`jelly 0.15.0: backup code — a gear on the map opens Settings, where you can copy your progress as a text code and paste it back to restore`／`docs: Jelly Fling 0.15.0 notes and handoff`／`jelly 0.15.1: hop landing's stick sounds are rendered in urgent slices during the hop, not on demand in the landing frame`／`docs: Jelly Fling 0.15.1 notes and handoff`／`jelly 0.16.0: 11 languages — a globe button opens a language menu (English by default, never auto-detected)`／`docs: Jelly Fling 0.16.0 notes and handoff`
+## 換對話接手（2026-12-22）← 新對話先看這節
+- 現況：果凍彈彈 **0.16.0** 已上線（11 種語言）。做法、指令、踩過的坑：`design/jelly-fling/02-runbook.md`；scratchpad 小工具已搬到 `jelly/tools/ops/`。
+- **進行中、未整合：音樂組 0.16.1**（第一次點島不再當場建音訊引擎：點擊處理 4 倍節流 中位 79→16 ms；代價＝地圖閒置時一個約 78 ms 的工作）
+  ＋一份 `test:` patch（補 01-team 第 25 條）。兩份 patch＋NOTES 在 `design/jelly-fling/wip/`（base f70dfeb，先套 test 再套版本）。
+  接手：讀 NOTES → `git apply --3way` → 照手冊效能 A/B＋三輪（含自己的破壞測試、Pixel 7 實點）→ history／01-team／本檔 → 上線 → 刪掉 `wip/`。
+- 負責人佇列（不阻擋）：真機試備份碼、試聽、小孩試玩、跳島順暢度、ja/ko 真機字型。之後待辦：01-team 第 26～28 條、計畫第 10 步（免費／付費切點＋家長關卡）、第 11 步 Android。
+- 要停下來問負責人：超過 Astra 上限、上架／定價／簽章、改負責人定的規則（三星過關、一次買斷、兒童規則、預設英文）、砍島或大改玩法、不可逆操作。
+- Commit Summary：遊戲 `jelly 0.x.y: …`、其他 `docs:`／`test:`；歷史各筆見 history.md 與 git log。
