@@ -1,4 +1,4 @@
-// 商店圖草稿：真的遊戲畫面（1080×1920，Play 規定長邊不超過短邊兩倍）＋主圖 1024×500。用法：node native-jelly/tools/make_store.js <輸出夾>
+// 商店圖草稿：真的遊戲畫面（1080×1920，Play 規定長邊不超過短邊兩倍）＋主圖 1024×500。用法：node native-jelly/tools/make_store.js <輸出夾> [feature＝只做主圖]
 const {chromium}=require('playwright');const fs=require('fs'),path=require('path');
 const HTML='file://'+path.join(__dirname,'../../jelly/index.html'),OUT=path.resolve(process.argv[2]||'store-shots');fs.mkdirSync(OUT,{recursive:true});
 const SETS={fling:['r1','r2','r3','r4','b1','b2'],wind:['r5','r6','r7','w2','w1','w3'],door:['r8','r9','d1','r10','r11','r12'],cookie:['c1','c2','c3','c4','c5','c6'],pipe:['p1','p2','p3','p4','p5','p6']};
@@ -8,7 +8,7 @@ const seed=lang=>({'jfgame.lang':lang,'jfgame.fling':save('fling',6),'jfgame.pip
   'jfgame.hub':JSON.stringify({v:1,at:'fling',opened:9,pick:[],hops:9,mapN:10,cleared:{fling:1,wind:1,door:1,cookie:1},unlocked:{wind:1,door:1,cookie:1,drift:1,pipe:1,mirror:1,film:1,buddy:1},got:{bow:1,leaf:1,party:1,flower:1,prop:1,crown:1,gold:1},seen:{bow:1,leaf:1,party:1,flower:1,prop:1,crown:1,gold:1},hat:'crown'})});
 const poll=async(p,f,a,ms)=>{const t=Date.now();for(;;){const v=await p.evaluate(f,a).catch(()=>null);if(v)return v;if(Date.now()-t>(ms||9000))throw new Error('timeout '+f);await p.waitForTimeout(40);}};
 (async()=>{const b=await chromium.launch();
-  for(const lang of ['en','zh-Hant']){
+  for(const lang of process.argv[3]==='feature'?[]:['en','zh-Hant']){
     const ctx=await b.newContext({viewport:{width:360,height:640},deviceScaleFactor:3,hasTouch:true}),p=await ctx.newPage();await p.goto(HTML);
     await p.evaluate(S=>{localStorage.clear();for(const k in S)localStorage.setItem(k,S[k]);},seed(lang));await p.reload();await poll(p,()=>!!window.JI);
     const shot=n=>p.screenshot({path:path.join(OUT,`${lang}-${n}.png`)});
@@ -42,7 +42,7 @@ const poll=async(p,f,a,ms)=>{const t=Date.now();for(;;){const v=await p.evaluate
       const star=(x,y,R)=>{c.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?R*0.48:R;c.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r);}c.closePath();c.fillStyle='#ffd23f';c.strokeStyle='#a36a00';c.lineWidth=5;c.lineJoin='round';c.fill();c.stroke();};
       for(const u of [0.36,0.56,0.76]){const [x,y]=at(u);star(x,y,27);}
       hero(c,128,376,84,0.06,0.5,-0.6,'crown',0);
-      c.font='italic 900 '+(title.length>6?92:108)+'px "Noto Sans TC","Trebuchet MS",system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=22;c.strokeStyle='#123a5e';c.strokeText(title,506,316);c.fillStyle='#fff';c.fillText(title,506,316);
+      c.font='italic 900 '+(title.length>6?78:108)+'px "Noto Sans TC","Trebuchet MS",system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=22;c.strokeStyle='#123a5e';c.strokeText(title,506,316);c.fillStyle='#fff';c.fillText(title,506,316);
     },[bg,title,cut('const BODY=','\n')+cut('function drawHat(','\n}\n')+cut('function hero(c,','\n}\n')]);
     await q.screenshot({path:path.join(OUT,`${f}-feature-1024x500.png`)});}
   await b.close();})().catch(e=>{console.error(e);process.exit(1);});
