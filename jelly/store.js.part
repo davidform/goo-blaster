@@ -1,0 +1,56 @@
+// ===== 存檔（0.17.0）：所有 jfgame.* 的讀寫都走這裡 =====
+// 網頁版：就是 localStorage，跟以前一字不差（不多寫任何鍵）。
+// 包成 App（Capacitor）之後：WebView 的 localStorage 可能被系統當快取清掉（GOO BLASTER v0.9.28 解過同一個風險）→ 付費玩家的進度不見。
+//   所以在 App 裡，外殼的 Preferences（App 私有空間）才是真正的存檔，localStorage 只是同步的快取：每次存檔先寫 localStorage、再把「整份進度」寫進 Preferences 的一個鍵。
+// 哪一份比較新：每存一次 rev＋1（localStorage 記在 jfgame.~rev，Preferences 記在同一份裡）。開機時比 rev，新的那一份整份用——不逐房間合併：
+//   合併會把「用備份碼救回」刻意換掉的舊進度又混回來。localStorage 被清掉＝沒有 rev＝0，一定輸給 Preferences。
+//   App 在寫進 Preferences 之前被系統關掉：localStorage 的 rev 比較大 → 用 localStorage 的、補寫回去。
+// Preferences 是非同步的：讀完之前（ready）「開始」鈕先不能按（hub），也絕對不寫 Preferences——不然 localStorage 被清掉的那次開機會用空的進度蓋掉好的。
+//   讀失敗、外掛壞了、等超過 WAIT 毫秒：這一次只用 localStorage（照樣能玩），整次都不寫 Preferences（裡面那份可能是好的）。
+(function(root){
+'use strict';
+const PFX='jfgame.',REV='jfgame.~rev',NKEY='jfgame',WAIT=4000,LAG=200;
+const plug=(()=>{try{const c=root.Capacitor,p=c&&c.Plugins&&c.Plugins.Preferences;return p&&typeof p.get==='function'&&typeof p.set==='function'?p:null;}catch(e){return null;}})();
+const lget=k=>{try{return localStorage.getItem(k)}catch(e){return null}};   // 無痕模式／iframe 可能整個擋掉 localStorage
+const lset=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const isKey=k=>typeof k==='string'&&k.startsWith(PFX)&&k[PFX.length]!=='~';   // ~rev、~probe 不是進度
+function lsnap(){const m={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(isKey(k))m[k]=localStorage.getItem(k);}}catch(e){}return m;}
+let mem=null,rev=0,state=plug?'wait':'web',dirty=false,timer=0,chain=Promise.resolve(),writes=0;   // mem＝App 裡的整份進度（localStorage 寫不進去也不會少）
+const revOf=v=>Number.isSafeInteger(v)&&v>0?v:0;
+// 只收看得懂的：{v:1,rev,m:{jfgame.*:字串}}；壞掉的當作沒有
+function parse(raw){try{const o=JSON.parse(raw);if(!o||o.v!==1||!o.m||typeof o.m!=='object'||Array.isArray(o.m))return null;
+  const m={};for(const k of Object.keys(o.m))if(isKey(k)&&typeof o.m[k]==='string')m[k]=o.m[k];return {rev:revOf(o.rev),m};}catch(e){return null;}}
+function flush(){clearTimeout(timer);timer=0;if(state!=='on'||!dirty)return;dirty=false;
+  const v=JSON.stringify({v:1,rev,m:mem});
+  chain=chain.then(()=>plug.set({key:NKEY,value:v})).then(()=>{writes++;},()=>{dirty=true;});}   // 排隊寫（後面的一定蓋前面的）；失敗＝下次存檔再寫
+function touch(){rev++;lset(REV,String(rev));dirty=true;if(state==='on'&&!timer)timer=setTimeout(flush,LAG);}   // 不等它寫完：存檔不能卡住畫面
+const API={
+  native:!!plug,
+  get(k){return state==='on'&&mem&&Object.prototype.hasOwnProperty.call(mem,k)?mem[k]:lget(k);},
+  set(k,v){lset(k,v);if(!plug||state==='wait')return;if(mem)mem[k]=v;touch();},
+  // 整份換掉之後（用備份碼救回）：照 localStorage 現在的樣子重新記一份
+  adopt(){if(!plug||state==='wait')return;mem=lsnap();touch();flush();},
+  flush,
+  // 'web'＝網頁版；'same'＝兩份一樣新；'push'＝用 localStorage 的、補寫回 Preferences；'native'＝用 Preferences 的（localStorage 已換好，引擎要重新讀）；'off'＝這次不用 Preferences
+  ready:null,
+  get debug(){return {state,rev,dirty,writes,native:!!plug,keys:mem?Object.keys(mem).sort():null};}
+};
+function settle(raw){
+  const nat=parse(raw),web=lsnap(),wr=revOf(+lget(REV));
+  if(nat&&nat.rev>wr){   // Preferences 的比較新：整份換過去（localStorage 裡多的鍵拿掉）
+    try{for(const k of Object.keys(web))if(!(k in nat.m))localStorage.removeItem(k);}catch(e){}
+    for(const k of Object.keys(nat.m))lset(k,nat.m[k]);
+    rev=nat.rev;lset(REV,String(rev));mem=nat.m;state='on';return 'native';}
+  mem=web;rev=wr;state='on';
+  if(nat&&nat.rev===wr&&wr>0)return 'same';
+  touch();flush();return 'push';
+}
+API.ready=!plug?Promise.resolve('web'):new Promise(res=>{
+  const off=()=>{if(state!=='wait')return;state='off';rev=revOf(+lget(REV));mem=null;res('off');};
+  const t=setTimeout(off,WAIT);
+  let q;try{q=Promise.resolve(plug.get({key:NKEY}));}catch(e){q=Promise.reject(e);}
+  q.then(r=>{if(state!=='wait')return;clearTimeout(t);res(settle(r&&typeof r.value==='string'?r.value:null));}).catch(()=>{clearTimeout(t);off();});
+});
+if(plug){document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();});root.addEventListener('pagehide',flush);}
+root.JFSTORE=API;
+})(window);

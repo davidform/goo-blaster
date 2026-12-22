@@ -1969,6 +1969,62 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
       await p.context().close();}
   }
 
+  // 38) 原生存檔的邊角（jelly 0.17.0；主要的在 islands 第 43 節）：外掛壞掉時照樣能玩，而且絕對不蓋掉原生那一份好的
+  //     a. 讀失敗（reject／直接丟例外）、卡住（永遠不回；等 4 秒）→「開始」能按、照 localStorage 玩得下去、整次一個字都不寫進原生；
+  //        外掛好了之後再打開：localStorage 一直在＝這次玩的補寫回去；localStorage 那次是空的＝原生那份好的還在、用它
+  //     b. 原生那份是壞的字（不是 JSON、別的格式、鍵或值不對）→ 當作沒有，不當掉，用 localStorage 的補寫一份好的；鍵不是 jfgame.* 的、值不是字串的不收
+  //     c. 寫失敗一次 → 切到背景時再試、下一次存檔也把整份寫進去；localStorage 整個被擋（App 裡）→ 照樣從原生讀回進度、玩完照樣存得住
+  //     d. 外掛不完整（沒有 set）＝當作網頁版
+  //     e. 切到背景（App 隨時可能被關）→ 不等 0.2 秒，當下就把還沒寫的寫出去
+  {
+    const J=o=>JSON.stringify(o);
+    const nat=()=>({db:{},get:0,set:0,getM:'ok',setM:'ok'});
+    const openN=async(N,init)=>{const ctx=await b.newContext({viewport:{width:412,height:915}});
+      await ctx.exposeFunction('__ng',async k=>{N.get++;if(N.getM==='fail')throw new Error('boom');if(N.getM==='hang')return new Promise(()=>{});return Object.prototype.hasOwnProperty.call(N.db,k)?N.db[k]:null;});
+      await ctx.exposeFunction('__ns',async(k,v)=>{N.set++;if(N.setM==='fail')throw new Error('boom');N.db[k]=v;});
+      await ctx.exposeFunction('__nm',()=>N.getM);
+      await ctx.addInitScript(init||`window.Capacitor={Plugins:{Preferences:{get:({key})=>window.__ng(key).then(value=>({value})),set:({key,value})=>window.__ns(key,value)}}};`);
+      const p=await ctx.newPage();p._errs=[];p.on('pageerror',e=>p._errs.push(e.message));p.on('console',m=>{if(m.type()==='error')p._errs.push(m.text())});
+      await p.goto(HTML);await poll(p,()=>!!window.JI);return p;};
+    const boot=async p=>{const t0=Date.now();await p.reload();await poll(p,()=>!!window.JI);const r=await p.evaluate(async()=>({ready:await Promise.race([JFSTORE.ready,new Promise(r=>setTimeout(()=>r('never'),15000))]),dis:document.getElementById('bPlay').disabled,stars:JI.stars('fling')}));r.ms=Date.now()-t0;return r;};
+    const DB=N=>{try{return JSON.parse(N.db.jfgame);}catch(e){return null;}},best=(N,k)=>{const d=DB(N);try{return JSON.parse(d.m['jfgame.fling']).rooms[k].best;}catch(e){return null;}};
+    const quietW=async(p,N)=>{const t0=Date.now();for(;;){const g=await p.evaluate(()=>JFSTORE.debug),d=DB(N);if(!g.dirty&&d&&d.rev===g.rev)return true;if(Date.now()-t0>6000)return false;await p.waitForTimeout(50);}};
+    const play=async p=>{await p.click('#bPlay',{timeout:10000}).catch(()=>null);return toMapReady(p);};
+    const win=async(p,i,key)=>{await p.evaluate(i=>JI.enter('fling',i),i);if(!await poll(p,()=>JI.flow==='isle'&&JF.flow==='play'))return false;const r=await flingRoom(p,key);await p.evaluate(()=>JI.toMap());await toMapReady(p);return !!r;};
+    // a
+    for(const m of ['fail','hang'])for(const wiped of [false,true]){const N=nat(),p=await openN(N);await play(p);const w1=await win(p,0,'r1'),q1=await quietW(p,N),v0=N.db.jfgame,s0=N.set;
+      if(wiped)await p.evaluate(()=>localStorage.clear());N.getM=m;const B1=await boot(p),pl=await play(p);const w2=await win(p,wiped?0:1,wiped?'r1':'r2');await p.waitForTimeout(500);
+      const kept=N.db.jfgame===v0&&N.set===s0,st=await p.evaluate(()=>({st:JFSTORE.debug.state,stars:JI.stars('fling')}));
+      N.getM='ok';const B2=await boot(p);if(B2.ready==='push')await quietW(p,N);
+      ok(w1&&q1&&B1.ready==='off'&&!B1.dis&&B1.stars===(wiped?0:3)&&(m==='fail'||B1.ms>=3900&&B1.ms<15000)&&!!pl&&w2&&kept&&st.st==='off'&&st.stars===(wiped?3:6)&&B2.ready===(wiped?'native':'push')&&B2.stars===(wiped?3:6)&&best(N,'r1')===3&&(wiped||best(N,'r2')===3)&&p._errs.length===0,
+        `38a reading the native store ${m==='fail'?'fails':'never answers (4 s limit)'}${wiped?', localStorage wiped too':''}: the game still starts and plays, the native copy is not touched that time; next time ${wiped?'the good native copy is used':'what was played is written to it'}`,J({w1,B1,w2,kept,st,B2,errs:p._errs}));
+      await p.context().close();}
+    // b
+    {const N=nat(),p=await openN(N);await play(p);const w1=await win(p,0,'r1');await quietW(p,N);const R=[];
+      const good=DB(N),bad=['{','null','[]','"x"','{"v":2,"rev":999,"m":{}}','{"v":1,"rev":999}','{"v":1,"rev":999,"m":[1]}','{"v":1,"rev":"999","m":{"jfgame.fling":"{}"}}','{"v":1,"rev":-5,"m":{"jfgame.fling":"{}"}}','{"v":1,"rev":1e400,"m":{"jfgame.fling":"{}"}}'];
+      for(const s of bad){N.db.jfgame=s;const B=await boot(p);const q=await quietW(p,N);R.push({s:s.slice(0,40),...B,q,best:best(N,'r1')});}
+      ok(w1&&R.every(x=>x.ready==='push'&&!x.dis&&x.stars===3&&x.q&&x.best===3)&&p._errs.length===0,'38b a broken native copy (10 kinds) is ignored: no crash, progress stays, a good copy is written over it',J(R.filter(x=>!(x.ready==='push'&&x.stars===3&&x.q&&x.best===3)).concat({n:R.length,errs:p._errs})));
+      N.db.jfgame=JSON.stringify({v:1,rev:9999,m:{...good.m,'other.key':'x','jfgame.~rev':'5','jfgame.zz':7}});const B=await boot(p),ks=await p.evaluate(()=>Object.keys(localStorage).sort());
+      ok(B.ready==='native'&&B.stars===3&&!ks.includes('other.key')&&!ks.includes('jfgame.zz')&&await p.evaluate(()=>localStorage.getItem('jfgame.~rev'))==='9999'&&p._errs.length===0,'38b only jfgame.* text entries are taken from the native copy',J({B,ks}));
+      await p.context().close();}
+    // c
+    {const N=nat(),p=await openN(N);await play(p);await quietW(p,N);N.setM='fail';const w1=await win(p,0,'r1');await p.waitForTimeout(500);const b0=best(N,'r1'),f=N.set;N.setM='ok';
+      await p.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'));delete document.hidden;});const qh=await quietW(p,N),bh=best(N,'r1');const w2=await win(p,1,'r2'),q=await quietW(p,N);
+      ok(w1&&w2&&!b0&&qh&&bh===3&&q&&best(N,'r1')===3&&best(N,'r2')===3&&p._errs.length===0,'38c a failed native write is tried again when the app goes to the background, and by the next save (the whole progress is written)',J({b0,qh,bh,f,sets:N.set,errs:p._errs}));
+      const keep=N.db.jfgame;await p.context().close();
+      const N2=nat();N2.db.jfgame=keep;const BLK=`window.Capacitor={Plugins:{Preferences:{get:({key})=>window.__ng(key).then(value=>({value})),set:({key,value})=>window.__ns(key,value)}}};for(const k of ['getItem','setItem','removeItem','key'])Storage.prototype[k]=function(){throw new Error('blocked');};`;
+      const p2=await openN(N2,BLK),r0=await p2.evaluate(async()=>({ready:await Promise.race([JFSTORE.ready,new Promise(r=>setTimeout(()=>r('never'),15000))]),stars:JI.stars('fling')}));await play(p2);const w3=await win(p2,2,'r3');await p2.waitForTimeout(600);const B=await boot(p2);
+      ok(r0.ready==='native'&&r0.stars===6&&w3&&best(N2,'r3')===3&&best(N2,'r1')===3&&B.ready==='native'&&B.stars===9&&p2._errs.length===0,'38c localStorage completely blocked in the app: progress still loads from and saves to the native store',J({r0,w3,B,errs:p2._errs}));
+      await p2.context().close();}
+    // d
+    {const N=nat(),p=await openN(N,`window.Capacitor={Plugins:{Preferences:{get:()=>Promise.resolve({value:null})}}};`);const r=await p.evaluate(async()=>({ready:await Promise.race([JFSTORE.ready,new Promise(r=>setTimeout(()=>r('never'),15000))]),native:JFSTORE.native,dis:document.getElementById('bPlay').disabled}));const pl=await play(p);
+      ok(r.ready==='web'&&!r.native&&!r.dis&&!!pl&&p._errs.length===0,'38d an incomplete plugin (no set) is treated as the web version',J({r,errs:p._errs}));await p.context().close();}
+    // e（同一個工作裡：存、看還沒寫、變成背景、看已經交出去）
+    {const N=nat(),p=await openN(N);await play(p);await quietW(p,N);
+      const r=await p.evaluate(()=>{JFSTORE.set('jfgame.lang','fr');const a=JFSTORE.debug.dirty;Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'));const c=JFSTORE.debug.dirty;delete document.hidden;return {a,c};});
+      const q=await quietW(p,N),l=DB(N).m['jfgame.lang'];ok(r.a===true&&r.c===false&&q&&l==='fr'&&p._errs.length===0,'38e going to the background writes a pending save at once (no 0.2 s wait)',J({r,q,l,errs:p._errs}));await p.context().close();}
+  }
+
   // 34) 試玩紀錄移到開發面板的邊角（jelly 0.14.0；33 留給音樂組）。「看不到」的定義同 islands 第 38 節：沒有 #notes 這個元素，body 的文字節點和屬性
   //     （script／style 裡的字典不算）都沒有試玩紀錄的字。
   //     a. dev 參數的寫法：跟左上角 fps 小框 #dev 同一個開關（URLSearchParams.has('dev')：大小寫有分、值不管）——?dev=1、?dev、?dev=0、?dev=、?x=1&dev=1、

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""《果凍彈彈》正式版：把 shell.html.part ＋ 兩種玩法（核心／聲音／遊戲）＋ hub 合成單一檔案 index.html（完全離線、零相依）。
+"""《果凍彈彈》正式版：把 shell.html.part ＋ 存檔 ＋ 兩種玩法（核心／聲音／遊戲）＋ hub 合成單一檔案 index.html（完全離線、零相依）。
 所有測試都跑合成後的 index.html。"""
 import pathlib,sys
 d=pathlib.Path(__file__).parent
-PARTS=(('/*FLING_CORE*/','fling-core.js.part'),('/*LOOP_CORE*/','loop-core.js.part'),
+PARTS=(('/*STORE*/','store.js.part'),('/*FLING_CORE*/','fling-core.js.part'),('/*LOOP_CORE*/','loop-core.js.part'),
        ('/*FLING_AUDIO*/','fling-audio.js.part'),('/*LOOP_AUDIO*/','loop-audio.js.part'),
        ('/*FLING*/','fling.js.part'),('/*LOOP*/','loop.js.part'),('/*HUB*/','hub.js.part'))
 s=(d/'shell.html.part').read_text()

@@ -16,11 +16,11 @@ const BTN={fling:'iFling',loop:'iLoop',wind:'iWind',door:'iDoor',cookie:'iCookie
 const SONG={pipe:'door',mirror:'loop',film:'wind',buddy:'loop'};   // PH＝地圖上的佔位島 id → 第幾個（只有 ?dev=1 的 JI.mapSlots 會放，正式畫面永遠是空的）
 const Q=new URLSearchParams(location.search),DEV=Q.has('dev');
 const $=id=>document.getElementById(id);
-const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};   // 無痕模式／iframe 可能整個擋掉 localStorage
-const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const lsGet=k=>JFSTORE.get(k);   // 0.17.0：存檔都走 store.js.part（網頁版＝localStorage；包成 App 時多寫一份到原生儲存）
+const lsSet=(k,v)=>JFSTORE.set(k,v);
 
 // ---- 版本號（正式版自己的版本，跟 GOO BLASTER 的 v0.9.xx 分開；顯示在標題畫面）----
-const BUILD='0.16.1';
+const BUILD='0.17.0';
 // ---- 文字（0.16.0 起 11 種語言；預設英文，永遠不看系統語言自動切換——GOO BLASTER 踩過：自動偵測害使用者的手機連開三版中文）----
 //   每種語言的 key 一定跟 en 一樣多（測試 41a 會數）；{0} {1} 是數字或名字，翻譯可以換位置但不能少。俄文避開數字的變格（用「名詞：數字」）
 const L={
@@ -569,7 +569,7 @@ function closeRoad(){if(!roadOpen())return;$('road').classList.add('hide');if(st
 //     檢查碼＝資料那一段的 FNV-1a 32 位元（36 進位大寫、補到 7 字）。貼錯、少一段、亂打、別的遊戲的碼、超長：在寫進任何東西之前就擋下，給一句好懂的話，不丟例外。
 //   救回＝確認之後「整份換掉」（不是合併）：碼裡沒有的 jfgame.* 鍵會刪掉，所以確認畫面上「碼裡的進度」就是救回之後的進度。先全部寫、讀回來比對，
 //     有一個鍵寫不進去或讀回來不一樣 → 全部改回原本的字，畫面上的進度一點都沒動（不會一半新一半舊）。成功之後引擎和群島紀錄照開機的步驟重新讀一次，地圖馬上換。
-const PFX='jfgame.',NOCODE={'jfgame.lang':1,'jfgame.~probe':1},CODE_MAX=200000,OUT_MAX=1<<22,MAGIC='jelly-fling';
+const PFX='jfgame.',NOCODE={'jfgame.lang':1,'jfgame.~probe':1,'jfgame.~rev':1},CODE_MAX=200000,OUT_MAX=1<<22,MAGIC='jelly-fling';
 const B64='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const lsKeys=()=>{const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(typeof k==='string'&&k.startsWith(PFX)&&!NOCODE[k])ks.push(k);}return ks.sort();};   // localStorage 被擋＝丟例外（呼叫的地方接）
@@ -633,7 +633,7 @@ function makeCode(){
 // 寫進去：全部寫完、讀回來跟碼一模一樣才算成功；否則改回原本的字（回傳 false＝什麼都沒變）
 function writeSaves(m){
   let before;try{before=snap();}catch(e){return false;}
-  try{for(const k of Object.keys(before))if(!own(m,k))localStorage.removeItem(k);for(const k of Object.keys(m))localStorage.setItem(k,m[k]);if(sameMap(snap(),m))return true;}catch(e){}
+  try{for(const k of Object.keys(before))if(!own(m,k))localStorage.removeItem(k);for(const k of Object.keys(m))localStorage.setItem(k,m[k]);if(sameMap(snap(),m)){JFSTORE.adopt();return true;}}catch(e){}
   // 寫到一半失敗（空間滿了、被擋）：一個一個鍵放回原樣（一個放不回去不影響其他的；沒被改到的鍵不重寫）
   let ks=[];try{ks=lsKeys();}catch(e){}
   for(const k of ks)if(!own(before,k))try{localStorage.removeItem(k);}catch(e){}
@@ -646,9 +646,9 @@ function progressOf(m){const get=k=>own(m,k)?m[k]:null,h=parseH(get(HKEY)),R={};
   return {stars,open:ORDER.filter(id=>!GATE[id]||!!h.unlocked[id]||R[id].some(x=>x.w)||stars>=GATE[id]).length};}
 const nowProgress=()=>({stars:total(),open:ORDER.filter(id=>!locked(id)).length});
 // 救回之後：引擎、群島紀錄照開機的步驟重新讀（settleH），英雄站到碼裡的島，地圖、星星數、卡片馬上換；聲音開著就換成那座島的歌（跟跳島一樣）
+function loadAll(){for(const f of new Set(ORDER.map(k=>IS[k].reload)))f();H=parseH(lsGet(HKEY));settleH();at=H.at;celeQ=[];parts=[];}
 function reloadAll(){
-  for(const f of new Set(ORDER.map(k=>IS[k].reload)))f();
-  H=parseH(lsGet(HKEY));settleH();at=H.at;celeQ=[];parts=[];
+  loadAll();
   if(ORDER.some(k=>started[k]))sound(at);
   showMap();
 }
@@ -1137,4 +1137,8 @@ if(DEV){$('dev').classList.remove('hide');JI.mapSlots=mapSlots;JI.devEnter=devEn
 layout();
 if(DEV&&Q.has('slots'))mapSlots(+Q.get('slots'),+Q.get('first')||0);
 texts();requestAnimationFrame(loop);
+// 0.17.0 App 版：原生存檔讀完之前「開始」先不能按（通常幾毫秒；最多等 4 秒，見 store.js.part）。原生那一份比較新（例如 localStorage 被系統清掉）→ 引擎、群島紀錄、語言照開機的步驟重新讀
+if(JFSTORE.native){$('bPlay').disabled=true;JFSTORE.ready.then(r=>{
+  if(r==='native'){loadAll();if(!qLang)LANG=canon(lsGet('jfgame.lang'))||'en';texts();}
+  $('bPlay').disabled=false;});}
 })();

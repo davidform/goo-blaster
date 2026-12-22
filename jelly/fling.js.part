@@ -110,7 +110,7 @@ const L={
    hints:'подсказка в комнате {0}',
    notes:'визитов: {0} · повторов пройденных комнат: {1}',notesAll:'{0} мин на островах с бросками · протяжек по экрану: {1}, за желе: {2}, клавиатура: {3}'}
 };
-const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};   // 無痕模式／iframe 可能整個擋掉 localStorage
+const lsGet=k=>JFSTORE.get(k);   // 0.17.0：存檔都走 store.js.part（網頁版＝localStorage；包成 App 時多寫一份到原生儲存）
 let LANG='en';   // 語言由 hub 統一決定（setLang）
 const T=(k,...a)=>(L[LANG][k]||L.en[k]||k).replace(/\{(\d)\}/g,(m,i)=>a[i]);
 
@@ -148,7 +148,7 @@ let {LEG,STS}=loadFrom(lsGet),ST=LEG;
 const SOF=id=>OWN[id]?STS[id]:LEG,KEYOF=id=>OWN[id]?'jfgame.'+id:SKEY;
 // ST＝目前這座島的紀錄（進島時跟 isle 一起換）；REC／saveST 都看它
 const REC=i=>ST.rooms[C.ROOMS[i].key];
-const saveST=()=>{try{localStorage.setItem(KEYOF(isle),JSON.stringify(ST))}catch(e){}};
+const saveST=()=>JFSTORE.set(KEYOF(isle),JSON.stringify(ST));
 
 const IDX={};C.ROOMS.forEach((d,i)=>{IDX[d.key]=i;});
 const gIdx=(id,i)=>IDX[SETS[id][i]];

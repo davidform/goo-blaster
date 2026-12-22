@@ -144,7 +144,7 @@ const L={
    hintBuddy:'Друзья держатся за руки. Обведи их вместе!',held:'Друзья — только вместе!',
    notes:'визитов: {0} · {1} мин · повторов пройденных комнат: {2} · кругов: {3} (мимо: {4}, разрезано: {5}, лопнуло: {6}) · уловов от 5: {7} · касание/мышь/перо: {8}'}
 };
-const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};   // 無痕模式／iframe 可能整個擋掉 localStorage
+const lsGet=k=>JFSTORE.get(k);   // 0.17.0：存檔都走 store.js.part（網頁版＝localStorage；包成 App 時多寫一份到原生儲存）
 let LANG='en';   // 語言由 hub 統一決定（setLang）
 const T=(k,...a)=>(L[LANG][k]||L.en[k]||k).replace(/\{(\d)\}/g,(m,i)=>a[i]);
 
@@ -170,7 +170,7 @@ function loadST(id,get){   // 0.15.0：get＝去哪裡讀存檔鍵的字（不�
 }
 const STS={};for(const id of Object.keys(SETS))STS[id]=loadST(id);
 let ST=STS[isle];   // 目前這座島的紀錄（換島時跟 isle 一起換）
-const saveST=()=>{try{localStorage.setItem(SKEY(isle),JSON.stringify(ST))}catch(e){}};
+const saveST=()=>JFSTORE.set(SKEY(isle),JSON.stringify(ST));
 
 // ---- 版面：房間放到最大，整個畫面都可以開始畫（跟《果凍彈彈》第二版一樣）----
 const cv=$('cv');const MAIN=cv.getContext('2d');let cx=MAIN;

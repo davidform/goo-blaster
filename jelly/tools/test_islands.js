@@ -4308,6 +4308,58 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
     });
   }
 
+  // 43) App 版的原生存檔（jelly 0.17.0；store.js.part）。包成 App 之後 WebView 的 localStorage 可能被系統清掉 → 外殼的 Preferences 才是真正的存檔、localStorage 只是快取。
+  //     Preferences 用假的外掛模擬：資料放在 Node 這邊（清掉 localStorage、重新整理都還在，跟真的一樣），每個呼叫都是非同步。「重新打開 App」＝重新整理同一頁。
+  //     a. 網頁版（沒有外殼）：不多寫任何鍵、「開始」一直能按
+  //     b. App：過一間、換語言 → Preferences 裡那一份跟 localStorage 逐字一樣；localStorage 整個清掉再打開 → 星星、語言、站在哪座島都回來，localStorage 也補回來
+  //     c. 寫進 Preferences 之前就被關掉（set 卡住）→ 再打開用 localStorage 的（比較新）、補寫回去；localStorage 被還原成舊的 → 用 Preferences 的
+  //     d. 用備份碼救回（刻意換成比較少的進度）→ Preferences 也換掉：清掉 localStorage 再打開是救回的進度，不會混回舊的
+  //     e. 讀完之前「開始」不能按（用座標真的點也沒用），讀完才能按、進度已經是對的
+  {
+    const nat43=()=>({db:{},get:0,set:0,mode:'ok',delay:0});
+    const openN=async(N,q)=>{const ctx=await b.newContext({viewport:{width:412,height:915}});
+      await ctx.exposeFunction('__ng',async k=>{N.get++;if(N.delay)await new Promise(r=>setTimeout(r,N.delay));return Object.prototype.hasOwnProperty.call(N.db,k)?N.db[k]:null;});
+      await ctx.exposeFunction('__ns',async(k,v)=>{N.set++;if(N.mode==='setHang')return new Promise(()=>{});N.db[k]=v;});
+      await ctx.addInitScript(`window.Capacitor={Plugins:{Preferences:{get:({key})=>window.__ng(key).then(value=>({value})),set:({key,value})=>window.__ns(key,value)}}};`);
+      const p=await ctx.newPage();p._errs=[];p.on('pageerror',e=>p._errs.push(e.message));p.on('console',m=>{if(m.type()==='error')p._errs.push(m.text())});
+      await p.goto(HTML+(q||''));await poll(p,()=>!!window.JI);return p;};
+    const boot=async p=>{await p.reload();await poll(p,()=>!!window.JI);return p.evaluate(async()=>({ready:await Promise.race([JFSTORE.ready,new Promise(r=>setTimeout(()=>r('never'),15000))]),dis:document.getElementById('bPlay').disabled,stars:JI.stars('fling'),lang:document.documentElement.lang,play:document.getElementById('bPlay').textContent,at:JI.at}));};
+    const LS=p=>p.evaluate(()=>{const m={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('jfgame.')&&k[7]!=='~')m[k]=localStorage.getItem(k);}return m;});
+    const DB=N=>{try{return JSON.parse(N.db.jfgame);}catch(e){return null;}},same=(a,c)=>!!a&&!!c&&JSON.stringify(Object.entries(a).sort())===JSON.stringify(Object.entries(c).sort());
+    const synced=async(p,N)=>{const t0=Date.now();for(;;){const d=DB(N),l=await LS(p),g=await p.evaluate(()=>JFSTORE.debug);if(d&&!g.dirty&&d.rev===g.rev&&same(d.m,l))return d;if(Date.now()-t0>8000)return null;await p.waitForTimeout(50);}};
+    const win=async(p,i,key)=>{await p.evaluate(i=>JI.enter('fling',i),i);if(!await poll(p,i=>JI.flow==='isle'&&JF.flow==='play',i))return false;for(const [a,pw] of ROUTES[key]){await poll(p,()=>JF.state.mode==='stuck');await p.evaluate(([a,pw])=>JF.shoot(a,pw),[a,pw]);await poll(p,()=>JF.state.mode!=='fly',null,12000);}
+      const r=await poll(p,()=>JF.flow==='won'&&!document.getElementById('sheet').classList.contains('hide'),null,6000);await p.evaluate(()=>JI.toMap());await toMapReady(p);return !!r;};
+    // a
+    {const p=await open(b,{width:412,height:915},'',{});const dis0=await p.evaluate(()=>document.getElementById('bPlay').disabled);await p.click('#bPlay');await toMapReady(p);const w=await win(p,0,'r1');
+      const r=await p.evaluate(async()=>({ready:await Promise.race([JFSTORE.ready,new Promise(r=>setTimeout(()=>r('never'),15000))]),native:JFSTORE.native,keys:Object.keys(localStorage).filter(k=>k.startsWith('jfgame')).sort(),stars:JI.stars('fling')}));
+      ok(!dis0&&w&&r.ready==='web'&&r.native===false&&r.stars===3&&r.keys.every(k=>!k.includes('~')&&k!=='jfgame')&&p._errs.length===0,'43a on the web (no app shell): the start button works at once and saving writes nothing but the same jfgame.* keys as before',JSON.stringify({dis0,w,r,errs:p._errs}));
+      await p.context().close();}
+    // b～d（同一台手機，一路接著玩）
+    {const N=nat43(),p=await openN(N);await p.click('#bPlay');await toMapReady(p);const w=await win(p,0,'r1');await pickLang(p,'ja');await hop(p,'loop');
+      const d1=await synced(p,N),old=await p.evaluate(()=>({...localStorage}));
+      ok(w&&!!d1&&d1.m['jfgame.lang']==='ja'&&Object.keys(d1.m).every(k=>k.startsWith('jfgame.')&&k[7]!=='~')&&JSON.parse(d1.m['jfgame.fling']).rooms.r1.best===3,'43b in the app, every save is also written to the native store (the whole progress, letter for letter the same as localStorage; language included)',JSON.stringify({w,rev:d1&&d1.rev,keys:d1&&Object.keys(d1.m),sets:N.set}));
+      await p.evaluate(()=>localStorage.clear());const B1=await boot(p),back=same(await LS(p),d1&&d1.m);await p.click('#bPlay');const m1=await toMapReady(p);const gl=await p.evaluate(()=>JI.at);
+      ok(B1.ready==='native'&&!B1.dis&&B1.stars===3&&B1.lang==='ja'&&B1.at==='loop'&&back&&!!m1&&gl==='loop','43b localStorage wiped by the system, app opened again: stars, language and the island you stood on are back, and localStorage is filled in again',JSON.stringify({B1,back,gl}));
+      N.mode='setHang';const w2=await win(p,1,'r2');const mid=DB(N);const B2=await boot(p);N.mode='ok';
+      // 重新打開那一次的補寫也被卡住（mode 在 boot 之後才改回來）→ 下一次存檔、或下一次打開會補上
+      const B3=await boot(p),d3=await synced(p,N);
+      ok(w2&&JSON.parse(mid.m['jfgame.fling']).rooms.r2.best===0&&B2.ready==='push'&&B2.stars===6&&B3.ready==='push'&&B3.stars===6&&!!d3&&JSON.parse(d3.m['jfgame.fling']).rooms.r2.best===3,'43c app killed before the native write finished: the newer localStorage copy is used and written to the native store later',JSON.stringify({w2,B2,B3,rev:[mid&&mid.rev,d3&&d3.rev]}));
+      const s0=N.set,B4=await boot(p),s1=N.set;
+      await p.evaluate(o=>{localStorage.clear();for(const k in o)localStorage.setItem(k,o[k]);},old);const B5=await boot(p);
+      ok(B4.ready==='same'&&B4.stars===6&&s1===s0&&B5.ready==='native'&&B5.stars===6,'43c nothing changed since last time: nothing is written; an old localStorage copy (restored by the system) loses to the newer native one',JSON.stringify({B4,sets:[s0,s1],B5}));
+      await p.click('#bPlay');await toMapReady(p);const code=await p.evaluate(()=>{const c=JI.backup.make();return {...c,keys:JI.backup.read(c.code).keys};});const w3=await win(p,2,'r3'),n9=await p.evaluate(()=>JI.stars('fling'));
+      await p.click('#bSet');await p.click('#kRestore');await p.fill('#kCode',code.code||'');await p.click('#kCheck');await p.click('#kYes');const n6=await poll(p,()=>JI.stars('fling')===6&&6);
+      const d6=await synced(p,N);await p.evaluate(()=>localStorage.clear());const B6=await boot(p);
+      ok(code.ok&&code.keys.every(k=>!k.includes('~'))&&w3&&n9===9&&n6===6&&!!d6&&JSON.parse(d6.m['jfgame.fling']).rooms.r3.best===0&&B6.ready==='native'&&B6.stars===6&&p._errs.length===0,'43d restoring a backup code replaces the native copy too: localStorage wiped afterwards, the restored progress comes back (not the replaced one)',JSON.stringify({keys:code.keys,w3,n9,n6,rev:d6&&d6.rev,B6,errs:p._errs}));
+      // e. 讀得慢
+      await p.evaluate(()=>localStorage.clear());N.delay=1500;await p.reload();await poll(p,()=>!!window.JI);
+      const q0=await p.evaluate(()=>{const e=document.getElementById('bPlay'),r=e.getBoundingClientRect();return {dis:e.disabled,x:r.left+r.width/2,y:r.top+r.height/2,st:JFSTORE.debug.state};});
+      await p.mouse.click(q0.x,q0.y);const f0=await p.evaluate(()=>({flow:JI.flow,st:JFSTORE.debug.state}));
+      const en=await poll(p,()=>!document.getElementById('bPlay').disabled&&{stars:JI.stars('fling'),lang:document.documentElement.lang});await p.mouse.click(q0.x,q0.y);const m2=await toMapReady(p);N.delay=0;
+      ok(q0.dis&&q0.st==='wait'&&f0.flow==='title'&&f0.st==='wait'&&!!en&&en.stars===6&&en.lang==='ja'&&!!m2&&p._errs.length===0,'43e while the native store is still being read the start button does nothing; once it is read the progress is already right and the button works',JSON.stringify({q0,f0,en,m2,errs:p._errs}));
+      await p.context().close();}
+  }
+
   // 10) 效能（CPU 節流 4 倍、dsf 1）：地圖上（浪花＋英雄在六座島之間跳（0.9.0 起含漂漂島；地圖會捲，目的地不在畫面裡就先 JI.camTo 過去），戴著會轉的螺旋槳帽）；兩種島各畫一次最重的情況
   //     0.11.0：加鏡子島 mi6（兩面鏡子、畫線時 3 條雙胞胎線）；0.12.0：加果凍膜島 f6（三片膜、拉著不放時預覽線穿過膜）；0.13.0：加手牽手島 bu6（4 條糖繩、預覽拆開一組時糖繩拉直＋閃）
   if(process.env.SKIP_PERF)console.log('SKIP perf (parallel run)');else{

@@ -284,6 +284,9 @@ body.wide #lgm .box{width:min(640px,100%)}body.wide #lgList{grid-template-column
   </div>
 </div>
 <div id="dev" class="hide"></div>
+<script id="store">
+/*STORE*/
+</script>
 <script id="fling-core">
 /*FLING_CORE*/
 </script>
