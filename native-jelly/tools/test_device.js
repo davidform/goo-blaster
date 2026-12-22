@@ -47,7 +47,10 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
   await p.evaluate(()=>JI.flow==='isle'&&JI.toMap());
   await sleep(1000);await sh('input keyevent 4');await sleep(1500);const gone=!(await front()),susp=await p.evaluate(()=>({hidden:document.hidden,audio:JI.audio().fling.state})).catch(e=>String(e));await shot('5-home');
   ok(gone,'7 the real back button on the map leaves the app',{susp,top:(await top())[0]});
+  const t7=Date.now(),quiet=await wait(p,()=>document.hidden&&Object.values(JI.audio()).every(a=>a.state!=='running'),null,15000);await shot('5-home');
+  ok(!!quiet,'7 in the background the page is hidden and the music stops',{afterMs:Date.now()-t7+1500,now:await p.evaluate(()=>({hidden:document.hidden,audio:JI.audio().fling})).catch(e=>String(e))});
   p=await start();const s1=await state(p);ok(s1.flow==='map'&&s1.stars===3,'7 opened again from the background: still on the map',s1);
+  ok(!!await wait(p,()=>!document.hidden&&JI.audio().fling.state==='running',null,8000),'7 opened again from the background: the music comes back');
   // 系統把 WebView 的儲存區清掉：只刪 localStorage，Preferences 不碰
   await sh(`am force-stop ${APP}`);await sleep(500);const ls=await sh(`run-as ${APP} find . -type d -name "Local Storage"`);await sh(`run-as ${APP} sh -c 'find . -type d -name "Local Storage" -exec rm -rf {} +'`);const ls2=await sh(`run-as ${APP} find . -type d -name "Local Storage"`);
   p=await start();const s2=await state(p);await sleep(1000);await shot('6-after-wipe');
