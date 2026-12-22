@@ -1814,6 +1814,73 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
         'hero standing on a still-locked Buddy Island (★0 save): camera on it, locked card, entering is refused (nothing saved), the big button hops to Fling Island',J1({r,v,c1,h2}));});
   }
 
+  // 37) 急件清單的順序、木琴猜「現在的和弦」的邊角（測試組補洞：01-team 第 25 條；主要的在 islands 第 42 節，做法、判準都一樣）
+  //     a. 換歌走「停著醒來就換」那條路（pendNow）：英雄在彈彈島 → 跳到圈圈島（彈系引擎停住＝hold）→ 再跳餅乾島。
+  //        island() 在 hold 的時候叫（E.theme(id,true)），新歌第一格照樣先排進急件；落地的音要排在它們後面（同 42a：停住排程計時器、清單清空才點、看 createBuffer 的順序）
+  //     b. 同一首歌的另一對島：風車 → 果凍膜（3/4 拍，半小節在第 3 格＝1.5 拍）；和弦剛換時要求跳島、落地還在這個和弦裡 → 落地當場算 0 個（同 42b，最多 3 頁）
+  {
+    const CPU=()=>{try{const a=fs.readFileSync('/proc/stat','utf8').split('\n')[0].trim().split(/\s+/).slice(1,9).map(Number);return {idle:a[3]+a[4],total:a.reduce((x,y)=>x+y,0)};}catch(e){return null;}};
+    const BUSY=(a,b)=>{if(!a||!b||b.total<=a.total)return false;return (b.idle-a.idle)/(b.total-a.total)<0.25;};   // 同 islands 的 PRE_BUSY
+    const HUB37=at=>JSON.stringify({v:1,at,opened:1,pick:['fling'],hops:0,cleared:{},mapN:10,unlocked:{wind:1,door:1,cookie:1,drift:1,pipe:1,mirror:1,film:1,buddy:1}});
+    const P37=`(()=>{const W=window,R=W.__p37={cb:[],on:false,tick:false,pin:true,inJ:false,jac:null,cur:false,st:[],pr:[],sx:[]};
+      const cb=BaseAudioContext.prototype.createBuffer;BaseAudioContext.prototype.createBuffer=function(ch,n){if(R.on&&ch===1&&(!R.jac||this===R.jac))R.cb.push(n);return cb.apply(this,arguments);};
+      const si=W.setInterval;W.setInterval=function(f,d,...a){if(d===25&&typeof f==='function'){const g=f;f=function(){if(R.tick)return;return g.apply(this,arguments);};}return si.call(this,f,d,...a);};
+      const os=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(w,...a){try{if(R.inJ)R.jac=this.context;if(R.cur&&this.buffer)R.st.push(this.buffer.length);}catch(e){}return os.call(this,w,...a);};
+      let A=null;Object.defineProperty(W,'JFAUDIO',{configurable:true,get(){return A;},set(v){A=v;
+        const bz=A.busy;A.busy=function(v){return bz.call(this,R.pin?true:v);};
+        const sx=A.sfx;A.sfx=function(n){const s0=A.stats(),d0=s0&&s0.warm?s0.warm.demand:0,u0=s0&&s0.warm?s0.warm.uj:null,k=R.st.length,c0=R.jac?R.jac.currentTime:null;
+          if(n==='stick'){R.on=false;R.cur=true;}R.inJ=true;
+          try{return sx.apply(this,arguments);}finally{R.inJ=false;R.cur=false;if(n==='stick'){const s1=A.stats();R.sx.push({dem:s1.warm.demand-d0,uj0:u0,uj:s1.warm.uj,c0,st:R.st.slice(k)});R.tick=false;}}};
+        if(A.prep){const pr=A.prep;A.prep=function(n,s){const s0=A.stats(),u0=s0&&s0.warm?s0.warm.uj:null,k0=R.cb.length,c0=R.jac?R.jac.currentTime:null,ah=s0?s0.ahead:null;
+          try{return pr.apply(this,arguments);}finally{const s1=A.stats();R.pr.push({n,u0,u1:s1&&s1.warm?s1.warm.uj:null,k0,c0,ah});}};}}});})();`;
+    const J=o=>JSON.stringify(o);
+    const mlen=(m,sr)=>Math.floor(sr*Math.min(1.5,0.45+300/(440*Math.pow(2,(m-69)/12))));
+    const kind=(n,sr)=>{if(n===Math.floor(sr*0.25))return 'th';if(n===Math.floor(sr*0.24))return 'su';for(let m=60;m<=98;m++)if(n===mlen(m,sr))return 'm'+m;return 'song';};
+    const boot=async at=>{const p=await open(b,{width:412,height:915},'',{seed:{'jfgame.hub':HUB37(at)},init:P37});
+      await p.evaluate(()=>JFAUDIO.busy(true));await p.click('#bPlay');await toMapReady(p);   // 開機那一批從頭就停著（之後 hub 叫的 busy(false) 也被釘住）
+      const run=await poll(p,()=>{const s=JFAUDIO.stats();return s&&s.bars>=1&&s.state==='running'&&!!__p37.jac&&{theme:s.theme};},null,8000);return {p,run};};
+    // a. pendNow：彈彈 → 圈圈（彈系引擎停住）→ 餅乾
+    {const {p,run}=await boot('fling');await hop(p,'loop');const onLoop=await poll(p,()=>JI.flow==='map'&&JI.at==='loop'&&{held:JFAUDIO.held,state:JFAUDIO.stats().state},null,8000);
+      await p.evaluate(([id,IV])=>{if(!new Function('id','return ('+IV+')(id)')(id))JI.camTo(id);},['cookie',INVIEW.toString()]);await frames(p,2);
+      await p.evaluate(()=>{__p37.tick=true;});
+      const idle=await poll(p,()=>{const s=JFAUDIO.stats();return s.warm.pq===0&&s.warm.uj===0&&{slices:s.warm.slices,theme:s.theme};},null,15000);
+      await p.evaluate(()=>{__p37.on=true;});const c0=CPU();
+      await p.click(BTN.cookie);
+      const L=await poll(p,()=>__p37.sx[0]||null,null,15000);const busy=BUSY(c0,CPU());
+      const sw=await poll(p,()=>{const e=JFAUDIO.stats().switchLog.slice(-1)[0];return e&&e.to==='cookie'&&e;},null,8000);   // 排程計時器落地才放開：換歌在落地之後
+      const r=await p.evaluate(()=>({cb:__p37.cb.slice(),pr:__p37.pr.find(x=>x.n==='stick')||null,sr:__p37.jac?__p37.jac.sampleRate:null}));
+      const q=r.pr,C=q?r.cb.slice(q.k0).map(n=>kind(n,r.sr)):[],song=C.filter(k=>k==='song').length,fs=C.findIndex(k=>k!=='song'),ls=C.lastIndexOf('song');
+      const drained=!!L&&L.uj0===0,order=C.length>0&&C[0]==='song'&&(fs<0||ls<fs),full=!drained||(!!q&&song===q.u0&&C.length-song>=2);
+      ok(!!run&&!!onLoop&&onLoop.held&&!!idle&&idle.slices===0&&!!q&&q.u0>=3&&!!L&&(order&&full||C.length===0&&busy)&&!!sw&&p._errs.length===0,
+        '37a switching songs on a fling-type engine that was on hold (wakes and switches on its first beat): the new song\'s first-beat notes are still rendered before the landing\'s stick sounds',
+        J({onLoop,idle,u0:q&&q.u0,done:C,drained,order,full,landing:L&&{dem:L.dem,uj0:L.uj0,uj:L.uj},switch:sw,busy,errs:p._errs}));
+      await p.context().close();}
+    // b. 風車 → 果凍膜（同一首歌、3/4 拍）
+    const AT37=({to,maxWait})=>new Promise(res=>{const A=JFAUDIO,R=__p37,ac=R.jac,s=A.stats(),th=A._themes[s.theme],S=th.song,bt=60/th.bpm,BAR=s.barLen;
+      const off=k=>Math.floor(k/2)*bt+(k%2?th.sw*bt:0),half=off(th.ns/2),L=s.switchLog||[],org=L.length?L[L.length-1].t:s.startShift.at;
+      const idx=n=>n<S.length?n:th.loopAt+(n-th.loopAt)%(S.length-th.loopAt);
+      const mk=pcs=>{const Ld=[];for(let m=60;m<=98;m++)if(pcs.includes(m%12))Ld.push(m);const i=Ld.findIndex(m=>m>=72);return Ld[i<0?0:i];};
+      let n=Math.max(0,Math.floor((ac.currentTime-org)/BAR));
+      const pick=()=>{for(;;n++){const tm=org+n*BAR+half;if(tm<ac.currentTime+0.02)continue;const X=S[idx(n)].ch[1],Y=S[idx(n+1)].ch[0];if(mk(X)!==mk(Y))return {n,bar:idx(n),tm,mx:mk(X),my:mk(Y)};}};
+      let T=pick();const t0=performance.now();
+      const f=()=>{const now=ac.currentTime;if(now>T.tm+0.1){n++;T=pick();}
+        if(now>=T.tm+0.005&&now<=T.tm+0.1){const s1=A.stats(),ah=s1.ahead,sl=s1.warm.slices;JI.hopTo(to);res({...T,at:now,ah,sl,half,sr:ac.sampleRate});return;}
+        if(performance.now()-t0>maxWait){res(null);return;}requestAnimationFrame(f);};
+      requestAnimationFrame(f);});
+    const B37=[];let BV=null;
+    for(let k=0;k<3&&!BV;k++){const {p,run}=await boot('wind');
+      await p.evaluate(([id,IV])=>{if(!new Function('id','return ('+IV+')(id)')(id))JI.camTo(id);},['film',INVIEW.toString()]);await frames(p,2);
+      const c0=CPU(),T=run&&run.theme==='wind'?await p.evaluate(AT37,{to:'film',maxWait:20000}):null;
+      const L=T?await poll(p,()=>__p37.sx[0]||null,null,15000):null;const busy=BUSY(c0,CPU());
+      const q=await p.evaluate(()=>__p37.pr.find(x=>x.n==='stick')||null);
+      const land=!!L&&L.c0!==null?+(L.c0+0.005-T.tm).toFixed(3):null,mar=!!L&&L.st.length===3?L.st[2]:null;
+      const valid=!!T&&T.sl===0&&!!q&&q.ah>0&&!!L&&mar===mlen(T.mx,T.sr)&&land!==null&&land<T.half-0.002;
+      const rec={try:k+1,T:T&&{bar:T.bar,mx:T.mx,my:T.my,late:+(T.at-T.tm).toFixed(3),ah:T.ah,sl:T.sl,half:+T.half.toFixed(3)},prep:q&&{u0:q.u0,u1:q.u1,ah:q.ah},landAfterChange:land,marimba:mar,
+        dem:L&&L.dem,uj:L&&L.uj,valid,busy,pass:valid&&(L.dem===0||busy&&L.uj>0),errs:p._errs.slice()};
+      B37.push(rec);if(valid)BV=rec;await p.context().close();}
+    ok(!!BV&&BV.pass&&B37.every(x=>x.errs.length===0),'37b Windmill → Jelly Film (same waltz, engine running): a hop asked right after a chord change and landing in that same chord renders nothing on demand',J(B37));
+  }
+
   // 34) 試玩紀錄移到開發面板的邊角（jelly 0.14.0；33 留給音樂組）。「看不到」的定義同 islands 第 38 節：沒有 #notes 這個元素，body 的文字節點和屬性
   //     （script／style 裡的字典不算）都沒有試玩紀錄的字。
   //     a. dev 參數的寫法：跟左上角 fps 小框 #dev 同一個開關（URLSearchParams.has('dev')：大小寫有分、值不管）——?dev=1、?dev、?dev=0、?dev=、?x=1&dev=1、

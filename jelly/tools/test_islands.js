@@ -2920,6 +2920,85 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
     await p.context().close();
   }
 
+  // 42) 急件清單的順序、木琴猜「現在的和弦」（測試組補洞：01-team 第 25 條。0.15.1 整合時製作人弄壞兩種，第 39、34 節都沒抓到；放在 34 後面＝同一條急件清單）
+  //     a. 換歌＋跳島：落地的 stick 要用的音（重擊、黏住、木琴）排在新歌第一格的音後面（0.15.1 的 E.prep 用 push：新歌第一格下一拍就要響）。
+  //        弄壞成「排最前面」（UJ.unshift）時，第 34 節只數「當場算了幾個」、第 39 節只看落地，都看不到順序——新歌第一格會晚三個音的計算時間（節流 4 倍約 40 ms）。
+  //        情境：英雄在彈彈島、引擎在跑、開機那一批停著（重擊／黏住／木琴都還沒算），真的點餅乾島（換歌＋落地都要排急件）。
+  //        決定性（不靠機率）：點之前先停住 25 ms 排程計時器（init script 包 setInterval；停著＝不排新的格、PQ 不會再進東西、也不會「快來不及只好當場算」），
+  //        等 PQ／急件清單清空才點；之後只有急件工作在算、一個接一個照清單的順序 → 算完的順序（引擎 put 的 createBuffer）＝急件清單的順序。
+  //        開機那一批從頭停著（開始前 busy(true)，再包 JFAUDIO.busy 釘住：hub 落地時的 busy(false) 也當成 true），不靠時機。
+  //        用 buffer 長度分辨：重擊 floor(sr×0.25)、黏住 floor(sr×0.24)、木琴照 S_marimba 的長度（60～98 每個音一種長度）＝落地的音；其他＝新歌的音
+  //        （餅乾島第一格：低音 floor(sr×0.95)、電鋼琴 floor(sr×1.1)；跟木琴的長度都不一樣）。
+  //        要過：prep 之後、落地之前算完的音，第一個是新歌的音、新歌的音全部在落地的音前面；落地前急件清單已經清空的話，新歌的音個數＝prep 前清單裡的個數、落地的音 ≥ 2 個。
+  //        CPU 滿了、落地之前一個都還沒算完才只記錄（同 39b 的規則）。
+  //     b. 同一首歌的兩座島互跳（糖果門 → 糖管：不換歌、引擎在跑、開機那一批釘住停著）：木琴的候選要有「現在的和弦」。
+  //        chordsAhead 從排程器的位置往前走（排程器領先現在約 0.13 秒），落地（0.75 秒後）還在現在這個和弦裡的話，只有「現在的和弦」那個候選對得上。
+  //        弄壞成不放現在的和弦時第 39 節看不到：39 測的都是冷引擎（還沒有現在的和弦）或換歌（落地在新歌裡）。
+  //        決定性：時間點照歌的資料算（JFAUDIO._themes＋stats() 的 startShift.at／barLen：起點、小節長、這首歌從第幾小節循環；不換歌、跳小節也照時間對齊），
+  //        挑「這個小節後半的和弦」跟「下一小節第一個和弦」木琴音不一樣的那一刻，在頁面裡照音訊時鐘等到和弦剛換（0.005～0.1 秒後）才叫 JI.hopTo（＝點島的 onclick；39 是真的點）。
+  //        落地後驗情境真的發生：真的放的木琴（buffer 長度）＝現在那個和弦的音、落地在下一個和弦之前、要求的那一刻排程器已經排過這個和弦（ahead > 0）、
+  //        開機那一批一片都沒算過（warm.slices＝0：木琴音只會由這一跳的急件算——不然「早就算好了」也會是 0）。
+  //        沒發生（掉幀掉到落地晚了、錯過那一刻）＝換一頁再來，最多 3 頁；3 頁都沒發生＝紅（沒測到就不能算過）。
+  //        判準同 39b：急件清單清空了還得當場算＝猜錯，不管 CPU 都紅；CPU 滿了、落地時急件還沒算完才只記錄。
+  {
+    const HUB42=at=>JSON.stringify({v:1,at,opened:1,pick:['fling'],hops:0,cleared:{},mapN:10,unlocked:{wind:1,door:1,cookie:1,drift:1,pipe:1,mirror:1,film:1,buddy:1}});
+    const P42=`(()=>{const W=window,R=W.__p42={cb:[],on:false,tick:false,pin:true,inJ:false,jac:null,cur:false,st:[],pr:[],sx:[]};
+      const cb=BaseAudioContext.prototype.createBuffer;BaseAudioContext.prototype.createBuffer=function(ch,n){if(R.on&&ch===1&&(!R.jac||this===R.jac))R.cb.push(n);return cb.apply(this,arguments);};
+      const si=W.setInterval;W.setInterval=function(f,d,...a){if(d===25&&typeof f==='function'){const g=f;f=function(){if(R.tick)return;return g.apply(this,arguments);};}return si.call(this,f,d,...a);};
+      const os=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(w,...a){try{if(R.inJ)R.jac=this.context;if(R.cur&&this.buffer)R.st.push(this.buffer.length);}catch(e){}return os.call(this,w,...a);};
+      let A=null;Object.defineProperty(W,'JFAUDIO',{configurable:true,get(){return A;},set(v){A=v;
+        const bz=A.busy;A.busy=function(v){return bz.call(this,R.pin?true:v);};
+        const sx=A.sfx;A.sfx=function(n){const s0=A.stats(),d0=s0&&s0.warm?s0.warm.demand:0,u0=s0&&s0.warm?s0.warm.uj:null,k=R.st.length,c0=R.jac?R.jac.currentTime:null;
+          if(n==='stick'){R.on=false;R.cur=true;}R.inJ=true;
+          try{return sx.apply(this,arguments);}finally{R.inJ=false;R.cur=false;if(n==='stick'){const s1=A.stats();R.sx.push({dem:s1.warm.demand-d0,uj0:u0,uj:s1.warm.uj,c0,st:R.st.slice(k)});R.tick=false;}}};
+        if(A.prep){const pr=A.prep;A.prep=function(n,s){const s0=A.stats(),u0=s0&&s0.warm?s0.warm.uj:null,k0=R.cb.length,c0=R.jac?R.jac.currentTime:null,ah=s0?s0.ahead:null;
+          try{return pr.apply(this,arguments);}finally{const s1=A.stats();R.pr.push({n,u0,u1:s1&&s1.warm?s1.warm.uj:null,k0,c0,ah});}};}}});})();`;
+    const mlen=(m,sr)=>Math.floor(sr*Math.min(1.5,0.45+300/(440*Math.pow(2,(m-69)/12))));   // S_marimba 的長度
+    const kind=(n,sr)=>{if(n===Math.floor(sr*0.25))return 'th';if(n===Math.floor(sr*0.24))return 'su';for(let m=60;m<=98;m++)if(n===mlen(m,sr))return 'm'+m;return 'song';};
+    const inView=(p,id)=>p.evaluate(([id,IV])=>{if(!new Function('id','return ('+IV+')(id)')(id))JI.camTo(id);},[id,INVIEW.toString()]);
+    const boot=async at=>{const p=await open(b,{width:412,height:915},'',{seed:{'jfgame.hub':HUB42(at)},init:P42});
+      await p.evaluate(()=>JFAUDIO.busy(true));await p.click('#bPlay');await toMapReady(p);   // 開機那一批從頭就停著（之後 hub 叫的 busy(false) 也被釘住）
+      const run=await poll(p,()=>{const s=JFAUDIO.stats();return s&&s.bars>=1&&s.state==='running'&&!!__p42.jac&&{theme:s.theme,left:s.warm.left};},null,8000);return {p,run};};
+    // a. 換歌＋跳島：急件清單的順序
+    {const {p,run}=await boot('fling');await inView(p,'cookie');await frames(p,2);
+      await p.evaluate(()=>{__p42.tick=true;});   // 先停排程計時器，再等 PQ／急件清單清空（急件工作自己會算完）
+      const idle=await poll(p,()=>{const s=JFAUDIO.stats();return s.warm.pq===0&&s.warm.uj===0&&{slices:s.warm.slices,theme:s.theme,left:s.warm.left};},null,15000);
+      await p.evaluate(()=>{__p42.on=true;});const c0=PRE_CPU();
+      await p.click(BTN.cookie);
+      const L=await poll(p,()=>__p42.sx[0]||null,null,15000);const cpu=PRE_BUSY(c0,PRE_CPU());
+      const r=await p.evaluate(()=>({cb:__p42.cb.slice(),pr:__p42.pr.find(x=>x.n==='stick')||null,sr:__p42.jac?__p42.jac.sampleRate:null,theme:JFAUDIO.stats().theme}));
+      const q=r.pr,C=q?r.cb.slice(q.k0).map(n=>kind(n,r.sr)):[],song=C.filter(k=>k==='song').length,fs=C.findIndex(k=>k!=='song'),ls=C.lastIndexOf('song');
+      const drained=!!L&&L.uj0===0,order=C.length>0&&C[0]==='song'&&(fs<0||ls<fs),full=!drained||(!!q&&song===q.u0&&C.length-song>=2);
+      ok(!!run&&!!idle&&idle.slices===0&&idle.theme==='fling'&&!!q&&q.u0>=3&&!!L&&(order&&full||C.length===0&&cpu.busy)&&p._errs.length===0,
+        '42a a hop that also switches songs: the new song\'s first-beat notes are rendered before the landing\'s stick sounds (urgent list order; scheduler paused, so completion order = list order)',
+        JSON.stringify({run,idle,u0:q&&q.u0,u1:q&&q.u1,done:C,drained,order,full,landing:L&&{dem:L.dem,uj0:L.uj0,uj:L.uj},theme:r.theme,cpu,errs:p._errs}));
+      await p.context().close();}
+    // b. 同一首歌的兩座島互跳：和弦剛換時要求跳島，落地還在這個和弦裡
+    //    在頁面裡跑：照音訊時鐘等到目標那一刻（錯過就換下一個目標），叫 JI.hopTo；回傳目標的時間、兩個和弦的木琴音
+    const AT42=({to,maxWait})=>new Promise(res=>{const A=JFAUDIO,R=__p42,ac=R.jac,s=A.stats(),th=A._themes[s.theme],S=th.song,bt=60/th.bpm,BAR=s.barLen;
+      const off=k=>Math.floor(k/2)*bt+(k%2?th.sw*bt:0),half=off(th.ns/2),L=s.switchLog||[],org=L.length?L[L.length-1].t:s.startShift.at;
+      const idx=n=>n<S.length?n:th.loopAt+(n-th.loopAt)%(S.length-th.loopAt);
+      const mk=pcs=>{const Ld=[];for(let m=60;m<=98;m++)if(pcs.includes(m%12))Ld.push(m);const i=Ld.findIndex(m=>m>=72);return Ld[i<0?0:i];};   // 跟 climbTone 同一個算法（climb＝0）
+      let n=Math.max(0,Math.floor((ac.currentTime-org)/BAR));
+      const pick=()=>{for(;;n++){const tm=org+n*BAR+half;if(tm<ac.currentTime+0.02)continue;const X=S[idx(n)].ch[1],Y=S[idx(n+1)].ch[0];if(mk(X)!==mk(Y))return {n,bar:idx(n),tm,mx:mk(X),my:mk(Y)};}};
+      let T=pick();const t0=performance.now();
+      const f=()=>{const now=ac.currentTime;if(now>T.tm+0.1){n++;T=pick();}
+        if(now>=T.tm+0.005&&now<=T.tm+0.1){const s1=A.stats(),ah=s1.ahead,sl=s1.warm.slices;JI.hopTo(to);res({...T,at:now,ah,sl,half,BAR,org,sr:ac.sampleRate,theme:s.theme});return;}
+        if(performance.now()-t0>maxWait){res(null);return;}requestAnimationFrame(f);};
+      requestAnimationFrame(f);});
+    const B42=[];let BV=null;
+    for(let k=0;k<3&&!BV;k++){const {p,run}=await boot('door');await inView(p,'pipe');await frames(p,2);
+      const c0=PRE_CPU(),T=run&&run.theme==='door'?await p.evaluate(AT42,{to:'pipe',maxWait:20000}):null;
+      const L=T?await poll(p,()=>__p42.sx[0]||null,null,15000):null;const cpu=PRE_BUSY(c0,PRE_CPU());
+      const q=await p.evaluate(()=>__p42.pr.find(x=>x.n==='stick')||null);
+      const land=!!L&&L.c0!==null?+(L.c0+0.005-T.tm).toFixed(3):null,mar=!!L&&L.st.length===3?L.st[2]:null;
+      const valid=!!T&&T.sl===0&&!!q&&q.ah>0&&!!L&&mar===mlen(T.mx,T.sr)&&mar!==mlen(T.my,T.sr)&&land!==null&&land<T.half-0.002;
+      const rec={try:k+1,T:T&&{bar:T.bar,mx:T.mx,my:T.my,late:+(T.at-T.tm).toFixed(3),ah:T.ah,sl:T.sl,half:+T.half.toFixed(3)},prep:q&&{u0:q.u0,u1:q.u1,ah:q.ah},landAfterChange:land,marimba:mar,
+        dem:L&&L.dem,uj:L&&L.uj,valid,cpu,pass:valid&&(L.dem===0||cpu.busy&&L.uj>0),errs:p._errs.slice()};
+      B42.push(rec);if(valid)BV=rec;await p.context().close();}
+    ok(!!BV&&BV.pass&&B42.every(x=>x.errs.length===0),'42b two islands sharing a song (Candy Door → Candy Pipe, engine running): a hop asked right after a chord change and landing in that same chord renders nothing on demand (the marimba for the current chord was queued)',JSON.stringify(B42));
+  }
+
   // 35) 第 10 座島：手牽手島（0.13.0，圈圈型；新東西「手牽手的軟糖」：同一組（中間一條糖繩）要整組都在同一個圈裡才抓得到；
   //     只圈到一部分＝那一組被糖繩拉住、留在原地（這一圈其他軟糖照樣抓）。房間完全靜止（跟鏡子島一樣 still），沒有亂數、沒有要等的時機）。
   //     用 ?dev=1&isle=buddy&room=N 或 GL.go(i,'buddy') 進去
