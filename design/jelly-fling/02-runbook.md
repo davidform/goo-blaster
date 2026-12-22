@@ -9,7 +9,7 @@
 
 ## 三輪測試（遊戲改動必跑；效能單獨跑）
 - **第一輪**：在 `jelly/` 裡兩支同時跑：
-  `SKIP_PERF=1 node tools/test_islands.js <輸出夾>` 與 `node tools/test_edge.js <輸出夾>`。0.16.0 時是 islands 613、edge 315 項。
+  `SKIP_PERF=1 node tools/test_islands.js <輸出夾>` 與 `node tools/test_edge.js <輸出夾>`。0.17.0 時是 islands 625、edge 332 項。
 - **第二輪**：針對改動自己寫破壞測試（mutation）：在 scratch 副本故意弄壞一處，只跑相關的節，要看到紅；同批一定放一份沒改的對照組。
   加手機實點：Playwright `devices['Pixel 7']`（視窗高 839，點超過的座標等於沒點）。附截圖。
 - **第三輪**：上面兩支各 3 份、6 支同時跑。⚠ 在 Claude Code 背景執行要把 timeout 設成 7200000：預設 30 分鐘上限會中途砍掉（0.16.0 第一次第三輪就這樣作廢）。
