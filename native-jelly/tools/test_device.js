@@ -15,7 +15,7 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
   const front=async()=>(await sh('dumpsys activity activities | grep -E "ResumedActivity"')).includes(APP+'/');
   const wait=async(p,f,a,ms)=>{const t=Date.now();for(;;){const v=await p.evaluate(f,a).catch(()=>null);if(v)return v;if(Date.now()-t>(ms||20000))return null;await sleep(100);}};
   const start=async()=>{await sh(`am start -W -n ${APP}/.MainActivity`);const v=await dev.webView({pkg:APP}),p=await v.page();
-    if(!p._j){p._j=1;p.on('pageerror',e=>errs.push(String(e)));p.on('console',m=>{if(m.type()==='error')errs.push(m.text()+' '+(m.location()||{}).url);});p.on('request',r=>{if(/^https?:/.test(r.url())&&new URL(r.url()).hostname!=='localhost')ext.push(r.url());});}
+    if(!p._j){p._j=1;p.on('pageerror',e=>errs.push(String(e)));/* WebView 自己會去要 /favicon.ico（404），跟遊戲無關 */p.on('console',m=>{if(m.type()==='error'&&!/\/favicon\.ico$/.test((m.location()||{}).url||''))errs.push(m.text()+' '+(m.location()||{}).url);});p.on('request',r=>{if(/^https?:/.test(r.url())&&new URL(r.url()).hostname!=='localhost')ext.push(r.url());});}
     await wait(p,()=>!!window.JI&&!!window.JFSTORE);return p;};
   const state=p=>p.evaluate(async()=>({native:JFSTORE.native,ready:await JFSTORE.ready,flow:JI.flow,stars:JI.stars('fling'),lang:document.documentElement.lang,at:JI.at,w:innerWidth,h:innerHeight}));
   // 用真的手指點（adb input tap）：DOM 座標 → 螢幕像素
@@ -27,6 +27,8 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
   await sh(`pm uninstall ${APP}`);execFileSync('adb',['install','-r',APK],{stdio:'inherit'});
   const pk=await sh(`dumpsys package ${APP}`);
   ok(pk.includes('versionName='+BUILD)&&/targetSdk=36/.test(pk),'2 installed: version name is the game version, target API 36',{v:/versionName=\S+/.exec(pk),c:/versionCode=\S+ .*targetSdk=\d+/.exec(pk)});
+  const perm=[...new Set((/requested permissions:([\s\S]*?)(?:install permissions|User 0)/.exec(pk)||['',''])[1].match(/[\w.]+\.[A-Z_]+/g)||[])];
+  ok(!perm.some(x=>x.startsWith('android.permission.')),'2 the app asks for no Android permission at all, not even the network',perm);
   let p=await start();const s0=await state(p);await sleep(1500);await shot('1-title');
   ok(s0.native&&s0.ready==='push'&&s0.stars===0&&s0.lang==='en','3 first start: the real Preferences plugin is found and answered',s0);
   await tap(p,'#bPlay');const m0=await wait(p,()=>JI.flow==='map',null,8000);await sleep(1500);await shot('2-map');

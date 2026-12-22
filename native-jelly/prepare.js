@@ -14,6 +14,8 @@ fs.rmSync(A,{recursive:true,force:true});run('add','android');
 // Play：2026/8/31 起新 App 要以 API 36 為目標（Capacitor 7 預設是 35）
 edit('variables.gradle',[[/compileSdkVersion = \d+/,'compileSdkVersion = 36'],[/targetSdkVersion = \d+/,'targetSdkVersion = 36']]);
 edit('app/build.gradle',[[/versionCode \d+/,`versionCode ${code}`],[/versionName "[^"]+"/,`versionName "${version}"`]]);
+// 遊戲完全離線：拿掉 Capacitor 範本預設的網路權限（家長在安裝頁看不到「網路」，App 也真的連不出去）
+edit('app/src/main/AndroidManifest.xml',[[/\n *<!-- Permissions -->\s*<uses-permission android:name="android\.permission\.INTERNET" \/>/,'']]);
 const act=path.join(A,'app/src/main/java',...id.split('.'),'MainActivity.java');if(!fs.existsSync(act))throw new Error('no '+act);
 fs.writeFileSync(act,fs.readFileSync(path.join(N,'android-src/MainActivity.java'),'utf8').replace('@APP_ID@',id));
 // 圖示：icon/ 裡做好的 PNG（tools/make_icons.js 從遊戲裡的英雄畫出來）；開場畫面＝Android 12 起系統自己用圖示做，舊手機用同一張
