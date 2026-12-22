@@ -4,7 +4,7 @@
 const {_android}=require('playwright-core');const fs=require('fs'),path=require('path'),crypto=require('crypto'),{execFileSync}=require('child_process');
 const cfg=require('../capacitor.config.json'),APP=cfg.appId,APK=path.resolve(process.argv[2]),OUT=path.resolve(process.argv[3]||'out');fs.mkdirSync(OUT,{recursive:true});
 const html=fs.readFileSync(path.join(__dirname,'../../jelly/index.html')),BUILD=/const BUILD='([^']+)'/.exec(html.toString())[1],sha=b=>crypto.createHash('sha256').update(b).digest('hex');
-let fail=0;const ok=(c,n,i)=>{console.log(c?'PASS':'FAIL',n,i===undefined?'':typeof i==='string'?i:JSON.stringify(i));if(!c)fail++;return c;};
+let fail=0,lastTap=null;const ok=(c,n,i)=>{console.log(c?'PASS':'FAIL',n,i===undefined?'':typeof i==='string'?i:JSON.stringify(i));if(!c)fail++;return c;};
 const sleep=t=>new Promise(r=>setTimeout(r,t));
 (async()=>{
   ok(sha(execFileSync('unzip',['-p',APK,'assets/public/index.html'],{maxBuffer:1<<26}))===sha(html),'1 the game inside the APK is byte for byte jelly/index.html',BUILD);
@@ -20,7 +20,8 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
   const state=p=>p.evaluate(async()=>({native:JFSTORE.native,ready:await JFSTORE.ready,flow:JI.flow,stars:JI.stars('fling'),lang:document.documentElement.lang,at:JI.at,w:innerWidth,h:innerHeight}));
   // 用真的手指點（adb input tap）：DOM 座標 → 螢幕像素
   const tap=async(p,sel)=>{const r=await p.evaluate(s=>{const b=document.querySelector(s).getBoundingClientRect();return {x:b.left+b.width/2,y:b.top+b.height/2,d:devicePixelRatio};},sel);
-    const o=await inset();await sh(`input tap ${Math.round(r.x*r.d+o.x)} ${Math.round(r.y*r.d+o.y)}`);};
+    await p.evaluate(()=>{window.__tap=[];if(!window.__tapOn){window.__tapOn=1;for(const t of ['pointerdown','pointercancel','click'])addEventListener(t,e=>__tap.push([t,Math.round(e.clientX),Math.round(e.clientY),e.target.id||e.target.tagName]),true);}});
+    const o=await inset(),x=Math.round(r.x*r.d+o.x),y=Math.round(r.y*r.d+o.y);await sh(`input tap ${x} ${y}`);await sleep(1500);lastTap={x,y,d:r.d,inset:o,focus:(await sh('dumpsys window | grep mCurrentFocus')).slice(0,160),got:await p.evaluate(()=>window.__tap),errs};};
   // WebView 在螢幕上的左上角（避開瀏海時不是 0,0）
   const inset=async()=>{const x=await sh(`uiautomator dump /sdcard/u.xml >/dev/null 2>&1; cat /sdcard/u.xml`);const m=/class="android\.webkit\.WebView"[^>]*bounds="\[(\d+),(\d+)\]/.exec(x);return m?{x:+m[1],y:+m[2]}:{x:0,y:0};};
   await sh('settings put secure immersive_mode_confirmations confirmed');   // 系統第一次進全螢幕會蓋一張「怎麼離開全螢幕」的說明（每支手機一次），會把第一下點擊吃掉
@@ -37,7 +38,8 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
   let p=await start();const s0=await state(p);await sleep(1500);await shot('1-title');
   ok(s0.native&&s0.ready==='push'&&s0.stars===0&&s0.lang==='en','3 first start: the real Preferences plugin is found and answered',s0);
   await tap(p,'#bPlay');const m0=await wait(p,()=>JI.flow==='map',null,8000);await sleep(1500);await shot('2-map');
-  const au=await p.evaluate(()=>JI.audio().fling);ok(!!m0&&au.state==='running','4 a real finger tap on Start opens the map and the audio engine runs',{m0,au});
+  const au=await p.evaluate(()=>JI.audio().fling);ok(!!m0&&au.state==='running','4 a real finger tap on Start opens the map and the audio engine runs',m0?{m0,au}:{m0,au,lastTap});
+  if(!m0){await p.evaluate(()=>document.getElementById('bPlay').click());await wait(p,()=>JI.flow==='map');console.log('   (went on with a scripted click)');}
   await tap(p,'#cGo');const in1=await wait(p,()=>JI.flow==='isle'&&JF.state.mode==='stuck');await sleep(2500);await shot('3-room');
   for(const [a,w] of [[272,0.9],[280,0.72]]){await wait(p,()=>JF.state.mode==='stuck');await p.evaluate(([a,w])=>JF.shoot(a,w),[a,w]);await wait(p,()=>JF.state.mode!=='fly');}
   const won=await wait(p,()=>JF.flow==='won'&&!document.getElementById('sheet').classList.contains('hide'));await sleep(1200);await shot('4-won');
