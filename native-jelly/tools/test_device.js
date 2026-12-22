@@ -25,6 +25,7 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
   // WebView 在螢幕上的左上角（避開瀏海時不是 0,0）
   const inset=async()=>{const x=await sh(`uiautomator dump /sdcard/u.xml >/dev/null 2>&1; cat /sdcard/u.xml`);const m=/class="android\.webkit\.WebView"[^>]*bounds="\[(\d+),(\d+)\]/.exec(x);return m?{x:+m[1],y:+m[2]}:{x:0,y:0};};
   await sh('settings put secure immersive_mode_confirmations confirmed');   // 系統第一次進全螢幕會蓋一張「怎麼離開全螢幕」的說明（每支手機一次），會把第一下點擊吃掉
+  await sh('cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural');await sleep(6000);   // 手勢導覽要在開 App 之前切：Android 12 中途切換會把整個畫面重建
   await sh(`pm uninstall ${APP}`);execFileSync('adb',['install','-r',APK],{stdio:'inherit'});
   const pk=await sh(`dumpsys package ${APP}`);
   ok(pk.includes('versionName='+BUILD)&&/targetSdk=36/.test(pk),'2 installed: version name is the game version, target API 36',{v:/versionName=\S+/.exec(pk),c:/versionCode=\S+ .*targetSdk=\d+/.exec(pk)});
@@ -48,7 +49,7 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
   await sh('input keyevent 4');const b1=await wait(p,()=>JI.flow==='map');ok(!!b1&&await front(),'6 the real back button: finished room -> map, the app stays open');
   await sleep(1000);await p.evaluate(()=>JI.enter('fling',1));await wait(p,()=>JI.flow==='isle');await sh('input keyevent 4');ok(!!await wait(p,()=>JI.flow==='map')&&await front(),'6 the real back button: playing -> map, the app stays open');
   // 邊緣滑手勢（Android 的「返回」手勢）：孩子在邊緣拉彈弓，第一下只會叫出導覽列、不會離開房間；馬上再滑一次才是返回
-  await sh('cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural');await sleep(4000);await p.evaluate(()=>JI.enter('fling',1));await wait(p,()=>JI.flow==='isle'&&JF.state.mode==='stuck');await sleep(1500);
+  await p.evaluate(()=>JI.enter('fling',1));await wait(p,()=>JI.flow==='isle'&&JF.state.mode==='stuck');await sleep(1500);
   const [W,Hh]=/(\d+)x(\d+)/.exec(await sh('wm size')).slice(1).map(Number),edge=async()=>{await sh(`input swipe 2 ${Hh>>1} ${W>>1} ${Hh>>1} 200`);await sleep(600);return p.evaluate(()=>JI.flow);};
   const e1=await edge(),e2=await edge(),nav=await sh('settings get secure navigation_mode');ok(nav==='2'&&e1==='isle'&&e2==='map'&&await front(),'6 gesture navigation: the first swipe from the edge does not leave the room, a second one right after goes back to the map',{nav,e1,e2});
   await p.evaluate(()=>JI.flow==='isle'&&JI.toMap());
