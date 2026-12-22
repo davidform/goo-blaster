@@ -3,6 +3,6 @@
   "appName": "Jelly Fling",
   "webDir": "www",
   "backgroundColor": "#123a5e",
-  "android": { "allowMixedContent": false, "adjustMarginsForEdgeToEdge": "force" },
-  "server": { "androidScheme": "https" }
+  "android": { "allowMixedContent": false, "adjustMarginsForEdgeToEdge": "force", "minWebViewVersion": 87 },
+  "server": { "androidScheme": "https", "errorPath": "update.html" }
 }

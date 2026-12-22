@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Jelly Fling</title>
+<style>html,body{margin:0;height:100%}body{background:#123a5e;color:#fff;font:20px/1.5 sans-serif;text-align:center}.w{max-width:480px;margin:0 auto;padding:22% 24px 0}h1{font-size:30px;margin:0 0 16px}p{margin:0}</style></head>
+<body><div class="w"><h1>Jelly Fling</h1><p id="t"></p></div>
+<script>
+// 瀏覽器核心（Android System WebView）太舊、畫不出遊戲時才會看到這一頁（capacitor.config.json：minWebViewVersion、errorPath）。語法刻意寫得很舊
+var L={en:'Please update "Android System WebView" in the Play Store, then open the game again.','zh-Hant':'請到 Play 商店更新「Android System WebView」，再重新打開遊戲。','zh-Hans':'请到 Play 商店更新“Android System WebView”，再重新打开游戏。',
+ja:'Playストアで「Android System WebView」を更新してから、もう一度ゲームを開いてください。',ko:'Play 스토어에서 "Android System WebView"를 업데이트한 뒤 게임을 다시 열어 주세요.',de:'Bitte aktualisiere „Android System WebView“ im Play Store und öffne das Spiel dann erneut.',
+fr:'Mets à jour « Android System WebView » dans le Play Store, puis rouvre le jeu.',es:'Actualiza «Android System WebView» en Play Store y vuelve a abrir el juego.',it:'Aggiorna "Android System WebView" nel Play Store, poi riapri il gioco.',
+pt:'Atualize o "Android System WebView" na Play Store e abra o jogo de novo.',ru:'Обновите «Android System WebView» в Play Маркете и снова откройте игру.'};
+var n=(navigator.language||'en'),k=/^zh/i.test(n)?(/hant|tw|hk|mo/i.test(n)?'zh-Hant':'zh-Hans'):n.slice(0,2).toLowerCase();if(!L[k])k='en';
+document.documentElement.lang=k;document.getElementById('t').appendChild(document.createTextNode(L[k]));
+</script></body></html>

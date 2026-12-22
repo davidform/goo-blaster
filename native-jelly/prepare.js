@@ -10,9 +10,10 @@ const version=m.slice(1).join('.'),code=+m[1]*10000+ +m[2]*100+ +m[3];   // 0.18
 const run=(...a)=>execFileSync('npx',['cap',...a],{cwd:N,stdio:'inherit'});
 const edit=(f,pairs)=>{f=path.join(A,f);let s=fs.readFileSync(f,'utf8');for(const [re,to] of pairs){const n=(s.match(new RegExp(re.source,re.flags.replace('g','')+'g'))||[]).length;if(n!==1)throw new Error(`${f}: ${re} matched ${n} times`);s=s.replace(re,to);}fs.writeFileSync(f,s);};
 fs.rmSync(path.join(N,'www'),{recursive:true,force:true});fs.mkdirSync(path.join(N,'www'));fs.writeFileSync(path.join(N,'www/index.html'),html);
+fs.copyFileSync(path.join(N,'update.html'),path.join(N,'www/update.html'));   // 瀏覽器核心太舊（＜87：CSS 的 inset 還沒有，畫面會散掉）才會看到
 fs.rmSync(A,{recursive:true,force:true});run('add','android');
-// Play：2026/8/31 起新 App 要以 API 36 為目標（Capacitor 7 預設是 35）
-edit('variables.gradle',[[/compileSdkVersion = \d+/,'compileSdkVersion = 36'],[/targetSdkVersion = \d+/,'targetSdkVersion = 36']]);
+// Play：2026/8/31 起新 App 要以 API 36 為目標（Capacitor 7 預設是 35）；最低 Android 8
+edit('variables.gradle',[[/minSdkVersion = \d+/,'minSdkVersion = 26'],[/compileSdkVersion = \d+/,'compileSdkVersion = 36'],[/targetSdkVersion = \d+/,'targetSdkVersion = 36']]);
 edit('app/build.gradle',[[/versionCode \d+/,`versionCode ${code}`],[/versionName "[^"]+"/,`versionName "${version}"`]]);
 // 遊戲完全離線：拿掉 Capacitor 範本預設的網路權限（家長在安裝頁看不到「網路」，App 也真的連不出去）
 edit('app/src/main/AndroidManifest.xml',[[/\n *<!-- Permissions -->\s*<uses-permission android:name="android\.permission\.INTERNET" \/>/,'']]);

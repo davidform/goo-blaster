@@ -41,15 +41,30 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging out/*.apk | grep -E "^package|targetSdk|^uses-permission|application-label:|launchable" | tee out/badging.txt
       - uses: actions/upload-artifact@v4
         with: { name: jelly-fling-debug-apk, path: out, retention-days: 30 }
-      - name: 模擬器（Android 16）
+  device:
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # 36＝Android 16（目標版本）；31＝Android 12（出廠核心 91，要正常）；30＝Android 11（出廠核心 83，要看到「請更新」）
+        api: [36, 31, 30]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { name: jelly-fling-debug-apk, path: out }
+      - name: 模擬器
         timeout-minutes: 12
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
           export ANDROID_AVD_HOME="$HOME/.android/avd" && mkdir -p "$ANDROID_AVD_HOME"
-          (yes || true) | sdkmanager --install emulator platform-tools 'system-images;android-36;google_apis;x86_64' | tail -3
-          echo no | avdmanager create avd -n t -k 'system-images;android-36;google_apis;x86_64' -d pixel_7
+          (yes || true) | sdkmanager --install emulator platform-tools 'system-images;android-${{ matrix.api }};google_apis;x86_64' | tail -3
+          echo no | avdmanager create avd -n t -k 'system-images;android-${{ matrix.api }};google_apis;x86_64' -d pixel_7
           emulator -list-avds; emulator -accel-check || true; df -h / | tail -1
           nohup emulator -avd t -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 4096 -cores 4 > emulator.log 2>&1 &
           timeout 120 adb wait-for-device || { cat emulator.log; exit 1; }
@@ -81,4 +96,4 @@ jobs:
           PY
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: jelly-fling-device-test, path: shots, retention-days: 30 }
+        with: { name: 'jelly-fling-device-test-${{ matrix.api }}', path: shots, retention-days: 30 }
