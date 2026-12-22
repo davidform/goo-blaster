@@ -1,0 +1,65 @@
+# 《果凍彈彈》Android 測試安裝檔：建 debug APK，在模擬器上真的裝、真的玩一間、真的按返回鍵。
+# 不簽正式版、不上傳到任何商店；安裝檔只放在這次執行的 Artifacts（30 天）。
+name: Jelly Fling Android test build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['native-jelly/**', '.github/workflows/jelly-android.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jelly-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: SDK 36
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-36' 'build-tools;36.0.0' >/dev/null
+      - name: 做出 Android 專案
+        working-directory: native-jelly
+        run: npm ci && node prepare.js
+      - name: 建 debug APK
+        working-directory: native-jelly/android
+        run: ./gradlew --no-daemon assembleDebug
+      - name: 收好安裝檔
+        run: |
+          mkdir -p out && v=$(grep -o "const BUILD='[^']*'" jelly/index.html | cut -d"'" -f2)
+          cp native-jelly/android/app/build/outputs/apk/debug/app-debug.apk "out/jelly-fling-$v-debug.apk"
+          (cd out && sha256sum *.apk | tee sha256.txt)
+          "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging out/*.apk | grep -E "^package|targetSdk|^uses-permission|application-label:|launchable" | tee out/badging.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: jelly-fling-debug-apk, path: out, retention-days: 30 }
+      - name: 模擬器（Android 16）
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          B="$ANDROID_HOME/cmdline-tools/latest/bin"; yes | "$B/sdkmanager" --install emulator platform-tools 'system-images;android-36;google_apis;x86_64' >/dev/null
+          echo no | "$B/avdmanager" create avd -n t -k 'system-images;android-36;google_apis;x86_64' -d pixel_7
+          nohup "$ANDROID_HOME/emulator/emulator" -avd t -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 4096 -cores 4 > emulator.log 2>&1 &
+          "$ANDROID_HOME/platform-tools/adb" wait-for-device
+          timeout 600 "$ANDROID_HOME/platform-tools/adb" shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          "$ANDROID_HOME/platform-tools/adb" shell input keyevent 82
+      - name: 真的裝、真的玩
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          mkdir -p t && (cd t && npm init -y >/dev/null && npm i playwright-core@1.56.0 >/dev/null)
+          adb shell settings put global window_animation_scale 0
+          NODE_PATH="$PWD/t/node_modules" timeout 900 node native-jelly/tools/test_device.js out/*.apk shots
+      - if: always()
+        run: |
+          mkdir -p shots; "$ANDROID_HOME/platform-tools/adb" logcat -d > shots/logcat.txt || true; tail -50 emulator.log > shots/emulator.txt || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: jelly-fling-device-test, path: shots, retention-days: 30 }

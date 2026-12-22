@@ -1,0 +1,25 @@
+// 做出 Android 專案（native-jelly/android，不進 git）。先跑 npm ci。
+// 用法：node prepare.js            → 從頭做一份 android/（舊的會先刪掉）
+// 遊戲版本、appId、名字、SDK 等級都在這裡一次設定好，不要手改 android/ 裡面的檔案。
+const fs=require('fs'),path=require('path'),crypto=require('crypto'),{execFileSync}=require('child_process');
+const N=__dirname,R=path.join(N,'..'),A=path.join(N,'android');
+const cfg=JSON.parse(fs.readFileSync(path.join(N,'capacitor.config.json'),'utf8')),id=cfg.appId;
+const html=fs.readFileSync(path.join(R,'jelly/index.html'));
+const m=/const BUILD='(\d+)\.(\d+)\.(\d+)'/.exec(html.toString('utf8'));if(!m)throw new Error('jelly/index.html: no BUILD');
+const version=m.slice(1).join('.'),code=+m[1]*10000+ +m[2]*100+ +m[3];   // 0.18.0 → 1800；1.0.0 → 10000。Play 只收越來越大的號碼
+const run=(...a)=>execFileSync('npx',['cap',...a],{cwd:N,stdio:'inherit'});
+const edit=(f,pairs)=>{f=path.join(A,f);let s=fs.readFileSync(f,'utf8');for(const [re,to] of pairs){const n=(s.match(new RegExp(re.source,re.flags.replace('g','')+'g'))||[]).length;if(n!==1)throw new Error(`${f}: ${re} matched ${n} times`);s=s.replace(re,to);}fs.writeFileSync(f,s);};
+fs.rmSync(path.join(N,'www'),{recursive:true,force:true});fs.mkdirSync(path.join(N,'www'));fs.writeFileSync(path.join(N,'www/index.html'),html);
+fs.rmSync(A,{recursive:true,force:true});run('add','android');
+// Play：2026/8/31 起新 App 要以 API 36 為目標（Capacitor 7 預設是 35）
+edit('variables.gradle',[[/compileSdkVersion = \d+/,'compileSdkVersion = 36'],[/targetSdkVersion = \d+/,'targetSdkVersion = 36']]);
+edit('app/build.gradle',[[/versionCode \d+/,`versionCode ${code}`],[/versionName "[^"]+"/,`versionName "${version}"`]]);
+const act=path.join(A,'app/src/main/java',...id.split('.'),'MainActivity.java');if(!fs.existsSync(act))throw new Error('no '+act);
+fs.writeFileSync(act,fs.readFileSync(path.join(N,'android-src/MainActivity.java'),'utf8').replace('@APP_ID@',id));
+// 圖示：icon/ 裡做好的 PNG（tools/make_icons.js 從遊戲裡的英雄畫出來）；開場畫面＝Android 12 起系統自己用圖示做，舊手機用同一張
+const res=path.join(A,'app/src/main/res'),D={mdpi:1,hdpi:1.5,xhdpi:2,xxhdpi:3,xxxhdpi:4};
+for(const d in D)for(const [src,out] of [['launcher','ic_launcher'],['launcher','ic_launcher_round'],['foreground','ic_launcher_foreground']])fs.copyFileSync(path.join(N,'icon',`${src}-${d}.png`),path.join(res,'mipmap-'+d,out+'.png'));
+fs.writeFileSync(path.join(res,'values/ic_launcher_background.xml'),'<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#FFD0E5</color>\n</resources>\n');
+for(const f of fs.readdirSync(res))if(/^drawable-(land|port)-/.test(f))fs.rmSync(path.join(res,f),{recursive:true});fs.rmSync(path.join(res,'drawable/splash.png'));
+fs.writeFileSync(path.join(res,'drawable/splash.xml'),'<?xml version="1.0" encoding="utf-8"?>\n<layer-list xmlns:android="http://schemas.android.com/apk/res/android">\n    <item android:drawable="@color/ic_launcher_background"/>\n    <item android:gravity="center" android:drawable="@mipmap/ic_launcher_foreground"/>\n</layer-list>\n');
+console.log(JSON.stringify({appId:id,version,code,sha256:crypto.createHash('sha256').update(html).digest('hex')}));

@@ -1,0 +1,23 @@
+# 果凍彈彈的 Android 外殼
+
+`jelly/index.html` 原封不動包進 Capacitor 7。舊遊戲 GOO BLASTER 的外殼在 `native/`，兩邊互不相干。
+
+| 檔案 | 做什麼 |
+|---|---|
+| `capacitor.config.json` | appId（**暫定** `com.demjastudio.jellyfling`，要負責人點頭；上架之後不能再改）、名字 |
+| `prepare.js` | 從頭做出 `android/`（不進 git）：版本號照遊戲的 `BUILD`、目標 API 36、圖示、全螢幕 |
+| `android-src/MainActivity.java` | 全螢幕，邊緣滑第一下只叫出導覽列，孩子拉彈弓不會誤觸「返回」 |
+| `icon/`、`tools/make_icons.js` | 圖示草稿，用遊戲裡的英雄畫的 |
+| `tools/test_device.js` | 在真的 Android 上裝、玩一間、按返回鍵、清掉 localStorage 再打開（只能用在測試機） |
+
+## 建測試安裝檔
+- **GitHub**：推到 `claude/**` 而且動到這個資料夾就會自動建（`.github/workflows/jelly-android.yml`），也可以在 Actions 頁手動按。安裝檔在那次執行的 Artifacts。
+- **自己的電腦**（要 JDK 21、Android SDK 36、Node 22）：
+
+```bash
+cd native-jelly && npm ci && node prepare.js && cd android && ./gradlew assembleDebug
+```
+
+## 這裡刻意沒有的
+- **正式簽章、AAB、送審**：金鑰只能由負責人保管，不進 repo、不進 GitHub。
+- 測試安裝檔用的是當次自動產生的測試金鑰，跟正式版不能互相更新；測試機裝正式版之前要先移除。

@@ -1,0 +1,51 @@
+// 在真的 Android（模擬器或手機）上驗安裝檔：真的外掛、真的存檔、真的返回鍵。只看遊戲自己的狀態，不改紀錄以外的東西。
+// ⚠ 會把這個 App 的 localStorage 刪掉（模擬系統清快取），也會通關第 1 間 → 只能用在測試機、測試安裝檔（debug）。
+// 用法：node tools/test_device.js <apk> [輸出資料夾]（手機已經用 adb 連上、只有一台）
+const {_android}=require('playwright-core');const fs=require('fs'),path=require('path'),crypto=require('crypto'),{execFileSync}=require('child_process');
+const cfg=require('../capacitor.config.json'),APP=cfg.appId,APK=path.resolve(process.argv[2]),OUT=path.resolve(process.argv[3]||'out');fs.mkdirSync(OUT,{recursive:true});
+const html=fs.readFileSync(path.join(__dirname,'../../jelly/index.html')),BUILD=/const BUILD='([^']+)'/.exec(html.toString())[1],sha=b=>crypto.createHash('sha256').update(b).digest('hex');
+let fail=0;const ok=(c,n,i)=>{console.log(c?'PASS':'FAIL',n,i===undefined?'':typeof i==='string'?i:JSON.stringify(i));if(!c)fail++;return c;};
+const sleep=t=>new Promise(r=>setTimeout(r,t));
+(async()=>{
+  ok(sha(execFileSync('unzip',['-p',APK,'assets/public/index.html'],{maxBuffer:1<<26}))===sha(html),'1 the game inside the APK is byte for byte jelly/index.html',BUILD);
+  const [dev]=await _android.devices();if(!dev)throw new Error('no device');dev.setDefaultTimeout(90000);
+  const sh=async c=>(await dev.shell(c)).toString().trim(),errs=[],ext=[];
+  const shot=async n=>{fs.writeFileSync(path.join(OUT,n+'.png'),await dev.screenshot());};
+  const top=async()=>/(?:topResumedActivity|mResumedActivity|ResumedActivity).*/.exec(await sh('dumpsys activity activities | grep -E "ResumedActivity" | head -3'))||[''];
+  const front=async()=>(await sh('dumpsys activity activities | grep -E "ResumedActivity"')).includes(APP+'/');
+  const wait=async(p,f,a,ms)=>{const t=Date.now();for(;;){const v=await p.evaluate(f,a).catch(()=>null);if(v)return v;if(Date.now()-t>(ms||20000))return null;await sleep(100);}};
+  const start=async()=>{await sh(`am start -W -n ${APP}/.MainActivity`);const v=await dev.webView({pkg:APP}),p=await v.page();
+    if(!p._j){p._j=1;p.on('pageerror',e=>errs.push(String(e)));p.on('console',m=>{if(m.type()==='error')errs.push(m.text());});p.on('request',r=>{if(/^https?:/.test(r.url())&&new URL(r.url()).hostname!=='localhost')ext.push(r.url());});}
+    await wait(p,()=>!!window.JI&&!!window.JFSTORE);return p;};
+  const state=p=>p.evaluate(async()=>({native:JFSTORE.native,ready:await JFSTORE.ready,flow:JI.flow,stars:JI.stars('fling'),lang:document.documentElement.lang,at:JI.at,w:innerWidth,h:innerHeight}));
+  // 用真的手指點（adb input tap）：DOM 座標 → 螢幕像素
+  const tap=async(p,sel)=>{const r=await p.evaluate(s=>{const b=document.querySelector(s).getBoundingClientRect();return {x:b.left+b.width/2,y:b.top+b.height/2,d:devicePixelRatio};},sel);
+    const o=await inset();await sh(`input tap ${Math.round(r.x*r.d+o.x)} ${Math.round(r.y*r.d+o.y)}`);};
+  // WebView 在螢幕上的左上角（避開瀏海時不是 0,0）
+  const inset=async()=>{const x=await sh(`uiautomator dump /sdcard/u.xml >/dev/null 2>&1; cat /sdcard/u.xml`);const m=/class="android\.webkit\.WebView"[^>]*bounds="\[(\d+),(\d+)\]/.exec(x);return m?{x:+m[1],y:+m[2]}:{x:0,y:0};};
+  await sh(`pm uninstall ${APP}`);execFileSync('adb',['install','-r',APK],{stdio:'inherit'});
+  const pk=await sh(`dumpsys package ${APP}`);
+  ok(pk.includes('versionName='+BUILD)&&/targetSdk=36/.test(pk),'2 installed: version name is the game version, target API 36',{v:/versionName=\S+/.exec(pk),c:/versionCode=\S+ .*targetSdk=\d+/.exec(pk)});
+  let p=await start();const s0=await state(p);await sleep(1500);await shot('1-title');
+  ok(s0.native&&s0.ready==='push'&&s0.stars===0&&s0.lang==='en','3 first start: the real Preferences plugin is found and answered',s0);
+  await tap(p,'#bPlay');const m0=await wait(p,()=>JI.flow==='map');await sleep(1500);await shot('2-map');
+  const au=await p.evaluate(()=>JI.audio().fling);ok(!!m0&&au.state==='running','4 a real finger tap on Start opens the map and the audio engine runs',{m0,au});
+  await tap(p,'#cGo');const in1=await wait(p,()=>JI.flow==='isle'&&JF.state.mode==='stuck');await sleep(500);await shot('3-room');
+  for(const [a,w] of [[272,0.9],[280,0.72]]){await wait(p,()=>JF.state.mode==='stuck');await p.evaluate(([a,w])=>JF.shoot(a,w),[a,w]);await wait(p,()=>JF.state.mode!=='fly');}
+  const won=await wait(p,()=>JF.flow==='won'&&!document.getElementById('sheet').classList.contains('hide'));await sleep(1200);await shot('4-won');
+  const xml=await sh(`run-as ${APP} cat shared_prefs/CapacitorStorage.xml`);
+  ok(!!in1&&!!won&&xml.includes('jfgame')&&/best(\\*&quot;|\\*"):3/.test(xml),'5 room 1 finished: the stars are in the app\'s own Preferences file',{len:xml.length});
+  await sh('input keyevent 4');const b1=await wait(p,()=>JI.flow==='map');ok(!!b1&&await front(),'6 the real back button: finished room -> map, the app stays open');
+  await sleep(1000);await p.evaluate(()=>JI.enter('fling',1));await wait(p,()=>JI.flow==='isle');await sh('input keyevent 4');ok(!!await wait(p,()=>JI.flow==='map')&&await front(),'6 the real back button: playing -> map, the app stays open');
+  await sleep(1000);await sh('input keyevent 4');await sleep(1500);const gone=!(await front()),susp=await p.evaluate(()=>({hidden:document.hidden,audio:JI.audio().fling.state})).catch(e=>String(e));await shot('5-home');
+  ok(gone,'7 the real back button on the map leaves the app',{susp,top:(await top())[0]});
+  p=await start();const s1=await state(p);ok(s1.flow==='map'&&s1.stars===3,'7 opened again from the background: still on the map',s1);
+  // 系統把 WebView 的儲存區清掉：只刪 localStorage，Preferences 不碰
+  await sh(`am force-stop ${APP}`);await sleep(500);const ls=await sh(`run-as ${APP} find . -type d -name "Local Storage"`);await sh(`run-as ${APP} sh -c 'find . -type d -name "Local Storage" -exec rm -rf {} +'`);const ls2=await sh(`run-as ${APP} find . -type d -name "Local Storage"`);
+  p=await start();const s2=await state(p);await sleep(1000);await shot('6-after-wipe');
+  ok(!!ls&&!ls2&&s2.ready==='native'&&s2.stars===3,'8 localStorage deleted by hand, app opened again: the stars come back from Preferences',{ls,ls2,s2});
+  await sh(`am force-stop ${APP}`);p=await start();const s3=await state(p);ok(s3.ready==='same'&&s3.stars===3,'9 plain cold restart: both copies agree',s3);
+  ok(errs.length===0&&ext.length===0,'10 no page errors, no request leaves the device',{errs,ext});
+  fs.writeFileSync(path.join(OUT,'result.json'),JSON.stringify({BUILD,sha:sha(html),fail,android:await sh('getprop ro.build.version.release'),sdk:await sh('getprop ro.build.version.sdk'),webview:/versionName=\S+/.exec(await sh('dumpsys package com.google.android.webview'))?.[0]},null,1));
+  console.log(fail?fail+' failed':'all passed');await dev.close();process.exit(fail?1:0);
+})().catch(e=>{console.error(e);process.exit(2);});
