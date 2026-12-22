@@ -71,7 +71,9 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
   // 同一件事再做兩次：看 Preferences 多久才回答（2026-12-22 有一次超過 4 秒，那一版顯示 0 顆星 → 0.18.2；「讀得很慢」的邏輯在 test_islands 43f）
   const again=[];for(let k=0;k<2;k++){await sh(`am force-stop ${APP}`);await sleep(500);await sh(`run-as ${APP} sh -c 'find . -type d -name "Local Storage" -exec rm -rf {} +'`);p=await start();again.push(await state(p));}
   ok(again.every(s=>s.ready==='native'&&s.stars===3),'8b the same twice more: the stars are there',again.map(s=>({ready:s.ready,stars:s.stars,ms:s.ms,why:s.why})));
-  await sh(`am force-stop ${APP}`);p=await start();const s3=await state(p);ok(s3.ready==='same'&&s3.stars===3,'9 plain cold restart: both copies agree',s3);
+  // 剛打開就被關掉：WebView 的 localStorage 約 5 秒才寫進硬碟，可能還是空的 → 用哪一份都可以，星星一定要在。等 8 秒再關：兩份要一樣新
+  await sh(`am force-stop ${APP}`);p=await start();const s9=await state(p);ok(['same','native'].includes(s9.ready)&&s9.stars===3,'9a killed right after opening, opened again: the stars are there whichever copy is used',s9);
+  await sleep(8000);await sh(`am force-stop ${APP}`);p=await start();const s3=await state(p);ok(s3.ready==='same'&&s3.stars===3,'9 plain cold restart: both copies agree',s3);
   // 背景要安靜。⚠ 不能用上面那條連線量：Playwright 連著的時候頁面永遠當作在前景（focus emulation），document.hidden 不會變、音樂也不會停。
   //   所以拔掉所有連線，用 adb 點、直接問 Android 這個 App 有沒有在出聲（dumpsys audio 裡 state:started 的播放器）
   const go=await p.evaluate(()=>{const b=document.getElementById('bPlay').getBoundingClientRect();return {x:(b.left+b.width/2)*devicePixelRatio,y:(b.top+b.height/2)*devicePixelRatio};}),o9=await inset(),info={android:await sh('getprop ro.build.version.release'),sdk:await sh('getprop ro.build.version.sdk'),webview:(/versionName=\S+/.exec(await sh('dumpsys package com.google.android.webview'))||[])[0]};
