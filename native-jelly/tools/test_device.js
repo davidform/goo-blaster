@@ -49,9 +49,15 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
   await sh('input keyevent 4');const b1=await wait(p,()=>JI.flow==='map');ok(!!b1&&await front(),'6 the real back button: finished room -> map, the app stays open');
   await sleep(1000);await p.evaluate(()=>JI.enter('fling',1));await wait(p,()=>JI.flow==='isle');await sh('input keyevent 4');ok(!!await wait(p,()=>JI.flow==='map')&&await front(),'6 the real back button: playing -> map, the app stays open');
   // 邊緣滑手勢（Android 的「返回」手勢）：孩子在邊緣拉彈弓，第一下只會叫出導覽列、不會離開房間；馬上再滑一次才是返回
-  await p.evaluate(()=>JI.enter('fling',1));await wait(p,()=>JI.flow==='isle'&&JF.state.mode==='stuck');await sleep(1500);
-  const [W,Hh]=/(\d+)x(\d+)/.exec(await sh('wm size')).slice(1).map(Number),edge=async()=>{await sh(`input swipe 2 ${Hh>>1} ${W>>1} ${Hh>>1} 200`);await sleep(600);return p.evaluate(()=>JI.flow);};
-  const e1=await edge(),e2=await edge(),nav=await sh('settings get secure navigation_mode');ok(nav==='2'&&e1==='isle'&&e2==='map'&&await front(),'6 gesture navigation: the first swipe from the edge does not leave the room, a second one right after goes back to the map',{nav,e1,e2});
+  //   導覽列只露出約 2 秒：模擬器慢的時候第二下可能太晚到、變成「又叫出導覽列」，所以最多再滑 3 下，每一下都輪詢並記下滑了幾下、等了多久（2026-12-22：原本固定等 0.6 秒，同一份遊戲一次過一次紅）
+  const [W,Hh]=/(\d+)x(\d+)/.exec(await sh('wm size')).slice(1).map(Number),swipe=()=>sh(`input swipe 2 ${Hh>>1} ${W>>1} ${Hh>>1} 200`),flow=()=>p.evaluate(()=>JI.flow);
+  const room=async()=>{await p.evaluate(()=>JI.enter('fling',1));await wait(p,()=>JI.flow==='isle'&&JF.state.mode==='stuck');await sleep(1500);};
+  await room();await swipe();await sleep(4500);const alone=await flow(),pairs=[];   // 只滑一下、等很久：還在房間（不是「還沒來得及離開」）
+  for(let k=0;k<3;k++){if(k)await room();await swipe();await sleep(700);const r={first:await flow(),more:0,ms:null};
+    while(r.first==='isle'&&r.more<3&&r.ms===null){r.more++;const t=Date.now();await swipe();if(await wait(p,()=>JI.flow==='map',null,2500))r.ms=Date.now()-t;}
+    pairs.push(r);await sleep(4000);}
+  const nav=await sh('settings get secure navigation_mode');
+  ok(nav==='2'&&alone==='isle'&&pairs.every(r=>r.first==='isle'&&r.ms!==null)&&await front(),'6 gesture navigation: one swipe from the edge never leaves the room, swiping again goes back to the map (3 times)',{nav,alone,pairs});
   await p.evaluate(()=>JI.flow==='isle'&&JI.toMap());
   await sleep(1000);await sh('input keyevent 4');await sleep(1500);const gone=!(await front()),susp=await p.evaluate(()=>({hidden:document.hidden,audio:JI.audio().fling.state})).catch(e=>String(e));await shot('5-home');
   ok(gone,'7 the real back button on the map leaves the app',{susp,top:(await top())[0]});
