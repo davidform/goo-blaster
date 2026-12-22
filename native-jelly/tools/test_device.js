@@ -47,16 +47,24 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
   await p.evaluate(()=>JI.flow==='isle'&&JI.toMap());
   await sleep(1000);await sh('input keyevent 4');await sleep(1500);const gone=!(await front()),susp=await p.evaluate(()=>({hidden:document.hidden,audio:JI.audio().fling.state})).catch(e=>String(e));await shot('5-home');
   ok(gone,'7 the real back button on the map leaves the app',{susp,top:(await top())[0]});
-  const t7=Date.now(),quiet=await wait(p,()=>document.hidden&&Object.values(JI.audio()).every(a=>a.state!=='running'),null,15000);await shot('5-home');
-  ok(!!quiet,'7 in the background the page is hidden and the music stops',{afterMs:Date.now()-t7+1500,now:await p.evaluate(()=>({hidden:document.hidden,audio:JI.audio().fling})).catch(e=>String(e))});
   p=await start();const s1=await state(p);ok(s1.flow==='map'&&s1.stars===3,'7 opened again from the background: still on the map',s1);
-  ok(!!await wait(p,()=>!document.hidden&&JI.audio().fling.state==='running',null,8000),'7 opened again from the background: the music comes back');
   // 系統把 WebView 的儲存區清掉：只刪 localStorage，Preferences 不碰
   await sh(`am force-stop ${APP}`);await sleep(500);const ls=await sh(`run-as ${APP} find . -type d -name "Local Storage"`);await sh(`run-as ${APP} sh -c 'find . -type d -name "Local Storage" -exec rm -rf {} +'`);const ls2=await sh(`run-as ${APP} find . -type d -name "Local Storage"`);
   p=await start();const s2=await state(p);await sleep(1000);await shot('6-after-wipe');
   ok(!!ls&&!ls2&&s2.ready==='native'&&s2.stars===3,'8 localStorage deleted by hand, app opened again: the stars come back from Preferences',{ls,ls2,s2});
   await sh(`am force-stop ${APP}`);p=await start();const s3=await state(p);ok(s3.ready==='same'&&s3.stars===3,'9 plain cold restart: both copies agree',s3);
+  // 背景要安靜。⚠ 不能用上面那條連線量：Playwright 連著的時候頁面永遠當作在前景（focus emulation），document.hidden 不會變、音樂也不會停。
+  //   所以拔掉所有連線，用 adb 點、直接問 Android 這個 App 有沒有在出聲（dumpsys audio 裡 state:started 的播放器）
+  const go=await p.evaluate(()=>{const b=document.getElementById('bPlay').getBoundingClientRect();return {x:(b.left+b.width/2)*devicePixelRatio,y:(b.top+b.height/2)*devicePixelRatio};}),o9=await inset(),info={android:await sh('getprop ro.build.version.release'),sdk:await sh('getprop ro.build.version.sdk'),webview:(/versionName=\S+/.exec(await sh('dumpsys package com.google.android.webview'))||[])[0]};
+  await sh(`am force-stop ${APP}`);await dev.close();const adb=c=>execFileSync('adb',['shell',c]).toString().trim();
+  const playing=()=>{const pid=adb(`pidof ${APP} || true`).split(' ')[0];return {pid,on:pid?adb('dumpsys audio').split('\n').filter(l=>/AudioPlaybackConfiguration/.test(l)&&l.includes('/'+pid+' ')&&/state:started/.test(l)).length:0};};
+  const until=async(f,ms)=>{const t=Date.now();for(;;){const v=playing();if(f(v)||Date.now()-t>ms)return {...v,ms:Date.now()-t};await sleep(500);}};
+  adb(`am start -W -n ${APP}/.MainActivity`);await sleep(6000);const a0=playing();adb(`input tap ${Math.round(go.x+o9.x)} ${Math.round(go.y+o9.y)}`);
+  const a1=await until(v=>v.on>0,10000);await sleep(2000);adb('input keyevent 4');const a2=await until(v=>v.on===0,15000);await sleep(3000);const a3=playing();fs.writeFileSync(path.join(OUT,'5-home.png'),execFileSync('adb',['exec-out','screencap','-p'],{maxBuffer:1<<26}));
+  adb(`am start -W -n ${APP}/.MainActivity`);const a4=await until(v=>v.on>0,10000);await sleep(1000);adb('input keyevent 3');const a5=await until(v=>v.on===0,15000);
+  ok(a0.on===0&&a1.on>0&&a2.on===0&&a3.on===0&&a3.pid===a1.pid,'9b no tool attached: music plays on the map and stops after leaving with the back button',{a0,a1,a2,a3});
+  ok(a4.on>0&&a4.pid===a1.pid&&a5.on===0,'9b opened again: the music comes back; leaving with the home button stops it too',{a4,a5});
   ok(errs.length===0&&ext.length===0,'10 no page errors, no request leaves the device',{errs,ext});
-  fs.writeFileSync(path.join(OUT,'result.json'),JSON.stringify({BUILD,sha:sha(html),fail,android:await sh('getprop ro.build.version.release'),sdk:await sh('getprop ro.build.version.sdk'),webview:/versionName=\S+/.exec(await sh('dumpsys package com.google.android.webview'))?.[0]},null,1));
-  console.log(fail?fail+' failed':'all passed');await dev.close();process.exit(fail?1:0);
+  fs.writeFileSync(path.join(OUT,'result.json'),JSON.stringify({BUILD,sha:sha(html),fail,...info},null,1));console.log(JSON.stringify(info));
+  console.log(fail?fail+' failed':'all passed');process.exit(fail?1:0);
 })().catch(e=>{console.error(e);process.exit(2);});
