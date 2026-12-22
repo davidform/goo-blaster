@@ -71,7 +71,7 @@
   金鑰只存在雲端環境 goo-blaster 的設定，不在 repo；流程文件只在舊分支 native/ITCH-PUBLISHING.md。Pixel 10 Pro 卡頓仍未定位（docs-15）；隱私政策 /privacy.html。
 
 ## 換對話接手（2026-12-22）← 新對話先看這節
-- 現況：線上是 **0.18.0**；**0.18.2 在工作分支**，等第三輪全綠就更新 main（0.18.1 英文名改成 Wobble Isles、0.18.2 App 開機很慢時不會看到 0 顆星；Android 16、12 模擬器全過）。做法、指令、踩過的坑：`design/jelly-fling/02-runbook.md`。
+- 現況：果凍彈彈 **0.18.2** 已上線（0.18.1 英文名改成 Wobble Isles、0.18.2 App 開機很慢時不會看到 0 顆星；三輪全綠 islands 631×4、edge 338×4；Android 16、12 模擬器全過）。做法、指令、踩過的坑：`design/jelly-fling/02-runbook.md`。
 - **負責人 12/22：「做到什麼程度可以上架賺錢？可以就停下來告訴我，不行就繼續運作」→ 還不行，繼續做。** 缺口、誰做、順序：`design/jelly-fling/03-launch-readiness.md`。
 - **Android 測試安裝檔有了**：`native-jelly/` 由 GitHub Actions 建，Android 16、12 模擬器全過（真的存檔、返回鍵、聲音、不要任何權限）。下載：GitHub → Actions →「Wobble Isles Android test build」最新一次成功的執行 → Artifacts。
 - 下一步：**負責人真機＋小孩試玩**（安裝檔就等這個）；隱私政策、商店文案、主圖與截圖草稿（`design/jelly-fling/04-store-draft.md`、`store/`）等負責人看。

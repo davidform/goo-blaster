@@ -60,3 +60,5 @@
 35. 效能第 10 節的鏡子島第 6 間離 30 fps 門檻很近：同一台機器只要有別的指令在跑就會掉到 27～30（新舊兩版一樣）→ 跑效能時**什麼都不要做**；之後找機會把畫線那一段變輕
 36. ✅ 0.18.0 返回鍵。**以後加新面板，`goBack`（hub.js.part）也要加一條**，不然 App 裡按返回會直接退到地圖或離開（跟第 32 條同一種漏法）
 37. Android 測試在 GitHub Actions 的模擬器上跑（16、12 正常玩、11 的舊核心顯示「請更新」）；最低支援 Android 8，8～10 沒跑過。Android 12 有一次第一下點「開始」沒反應（之後沒再發生）→ 真機試玩時留意
+38. ✅ 0.18.1 改名 Wobble Isles、0.18.2 等原生存檔的時間（空的 localStorage 等 15 秒）。改名時要一起改：`hub.js.part` 11 種語言的 title／bkBad／bkNew、`shell.html.part` 的 title、`capacitor.config.json`、`update.html`、`make_store.js`；**不能改**：`jfgame.*`、備份碼的 `MAGIC`
+39. 日文、韓文的新名字（ウォブルアイルズ、워블 아일즈）是音譯，要請母語者看
