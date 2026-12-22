@@ -15,7 +15,7 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
   const front=async()=>(await sh('dumpsys activity activities | grep -E "ResumedActivity"')).includes(APP+'/');
   const wait=async(p,f,a,ms)=>{const t=Date.now();for(;;){const v=await p.evaluate(f,a).catch(()=>null);if(v)return v;if(Date.now()-t>(ms||20000))return null;await sleep(100);}};
   const start=async()=>{await sh(`am start -W -n ${APP}/.MainActivity`);const v=await dev.webView({pkg:APP}),p=await v.page();
-    if(!p._j){p._j=1;p.on('pageerror',e=>errs.push(String(e)));p.on('console',m=>{if(m.type()==='error')errs.push(m.text());});p.on('request',r=>{if(/^https?:/.test(r.url())&&new URL(r.url()).hostname!=='localhost')ext.push(r.url());});}
+    if(!p._j){p._j=1;p.on('pageerror',e=>errs.push(String(e)));p.on('console',m=>{if(m.type()==='error')errs.push(m.text()+' '+(m.location()||{}).url);});p.on('request',r=>{if(/^https?:/.test(r.url())&&new URL(r.url()).hostname!=='localhost')ext.push(r.url());});}
     await wait(p,()=>!!window.JI&&!!window.JFSTORE);return p;};
   const state=p=>p.evaluate(async()=>({native:JFSTORE.native,ready:await JFSTORE.ready,flow:JI.flow,stars:JI.stars('fling'),lang:document.documentElement.lang,at:JI.at,w:innerWidth,h:innerHeight}));
   // 用真的手指點（adb input tap）：DOM 座標 → 螢幕像素
@@ -31,13 +31,18 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
   ok(s0.native&&s0.ready==='push'&&s0.stars===0&&s0.lang==='en','3 first start: the real Preferences plugin is found and answered',s0);
   await tap(p,'#bPlay');const m0=await wait(p,()=>JI.flow==='map',null,8000);await sleep(1500);await shot('2-map');
   const au=await p.evaluate(()=>JI.audio().fling);ok(!!m0&&au.state==='running','4 a real finger tap on Start opens the map and the audio engine runs',{m0,au});
-  await tap(p,'#cGo');const in1=await wait(p,()=>JI.flow==='isle'&&JF.state.mode==='stuck');await sleep(500);await shot('3-room');
+  await tap(p,'#cGo');const in1=await wait(p,()=>JI.flow==='isle'&&JF.state.mode==='stuck');await sleep(2500);await shot('3-room');
   for(const [a,w] of [[272,0.9],[280,0.72]]){await wait(p,()=>JF.state.mode==='stuck');await p.evaluate(([a,w])=>JF.shoot(a,w),[a,w]);await wait(p,()=>JF.state.mode!=='fly');}
   const won=await wait(p,()=>JF.flow==='won'&&!document.getElementById('sheet').classList.contains('hide'));await sleep(1200);await shot('4-won');
   const xml=await sh(`run-as ${APP} cat shared_prefs/CapacitorStorage.xml`);
   ok(!!in1&&!!won&&xml.includes('jfgame')&&/best(\\*&quot;|\\*"):3/.test(xml),'5 room 1 finished: the stars are in the app\'s own Preferences file',{len:xml.length});
   await sh('input keyevent 4');const b1=await wait(p,()=>JI.flow==='map');ok(!!b1&&await front(),'6 the real back button: finished room -> map, the app stays open');
   await sleep(1000);await p.evaluate(()=>JI.enter('fling',1));await wait(p,()=>JI.flow==='isle');await sh('input keyevent 4');ok(!!await wait(p,()=>JI.flow==='map')&&await front(),'6 the real back button: playing -> map, the app stays open');
+  // 邊緣滑手勢（Android 的「返回」手勢）：孩子在邊緣拉彈弓，第一下只會叫出導覽列、不會離開房間；馬上再滑一次才是返回
+  await sh('cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural');await sleep(4000);await p.evaluate(()=>JI.enter('fling',1));await wait(p,()=>JI.flow==='isle'&&JF.state.mode==='stuck');await sleep(1500);
+  const [W,Hh]=/(\d+)x(\d+)/.exec(await sh('wm size')).slice(1).map(Number),edge=async()=>{await sh(`input swipe 2 ${Hh>>1} ${W>>1} ${Hh>>1} 200`);await sleep(600);return p.evaluate(()=>JI.flow);};
+  const e1=await edge(),e2=await edge(),nav=await sh('settings get secure navigation_mode');ok(nav==='2'&&e1==='isle'&&e2==='map'&&await front(),'6 gesture navigation: the first swipe from the edge does not leave the room, a second one right after goes back to the map',{nav,e1,e2});
+  await p.evaluate(()=>JI.flow==='isle'&&JI.toMap());
   await sleep(1000);await sh('input keyevent 4');await sleep(1500);const gone=!(await front()),susp=await p.evaluate(()=>({hidden:document.hidden,audio:JI.audio().fling.state})).catch(e=>String(e));await shot('5-home');
   ok(gone,'7 the real back button on the map leaves the app',{susp,top:(await top())[0]});
   p=await start();const s1=await state(p);ok(s1.flow==='map'&&s1.stars===3,'7 opened again from the background: still on the map',s1);

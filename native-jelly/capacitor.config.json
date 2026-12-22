@@ -2,6 +2,7 @@
   "appId": "com.demjastudio.jellyfling",
   "appName": "Jelly Fling",
   "webDir": "www",
+  "backgroundColor": "#123a5e",
   "android": { "allowMixedContent": false, "adjustMarginsForEdgeToEdge": "force" },
   "server": { "androidScheme": "https" }
 }
