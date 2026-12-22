@@ -4360,6 +4360,48 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       await p.context().close();}
   }
 
+  // 44) App 版的返回鍵（jelly 0.18.0；hub.js.part 的 goBack）。Capacitor 的外殼把 Android 返回鍵整個吃掉，沒有人聽就哪裡按都沒反應。
+  //     用假的 App 外掛：__back()＝按一下返回鍵、__min＝App 縮到背景幾次。
+  //     a. 島上（玩到一半、過關畫面）→ 回地圖，星星留著；跳島中按了不算；地圖、標題 → 縮到背景，回來還能玩
+  //     b. 面板一次退一層：星星路、語言（標題、地圖）→ 關；設定：貼碼 → 第一頁 → 關；確認畫面 → 取消（進度不變）→ 關。都不會跑出 App
+  //     c. 小孩連按 6 下：只退到地圖；停一下再按才會離開
+  {
+    const ctx=await b.newContext({viewport:{width:412,height:915}});
+    await ctx.addInitScript(`window.__min=0;window.__cb=[];window.__back=()=>{for(const f of window.__cb)f({canGoBack:false});};window.Capacitor={Plugins:{App:{addListener:(n,f)=>{if(n==='backButton')window.__cb.push(f);return Promise.resolve({remove(){}});},minimizeApp:()=>{window.__min++;return Promise.resolve();}}}};`);
+    const p=await ctx.newPage();p._errs=[];p.on('pageerror',e=>p._errs.push(e.message));p.on('console',m=>{if(m.type()==='error')p._errs.push(m.text())});
+    await p.goto(HTML);await poll(p,()=>!!window.JI);
+    const back=()=>p.evaluate(()=>{__back();return {flow:JI.flow,min:__min,road:JI.road,set:JI.backup.open,step:JI.backup.step,lang:JI.i18n.open};}),gap=()=>p.waitForTimeout(800);
+    // 標題
+    const n0=await p.evaluate(()=>__cb.length);await p.click('#bLangT');await poll(p,()=>JI.i18n.open);const t1=await back();await gap();const t2=await back();
+    await p.click('#bPlay');const tm=await toMapReady(p);
+    ok(n0===1&&!t1.lang&&t1.flow==='title'&&t1.min===0&&t2.min===1&&t2.flow==='title'&&!!tm,'44a app back button on the title: closes the language list first, then puts the app in the background; coming back, the start button still works',JSON.stringify({n0,t1,t2,tm}));
+    // 島上：拉到一半、過關畫面
+    await p.evaluate(()=>JI.enter('fling',0));await poll(p,()=>JI.flow==='isle'&&JF.state.mode==='stuck');const L=await p.evaluate(()=>JF.layout);
+    await p.mouse.move(L.DRAG.x,L.DRAG.y);await p.mouse.down();await p.mouse.move(L.DRAG.x-40,L.DRAG.y+80);const r1=await back();await p.mouse.up();
+    await p.evaluate(()=>JI.enter('fling',0));await poll(p,()=>JI.flow==='isle'&&JF.state.mode==='stuck');
+    for(const [a,pw] of ROUTES.r1){await poll(p,()=>JF.state.mode==='stuck');await p.evaluate(([a,pw])=>JF.shoot(a,pw),[a,pw]);await poll(p,()=>JF.state.mode!=='fly',null,12000);}
+    const won=await poll(p,()=>JF.flow==='won'&&!document.getElementById('sheet').classList.contains('hide'),null,6000);await gap();const r2=await back();
+    const q2=await p.evaluate(()=>({sheet:!document.getElementById('sheet').classList.contains('hide'),stars:JI.stars('fling'),save:JSON.parse(localStorage.getItem('jfgame.fling')).rooms.r1.best}));
+    ok(r1.flow==='map'&&r1.min===1&&!!won&&r2.flow==='map'&&r2.min===1&&!q2.sheet&&q2.stars===3&&q2.save===3,'44a inside a room (while pulling, and on the finished screen) back goes to the map; the stars are kept; the app stays open',JSON.stringify({r1,won:!!won,r2,q2}));
+    // 跳島中 → 不算；落地之後 → 離開
+    await gap();await p.evaluate(()=>JI.camTo('loop'));await p.click(BTN.loop);const h0=await p.evaluate(()=>JI.flow),h1=await back();const land=await poll(p,()=>JI.flow==='map'&&JI.at==='loop');await gap();const h2=await back();
+    ok(h0==='hop'&&h1.flow==='hop'&&h1.min===1&&!!land&&h2.flow==='map'&&h2.min===2,'44a back while hopping does nothing (the hero still lands on the next island); on the map it puts the app in the background',JSON.stringify({h0,h1,land,h2}));
+    // b 面板
+    await gap();await p.click('#bRoad');await poll(p,()=>JI.road);const b1=await back();
+    await p.click('#bLang');await poll(p,()=>JI.i18n.open);const b2=await back();
+    await p.click('#bSet');await poll(p,()=>JI.backup.open);const b3=await back();
+    await p.click('#bSet');await p.click('#kRestore');await poll(p,()=>JI.backup.step==='paste');const b4=await back(),b5=await back();
+    const code=await p.evaluate(()=>JI.backup.make().code),sv=await p.evaluate(()=>JSON.stringify({...localStorage}));
+    await p.click('#bSet');await p.click('#kRestore');await p.fill('#kCode',code);await p.click('#kCheck');await poll(p,()=>JI.backup.step==='ask');const b6=await back(),sv2=await p.evaluate(()=>JSON.stringify({...localStorage})),b7=await back();
+    const inert=await p.evaluate(()=>['hud','isles','card'].some(i=>document.getElementById(i).inert));
+    ok(!b1.road&&!b2.lang&&!b3.set&&b4.set&&b4.step==='main'&&!b5.set&&b6.set&&b6.step==='main'&&sv===sv2&&!b7.set&&!inert&&[b1,b2,b3,b4,b5,b6,b7].every(x=>x.min===2&&x.flow==='map'),'44b panels go back one step at a time (star road, languages, settings; the paste and the confirm step go back to the first page and change nothing) and never leave the app',JSON.stringify({b1,b2,b3,b4,b5,b6,b7,sv:sv===sv2,inert}));
+    // c 連按
+    await p.evaluate(()=>JI.enter('fling',0));await poll(p,()=>JI.flow==='isle');await gap();
+    const c1=await p.evaluate(()=>{for(let i=0;i<6;i++)__back();return {flow:JI.flow,min:__min};});await gap();const c2=await back();
+    ok(c1.flow==='map'&&c1.min===2&&c2.min===3&&p._errs.length===0,'44c mashing back six times in a room only goes to the map; the next press after a pause leaves the app',JSON.stringify({c1,c2,errs:p._errs}));
+    await ctx.close();
+  }
+
   // 10) 效能（CPU 節流 4 倍、dsf 1）：地圖上（浪花＋英雄在六座島之間跳（0.9.0 起含漂漂島；地圖會捲，目的地不在畫面裡就先 JI.camTo 過去），戴著會轉的螺旋槳帽）；兩種島各畫一次最重的情況
   //     0.11.0：加鏡子島 mi6（兩面鏡子、畫線時 3 條雙胞胎線）；0.12.0：加果凍膜島 f6（三片膜、拉著不放時預覽線穿過膜）；0.13.0：加手牽手島 bu6（4 條糖繩、預覽拆開一組時糖繩拉直＋閃）
   if(process.env.SKIP_PERF)console.log('SKIP perf (parallel run)');else{

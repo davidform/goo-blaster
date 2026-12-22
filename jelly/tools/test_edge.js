@@ -2025,6 +2025,16 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
       const q=await quietW(p,N),l=DB(N).m['jfgame.lang'];ok(r.a===true&&r.c===false&&q&&l==='fr'&&p._errs.length===0,'38e going to the background writes a pending save at once (no 0.2 s wait)',J({r,q,l,errs:p._errs}));await p.context().close();}
   }
 
+  // 39) 返回鍵的邊角（jelly 0.18.0；主要的在 islands 第 44 節）：外殼的 App 外掛不完整、丟例外、縮到背景失敗 → 遊戲照樣能玩、不丟錯誤
+  for(const [name,plug,wantCb] of [['no App plugin','{}',0],['App without addListener','{App:{minimizeApp(){}}}',0],['addListener throws','{App:{addListener(){throw new Error("x")}}}',0],
+    ['minimizeApp missing','{App:{addListener:(n,f)=>{window.__cb=f;}}}',1],['minimizeApp throws','{App:{addListener:(n,f)=>{window.__cb=f;},minimizeApp(){throw new Error("x")}}}',1],['minimizeApp rejects','{App:{addListener:(n,f)=>{window.__cb=f;},minimizeApp:()=>Promise.reject(new Error("x"))}}',1]]){
+    const p=await open(b,{width:412,height:915},'',{init:`window.Capacitor={Plugins:${plug}};`});
+    const r0=await p.evaluate(()=>{const has=!!window.__cb;if(has)__cb();return {has,flow:JI.flow};});await p.click('#bPlay');const m=await toMapReady(p);
+    const r1=await p.evaluate(()=>{JI.enter('fling',0);const a=JI.flow;if(window.__cb)__cb();return {a,b:JI.flow};});await p.waitForTimeout(100);
+    ok(r0.has===!!wantCb&&r0.flow==='title'&&!!m&&r1.a==='isle'&&r1.b===(wantCb?'map':'isle')&&p._errs.length===0,'39 back button with a broken app shell ('+name+'): the game still works, no error',JSON.stringify({r0,m,r1,errs:p._errs}));
+    await p.context().close();
+  }
+
   // 34) 試玩紀錄移到開發面板的邊角（jelly 0.14.0；33 留給音樂組）。「看不到」的定義同 islands 第 38 節：沒有 #notes 這個元素，body 的文字節點和屬性
   //     （script／style 裡的字典不算）都沒有試玩紀錄的字。
   //     a. dev 參數的寫法：跟左上角 fps 小框 #dev 同一個開關（URLSearchParams.has('dev')：大小寫有分、值不管）——?dev=1、?dev、?dev=0、?dev=、?x=1&dev=1、
