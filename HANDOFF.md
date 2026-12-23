@@ -71,7 +71,7 @@
   金鑰只存在雲端環境 goo-blaster 的設定，不在 repo；流程文件只在舊分支 native/ITCH-PUBLISHING.md。Pixel 10 Pro 卡頓仍未定位（docs-15）；隱私政策 /privacy.html。
 
 ## 換對話接手（2026-12-23）← 新對話先看這節
-- 現況：工作分支是果凍彈彈 **0.20.0**（遊戲裡的隱私說明、App 版備份說明改對；另有沒簽名的正式版 AAB、簽章腳本、平板與摺疊機、負責人步驟）。**`main`／線上還是 0.19.0**：推 `main` 會同時公開隱私權網頁，要負責人看過才推。
+- 現況：工作分支是果凍彈彈 **0.20.0**（遊戲裡的隱私說明、App 版備份說明改對；另有沒簽名的正式版 AAB、簽章腳本、平板與摺疊機、負責人步驟；三輪全綠 islands 641×4、edge 340×4，Android 執行 51213394996 全過）。**`main`／線上還是 0.19.0**：推 `main` 會同時公開隱私權網頁，要負責人看過才推。
 - 0.19.0 漂漂島重做（負責人 12/22：「等果凍全部進漩渦再圈就好，一點難度都沒有」）：水只在圈完一圈後流一段、小泡泡預告、六間重擺。**等負責人試玩**：會不會太難、看不看得懂小泡泡。做法、指令、踩過的坑：`design/jelly-fling/02-runbook.md`。
 - **負責人 12/22：「做到什麼程度可以上架賺錢？可以就停下來告訴我，不行就繼續運作」→ 還不行，繼續做。** 缺口、誰做、順序：`design/jelly-fling/03-launch-readiness.md`。
 - **Android 測試安裝檔有了**：`native-jelly/` 由 GitHub Actions 建，Android 16、12 模擬器全過（真的存檔、返回鍵、聲音、不要任何權限）。下載：GitHub → Actions →「Wobble Isles Android test build」最新一次成功的執行 → Artifacts（`wobble-isles-debug-apk`＝試玩用；`wobble-isles-unsigned-aab`＝負責人簽名後上傳 Play 用）。
