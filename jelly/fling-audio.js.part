@@ -565,8 +565,10 @@ function Engine(ctx,th0){
     if(stretchN&&!stretchN.quiet&&ctx.currentTime-stretchN.lastT>0.06){stretchN.g.gain.setTargetAtTime(0,ctx.currentTime,0.05);stretchN.quiet=true;}
     if(isIdle!==idle){idle=isIdle;K.mel.gain.setTargetAtTime(idle?TH.leadIdle:TH.buses[0][1],ctx.currentTime,0.4);}
   };
-  E.setMusic=on=>{musicOn=on;mus.gain.setTargetAtTime(on?0.7:0,ctx.currentTime,0.05);};
-  E.setSfx=on=>{sfxOn=on;fx.gain.setTargetAtTime(on?0.6:0,ctx.currentTime,0.03);if(!on)E.stretchEnd();};
+  // 0.22.0 音量 0～1（true／false＝1／0）：耳朵聽到的大小不是跟增益成正比，用 1.5 次方（一半的滑桿約 -9 dB）；1＝跟以前一樣大
+  const vol=v=>Math.pow(Math.max(0,Math.min(1,+v||0)),1.5);let musV=1,sfxV=1;
+  E.setMusic=v=>{musV=vol(v);musicOn=musV>0;mus.gain.setTargetAtTime(0.7*musV,ctx.currentTime,0.05);};
+  E.setSfx=v=>{sfxV=vol(v);sfxOn=sfxV>0;fx.gain.setTargetAtTime(0.6*sfxV,ctx.currentTime,0.03);if(!sfxOn)E.stretchEnd();};
   E.mood=m=>{calm=m==='calm';};
   E.layer=(n,on)=>{if(n==='reed')reed=!!on;};
   E.setIdle=v=>{idle=v;};
@@ -671,7 +673,7 @@ function Engine(ctx,th0){
   };
   E.preUi=()=>warm([jm(84)]);   // 0.16.1：先建好的引擎（API.prebuild）：開始之後第一個 ui 音一定是 m84（還沒排任何一格、和弦時間線是空的＝C；nearestIn(ladder(C),84)）——閒置時一片一片先算好
   E.warmReset=()=>{Object.assign(WS,{slices:0,maxN:0,maxMs:0,demand:0,demandN:0,demandMs:0,defer:0,urg:0,uSlices:0,uMaxN:0,uMaxMs:0,forced:0,lateN:0,lateMs:0,burst:0});};   // 測試：從現在開始重新記
-  E.stats=()=>({state:ctx.state,active:voicesAt(ctx.currentTime)+(stretchN?3:0),peak,scheduled,late,skipped,bars,counts:{...counts},cached:cache.size,ahead:running?Math.round((barStart+slotOff(slot)-ctx.currentTime)*1000):0,musicOn,sfxOn,idle,reed,calm,cachedSec:+[...cache.values()].reduce((a,b)=>a+b.duration,0).toFixed(1),theme:TH.id,pending:pend,switches,switchLog:SWL.slice(),kits:Object.keys(kits),barLen:BAR,startShift:{n:shiftN,ms:Math.round(shiftMs),from:startFrom,at:startAt},warm:{...WS,left:WQ.length,pq:PQ.length,uj:UJ.length,rate:Math.round(RATE)}});
+  E.stats=()=>({state:ctx.state,active:voicesAt(ctx.currentTime)+(stretchN?3:0),peak,scheduled,late,skipped,bars,counts:{...counts},cached:cache.size,ahead:running?Math.round((barStart+slotOff(slot)-ctx.currentTime)*1000):0,musicOn,sfxOn,musV,sfxV,idle,reed,calm,cachedSec:+[...cache.values()].reduce((a,b)=>a+b.duration,0).toFixed(1),theme:TH.id,pending:pend,switches,switchLog:SWL.slice(),kits:Object.keys(kits),barLen:BAR,startShift:{n:shiftN,ms:Math.round(shiftMs),from:startFrom,at:startAt},warm:{...WS,left:WQ.length,pq:PQ.length,uj:UJ.length,rate:Math.round(RATE)}});
   const mbuf=new Float32Array(1024);
   E.meter=()=>{ana.getFloatTimeDomainData(mbuf);let p=0;for(const v of mbuf)p=Math.max(p,Math.abs(v));return p;};
   E.debug=()=>{const s=E.stats();return `audio ${s.state} voices ${s.active} (peak ${s.peak})\nahead ${s.ahead}ms late ${s.late} skip ${s.skipped}`;};
@@ -679,8 +681,8 @@ function Engine(ctx,th0){
 }
 
 // ---- 對外介面 ----
-let AC=null,E=null,timer=null,musicOn=true,sfxOn=true,held=false,busy=false,want='fling';
-function mk(K){AC=new K({latencyHint:'interactive'});E=Engine(AC,want);E.setMusic(musicOn);E.setSfx(sfxOn);}
+let AC=null,E=null,timer=null,musV=1,sfxV=1,held=false,busy=false,want='fling';
+function mk(K){AC=new K({latencyHint:'interactive'});E=Engine(AC,want);E.setMusic(musV);E.setSfx(sfxV);}
 const API={
   start(){
     const K=root.AudioContext||root.webkitAudioContext;if(!K)return;
@@ -701,13 +703,13 @@ const API={
   get theme(){return E?E.stats().theme:want;},
   busy(v){busy=!!v;},
   warmReset(){if(E)E.warmReset();},
-  sfx(n,o){if(E&&sfxOn)E.sfx(n,o);},
-  prep(n,s){if(E&&sfxOn)E.prep(n,s);},   // 0.15.1：hub 一要求跳島就叫（落地的 stick 要用的音色先排進急件）；s＝幾秒後落地
-  stretch(t,s){if(E&&sfxOn)E.stretch(t,s);},
+  sfx(n,o){if(E&&sfxV)E.sfx(n,o);},
+  prep(n,s){if(E&&sfxV)E.prep(n,s);},   // 0.15.1：hub 一要求跳島就叫（落地的 stick 要用的音色先排進急件）；s＝幾秒後落地
+  stretch(t,s){if(E&&sfxV)E.stretch(t,s);},
   stretchEnd(){if(E)E.stretchEnd();},
   frame(idle){if(E)E.frame(idle);},
-  setMusic(on){musicOn=!!on;if(E)E.setMusic(musicOn);},
-  setSfx(on){sfxOn=!!on;if(E)E.setSfx(sfxOn);},
+  setMusic(v){musV=+v||0;if(E)E.setMusic(musV);},   // 0～1（引擎還沒建好就先記著）
+  setSfx(v){sfxV=+v||0;if(E)E.setSfx(sfxV);},
   mood(m){if(E)E.mood(m);},
   layer(n,on){if(E)E.layer(n,on);},
   debug(){return E?E.debug():'audio not started';},

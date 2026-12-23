@@ -45,6 +45,9 @@ async function toggleLang(p,from){const cur=await p.evaluate(()=>document.docume
 async function hop(p,id){if(await p.evaluate(()=>JI.at)===id)return true;
   await p.evaluate(([id,IV])=>{if(!new Function('id','return ('+IV+')(id)')(id))JI.camTo(id);},[id,INVIEW.toString()]);
   await p.click(BTN[id]);return poll(p,id=>JI.flow==='map'&&JI.at===id,id,4000);}
+// 0.22.0 聲音面板：allSnd＝按喇叭 → 按最上面那顆（全部靜音／打開聲音）→ 關；vol＝把一條音量拉到 v（'vMus' 音樂、'vSfx' 音效；0～100）
+const allSnd=async p=>{await p.click('#bSnd');await p.click('#vAll');await p.click('#vClose');};
+const vol=async(p,id,v)=>{await p.click('#bSnd');await p.fill('#'+id,String(v));await p.click('#vClose');};
 // 0.21.0 失敗面板（碰到刺、次數用完、星星沒拿齊）：不會自己重來。failed＝等它跳出來、按鈕能按了，回傳標題／提示／原因；retry＝再按「重新開始」
 const failed=(p,ms)=>poll(p,()=>{const g=i=>document.getElementById(i),f=g('fail');return !f.classList.contains('hide')&&!g('fAgain').disabled&&{t:g('fTitle').textContent,i:g('fInfo').textContent,why:JF.lost||GL.lost};},null,ms||8000);
 const retry=async(p,ms)=>{const r=await failed(p,ms);if(r){await p.click('#fAgain');await poll(p,()=>document.getElementById('fail').classList.contains('hide'));}return r;};
@@ -71,7 +74,7 @@ const MAPCHK=()=>{const J=e=>{const r=e.getBoundingClientRect();return {l:r.left
     return JI.stones()[i].filter(([x,y])=>[[0,0],[1,0],[-1,0],[0,1],[0,-1]].every(([dx,dy])=>see(x+dx*IR*0.1,y+dy*IR*0.065))).length;});
   JI.camTo(cam0);
   shown.forEach((v,i)=>{if(v<2)gap.push('path '+i+' shows '+v);});
-  return {shown:shown.join(),ok:ids.length===10&&gap.length===0&&pills.length===10&&seen.every(r=>inV(r)&&!ov(r,card))&&pairs&&inV(go)&&go.b<=card.b+0.5&&hud.length===5&&hp&&hud.every(r=>inV(r)&&r.w>=44&&r.h>=44)&&rb.scrollWidth<=rb.clientWidth+1,IR:JI.layout.IR,wide:JI.layout.wide,cam:JI.cam.max,pairs,hp,gap};};
+  return {shown:shown.join(),ok:ids.length===10&&gap.length===0&&pills.length===10&&seen.every(r=>inV(r)&&!ov(r,card))&&pairs&&inV(go)&&go.b<=card.b+0.5&&hud.length===4&&hp&&hud.every(r=>inV(r)&&r.w>=44&&r.h>=44)&&rb.scrollWidth<=rb.clientWidth+1,IR:JI.layout.IR,wide:JI.layout.wide,cam:JI.cam.max,pairs,hp,gap};};
 // 0.8.0 地圖會捲：一座一座捲過去（JI.camTo）再看——
 //   島整顆看得到：島心＋左右上下四點、名牌中心都打到「自己的」按鈕（沒被卡片、頂端按鈕、別座島的名牌蓋住）；島頂不鑽進頂端列、島和名牌不碰到卡片、名牌在畫面內
 //   每段跳石路捲到正中間：至少 2 顆整顆露出（中心＋四個邊點打到地圖畫布；透明的島按鈕不算蓋住），而且沒有任何一顆被名牌蓋到
@@ -157,7 +160,7 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
   // 5) 沒有 Web Audio：安靜但可以玩、跳島、開關聲音
   {
     const p=await open(b,{width:390,height:844},'?dev=1',{init:'delete window.AudioContext;delete window.webkitAudioContext;'});
-    await p.click('#bPlay');await toMapReady(p);await hop(p,'loop');await p.click('#bMusic');await p.click('#bSfx');
+    await p.click('#bPlay');await toMapReady(p);await hop(p,'loop');await allSnd(p);await vol(p,'vMus',40);
     await p.click('#cGo');await poll(p,()=>JI.cur==='loop');await p.click('#bMap');await toMapReady(p);
     const a=await p.evaluate(()=>JI.audio());
     ok(p._errs.length===0&&a.fling.state===null&&a.loop.state===null,'no Web Audio: silent but playable',JSON.stringify(p._errs));
@@ -1931,17 +1934,17 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
       const vis=await p.evaluate(async()=>{const R=__p37c,set=v=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>v});document.dispatchEvent(new Event('visibilitychange'));};
         const r0=R.res;set(true);set(false);delete document.hidden;await new Promise(r=>setTimeout(r,100));const s=JFAUDIO.stats()||{};return {res:R.res-r0,state:s.state,bars:s.bars,st:R.st,held:JFAUDIO.held};}).catch(e=>({err:String(e)}));
       // 3. 先建好之後才關音樂、音效，再跳
-      const off=await p.evaluate(()=>{const m=document.getElementById('bMusic'),f=document.getElementById('bSfx'),a0=[m.getAttribute('aria-pressed'),f.getAttribute('aria-pressed')];
-        m.click();f.click();return {a0,a1:[m.getAttribute('aria-pressed'),f.getAttribute('aria-pressed')]};});
+      const off=await p.evaluate(()=>{const g=i=>document.getElementById(i),q=()=>JI.snd.silent,a0=q();
+        g('bSnd').click();g('vAll').click();g('vClose').click();return {a0,a1:q()};});
       await p.evaluate(([id,IV])=>{if(!new Function('id','return ('+IV+')(id)')(id))JI.camTo(id);},['wind',INVIEW.toString()]);await frames(p,2);
       await p.click(BTN.wind);
       const quiet=await poll(p,()=>{const s=JFAUDIO.stats();return JI.flow==='map'&&JI.at==='wind'&&s.state==='running'&&s.bars>=2&&{st:__p37c.st,ui:s.counts.ui||0,stick:s.counts.stick||0,theme:s.theme};},null,20000);
-      await p.evaluate(()=>document.getElementById('bMusic').click());
-      const back=await poll(p,()=>__p37c.st>0&&{st:__p37c.st,music:document.getElementById('bMusic').getAttribute('aria-pressed')},null,10000);
+      await vol(p,'vMus',100);
+      const back=await poll(p,()=>__p37c.st>0&&{st:__p37c.st,music:JFAUDIO.stats().musicOn},null,10000);
       // 4. 再叫一次
       const api=await p.evaluate(()=>{const n0=__p37c.ctxs.length,f=A=>typeof A.prebuild==='function'?A.prebuild():'none';return {jf:f(JFAUDIO),gl:f(GLAUDIO),newCtx:__p37c.ctxs.length-n0};}).catch(e=>({err:String(e)}));
-      ok(vis.res===0&&vis.state==='suspended'&&vis.held===true&&vis.bars===0&&vis.st===0&&off.a0.join()==='true,true'&&off.a1.join()==='false,false'&&!!quiet&&quiet.st===0&&quiet.ui===0&&quiet.stick===0&&quiet.theme==='wind'
-        &&!!back&&back.music==='true'&&api.jf===false&&api.gl===false&&api.newCtx===0&&p._errs.length===0,
+      ok(vis.res===0&&vis.state==='suspended'&&vis.held===true&&vis.bars===0&&vis.st===0&&off.a0===false&&off.a1===true&&!!quiet&&quiet.st===0&&quiet.ui===0&&quiet.stick===0&&quiet.theme==='wind'
+        &&!!back&&back.music===true&&api.jf===false&&api.gl===false&&api.newCtx===0&&p._errs.length===0,
         '37c the engine built ahead stays asleep when the tab is hidden and shown again; music and sound effects switched off after it was built are off when it starts (not a single note), music on → it plays; prebuild again / on a running engine does nothing',
         J({vis,off,quiet,back,api,errs:p._errs}));
       await p.context().close();}
@@ -1970,20 +1973,20 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
     //       面板之間真的按「關」、馬上開下一個（不到 2 秒）；最後一個關掉之後才重新算：建的那一刻離關掉至少 1.85 秒（理由同 1；關的時間由頁面裡的 click 記）
     //    7. 音樂、音效在建引擎「之前」就關掉（同一頁，開面板之前按）：建出來的引擎也要是關著的——跳過去一個音都不放，打開音樂才放（3 只驗建好之後才關）
     {const p=await open(b,{width:412,height:915},'',{seed:{'jfgame.hub':HUB37('loop')},init:P37C+`;addEventListener('click',()=>{window.__p37c.ck=performance.now();},true);`});
-      await p.click('#bPlay');await toMapReady(p);const seen=[];let warm=null;await p.click('#bMusic');await p.click('#bSfx');
-      for(const [btn,box,cl] of [['#bLang','lgm','#lgClose'],['#bSet','set','#kClose'],['#bRoad','road','#rClose']]){
+      await p.click('#bPlay');await toMapReady(p);const seen=[];let warm=null;await allSnd(p);
+      for(const [btn,box,cl] of [['#bLang','lgm','#lgClose'],['#bSet','set','#kClose'],['#bRoad','road','#rClose'],['#bSnd','snd','#vClose']]){
         await p.click(btn);if(!warm)warm=await poll(p,()=>{const s=GLAUDIO.stats();return !!s&&s.warm.left===0;},null,60000);
         await frames(p,40);const t1=Date.now();while(Date.now()-t1<3000)await p.waitForTimeout(100);
         seen.push(await p.evaluate(b=>({box:b,open:!document.getElementById(b).classList.contains('hide'),built:!!JFAUDIO.stats(),pre:__p37c.pre.length,flow:JI.flow}),box));
         await p.click(cl);}
       const ck=await p.evaluate(()=>__p37c.ck);
       const built=await poll(p,()=>{const s=JFAUDIO.stats();return __p37c.pre.length>0&&!!s&&{...__p37c.pre[0],n:__p37c.pre.length};},null,60000),gap=built?Math.round(built.t-ck):null;
-      ok(!!warm&&seen.length===3&&seen.every(x=>x.open&&!x.built&&x.pre===0&&x.flow==='map')&&!!built&&built.ret===true&&built.flow==='map'&&built.n===1&&gap>=1850&&p._errs.length===0,
-        '37c an open panel (language menu, settings, star road) does not count as idle: nothing is built behind it; after the last one is closed the engine is built only after 2 s of idle',
+      ok(!!warm&&seen.length===4&&seen.every(x=>x.open&&!x.built&&x.pre===0&&x.flow==='map')&&!!built&&built.ret===true&&built.flow==='map'&&built.n===1&&gap>=1850&&p._errs.length===0,
+        '37c an open panel (language menu, settings, star road, sound) does not count as idle: nothing is built behind it; after the last one is closed the engine is built only after 2 s of idle',
         J({warm:!!warm,seen,built,gapMs:gap,errs:p._errs}));
       await p.evaluate(([id,IV])=>{if(!new Function('id','return ('+IV+')(id)')(id))JI.camTo(id);},['wind',INVIEW.toString()]);await frames(p,2);await p.click(BTN.wind);
       const quiet=await poll(p,()=>{const s=JFAUDIO.stats();return JI.flow==='map'&&JI.at==='wind'&&s.state==='running'&&s.bars>=2&&{st:__p37c.st,ui:s.counts.ui||0,stick:s.counts.stick||0,musicOn:s.musicOn,sfxOn:s.sfxOn};},null,20000);
-      await p.click('#bMusic');const back=await poll(p,()=>__p37c.st>0&&{st:__p37c.st},null,10000);
+      await vol(p,'vMus',100);const back=await poll(p,()=>__p37c.st>0&&{st:__p37c.st},null,10000);
       ok(!!built&&!!quiet&&quiet.st===0&&quiet.ui===0&&quiet.stick===0&&quiet.musicOn===false&&quiet.sfxOn===false&&!!back&&p._errs.length===0,
         '37c music and sound effects switched off before the engine is built ahead: it is built switched off too (hop to Windmill: not a single note), music on → it plays',J({quiet,back,errs:p._errs}));
       await p.context().close();}
@@ -2485,7 +2488,7 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
           const p=await open(b,{width:280,height:653},'?lang='+lang,{seed:SEEDS[st]});await p.click('#bPlay');await toMapReady(p);await frames(p,2);
           for(const w of [280,300]){if(w!==280){await p.setViewportSize({width:w,height:653});await poll(p,w=>innerWidth===w,w);await frames(p,2);}
             const h=await p.evaluate(HUD36);n++;rows[st+' '+w]=(rows[st+' '+w]||'')+(h.hud2?1:0);
-            if(h.bad.length||h.rN!==`★ ${st}/180`||h.ids!=='bRoad,bSet,bLang,bMusic,bSfx')bad.push(`${lang} ★${st} ${w}: ${h.bad.join(';')} ${h.rN} ${h.ids}`);}
+            if(h.bad.length||h.rN!==`★ ${st}/180`||h.ids!=='bRoad,bSet,bLang,bSnd')bad.push(`${lang} ★${st} ${w}: ${h.bad.join(';')} ${h.rN} ${h.ids}`);}
           if(p._errs.length)bad.push(lang+' errs '+p._errs[0]);await p.context().close();}
         ok(n===44&&!bad.length&&Object.values(rows).every(r=>/^(0+|1+)$/.test(r)),
           '36i 280 / 300 px × ★10 / ★99 × 11 languages (44 screens): top-bar buttons ≥44, on screen, not overlapping, the Star Road count not cut, and the gear row does not depend on the language',J1({bad:bad.slice(0,6),rows}));
@@ -2514,11 +2517,11 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
     const landN=(p,n)=>poll(p,n=>__p33.sx.length>=n?__p33.sx[n-1]:null,n,15000);
     // a. 音效關著
     {const p=await open(b,{width:412,height:915},'',{seed:{'jfgame.hub':HUB33('loop')},init:P33});await p.click('#bPlay');await toMapReady(p);
-      await p.click('#bSfx');const off=await p.evaluate(()=>document.getElementById('bSfx').getAttribute('aria-pressed'));
+      await vol(p,'vSfx',0);const off=await p.evaluate(()=>JFAUDIO.stats()?JFAUDIO.stats().sfxOn:JI.snd.now.s>0);
       await hop(p,'wind');const L1=await landN(p,1);const pr1=await p.evaluate(()=>__p33.pr.slice());
-      await p.click('#bSfx');const c0=CPU();await hop(p,'door');const L2=await landN(p,2);const busy=BUSY(c0,CPU());const pr=await p.evaluate(()=>__p33.pr.slice());
+      await vol(p,'vSfx',100);const c0=CPU();await hop(p,'door');const L2=await landN(p,2);const busy=BUSY(c0,CPU());const pr=await p.evaluate(()=>__p33.pr.slice());
       const q1=pr1.find(x=>x.n==='stick'),V=verdict(L2,pr.filter(x=>x.n==='stick')[1],busy);
-      ok(off==='false'&&!!L1&&L1.starts===0&&L1.dem===0&&(!q1||q1.uj===0)&&V.pass&&p._errs.length===0,
+      ok(off===false&&!!L1&&L1.starts===0&&L1.dem===0&&(!q1||q1.uj===0)&&V.pass&&p._errs.length===0,
         '33a hopping with sound effects off queues nothing and the landing is silent; after turning them back on, the next landing renders nothing on demand',J({off,L1,prep1:q1,second:V,errs:p._errs}));
       await p.context().close();}
     // b. 剛落地馬上又跳

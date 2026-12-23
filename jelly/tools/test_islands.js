@@ -55,6 +55,9 @@ async function toggleLang(p,from){const cur=await p.evaluate(()=>document.docume
 async function hop(p,id){if(await p.evaluate(()=>JI.at)===id)return true;
   await p.evaluate(([id,IV])=>{if(!new Function('id','return ('+IV+')(id)')(id))JI.camTo(id);},[id,INVIEW.toString()]);
   await p.click(BTN[id]);return poll(p,id=>JI.flow==='map'&&JI.at===id,id,4000);}
+// 0.22.0 聲音面板：allSnd＝按喇叭 → 按最上面那顆（全部靜音／打開聲音）→ 關；vol＝把一條音量拉到 v（'vMus' 音樂、'vSfx' 音效；0～100）
+const allSnd=async p=>{await p.click('#bSnd');await p.click('#vAll');await p.click('#vClose');};
+const vol=async(p,id,v)=>{await p.click('#bSnd');await p.fill('#'+id,String(v));await p.click('#vClose');};
 // 0.21.0 失敗面板（碰到刺、次數用完、星星沒拿齊）：不會自己重來。failed＝等它跳出來、按鈕能按了，回傳標題／提示／原因；retry＝再按「重新開始」
 const failed=(p,ms)=>poll(p,()=>{const g=i=>document.getElementById(i),f=g('fail');return !f.classList.contains('hide')&&!g('fAgain').disabled&&{t:g('fTitle').textContent,i:g('fInfo').textContent,why:JF.lost||GL.lost};},null,ms||8000);
 const retry=async(p,ms)=>{const r=await failed(p,ms);if(r){await p.click('#fAgain');await poll(p,()=>document.getElementById('fail').classList.contains('hide'));}return r;};
@@ -242,7 +245,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
     const pairs=[];for(let i=0;i<m.now.length;i++)for(let j=i+1;j<m.now.length;j++)pairs.push(!overlap(m.now[i],m.now[j]));
     const hudPairs=[];for(let i=0;i<m.hud.length;i++)for(let j=i+1;j<m.hud.length;j++)hudPairs.push(!overlap(m.hud[i],m.hud[j]));
     const mapOK=m.pills.length===10&&m.pills.every(r=>inside(r,m.W,m.H)&&!overlap(r,m.card))&&pairs.every(Boolean)&&m.isl.every(r=>!overlap({left:r.left+r.width*0.2,right:r.right-r.width*0.2,top:r.top+r.height*0.2,bottom:r.bottom-r.height*0.2},m.card))
-      &&inside(m.go,m.W,m.H)&&m.go.bottom<=m.card.bottom+0.5&&m.go.height>=44&&m.hud.length===5&&m.hud.every(r=>r.width>=44&&r.height>=44&&inside(r,m.W,m.H))&&hudPairs.every(Boolean)&&!m.clip&&m.rooms===6&&m.tile>=44
+      &&inside(m.go,m.W,m.H)&&m.go.bottom<=m.card.bottom+0.5&&m.go.height>=44&&m.hud.length===4&&m.hud.every(r=>r.width>=44&&r.height>=44&&inside(r,m.W,m.H))&&hudPairs.every(Boolean)&&!m.clip&&m.rooms===6&&m.tile>=44
       &&m.lk===(lang==='en'?'wind,door,cookie,drift,pipe,mirror,film,buddy':'');   // 0.10.0：第 7 座糖管島（★50）；0.11.0：第 8 座鏡子島（★60）；0.12.0：第 9 座果凍膜島（★70）；0.13.0：第 10 座手牽手島（★80）
     ok(t.min>=44&&t.inside&&t.verOK&&mapOK,`map ${nm} ${lang}`,JSON.stringify({ver:t.ver,verOK:t.verOK,IR:m.IR,cam:m.cam,go:Math.round(m.go.bottom),card:[Math.round(m.card.top),Math.round(m.card.bottom)],clip:m.clip,rooms:m.rooms,tile:Math.round(m.tile),hud:m.hud.length,locked:m.lk}));
     const gap=await p.evaluate(ISLE_GAP);
@@ -253,7 +256,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       await p.click('#cGo');await poll(p,id=>JI.flow==='isle'&&JI.cur===id,id);await p.waitForTimeout(120);
       const r=await p.evaluate(()=>{const btn=[...document.querySelectorAll('#hud button')].filter(e=>e.offsetParent).map(e=>e.getBoundingClientRect()),hs=document.getElementById('hStatus'),hr=document.getElementById('hRoom');
         return {n:btn.length,min:Math.min(...btn.map(r=>Math.min(r.width,r.height))),inside:btn.every(r=>r.right<=innerWidth&&r.left>=0),clip:hs.scrollWidth>hs.clientWidth+1||hr.scrollWidth>hr.clientWidth+1,isl:document.body.dataset.isl};});
-      ok(r.n===2&&r.min>=44&&r.inside&&!r.clip&&r.isl===id,`HUD on ${id} ${nm} ${lang}`,JSON.stringify(r));   // 島上只有地圖鈕＋重來（星星路按鈕只在地圖上）
+      ok(r.n===3&&r.min>=44&&r.inside&&!r.clip&&r.isl===id,`HUD on ${id} ${nm} ${lang}`,JSON.stringify(r));   // 島上只有地圖鈕＋重來＋聲音（0.22.0；星星路按鈕只在地圖上）
       if(nm==='pixel'&&lang==='zh-Hant')await p.screenshot({path:`${OUT}/isle-${id}-${nm}.png`});
       await p.click('#bMap');await toMapReady(p);
     }
@@ -429,15 +432,15 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
     await p.click('#iLoop');const mid=await p.evaluate(()=>JI.audio());await poll(p,()=>JI.flow==='map');
     const a2=await poll(p,()=>{const a=JI.audio();return a.loop.state==='running'&&a.fling.state==='suspended'&&a;});
     ok(!a0.fling.started&&!a0.loop.started&&a1&&!a1.loop.started&&mid.fling.held&&a2,'one engine at a time (title → map → hop)',JSON.stringify({a1,a2}));
-    await p.click('#bMusic');await p.click('#bSfx');
+    await allSnd(p);
     const tg=await p.evaluate(()=>({f:[JFAUDIO.stats()],l:GLAUDIO.stats()}));
     await p.click('#cGo');await poll(p,()=>JI.cur==='loop');
-    const st=await p.evaluate(()=>({l:GLAUDIO.stats(),hidden:[...document.querySelectorAll('#bMusic,#bSfx')].every(e=>!e.offsetParent)}));
-    ok(st.l.musicOn===false&&st.l.sfxOn===false&&st.hidden,'music/sfx toggles reach the island engine; toggles live on the map',JSON.stringify({m:st.l.musicOn,s:st.l.sfxOn}));
-    await p.click('#bMap');await toMapReady(p);await p.click('#bMusic');await p.click('#bSfx');
+    const st=await p.evaluate(()=>({l:GLAUDIO.stats(),btn:!!document.getElementById('bSnd').offsetParent}));
+    ok(st.l.musicOn===false&&st.l.sfxOn===false&&st.btn,'"mute everything" on the map reaches the island engine; the sound button is there in the room too',JSON.stringify({m:st.l.musicOn,s:st.l.sfxOn}));
+    await p.click('#bMap');await toMapReady(p);await allSnd(p);
     await hop(p,'fling');await p.click('#cGo');await poll(p,()=>JI.cur==='fling');
     const f=await p.evaluate(()=>JFAUDIO.stats());
-    ok(f.musicOn&&f.sfxOn,'toggles back on reach the other engine too');
+    ok(f.musicOn&&f.sfxOn,'turning the sound back on reaches the other engine too');
     await p.evaluate(()=>{Object.defineProperty(document,'hidden',{value:true,configurable:true});document.dispatchEvent(new Event('visibilitychange'));});
     const h=await poll(p,()=>{const a=JI.audio();return a.fling.state==='suspended'&&a.loop.state==='suspended'&&a;},null,3000);
     await p.evaluate(()=>{Object.defineProperty(document,'hidden',{value:false,configurable:true});document.dispatchEvent(new Event('visibilitychange'));});
@@ -980,10 +983,10 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
     const l0=await poll(q,()=>JFAUDIO.stats()&&JFAUDIO.stats().state==='running'&&(JFAUDIO.theme||'none'));
     await hop(q,'wind');const l1=await poll(q,()=>JFAUDIO.stats().theme==='wind'&&JFAUDIO.stats().switches,null,4000);
     await q.click('#cGo');await poll(q,()=>JI.cur==='wind'&&JF.flow==='play');const l2=await q.evaluate(()=>({theme:JFAUDIO.theme,sw:JFAUDIO.stats().switches}));
-    await q.click('#bMap');await toMapReady(q);await q.click('#bMusic');
+    await q.click('#bMap');await toMapReady(q);await vol(q,'vMus',0);
     await hop(q,'loop');await poll(q,()=>JI.audio().loop.state==='running'&&JI.audio().fling.state==='suspended');
     await hop(q,'door');const l3=await poll(q,()=>{const a=JI.audio(),s=JFAUDIO.stats();return a.fling.state==='running'&&a.loop.state==='suspended'&&s.theme==='door'&&s;},null,4000);
-    await q.click('#bMusic');
+    await vol(q,'vMus',100);
     await q.evaluate(()=>JF.go(0,'fling'));await poll(q,()=>JI.cur==='fling'&&JF.flow==='play');
     const l4=await poll(q,()=>{const s=JFAUDIO.stats();return s.theme==='fling'&&s;},null,4000);
     ok(l0==='fling'&&l1===1&&l2.theme==='wind'&&l2.sw===1&&l3&&l3.musicOn===false&&l4&&l4.musicOn===true&&l4.switches===3&&!!l4.switchLog&&
@@ -1663,9 +1666,9 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       const l0=await q.evaluate(()=>GLAUDIO.stats().theme);
       await q.evaluate(()=>GL.go(0,'drift'));const l1=await poll(q,()=>{const s=GLAUDIO.stats();return JI.cur==='drift'&&s.theme==='drift'&&s.switches===1&&s;},null,6000);
       await q.evaluate(()=>GL.go(0));const l2=await poll(q,()=>{const s=GLAUDIO.stats();return JI.cur==='loop'&&s.theme==='loop'&&s.switches===2&&s;},null,6000);
-      await q.click('#bMap');await toMapReady(q);await q.click('#bMusic');
+      await q.click('#bMap');await toMapReady(q);await vol(q,'vMus',0);
       await q.evaluate(()=>JI.enter('drift',0));const l3=await poll(q,()=>{const s=GLAUDIO.stats();return JI.cur==='drift'&&s.theme==='drift'&&s.switches===3&&s;},null,6000);
-      await q.click('#bMap');await toMapReady(q);await q.click('#bMusic');
+      await q.click('#bMap');await toMapReady(q);await vol(q,'vMus',100);
       // 漂漂島還不在地圖上：回地圖時英雄站在圈圈島、還在放漂漂島的歌（地圖接上之後就會站在漂漂島）。跳到彈彈島（圈圈引擎停著）再跳回圈圈島：醒來就換回圈圈島的歌
       await hop(q,'fling');await poll(q,()=>JI.audio().fling.state==='running'&&JI.audio().loop.state==='suspended');
       await hop(q,'loop');const l4=await poll(q,()=>{const a=JI.audio(),s=GLAUDIO.stats();return a.loop.state==='running'&&s.theme==='loop'&&s.switches===4&&s;},null,6000);
@@ -3877,25 +3880,26 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){const a=R[i][1],c=R[j][1];if(a.left<c.right-1&&c.left<a.right-1&&a.top<c.bottom-1&&c.top<a.bottom-1)bad.push('overlap '+R[i][0]+'/'+R[j][0]);}
       const txt=box.innerText+' '+[...box.querySelectorAll('[aria-label],[placeholder]')].map(e=>(e.getAttribute('aria-label')||'')+' '+(e.getAttribute('placeholder')||'')).join(' ');
       return {bad,cjk:/[\u3000-\u9fff\uff00-\uffef]/.test(txt),n:els.length,scroll:box.scrollHeight>box.clientHeight+1,step:document.getElementById('set').dataset.step,box:[Math.round(B.width),Math.round(B.height)]};};
-    const HUDCHK=()=>{const q=id=>document.getElementById(id),J=e=>{const r=e.getBoundingClientRect();return {l:r.left,t:r.top,r:r.right,b:r.bottom,w:r.width,h:r.height};},ids=['bRoad','bSet','bLang','bMusic','bSfx'];
+    const HUDCHK=()=>{const q=id=>document.getElementById(id),J=e=>{const r=e.getBoundingClientRect();return {l:r.left,t:r.top,r:r.right,b:r.bottom,w:r.width,h:r.height};},ids=['bRoad','bSet','bLang','bSnd'];
       const vis=[...document.querySelectorAll('#hud button')].filter(e=>e.offsetParent).map(e=>e.id),R=Object.fromEntries(ids.map(id=>[id,J(q(id))])),g=q('bSet');
       g.style.display='none';const R2=Object.fromEntries(ids.filter(id=>id!=='bSet').map(id=>[id,J(q(id))]));g.style.display='';
       const moved=Object.keys(R2).filter(id=>['l','t','r','b'].some(k=>Math.abs(R[id][k]-R2[id][k])>0.5));
       const ov=(a,c)=>a.l<c.r-1&&c.l<a.r-1&&a.t<c.b-1&&c.t<a.b-1,pairs=[];for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++)if(ov(R[ids[i]],R[ids[j]]))pairs.push(ids[i]+'/'+ids[j]);
-      const inV=r=>r.l>=-0.5&&r.t>=-0.5&&r.r<=innerWidth+0.5&&r.b<=innerHeight+0.5,rb=q('bRoad'),G=R.bSet,S=R.bSfx,L=JI.layout;
+      const inV=r=>r.l>=-0.5&&r.t>=-0.5&&r.r<=innerWidth+0.5&&r.b<=innerHeight+0.5,rb=q('bRoad'),G=R.bSet,S=R.bSnd,L=JI.layout;
       // 齒輪的位置：頂端一排（跟語言鈕同一排、在它左邊）或第二排（音效鈕正下方、可視區從齒輪下面開始）
       const row1=!L.hud2&&Math.abs(G.t-R.bLang.t)<0.5&&G.r<=R.bLang.l+0.5,row2=L.hud2&&!L.wide&&G.t>=S.b+2&&G.l<S.r&&S.l<G.r&&L.view.t>=G.b;
       g.style.display='none';const out0=ids.filter(id=>id!=='bSet'&&!inV(J(q(id))));g.style.display='';
       return {vis:vis.join(),moved,pairs,small:ids.filter(id=>R[id].w<44||R[id].h<44),out:ids.filter(id=>!inV(R[id])),out0,clip:rb.scrollWidth>rb.clientWidth+1,row1,row2,hud2:L.hud2,label:g.getAttribute('aria-label'),g:R.bSet,vt:L.view.t};};
     // 齒輪在哪一排（這台容器的字型量的；寫死在這裡＝設計決定，見 history）：280 寬 → 第二排；其他 → 頂端一排。
     //   0.16.0 改：語言鈕變成固定 44 px 的地球鈕，iPhone 寬（390）的中文也放得進頂端一排了（0.15.0 是 'iphone zh-Hant':1）。量到的換排寬度（11 種語言一樣）：313～340、356 以上＝頂端一排
-    const ROW2={'w280 en':1,'w280 zh-Hant':1};
+    //   0.22.0 改：音樂、音效兩顆合成一顆聲音鈕，少一顆 → 266 px 以上都是頂端一排（字放大的手機仍可能換到第二排，40g、40h 用 256 寬走那條路）
+    const ROW2={};
     for(const [nm,w,h] of [['w280',280,653],['iphone',390,844],['pixel7',412,915],['tablet',768,1024],['landscape',844,390],['fhd',1920,1080]])for(const lang of ['en','zh-Hant']){
       await safe(`40e ${nm} ${lang}`,async()=>{
         const p=await open(b,{width:w,height:h},'?lang='+lang,{seed:{...SF},init:clip('no')});await p.click('#bPlay');await toMapReady(p);await frames(p,2);
         const hd=await p.evaluate(HUDCHK);
         // out：齒輪自己要在畫面內，而且不能把別的按鈕擠出去（out＝out0）。280 寬中文 ★≥10 時音效鈕右邊本來就會超出畫面幾 px（0.14.0 就這樣，不是這一版造成的，另外回報）
-        const hudOK=hd.vis==='bRoad,bSet,bLang,bMusic,bSfx'&&!hd.moved.length&&!hd.pairs.length&&!hd.small.length&&!hd.out.includes('bSet')&&J1(hd.out)===J1(hd.out0)&&!hd.clip&&(ROW2[nm+' '+lang]?hd.row2:hd.row1)&&hd.label===T40(lang,'set');
+        const hudOK=hd.vis==='bRoad,bSet,bLang,bSnd'&&!hd.moved.length&&!hd.pairs.length&&!hd.small.length&&!hd.out.includes('bSet')&&J1(hd.out)===J1(hd.out0)&&!hd.clip&&(ROW2[nm+' '+lang]?hd.row2:hd.row1)&&hd.label===T40(lang,'set');
         if(hd.out0.length)console.log(`INFO 40e ${nm} ${lang}: already off screen without the gear (0.14.0 too): ${hd.out0.join()}`);
         const S=[];const shot=async k=>{if(nm==='pixel7'||nm==='w280')await p.screenshot({path:`${OUT}/backup-${nm}-${lang}-${k}.png`});};
         if(nm==='pixel7'||nm==='w280')await shot('map');
@@ -3906,7 +3910,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
         await p.click('#kYes');await poll(p,()=>JI.backup.step==='done');S.push(await p.evaluate(PANEL));await shot('done');
         const steps=S.map(s=>s.step).join(),bad=S.filter(s=>s.bad.length).map(s=>s.step+':'+s.bad.join(';')),cjk=S.map(s=>s.cjk);
         ok(hudOK&&steps==='main,copy,paste,ask,done'&&!bad.length&&(lang==='en'?cjk.every(x=>!x):cjk.every(Boolean))&&p._errs.length===0,
-          `40e ${nm} ${w}x${h} ${lang}: the gear is ≥44 px, on screen, not overlapping, ${ROW2[nm+' '+lang]?'in a second row under the sound button (the map view starts below it)':'in the top row right before the language button'}, and removing it leaves Star Road / language / music / sound exactly where they were; the settings panel fits in all 5 steps (nothing clipped, overlapping or unreachable${lang==='en'?', no CJK':''})`,
+          `40e ${nm} ${w}x${h} ${lang}: the gear is ≥44 px, on screen, not overlapping, ${ROW2[nm+' '+lang]?'in a second row under the sound button (the map view starts below it)':'in the top row right before the language button'}, and removing it leaves Star Road / language / sound exactly where they were; the settings panel fits in all 5 steps (nothing clipped, overlapping or unreachable${lang==='en'?', no CJK':''})`,
           J1({hud:{moved:hd.moved,pairs:hd.pairs,small:hd.small,out:hd.out,out0:hd.out0,clip:hd.clip,vis:hd.vis,row1:hd.row1,row2:hd.row2,vt:hd.vt,g:[Math.round(hd.g.l),Math.round(hd.g.t),Math.round(hd.g.w)]},steps,bad,cjk,scroll:S.map(s=>s.scroll?1:0).join(''),box:S[3].box,errs:p._errs.slice(0,2)}));
       });
     }
@@ -3937,7 +3941,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
 
     await safe('40g gear row follows screen size, not language',async()=>{
       // 0.16.0 改（0.15.0 是「390 寬換中文 → 第二排」：那時 English 鈕比較寬）：語言鈕固定 44 px，換語言不會換排。
-      //   390 寬：英文 → 繁中 → 英文 → 日文都在頂端一排；轉到 350 寬（星星路按鈕有皇冠、放不下）→ 第二排，換俄文還是第二排；轉到 412 → 回頂端一排。
+      //   390 寬：英文 → 繁中 → 英文 → 日文都在頂端一排；轉到 256 寬（0.22.0 起頂端少一顆鈕，要這麼窄才放不下；以前是 350）→ 第二排，換俄文還是第二排；轉到 412 → 回頂端一排。
       //   每一步：每座島捲到中間時整顆在齒輪下面（MAPSCAN 用頂端按鈕最低的底當上緣）、英雄站的島在可視區、島的大小不變
       const p=await open(b,{width:390,height:844},'?lang=en',{seed:{...S1}});await p.click('#bPlay');await toMapReady(p);await frames(p,2);
       const st=async k=>{const r=await p.evaluate(([MS,IV])=>{const m=new Function('return ('+MS+')()')(),g=document.getElementById('bSet').getBoundingClientRect();
@@ -3946,12 +3950,12 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       await pickLang(p,'zh-Hant');await frames(p,2);R.push(await st('zh 390'));
       await pickLang(p,'en');await frames(p,2);R.push(await st('en 390 again'));
       await pickLang(p,'ja');await frames(p,2);R.push(await st('ja 390'));
-      await p.setViewportSize({width:350,height:844});await poll(p,()=>innerWidth===350);await frames(p,3);R.push(await st('ja 350'));
-      await pickLang(p,'ru');await frames(p,2);R.push(await st('ru 350'));
+      await p.setViewportSize({width:256,height:844});await poll(p,()=>innerWidth===256);await frames(p,3);R.push(await st('ja 256'));
+      await pickLang(p,'ru');await frames(p,2);R.push(await st('ru 256'));
       await pickLang(p,'zh-Hant');await p.setViewportSize({width:412,height:915});await poll(p,()=>innerWidth===412);await frames(p,3);R.push(await st('zh 412'));
       const want=[false,false,false,false,true,true,false];
       ok(R.every((r,i)=>r.hud2===want[i]&&!r.bad.length&&r.iv&&r.vt===(want[i]?106:56))&&R[0].IR===R[1].IR&&R[0].IR===R[3].IR&&p._errs.length===0,
-        '40g the gear row depends on the screen width only (0.16.0: the language button is a fixed 44 px globe): 390 wide = top row in English, Chinese and Japanese; 350 wide = second row in Japanese and Russian; 412 = top row; the map view starts below the gear, every island centred is fully below it, the hero\'s island stays in view, islands keep their size',
+        '40g the gear row depends on the screen width only (0.16.0: the language button is a fixed 44 px globe): 390 wide = top row in English, Chinese and Japanese; 256 wide = second row in Japanese and Russian; 412 = top row; the map view starts below the gear, every island centred is fully below it, the hero\'s island stays in view, islands keep their size',
         J1({R,errs:p._errs.slice(0,2)}));
     });
 
@@ -3975,15 +3979,15 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
     await safe('40h gear row does not depend on how many stars you have',async()=>{
       // 齒輪放哪一排，量的時候星星數用最長的「★ 180/180」（hub.js.part 的 gearRow）：玩家從 ★6 一路玩到 ★180，齒輪不會在某一顆星突然換排。
       //   resize 事件是下一次畫面更新才發（innerWidth 會先變）：轉完等兩幀才讀，不然讀到的是上一格的排（第一次寫的時候就踩到：同一份程式跑兩次，換排的那一格差 2～4 px）。
-      //   做法：★6 和 ★180 兩份紀錄，同一串螢幕寬（330～430，每 2 px；兩種語言換排的那一格都在裡面）一格一格轉，兩份每一格的排一模一樣；而且這串寬度裡真的有換排（不然這項沒在測東西）
+      //   做法：★6 和 ★180 兩份紀錄，同一串螢幕寬（240～340，每 2 px〔0.22.0 以前是 330～430〕；兩種語言換排的那一格都在裡面）一格一格轉，兩份每一格的排一模一樣；而且這串寬度裡真的有換排（不然這項沒在測東西）
       const R={};
       for(const lang of ['en','zh-Hant'])for(const [nm,seed] of [['s6',S0],['s180',SF]]){
         const p=await open(b,{width:430,height:844},'?lang='+lang,{seed:{...seed}});await p.click('#bPlay');await toMapReady(p);await frames(p,2);
-        const row=[];for(let w=330;w<=430;w+=2){await p.setViewportSize({width:w,height:844});await poll(p,w=>innerWidth===w,w);await frames(p,2);row.push(await p.evaluate(()=>JI.layout.hud2?1:0));}
+        const row=[];for(let w=240;w<=340;w+=2){await p.setViewportSize({width:w,height:844});await poll(p,w=>innerWidth===w,w);await frames(p,2);row.push(await p.evaluate(()=>JI.layout.hud2?1:0));}
         R[lang+' '+nm]={row:row.join(''),rN:await p.evaluate(()=>document.getElementById('rN').textContent),errs:p._errs.slice(0,2)};await p.context().close();}
       const flips=k=>/01|10/.test(R[k].row);
       ok(['en','zh-Hant'].every(l=>R[l+' s6'].row===R[l+' s180'].row&&flips(l+' s6'))&&Object.values(R).every(r=>!r.errs.length),
-        '40h the gear\'s row at every width from 330 to 430 px is the same with ★6 and with ★180 (it is measured with the longest star text), in both languages; the sweep does cross the point where it changes row',J1(R));
+        '40h the gear\'s row at every width from 240 to 340 px is the same with ★6 and with ★180 (it is measured with the longest star text), in both languages; the sweep does cross the point where it changes row',J1(R));
     });
 
     await safe('40i an old save\'s code: the confirm screen\'s numbers = what you get',async()=>{
@@ -4181,7 +4185,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       const rb=document.getElementById('bRoad');if(rb.offsetParent&&rb.scrollWidth>rb.clientWidth+1)bad.push('road clipped');
       if(document.body.classList.contains('isle')){for(const id of ['hRoom','hStatus']){const e=document.getElementById(id);if(e.scrollWidth>e.clientWidth+1)bad.push(id+' cut: '+e.textContent);}
         const info=document.getElementById('hInfo').getBoundingClientRect();for(const [id,r] of R)if(info.left<r.right-1&&r.left<info.right-1)bad.push('info under '+id);
-        const st=document.getElementById('hStars').getBoundingClientRect();if(info.right>st.left+1)bad.push('info under stars');}
+        const st=document.getElementById('hStars').getBoundingClientRect();const tw=e=>{const r=document.createRange();r.selectNodeContents(document.getElementById(e));return r.getBoundingClientRect();},hit=r=>r.left<st.right-1&&st.left<r.right-1&&r.top<st.bottom-1&&st.top+2<r.bottom-1;if(hit(tw('hRoom'))||hit(tw('hStatus')))bad.push('info under stars');for(const [id,r] of R)if(hit(r))bad.push('stars under '+id);}
       return {bad,ids:bs.map(e=>e.id).join(),hud2:JI.layout.hud2};};
     // 畫布上的字放得進房間：房間名／目標（房間寬扣兩邊 8 單位）、說明字（自己的寬度上限）、飄起來的字
     const FITCHK=g=>{const E=g==='GL'?GL:JF,F=E.fit,fw=(360-16)*E.layout.SC+0.5,bad=[];
@@ -4213,6 +4217,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       for(const [w,g] of [['pop','JF'],['stars','JF'],['out','JF'],['out','GL']]){   // 0.21.0 失敗面板四種說法（真的失敗的流程在第 45 節；這裡直接叫同一個面板量版面）
         await p.evaluate(([w,g])=>{const D=(g==='JF'?JF:GL).L10N[document.documentElement.lang],t=(k,n)=>D[k].replace('{0}',n);JI.fail(...(w==='pop'?[t('pop'),t('popSub')]:w==='stars'?[t('miss',3),t('missSub')]:g==='JF'?[t('out'),t('goalMax',13)]:[t('out'),t('max',12)]));},[w,g]);
         await poll(p,()=>!document.getElementById('fAgain').disabled);await frames(p,2);B('fail '+w+' '+g,await p.evaluate(BOXCHK,['#fail']));await T();await p.evaluate(()=>JI.failHide());}
+      await p.click('#bSnd');await poll(p,()=>JI.snd.open);B('sound',await p.evaluate(BOXCHK,['#snd .box']));await T();await p.click('#vAll');await frames(p,2);B('sound muted',await p.evaluate(BOXCHK,['#snd .box']));await T();await p.click('#vAll');await p.click('#vClose');   // 0.22.0 聲音面板：開著、全部靜音
       await p.click('#bMap');await toMapReady(p);await frames(p,2);
       // 設定面板每一步
       const S=[];const pan=async k=>{const r=await p.evaluate(BOXCHK,['#set .box']);S.push(k);if(r.bad.length)R.bad['set '+k]=r.bad;await T();};
@@ -4232,7 +4237,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       for(const lang of LANGS)for(const vp of VPS){const r0=R41[`${lang}|${vp[0]}|0`],r1=R41[`${lang}|${vp[0]}|180`];
         const okk=r=>!!r&&!Object.keys(r.bad).length&&!r.errs.length&&/^main priv copy:bkManual paste:bk\w+ ask(\+less)? done$/.test(r.steps);
         ok(okk(r0)&&okk(r1)&&/\+less/.test(r1.steps),   // 兩份都打過第 1 間才進設定：碼（全新的）比較少 → 確認畫面有黃色提醒（最長的那一步）
-          `41c ${lang} ${vp[1]}x${vp[2]} ★0/★180: title (one line), map top bar, island card, map pills, language menu, Star Road, the island top bar and the room's canvas text (fling and loop), the clear sheet, the fail panel (4 reasons) and all 6 settings steps fit: nothing cut, off screen, overlapping or under 44 px`,
+          `41c ${lang} ${vp[1]}x${vp[2]} ★0/★180: title (one line), map top bar, island card, map pills, language menu, Star Road, the island top bar and the room's canvas text (fling and loop), the clear sheet, the fail panel (4 reasons), the sound panel (on and muted) and all 6 settings steps fit: nothing cut, off screen, overlapping or under 44 px`,
           J1({'★0':r0&&{bad:r0.bad,steps:r0.steps,errs:r0.errs},'★180':r1&&{bad:r1.bad,steps:r1.steps,errs:r1.errs}}).slice(0,900));}
     });
     await safe('41b scripts on screen',async()=>{
@@ -4331,11 +4336,11 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       const R={};
       await pool(LANGS.map(lang=>async()=>{const p=await open(b,{width:430,height:844},'?lang='+lang,{seed:{...SF41}});await p.click('#bPlay');await toMapReady(p);await frames(p,2);
         const row=[],bad=[];for(let w=280;w<=430;w+=2){await p.setViewportSize({width:w,height:844});await poll(p,w=>innerWidth===w,w);await frames(p,2);
-          const h=await p.evaluate(HUD41);row.push(h.hud2?1:0);if(h.bad.length)bad.push(w+': '+h.bad.join(';'));if(h.ids!=='bRoad,bSet,bLang,bMusic,bSfx')bad.push(w+' ids '+h.ids);}
+          const h=await p.evaluate(HUD41);row.push(h.hud2?1:0);if(h.bad.length)bad.push(w+': '+h.bad.join(';'));if(h.ids!=='bRoad,bSet,bLang,bSnd')bad.push(w+' ids '+h.ids);}
         R[lang]={row:row.join(''),bad:bad.slice(0,4),rN:await p.evaluate(()=>document.getElementById('rN').textContent),errs:p._errs.slice(0,2)};await p.context().close();}),4);
       const en=R.en&&R.en.row;
-      ok(LANGS.every(l=>R[l]&&!R[l].bad.length&&R[l].row===en&&R[l].rN==='★ 180/180'&&!R[l].errs.length)&&/^1+0+1+0+$/.test(en||''),
-        '41g 11 languages × ★180 × 280–430 px (every 2 px): top-bar buttons ≥44, on screen, not overlapping, the Star Road count not cut (the 0.14.0 "sound button 1–12 px off the right edge at 280 in Chinese" is gone); the gear row is the same in every language at every width',
+      ok(LANGS.every(l=>R[l]&&!R[l].bad.length&&R[l].row===en&&R[l].rN==='★ 180/180'&&!R[l].errs.length)&&/^0+$/.test(en||''),
+        '41g 11 languages × ★180 × 280–430 px (every 2 px): top-bar buttons ≥44, on screen, not overlapping, the Star Road count not cut (the 0.14.0 "sound button 1–12 px off the right edge at 280 in Chinese" is gone); 0.22.0: one sound button instead of two, so the gear stays in the top row at every one of these widths, in every language',
         J1({en,diff:LANGS.filter(l=>R[l]&&R[l].row!==en),bad:Object.fromEntries(LANGS.filter(l=>!R[l]||R[l].bad.length||R[l].errs.length).map(l=>[l,R[l]]))}));
     });
   }
@@ -4483,6 +4488,84 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
     const won=await poll(p,()=>JF.flow==='won'&&!document.getElementById('sheet').classList.contains('hide'),null,5000);await p.waitForTimeout(1200);const d=await p.evaluate(NOW);
     ok(!!won&&!d.open&&d.sheet&&await p.evaluate(()=>window.__f.length)===n0&&p._errs.length===0,'45d winning on the last fling shows the clear sheet, never the fail panel',JSON.stringify(d));
     await p.context().close();
+  }
+
+  // 46) 聲音面板（jelly 0.22.0；負責人 12/23：地圖上那兩顆「好像功能設錯」＋每一間裡要不要有聲音鈕）：
+  //     以前：喇叭那顆只關音效、音樂照放；關掉遊戲再打開又恢復有聲音；房間裡沒有任何聲音鈕。
+  //     a. 地圖：一顆喇叭鈕 → 面板；「全部靜音」＝兩套引擎都真的沒有聲音（實際輸出 0），喇叭圖示打叉、存起來；「打開聲音」＝回到靜音前的音量
+  //     b. 兩條音量各管各的、實際輸出跟著變小；兩條都 0 ＝靜音；這時按「打開聲音」＝回到 100；靜音中拉一條＝只打開那一條
+  //     c. 房間裡（兩種引擎）：同一顆鈕、同一個面板；開著＝暫停（果凍停在半空、軟糖不動、R／M／空白鍵不作用），關掉接著飛；正在拉的時候打不開
+  //     d. 關掉遊戲再打開：音量還在（引擎還沒建之前就讀好）；存檔的字壞掉、數字離譜 → 有聲音（100），不出錯
+  //     e. 備份碼不包音量；救回別人的進度，自己的音量不變
+  //     f. Esc／返回鍵／點外面／「好」都只關面板（不離開房間、不離開 App）；失敗面板開著時也能調，關掉後失敗面板還在；跳島途中打不開
+  //     g. 房間頂端列（多了一顆鈕）：60 間 × 11 種語言 × 7 種寬度（280～412）：按鈕 ≥44、不重疊、間數和剩幾次的字沒被切
+  {
+    const J=o=>JSON.stringify(o),near=(a,b)=>Math.abs(a-b)<0.005,pw=v=>Math.pow(v/100,1.5);
+    const ST=p=>p.evaluate(()=>{const g=i=>document.getElementById(i),f=JFAUDIO.stats(),l=GLAUDIO.stats();return {open:JI.snd.open,now:JI.snd.now,off:g('bSnd').classList.contains('off'),icon:[...document.querySelectorAll('#bSnd path')].filter(e=>getComputedStyle(e).display!=='none').length,all:g('vAllT').textContent,
+      v:[+g('vMus').value,+g('vSfx').value],t:[g('vMusN').textContent,g('vSfxN').textContent],f:f&&[f.musV,f.sfxV],l:l&&[l.musV,l.sfxV],ls:localStorage.getItem('jfgame.snd'),flow:JI.flow,focus:document.activeElement&&document.activeElement.id};});
+    // 真的聽：接下來 ms 毫秒裡輸出的最大值（兩套引擎）
+    const HEAR=(p,ms)=>p.evaluate(ms=>new Promise(res=>{let m=0;const t0=performance.now(),k=setInterval(()=>{m=Math.max(m,JFAUDIO.meter(),GLAUDIO.meter());if(performance.now()-t0>ms){clearInterval(k);res(+m.toFixed(4));}},10);}),ms);
+    const p=await open(b,{width:390,height:844},'',{unlock:true});await p.click('#bPlay');await toMapReady(p);await poll(p,()=>JFAUDIO.stats()&&JFAUDIO.stats().bars>=2,null,15000);
+    const h0=await HEAR(p,2600),one=await p.evaluate(()=>[...document.querySelectorAll('#hud button')].filter(e=>e.offsetParent).map(e=>e.id).join()),a0=await ST(p);
+    await p.click('#bSnd');const a1=await ST(p);await p.screenshot({path:`${OUT}/sound-map.png`});await p.click('#vAll');const a2=await ST(p);await p.waitForTimeout(700);const h1=await HEAR(p,2600);await p.click('#vClose');
+    await hop(p,'loop');await poll(p,()=>GLAUDIO.stats()&&GLAUDIO.stats().bars>=1,null,15000);await p.waitForTimeout(500);const h2=await HEAR(p,1500),a3=await ST(p);
+    ok(one==='bRoad,bSet,bLang,bSnd'&&!a0.off&&a0.icon===3&&a1.open&&a1.all==='Mute everything'&&J(a1.v)==='[100,100]'&&J(a1.f)==='[1,1]'&&h0>0.1&&a2.off&&a2.icon===2&&a2.all==='Turn sound on'&&J(a2.f)==='[0,0]'&&J(a2.v)==='[0,0]'&&J(a2.t)==='["0","0"]'&&a2.ls==='{"v":1,"m":100,"s":100,"off":1}'
+      &&h1<0.0005&&J(a3.l)==='[0,0]'&&h2<0.0005&&!a3.open&&p._errs.length===0,'46a one sound button on the map: "Mute everything" silences music AND sound effects in both engines (measured output 0), crosses out the icon and is saved',J({one,h0,h1,h2,a1,a2,a3}));
+    // b. 音量
+    await p.click('#bSnd');await p.click('#vAll');const b0=await ST(p);await p.fill('#vMus','40');const b1=await ST(p);await p.fill('#vSfx','70');const b2=await ST(p);await p.click('#vAll');const b3=await ST(p);await p.click('#vAll');const b4=await ST(p);
+    await p.fill('#vMus','0');await p.fill('#vSfx','0');const b5=await ST(p);await p.click('#vAll');const b6=await ST(p);await p.click('#vAll');await p.fill('#vSfx','50');const b7=await ST(p);await p.click('#vAll');await p.click('#vAll');const b8=await ST(p);
+    await p.fill('#vSfx','0');await p.fill('#vMus','100');await p.waitForTimeout(500);const q1=await HEAR(p,5000);await p.fill('#vMus','40');await p.waitForTimeout(500);const q2=await HEAR(p,5000);
+    ok(J(b0.l)==='[1,1]'&&near(b1.l[0],pw(40))&&b1.l[1]===1&&near(b2.l[0],pw(40))&&near(b2.l[1],pw(70))&&near(b2.f[0],pw(40))&&J(b3.l)==='[0,0]'&&J(b4.v)==='[40,70]'&&near(b4.l[1],pw(70))&&b5.off&&b5.all==='Turn sound on'&&J(b6.v)==='[100,100]'&&!b6.off
+      &&J(b7.v)==='[0,50]'&&!b7.off&&J(b8.v)==='[0,50]'&&q1>0.1&&q2>0.005&&q2<q1*0.55&&p._errs.length===0,'46b music and sound effects each have their own volume, in both engines and in the real output; both at 0 = muted, "Turn sound on" always brings sound back; pulling one slider up while muted turns on just that one',J({b0,b1,b2,b3,b4,b5,b6,b7,b8,q1,q2}));
+    await p.context().close();
+    // c. 房間裡
+    {const p=await open(b,{width:390,height:844},'',{unlock:true});await p.click('#bPlay');await toMapReady(p);await p.evaluate(()=>JF.go(0,'fling'));await poll(p,()=>JI.cur==='fling'&&JF.state.mode==='stuck');
+      const s0=await p.evaluate(()=>[JF.state.x,JF.state.y]),T=await p.evaluate(()=>JF.layout.DRAG);
+      await p.mouse.move(T.x,T.y);await p.mouse.down();await p.mouse.move(T.x-40,T.y+60,{steps:4});await frames(p,2);const busy=await p.evaluate(()=>{JI.openSnd();return JI.snd.open;});await p.mouse.move(T.x,T.y,{steps:4});await p.mouse.up();await frames(p,2);
+      const l0=await p.evaluate(()=>[JF.state.x,JF.state.y,JF.state.launches,JF.state.mode]);
+      const P=()=>p.evaluate(()=>[JF.state.x,JF.state.y,JF.state.vx,JF.state.vy,JF.state.launches,JF.state.mode,JF.flow]);
+      // 真的手指：按下喇叭那一刻果凍在飛（同一個工作裡發射＋打開，飛行中一定打得開）
+      const air=await p.evaluate(()=>{JF.shoot(279,0.8);return new Promise(r=>setTimeout(()=>{document.getElementById('bSnd').click();r([JF.state.mode,JI.snd.open]);},120));});
+      const c1=await P();for(const k of ['r','m'])await p.keyboard.press(k);await p.waitForTimeout(1500);const c2=await P(),f1=await p.evaluate(()=>[JI.flow,JI.snd.open]);await p.screenshot({path:`${OUT}/sound-room.png`});
+      await p.click('#vClose');await frames(p,4);const c3=await P();
+      ok(!busy&&J(l0.slice(0,2))===J(s0)&&l0[2]===0&&air[0]==='fly'&&air[1]&&J(c1)===J(c2)&&c1[5]==='fly'&&f1[0]==='isle'&&f1[1]&&(c3[0]!==c2[0]||c3[1]!==c2[1])&&p._errs.length===0,
+        '46c in a fling room: opening the sound panel freezes the jelly in mid-air (1.5 s), R and M do nothing meanwhile, closing it continues the same flight; it does not open while you are pulling',J({busy,s0,l0,air,c1,c2,f1,c3}));
+      await p.evaluate(()=>GL.go(0));await poll(p,()=>JI.cur==='loop'&&GL.flow==='play');await p.waitForTimeout(300);const G=()=>p.evaluate(()=>GL.state.g.map(g=>[g.x,g.y].map(v=>+v.toFixed(3))).join('|'));
+      const g0=await G();await p.waitForTimeout(400);const g1=await G();await p.click('#bSnd');const g2=await G();await p.waitForTimeout(1200);const g3=await G();await p.keyboard.press('Escape');await p.waitForTimeout(400);const g4=await G(),e=await ST(p);
+      ok(g0!==g1&&g2===g3&&g4!==g3&&!e.open&&e.flow==='isle'&&e.focus==='bSnd'&&p._errs.length===0,'46c in a loop room: the gummies stop while the panel is open and move again after Esc; Esc does not leave the room',J({moving:g0!==g1,frozen:g2===g3,again:g4!==g3,e}));
+      // f. 出口
+      const F={};await p.click('#bSnd');F.back=await p.evaluate(()=>{JI.goBack();return [JI.snd.open,JI.flow];});await p.click('#bSnd');await p.mouse.click(20,800);F.out=await p.evaluate(()=>[JI.snd.open,JI.flow]);
+      await p.evaluate(()=>JF.go(3,'fling'));await poll(p,()=>JI.cur==='fling'&&JF.key==='r4'&&JF.state.mode==='stuck');await p.evaluate(()=>JF.shoot(180,0.7));await failed(p);await p.click('#bSnd');F.over=await p.evaluate(()=>{const r=document.getElementById('vAll').getBoundingClientRect(),t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !!t&&!!t.closest('#snd');});
+      await p.click('#vAll');await p.click('#vClose');F.fail=await p.evaluate(()=>[JI.snd.open,!document.getElementById('fail').classList.contains('hide'),JI.snd.silent]);await retry(p);F.again=!!await poll(p,()=>JF.flow==='play'&&JF.state.mode==='stuck'&&JF.state.launches===0,null,3000);
+      await p.click('#bSnd');await p.evaluate(()=>JI.toMap());await toMapReady(p);F.map=await p.evaluate(()=>[JI.snd.open,document.getElementById('hud').inert]);
+      F.hop=await p.evaluate(()=>{JI.hopTo('loop');const f=JI.flow;JI.openSnd();return [f,JI.snd.open];});await poll(p,()=>JI.flow==='map'&&JI.at==='loop');await p.click('#bSnd');F.block=await p.evaluate(()=>{JI.hopTo('fling');JI.openRoad();return [JI.flow,JI.at,JI.road];});
+      const tabs=[];for(let i=0;i<8;i++){await p.keyboard.press('Tab');tabs.push(await p.evaluate(()=>{const a=document.activeElement;return !a||a===document.body?'body':a.closest('#snd')?'snd':a.id||a.tagName;}));}
+      ok(J(F.back)==='[false,"isle"]'&&J(F.out)==='[false,"isle"]'&&F.over&&J(F.fail)==='[false,true,true]'&&F.again&&J(F.map)==='[false,false]'&&J(F.hop)==='["hop",false]'&&J(F.block)==='["map","loop",false]'&&tabs.every(t=>t==='snd'||t==='body')&&tabs.includes('snd')&&p._errs.length===0,
+        '46f back button / tap outside only close the panel; it works on top of the fail panel (which is still there after); leaving the room closes it; it does not open mid-hop, and nothing else opens or hops behind it; Tab stays in it',J({F,tabs}));
+      await p.context().close();}
+    // d. 重新打開；壞掉的設定
+    {const R={};for(const [k,v] of Object.entries({keep:'{"v":1,"m":30,"s":60,"off":0}',mute:'{"v":1,"m":30,"s":60,"off":1}',bad:'{oops',num:'{"v":1,"m":-5,"s":900,"off":0}',str:'{"m":"50","s":null}',arr:'[1,2]',nul:'null'})){
+        const p=await open(b,{width:390,height:844},'',{seed:{'jfgame.snd':v}});await p.click('#bPlay');await toMapReady(p);await poll(p,()=>!!JFAUDIO.stats());R[k]={...await ST(p),errs:p._errs.slice(0,2)};
+        if(k==='mute'){await p.reload();await poll(p,()=>!!window.JI);await p.click('#bPlay');await toMapReady(p);await poll(p,()=>!!JFAUDIO.stats());R.mute2=await ST(p);await allSnd(p);R.mute3=await ST(p);}await p.context().close();}
+      ok(near(R.keep.f[0],pw(30))&&near(R.keep.f[1],pw(60))&&!R.keep.off&&R.mute.off&&J(R.mute.f)==='[0,0]'&&R.mute2.off&&J(R.mute2.f)==='[0,0]'&&J(R.mute3.v)==='[30,60]'&&!R.mute3.off&&['bad','num','str','arr','nul'].every(k=>J(R[k].v)==='[100,100]'&&!R[k].off&&!R[k].errs.length)&&!R.keep.errs.length&&!R.mute.errs.length,
+        '46d volumes and mute survive closing the game (the engine starts with them, not a note at full volume first); a damaged setting = normal volume, no error',J(R));}
+    // e. 備份碼
+    {const p=await open(b,{width:390,height:844},'',{seed:{'jfgame.snd':'{"v":1,"m":30,"s":60,"off":0}'}});await p.click('#bPlay');await toMapReady(p);
+      const e=await p.evaluate(()=>{const c=JI.backup.make(),r=JI.backup.read(c.code);return {ok:c.ok,keys:Object.keys(r.m)};});
+      await p.click('#bSet');const code=await p.evaluate(()=>JI.backup.make().code);await p.click('#kRestore');await p.fill('#kCode',code);await p.click('#kCheck');await poll(p,()=>JI.backup.step==='ask');await p.click('#kYes');await poll(p,()=>JI.backup.step==='done');const s=await ST(p);
+      ok(e.ok&&e.keys.length>0&&!e.keys.includes('jfgame.snd')&&s.ls==='{"v":1,"m":30,"s":60,"off":0}'&&J(s.v)==='[30,60]'&&p._errs.length===0,'46e the backup code does not carry the volume, and restoring a code leaves this device\'s volume alone',J({e,s}));await p.context().close();}
+    // g. 房間頂端列
+    {const bad=[];let n=0;const HUD=()=>{const W=innerWidth,o=[],bs=[...document.querySelectorAll('#hud button')].filter(e=>e.offsetParent),R=bs.map(e=>[e.id,e.getBoundingClientRect()]);
+        for(const [id,r] of R)if(r.width<43.5||r.height<43.5||r.left<-0.5||r.right>W+0.5||r.top<-0.5)o.push('size/out '+id);
+        for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){const A=R[i][1],C=R[j][1];if(A.left<C.right-1&&C.left<A.right-1&&A.top<C.bottom-1&&C.top<A.bottom-1)o.push('overlap '+R[i][0]+'/'+R[j][0]);}
+        for(const id of ['hRoom','hStatus']){const e=document.getElementById(id);if(e.scrollWidth>e.clientWidth+1)o.push(id+' cut: '+e.textContent);}
+        const S=document.getElementById('hStars').getBoundingClientRect(),tw=e=>{const r=document.createRange();r.selectNodeContents(document.getElementById(e));return r.getBoundingClientRect();},hit=r=>r.left<S.right-1&&S.left<r.right-1&&r.top<S.bottom-1&&S.top+2<r.bottom-1;for(const k of ['hRoom','hStatus'])if(hit(tw(k)))o.push(k+'/stars');for(const [id,r] of R)if(hit(r))o.push('stars/'+id);
+        return {o,ids:bs.map(e=>e.id).join()};};
+      const langs=['en','zh-Hant','zh-Hans','ja','ko','de','fr','es','it','pt-BR','ru'];let i=0;
+      await Promise.all([0,1,2,3].map(async()=>{while(i<langs.length){const l=langs[i++],p=await open(b,{width:312,height:653},'?lang='+l,{unlock:true});await p.click('#bPlay');await toMapReady(p);
+        for(const id of await p.evaluate(()=>JI.layout.ids))for(let r=0;r<6;r++){await p.evaluate(([id,r])=>JI.enter(id,r),[id,r]);for(const w of [280,312,341,360,381,390,412]){await p.setViewportSize({width:w,height:653});await poll(p,w=>innerWidth===w,w);const h=await p.evaluate(HUD);n++;if(h.o.length||h.ids!=='bMap,bRestart,bSnd')bad.push(`${l} ${id}${r+1} ${w}: ${h.o.join(';')} ${h.ids}`);}}
+        if(p._errs.length)bad.push(l+' '+p._errs[0]);await p.context().close();}}));
+      ok(n===4620&&!bad.length,'46g the room top bar with the extra button: 60 rooms × 11 languages × 7 widths (280–412): every button ≥44 and in one row, nothing overlaps, room number and "left" text not cut, stars clear of both',J({n,bad:bad.slice(0,8),k:bad.length}));}
   }
 
   // 10) 效能（CPU 節流 4 倍、dsf 1）：地圖上（浪花＋英雄在六座島之間跳（0.9.0 起含漂漂島；地圖會捲，目的地不在畫面裡就先 JI.camTo 過去），戴著會轉的螺旋槳帽）；兩種島各畫一次最重的情況

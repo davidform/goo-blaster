@@ -386,8 +386,10 @@ function Engine(ctx,th0,mute){
   };
   E.shakerEnd=()=>{shk.on=false;shk.ph=0.6;};
   E.frame=isIdle=>{if(isIdle!==idle){idle=isIdle;K[TH.lead].gain.setTargetAtTime(idle?TH.leadIdle:TH.leadPlay,ctx.currentTime,0.4);}};
-  E.setMusic=on=>{musicOn=on;mus.gain.setTargetAtTime(on?MUSG:0,ctx.currentTime,0.05);};
-  E.setSfx=on=>{sfxOn=on;fx.gain.setTargetAtTime(on?0.6:0,ctx.currentTime,0.03);if(!on)E.shakerEnd();};
+  // 0.22.0 音量 0～1（true／false＝1／0）：耳朵聽到的大小不是跟增益成正比，用 1.5 次方（一半的滑桿約 -9 dB）；1＝跟以前一樣大
+  const vol=v=>Math.pow(Math.max(0,Math.min(1,+v||0)),1.5);let musV=1,sfxV=1;
+  E.setMusic=v=>{musV=vol(v);musicOn=musV>0;mus.gain.setTargetAtTime(MUSG*musV,ctx.currentTime,0.05);};
+  E.setSfx=v=>{sfxV=vol(v);sfxOn=sfxV>0;fx.gain.setTargetAtTime(0.6*sfxV,ctx.currentTime,0.03);if(!sfxOn)E.shakerEnd();};
   E.mood=m=>{calm=m==='calm';};
   E.setIdle=v=>{idle=v;};
   // ---- 預先算音：一個排隊佇列，一片最多 3 ms 或 16384 個取樣（先到先停），片與片之間空 8 ms 讓畫面走；跳島動畫中先停 ----
@@ -427,7 +429,7 @@ function Engine(ctx,th0,mute){
   };
   E.preUi=()=>warm([jk(86)]);   // 0.16.1：先建好的引擎：開始之後第一個 ui 音一定是 k86（和弦時間線是空的＝D；nearestIn(ladder(D,62,98),86)）
   E.warmReset=()=>{Object.assign(WS,{slices:0,maxN:0,maxMs:0,demand:0,demandN:0,demandMs:0});};   // 測試：從現在開始重新記
-  E.stats=()=>({state:ctx.state,active:voicesAt(ctx.currentTime),peak,scheduled,late,skipped,bars,counts:{...counts},cached:cache.size,ahead:running?Math.round((barStart+slotOff(slot)-ctx.currentTime)*1000):0,musicOn,sfxOn,idle,calm,
+  E.stats=()=>({state:ctx.state,active:voicesAt(ctx.currentTime),peak,scheduled,late,skipped,bars,counts:{...counts},cached:cache.size,ahead:running?Math.round((barStart+slotOff(slot)-ctx.currentTime)*1000):0,musicOn,sfxOn,musV,sfxV,idle,calm,
     theme:TH.id,pending:pend,switches,switchLog:SWL.slice(),kits:Object.keys(kits),barLen:BAR,startShift:{n:shiftN,ms:Math.round(shiftMs),from:startFrom,at:startAt},beatLen:U*TH.beatSlots,gulpHeard:gul.heard,warm:{...WS,left:WQ.length},cachedSec:+[...cache.values()].reduce((a,b)=>a+b.duration,0).toFixed(1)});
   const mbuf=new Float32Array(1024);
   E.meter=()=>{ana.getFloatTimeDomainData(mbuf);let p=0;for(const v of mbuf)p=Math.max(p,Math.abs(v));return p;};
@@ -436,8 +438,8 @@ function Engine(ctx,th0,mute){
 }
 
 // ---- 對外介面 ----
-let AC=null,E=null,timer=null,musicOn=true,sfxOn=true,held=false,busy=false,want='loop';
-function mk(K){AC=new K({latencyHint:'interactive'});E=Engine(AC,want);E.setMusic(musicOn);E.setSfx(sfxOn);}
+let AC=null,E=null,timer=null,musV=1,sfxV=1,held=false,busy=false,want='loop';
+function mk(K){AC=new K({latencyHint:'interactive'});E=Engine(AC,want);E.setMusic(musV);E.setSfx(sfxV);}
 const API={
   start(){
     const K=root.AudioContext||root.webkitAudioContext;if(!K)return;
@@ -454,12 +456,12 @@ const API={
   island(id){want=thOf(id);if(E)E.theme(want,held||AC.state!=='running');},
   get theme(){return E?E.stats().theme:want;},
   busy(v){busy=!!v;},
-  sfx(n,o){if(E&&sfxOn)E.sfx(n,o);},
-  shaker(s){if(E&&sfxOn)E.shaker(s);},
+  sfx(n,o){if(E&&sfxV)E.sfx(n,o);},
+  shaker(s){if(E&&sfxV)E.shaker(s);},
   shakerEnd(){if(E)E.shakerEnd();},
   frame(idle){if(E)E.frame(idle);},
-  setMusic(on){musicOn=!!on;if(E)E.setMusic(musicOn);},
-  setSfx(on){sfxOn=!!on;if(E)E.setSfx(sfxOn);},
+  setMusic(v){musV=+v||0;if(E)E.setMusic(musV);},   // 0～1（引擎還沒建好就先記著）
+  setSfx(v){sfxV=+v||0;if(E)E.setSfx(sfxV);},
   mood(m){if(E)E.mood(m);},
   debug(){return E?E.debug():'audio not started';},
   stats(){return E?E.stats():null;},

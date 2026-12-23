@@ -53,7 +53,7 @@ button:focus-visible{outline:3px solid #fff49e;outline-offset:2px}
 button.primary{background:#ffd84d linear-gradient(#fff3b0,#ffd84d 50%,#ffc61a 51%,#ffd23f);border-color:#7a4a00;color:#4a2a00;box-shadow:inset 0 2px #fff8d6,0 4px #8a5500}
 .hide{display:none!important}
 
-/* ---- 頂端列：地圖上＝星星路＋齒輪＋語言（地球）＋聲音；島上＝地圖鈕＋房間＋星星＋重來（聲音開關在地圖上，地圖＝暫停）---- */
+/* ---- 頂端列：地圖上＝星星路＋齒輪＋語言（地球）＋聲音；島上＝地圖鈕＋房間＋星星＋重來＋聲音（0.22.0 起島上也有）---- */
 #hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 6px) 10px 0;height:50px;display:flex;align-items:center;gap:8px;color:#fff;
   pointer-events:none;z-index:2}
 #hud>*{pointer-events:auto}
@@ -71,14 +71,20 @@ button.primary{background:#ffd84d linear-gradient(#fff3b0,#ffd84d 50%,#ffc61a 51
 #hud button#bLang svg{width:18px;height:18px;stroke-width:2.2}
 #bLangC{font-size:12px;font-weight:900;line-height:1;margin-top:1px;white-space:nowrap}
 #hud button svg{width:22px;height:22px;stroke:var(--ink);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-#hud button[aria-pressed=false]{background:var(--off);box-shadow:inset 0 2px var(--offi),0 2px var(--sh)}
-#hud button[aria-pressed=false] svg{opacity:.55}
+/* 0.22.0 喇叭鈕：地圖和房間裡都有；全部靜音（或兩條都是 0）＝灰底、喇叭打叉 */
+#hud button#bSnd.off{background:var(--off);box-shadow:inset 0 2px var(--offi),0 2px var(--sh)}
+svg .no{display:none}.off>svg .no{display:inline}.off>svg .on{display:none}
 @media (max-width:380px){#hStars i{font-size:19px}#hud{gap:6px;padding-left:8px;padding-right:8px}}
 @media (max-width:340px){#hStars i{font-size:14px}#hStatus{font-size:12px}#hud{gap:4px}}
+/* 0.22.0 房間裡多一顆喇叭鈕：412 以下的手機放不下「剩幾次」＋星星＋兩顆鈕（390 寬英文、西文會被切掉）→ 星星移到第一行（間數右邊），狀態字用整行；280 寬（摺疊機外螢幕）星星在第三行 */
+@media (max-width:411px){#hStars{position:absolute;top:calc(env(safe-area-inset-top) + 9px);right:114px}#hStars i{font-size:19px}}
+@media (max-width:380px){#hStars{right:108px}}
+@media (max-width:340px){#hStars{top:calc(env(safe-area-inset-top) + 13px);right:104px}#hStars i{font-size:14px}}
+@media (max-width:311px){#hStars{top:calc(env(safe-area-inset-top) + 48px);left:56px;right:auto}#hStatus{font-size:11px}}
 body.title #hud{display:none}
 body.map #bMap,body.map #bRestart,body.map #hStars{display:none}
-body.isle #bLang,body.isle #bMusic,body.isle #bSfx,body.isle #hud #bRoad,body.isle #bSet{display:none}   /* 0.15.0 齒輪（設定）只在地圖上 */
-/* 0.15.0 頂端一排放不下齒輪（直向窄螢幕）→ 第二排、音效鈕正下方（右邊對齊）；語言／音樂／音效原地不動 */
+body.isle #bLang,body.isle #hud #bRoad,body.isle #bSet{display:none}   /* 0.15.0 齒輪（設定）只在地圖上 */
+/* 0.15.0 頂端一排放不下齒輪（直向窄螢幕）→ 第二排、聲音鈕正下方（右邊對齊）；語言／聲音原地不動 */
 body.hud2 #hud #bSet{position:absolute;top:calc(env(safe-area-inset-top) + 59px);right:10px}
 @media (max-width:380px){body.hud2 #hud #bSet{right:8px}}
 /* 地圖左上：星星路按鈕（總星數＋皇冠）；有還沒看過的新造型時右上角一個小紅點。地圖上不顯示標題文字（讓位給按鈕）*/
@@ -196,6 +202,26 @@ body.wide #road .box{width:min(780px,100%)}body.wide #rLooks{grid-template-colum
 #set[data-step=priv] #kWhy{text-align:left}#kWhy span{display:block}#kWhy span+span{margin-top:7px}
 #set #kPriv{align-self:center;background:none;border:0;box-shadow:none;color:var(--txt);font-size:14px;font-weight:800;text-decoration:underline;text-underline-offset:3px;margin-bottom:-8px}   /* 給家長看的，樣子安靜一點；高度一樣 ≥44 */
 body.wide #set .box{width:min(520px,100%)}
+/* ---- 聲音面板（0.22.0，喇叭鈕打開；樣子跟設定面板同一套）：全部靜音＋兩條音量 ---- */
+#snd{position:fixed;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:rgba(8,28,48,.62);
+  padding:calc(env(safe-area-inset-top) + 10px) 10px calc(env(safe-area-inset-bottom) + 10px);box-sizing:border-box}
+#snd .box{width:min(380px,100%);max-height:100%;overflow:auto;display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:14px 16px 16px;box-sizing:border-box;
+  border-radius:22px;color:#fff;background:linear-gradient(var(--sh1),var(--sh2));border:3px solid #ffffff40;text-align:center}
+#snd h2{margin:0;font-size:26px;font-weight:900;font-style:italic;color:#fff8fc;-webkit-text-stroke:2px var(--stk);paint-order:stroke fill}
+#snd button{flex:none;line-height:1.2;padding:6px 14px}
+#snd svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#vAll{display:flex;align-items:center;justify-content:center;gap:8px}
+#vAll.off{background:#ffd84d linear-gradient(#fff3b0,#ffd84d 50%,#ffc61a 51%,#ffd23f);border-color:#7a4a00;color:#4a2a00;box-shadow:inset 0 2px #fff8d6,0 4px #8a5500}   /* 靜音中：這顆變成主要按鈕（把聲音打開） */
+.vol{display:grid;grid-template-columns:24px 1fr auto;align-items:center;column-gap:8px;text-align:left;font-size:16px;font-weight:800;color:#fff8fc}
+.vol output{font-size:15px;color:#ffe066;min-width:2.2em;text-align:right}
+.vol input{grid-column:1/-1;width:100%;height:44px;margin:0;background:none;-webkit-appearance:none;appearance:none;touch-action:none;cursor:pointer}
+.vol input::-webkit-slider-runnable-track{height:14px;border-radius:8px;background:linear-gradient(90deg,#ffd23f var(--v),#00000050 var(--v));border:2px solid #ffffff55;box-sizing:border-box}
+.vol input::-moz-range-track{height:10px;border-radius:8px;background:linear-gradient(90deg,#ffd23f var(--v),#00000050 var(--v));border:2px solid #ffffff55}
+.vol input::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;margin-top:-12px;border-radius:50%;background:#fff linear-gradient(#fff,#ffe9a0);border:3px solid #7a4a00;box-shadow:0 3px #00000040;box-sizing:border-box}
+.vol input::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:#fff;border:3px solid #7a4a00}
+.vol input:focus-visible{outline:3px solid #fff49e;outline-offset:-4px;border-radius:12px}
+#snd.off .vol{opacity:.6}
+@media (max-height:400px){#snd{padding-top:4px;padding-bottom:4px}#snd .box{gap:5px;padding:7px 16px 10px}#snd h2{font-size:21px}}   /* 橫向手機：一眼看完、不用捲 */
 /* ---- 語言選單（0.16.0，地球鈕／標題的語言鈕打開；樣子跟設定面板同一套）：11 個語言名，用各自的文字寫；現在的語言黃底＋打勾 ---- */
 #lgm{position:fixed;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:rgba(8,28,48,.62);
   padding:calc(env(safe-area-inset-top) + 10px) 10px calc(env(safe-area-inset-bottom) + 10px);box-sizing:border-box}
@@ -227,8 +253,7 @@ body.wide #lgm .box{width:min(640px,100%)}body.wide #lgList{grid-template-column
   <button id="bRestart"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg></button>
   <button id="bSet" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M10.1 5 L10.4 1.9 L13.6 1.9 L13.9 5 L15.6 5.6 L18 3.7 L20.3 6 L18.4 8.4 L19 10.1 L22.1 10.4 L22.1 13.6 L19 13.9 L18.4 15.6 L20.3 18 L18 20.3 L15.6 18.4 L13.9 19 L13.6 22.1 L10.4 22.1 L10.1 19 L8.4 18.4 L6 20.3 L3.7 18 L5.6 15.6 L5 13.9 L1.9 13.6 L1.9 10.4 L5 10.1 L5.6 8.4 L3.7 6 L6 3.7 L8.4 5.6 Z"/><circle cx="12" cy="12" r="3.2"/></svg></button>
   <button id="bLang" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/></svg><span id="bLangC"></span></button>
-  <button id="bMusic" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></button>
-  <button id="bSfx" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 10h4l5-4v12l-5-4H4z"/><path d="M16.5 9a4 4 0 0 1 0 6"/><path d="M19 6.5a7.5 7.5 0 0 1 0 11"/></svg></button>
+  <button id="bSnd" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M4 10h4l5-4v12l-5-4H4z"/><path class="on" d="M16.5 9a4 4 0 0 1 0 6"/><path class="on" d="M19 6.5a7.5 7.5 0 0 1 0 11"/><path class="no" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg></button>
 </div>
 <div id="ovStart" class="ov">
   <h1 id="tTitle"></h1>
@@ -287,6 +312,16 @@ body.wide #lgm .box{width:min(640px,100%)}body.wide #lgList{grid-template-column
     <div id="kPaste" class="col hide"><button id="kCheck" class="primary"></button><button id="kBack"></button></div>
     <button id="kClose" class="primary"></button>
     <button id="kPriv"></button>
+  </div>
+</div>
+<!-- 0.22.0 聲音面板（地圖和房間裡的喇叭鈕打開）-->
+<div id="snd" class="hide" role="dialog" aria-modal="true" aria-labelledby="vTitle">
+  <div class="box">
+    <h2 id="vTitle"></h2>
+    <button id="vAll"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h4l5-4v12l-5-4H4z"/><path class="on" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/><path class="no" d="M16.5 9a4 4 0 0 1 0 6"/><path class="no" d="M19 6.5a7.5 7.5 0 0 1 0 11"/></svg><span id="vAllT"></span></button>
+    <label class="vol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><span id="vMusL"></span><output id="vMusN"></output><input type="range" id="vMus" min="0" max="100" step="10" aria-labelledby="vMusL"></label>
+    <label class="vol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z"/></svg><span id="vSfxL"></span><output id="vSfxN"></output><input type="range" id="vSfx" min="0" max="100" step="10" aria-labelledby="vSfxL"></label>
+    <button id="vClose" class="primary"></button>
   </div>
 </div>
 <!-- 0.16.0 語言選單：選項（11 顆按鈕）由 hub.js 依 LANGS 做出來，每顆有自己的 lang -->
@@ -1360,8 +1395,10 @@ function Engine(ctx,th0){
     if(stretchN&&!stretchN.quiet&&ctx.currentTime-stretchN.lastT>0.06){stretchN.g.gain.setTargetAtTime(0,ctx.currentTime,0.05);stretchN.quiet=true;}
     if(isIdle!==idle){idle=isIdle;K.mel.gain.setTargetAtTime(idle?TH.leadIdle:TH.buses[0][1],ctx.currentTime,0.4);}
   };
-  E.setMusic=on=>{musicOn=on;mus.gain.setTargetAtTime(on?0.7:0,ctx.currentTime,0.05);};
-  E.setSfx=on=>{sfxOn=on;fx.gain.setTargetAtTime(on?0.6:0,ctx.currentTime,0.03);if(!on)E.stretchEnd();};
+  // 0.22.0 音量 0～1（true／false＝1／0）：耳朵聽到的大小不是跟增益成正比，用 1.5 次方（一半的滑桿約 -9 dB）；1＝跟以前一樣大
+  const vol=v=>Math.pow(Math.max(0,Math.min(1,+v||0)),1.5);let musV=1,sfxV=1;
+  E.setMusic=v=>{musV=vol(v);musicOn=musV>0;mus.gain.setTargetAtTime(0.7*musV,ctx.currentTime,0.05);};
+  E.setSfx=v=>{sfxV=vol(v);sfxOn=sfxV>0;fx.gain.setTargetAtTime(0.6*sfxV,ctx.currentTime,0.03);if(!sfxOn)E.stretchEnd();};
   E.mood=m=>{calm=m==='calm';};
   E.layer=(n,on)=>{if(n==='reed')reed=!!on;};
   E.setIdle=v=>{idle=v;};
@@ -1466,7 +1503,7 @@ function Engine(ctx,th0){
   };
   E.preUi=()=>warm([jm(84)]);   // 0.16.1：先建好的引擎（API.prebuild）：開始之後第一個 ui 音一定是 m84（還沒排任何一格、和弦時間線是空的＝C；nearestIn(ladder(C),84)）——閒置時一片一片先算好
   E.warmReset=()=>{Object.assign(WS,{slices:0,maxN:0,maxMs:0,demand:0,demandN:0,demandMs:0,defer:0,urg:0,uSlices:0,uMaxN:0,uMaxMs:0,forced:0,lateN:0,lateMs:0,burst:0});};   // 測試：從現在開始重新記
-  E.stats=()=>({state:ctx.state,active:voicesAt(ctx.currentTime)+(stretchN?3:0),peak,scheduled,late,skipped,bars,counts:{...counts},cached:cache.size,ahead:running?Math.round((barStart+slotOff(slot)-ctx.currentTime)*1000):0,musicOn,sfxOn,idle,reed,calm,cachedSec:+[...cache.values()].reduce((a,b)=>a+b.duration,0).toFixed(1),theme:TH.id,pending:pend,switches,switchLog:SWL.slice(),kits:Object.keys(kits),barLen:BAR,startShift:{n:shiftN,ms:Math.round(shiftMs),from:startFrom,at:startAt},warm:{...WS,left:WQ.length,pq:PQ.length,uj:UJ.length,rate:Math.round(RATE)}});
+  E.stats=()=>({state:ctx.state,active:voicesAt(ctx.currentTime)+(stretchN?3:0),peak,scheduled,late,skipped,bars,counts:{...counts},cached:cache.size,ahead:running?Math.round((barStart+slotOff(slot)-ctx.currentTime)*1000):0,musicOn,sfxOn,musV,sfxV,idle,reed,calm,cachedSec:+[...cache.values()].reduce((a,b)=>a+b.duration,0).toFixed(1),theme:TH.id,pending:pend,switches,switchLog:SWL.slice(),kits:Object.keys(kits),barLen:BAR,startShift:{n:shiftN,ms:Math.round(shiftMs),from:startFrom,at:startAt},warm:{...WS,left:WQ.length,pq:PQ.length,uj:UJ.length,rate:Math.round(RATE)}});
   const mbuf=new Float32Array(1024);
   E.meter=()=>{ana.getFloatTimeDomainData(mbuf);let p=0;for(const v of mbuf)p=Math.max(p,Math.abs(v));return p;};
   E.debug=()=>{const s=E.stats();return `audio ${s.state} voices ${s.active} (peak ${s.peak})\nahead ${s.ahead}ms late ${s.late} skip ${s.skipped}`;};
@@ -1474,8 +1511,8 @@ function Engine(ctx,th0){
 }
 
 // ---- 對外介面 ----
-let AC=null,E=null,timer=null,musicOn=true,sfxOn=true,held=false,busy=false,want='fling';
-function mk(K){AC=new K({latencyHint:'interactive'});E=Engine(AC,want);E.setMusic(musicOn);E.setSfx(sfxOn);}
+let AC=null,E=null,timer=null,musV=1,sfxV=1,held=false,busy=false,want='fling';
+function mk(K){AC=new K({latencyHint:'interactive'});E=Engine(AC,want);E.setMusic(musV);E.setSfx(sfxV);}
 const API={
   start(){
     const K=root.AudioContext||root.webkitAudioContext;if(!K)return;
@@ -1496,13 +1533,13 @@ const API={
   get theme(){return E?E.stats().theme:want;},
   busy(v){busy=!!v;},
   warmReset(){if(E)E.warmReset();},
-  sfx(n,o){if(E&&sfxOn)E.sfx(n,o);},
-  prep(n,s){if(E&&sfxOn)E.prep(n,s);},   // 0.15.1：hub 一要求跳島就叫（落地的 stick 要用的音色先排進急件）；s＝幾秒後落地
-  stretch(t,s){if(E&&sfxOn)E.stretch(t,s);},
+  sfx(n,o){if(E&&sfxV)E.sfx(n,o);},
+  prep(n,s){if(E&&sfxV)E.prep(n,s);},   // 0.15.1：hub 一要求跳島就叫（落地的 stick 要用的音色先排進急件）；s＝幾秒後落地
+  stretch(t,s){if(E&&sfxV)E.stretch(t,s);},
   stretchEnd(){if(E)E.stretchEnd();},
   frame(idle){if(E)E.frame(idle);},
-  setMusic(on){musicOn=!!on;if(E)E.setMusic(musicOn);},
-  setSfx(on){sfxOn=!!on;if(E)E.setSfx(sfxOn);},
+  setMusic(v){musV=+v||0;if(E)E.setMusic(musV);},   // 0～1（引擎還沒建好就先記著）
+  setSfx(v){sfxV=+v||0;if(E)E.setSfx(sfxV);},
   mood(m){if(E)E.mood(m);},
   layer(n,on){if(E)E.layer(n,on);},
   debug(){return E?E.debug():'audio not started';},
@@ -1915,8 +1952,10 @@ function Engine(ctx,th0,mute){
   };
   E.shakerEnd=()=>{shk.on=false;shk.ph=0.6;};
   E.frame=isIdle=>{if(isIdle!==idle){idle=isIdle;K[TH.lead].gain.setTargetAtTime(idle?TH.leadIdle:TH.leadPlay,ctx.currentTime,0.4);}};
-  E.setMusic=on=>{musicOn=on;mus.gain.setTargetAtTime(on?MUSG:0,ctx.currentTime,0.05);};
-  E.setSfx=on=>{sfxOn=on;fx.gain.setTargetAtTime(on?0.6:0,ctx.currentTime,0.03);if(!on)E.shakerEnd();};
+  // 0.22.0 音量 0～1（true／false＝1／0）：耳朵聽到的大小不是跟增益成正比，用 1.5 次方（一半的滑桿約 -9 dB）；1＝跟以前一樣大
+  const vol=v=>Math.pow(Math.max(0,Math.min(1,+v||0)),1.5);let musV=1,sfxV=1;
+  E.setMusic=v=>{musV=vol(v);musicOn=musV>0;mus.gain.setTargetAtTime(MUSG*musV,ctx.currentTime,0.05);};
+  E.setSfx=v=>{sfxV=vol(v);sfxOn=sfxV>0;fx.gain.setTargetAtTime(0.6*sfxV,ctx.currentTime,0.03);if(!sfxOn)E.shakerEnd();};
   E.mood=m=>{calm=m==='calm';};
   E.setIdle=v=>{idle=v;};
   // ---- 預先算音：一個排隊佇列，一片最多 3 ms 或 16384 個取樣（先到先停），片與片之間空 8 ms 讓畫面走；跳島動畫中先停 ----
@@ -1956,7 +1995,7 @@ function Engine(ctx,th0,mute){
   };
   E.preUi=()=>warm([jk(86)]);   // 0.16.1：先建好的引擎：開始之後第一個 ui 音一定是 k86（和弦時間線是空的＝D；nearestIn(ladder(D,62,98),86)）
   E.warmReset=()=>{Object.assign(WS,{slices:0,maxN:0,maxMs:0,demand:0,demandN:0,demandMs:0});};   // 測試：從現在開始重新記
-  E.stats=()=>({state:ctx.state,active:voicesAt(ctx.currentTime),peak,scheduled,late,skipped,bars,counts:{...counts},cached:cache.size,ahead:running?Math.round((barStart+slotOff(slot)-ctx.currentTime)*1000):0,musicOn,sfxOn,idle,calm,
+  E.stats=()=>({state:ctx.state,active:voicesAt(ctx.currentTime),peak,scheduled,late,skipped,bars,counts:{...counts},cached:cache.size,ahead:running?Math.round((barStart+slotOff(slot)-ctx.currentTime)*1000):0,musicOn,sfxOn,musV,sfxV,idle,calm,
     theme:TH.id,pending:pend,switches,switchLog:SWL.slice(),kits:Object.keys(kits),barLen:BAR,startShift:{n:shiftN,ms:Math.round(shiftMs),from:startFrom,at:startAt},beatLen:U*TH.beatSlots,gulpHeard:gul.heard,warm:{...WS,left:WQ.length},cachedSec:+[...cache.values()].reduce((a,b)=>a+b.duration,0).toFixed(1)});
   const mbuf=new Float32Array(1024);
   E.meter=()=>{ana.getFloatTimeDomainData(mbuf);let p=0;for(const v of mbuf)p=Math.max(p,Math.abs(v));return p;};
@@ -1965,8 +2004,8 @@ function Engine(ctx,th0,mute){
 }
 
 // ---- 對外介面 ----
-let AC=null,E=null,timer=null,musicOn=true,sfxOn=true,held=false,busy=false,want='loop';
-function mk(K){AC=new K({latencyHint:'interactive'});E=Engine(AC,want);E.setMusic(musicOn);E.setSfx(sfxOn);}
+let AC=null,E=null,timer=null,musV=1,sfxV=1,held=false,busy=false,want='loop';
+function mk(K){AC=new K({latencyHint:'interactive'});E=Engine(AC,want);E.setMusic(musV);E.setSfx(sfxV);}
 const API={
   start(){
     const K=root.AudioContext||root.webkitAudioContext;if(!K)return;
@@ -1983,12 +2022,12 @@ const API={
   island(id){want=thOf(id);if(E)E.theme(want,held||AC.state!=='running');},
   get theme(){return E?E.stats().theme:want;},
   busy(v){busy=!!v;},
-  sfx(n,o){if(E&&sfxOn)E.sfx(n,o);},
-  shaker(s){if(E&&sfxOn)E.shaker(s);},
+  sfx(n,o){if(E&&sfxV)E.sfx(n,o);},
+  shaker(s){if(E&&sfxV)E.shaker(s);},
   shakerEnd(){if(E)E.shakerEnd();},
   frame(idle){if(E)E.frame(idle);},
-  setMusic(on){musicOn=!!on;if(E)E.setMusic(musicOn);},
-  setSfx(on){sfxOn=!!on;if(E)E.setSfx(sfxOn);},
+  setMusic(v){musV=+v||0;if(E)E.setMusic(musV);},   // 0～1（引擎還沒建好就先記著）
+  setSfx(v){sfxV=+v||0;if(E)E.setSfx(sfxV);},
   mood(m){if(E)E.mood(m);},
   debug(){return E?E.debug():'audio not started';},
   stats(){return E?E.stats():null;},
@@ -2291,7 +2330,7 @@ cv.addEventListener('contextmenu',e=>e.preventDefault());
 
 // ---- 鍵盤 ----
 addEventListener('keydown',e=>{
-  if(!active||flow!=='play'&&flow!=='lost'||!st)return;
+  if(!active||flow!=='play'&&flow!=='lost'||!st||JI.modal)return;
   const k=e.key;
   if(k==='r'||k==='R'){resetRoom();e.preventDefault();return;}
   if(flow!=='play')return;
@@ -2753,10 +2792,10 @@ function dragDraw(now){
 // ---- 主迴圈 ----
 let last=performance.now(),fpsA=[],worst=0,physMs=0,jsAvg=0,jsMax=0,prevMs=0;
 const PF={js:[],prev:[],dt:[]};   // 量測用：最近 600 幀
-function frame(now){   // hub 的主迴圈只呼叫目前這座島的 frame
+function frame(now,still){   // hub 的主迴圈只呼叫目前這座島的 frame；still（0.22.0）＝聲音面板開著：時間不走，照樣畫
   const j0=performance.now();
-  let dt=Math.min(0.1,Math.max(0,(now-last)/1000));last=now;const t=now/1000;
-  if(DEV){fpsA.push(dt);if(fpsA.length>60)fpsA.shift();worst=Math.max(worst*0.98,dt*1000);}
+  let dt=still?0:Math.min(0.1,Math.max(0,(now-last)/1000));last=now;const t=now/1000;
+  if(DEV&&!still){fpsA.push(dt);if(fpsA.length>60)fpsA.shift();worst=Math.max(worst*0.98,dt*1000);}
   if(flow==='play'||flow==='won'||flow==='lost'){
     ST.sec+=dt;roomClock+=dt;banner=Math.max(0,banner-dt);
     const p0=performance.now();
@@ -2778,7 +2817,7 @@ function frame(now){   // hub 的主迴圈只呼叫目前這座島的 frame
   AU.frame(now-lastInput>6000);
   draw(t);
   const js=performance.now()-j0;jsAvg=jsAvg*0.95+js*0.05;jsMax=Math.max(jsMax*0.995,js);
-  PF.js.push(js);PF.prev.push(prevMs);PF.dt.push(dt);if(PF.js.length>600){PF.js.shift();PF.prev.shift();PF.dt.shift();}prevMs=0;
+  if(!still){PF.js.push(js);PF.prev.push(prevMs);PF.dt.push(dt);}if(PF.js.length>600){PF.js.shift();PF.prev.shift();PF.dt.shift();}prevMs=0;
   if(DEV){const avg=fpsA.reduce((a,b)=>a+b,0)/fpsA.length;$('dev').textContent=`fps ${(1/avg).toFixed(0)}  worst ${worst.toFixed(1)}ms\njs ${jsAvg.toFixed(2)}ms (max ${jsMax.toFixed(1)})  phys ${physMs.toFixed(2)}ms  parts ${parts.length}\n${AU.debug()}`;}
 }
 function buildStatic(){
@@ -2857,7 +2896,7 @@ for(const id of Object.keys(SETS)){
     enter(i,replay){delete paused[id];isle=id;ST=SOF(id);active=true;last=performance.now();visit(id);flow='play';loadRoom(gIdx(id,i),!!replay);},
     resume(){const P=paused[id];if(!P)return false;delete paused[id];isle=id;ST=SOF(id);active=true;last=performance.now();visit(id);
       loadRoom(P.ri,false);REC(P.ri).tries--;st=P.st;seenCrumb=st.crumb||0;roomFlings=P.rf;banner=0;flow='play';saveST();hud();return true;},
-    exit,frame,next,again,restart,setLang(l){LANG=l;hud();},
+    get drag(){return !!pull},exit,frame,next,again,restart,setLang(l){LANG=l;hud();},
     // 0.15.0 存檔備份碼：peek＝用碼裡的字（get）算這座島每一間的 best／有沒有過關，不碰現在的紀錄；reload＝救回進度之後重新讀一次（整套引擎一起）
     peek:get=>{const r=loadFrom(get),S=OWN[id]?r.STS[id]:r.LEG;return SETS[id].map(k=>({b:S.rooms[k].best,w:S.rooms[k].wins>0}));},reload:reloadSaves
   };
@@ -3204,7 +3243,7 @@ function nearestIdx(P,x,y){let b=0,bd=1e9;P.forEach((p,i)=>{const d=Math.hypot(p
 
 // ---- 鍵盤：R 重來、Esc 取消這一筆 ----
 addEventListener('keydown',e=>{
-  if(!active||flow!=='play'&&flow!=='lost'||!st)return;
+  if(!active||flow!=='play'&&flow!=='lost'||!st||JI.modal)return;
   if(e.key==='r'||e.key==='R'){resetRoom();e.preventDefault();}
   else if(e.key==='Escape'&&drawing){finish(true);e.preventDefault();}
 });
@@ -3552,10 +3591,10 @@ function hintText(){
 // ---- 主迴圈 ----
 let last=performance.now(),fpsA=[],worst=0,jsAvg=0,jsMax=0,simMs=0;
 const PF={js:[],dt:[]};
-function frame(now){   // hub 的主迴圈只呼叫目前這座島的 frame
+function frame(now,still){   // hub 的主迴圈只呼叫目前這座島的 frame；still（0.22.0）＝聲音面板開著：時間不走，照樣畫
   const j0=performance.now();
-  let dt=Math.min(0.1,Math.max(0,(now-last)/1000));last=now;const t=now/1000;
-  if(DEV){fpsA.push(dt);if(fpsA.length>60)fpsA.shift();worst=Math.max(worst*0.98,dt*1000);}
+  let dt=still?0:Math.min(0.1,Math.max(0,(now-last)/1000));last=now;const t=now/1000;
+  if(DEV&&!still){fpsA.push(dt);if(fpsA.length>60)fpsA.shift();worst=Math.max(worst*0.98,dt*1000);}
   if(flow==='play'||flow==='won'||flow==='lost'){
     ST.sec+=dt;banner=Math.max(0,banner-dt);
     const s0=performance.now();
@@ -3576,7 +3615,7 @@ function frame(now){   // hub 的主迴圈只呼叫目前這座島的 frame
   AU.frame(now-lastInput>6000);
   draw(t,dt);
   const js=performance.now()-j0;jsAvg=jsAvg*0.95+js*0.05;jsMax=Math.max(jsMax*0.995,js);
-  PF.js.push(js);PF.dt.push(dt);if(PF.js.length>600){PF.js.shift();PF.dt.shift();}
+  if(!still){PF.js.push(js);PF.dt.push(dt);}if(PF.js.length>600){PF.js.shift();PF.dt.shift();}
   if(DEV){const avg=fpsA.reduce((a,b)=>a+b,0)/fpsA.length;$('dev').textContent=`fps ${(1/avg).toFixed(0)}  worst ${worst.toFixed(1)}ms\njs ${jsAvg.toFixed(2)}ms (max ${jsMax.toFixed(1)})  sim ${simMs.toFixed(2)}ms  parts ${parts.length}\n${AU.debug()}`;}
 }
 function draw(t,dt){
@@ -3648,7 +3687,7 @@ for(const id of Object.keys(SETS)){   // 每座圈圈系的島一份介面（跟
     enter(i,replay){delete paused[id];isle=id;ST=STS[id];active=true;last=performance.now();ST.plays++;flow='play';loadRoom(i,!!replay);},
     resume(){const P=paused[id];if(!P)return false;delete paused[id];isle=id;ST=STS[id];
       ({ri,def,st,acc,loops,banner,anims,parts,winT,outT}=P);ahead=null;active=true;last=performance.now();flow='play';hud();return true;},
-    exit,frame,next,again,restart,setLang(l){LANG=l;hud();},
+    get drag(){return !!drawing},exit,frame,next,again,restart,setLang(l){LANG=l;hud();},
     // 0.15.0 存檔備份碼：peek＝用碼裡的字（get）算這座島每一間的 best／有沒有過關，不碰現在的紀錄；reload＝救回進度之後重新讀一次（整套引擎一起）
     peek:get=>loadST(id,get).rooms.map(R=>({b:R.best,w:R.wins>0})),reload:reloadSaves
   };
@@ -3681,12 +3720,12 @@ const lsGet=k=>JFSTORE.get(k);   // 0.17.0：存檔都走 store.js.part（網頁
 const lsSet=(k,v)=>JFSTORE.set(k,v);
 
 // ---- 版本號（正式版自己的版本，跟 GOO BLASTER 的 v0.9.xx 分開；顯示在標題畫面）----
-const BUILD='0.21.0';
+const BUILD='0.22.0';
 // ---- 文字（0.16.0 起 11 種語言；預設英文，永遠不看系統語言自動切換——GOO BLASTER 踩過：自動偵測害使用者的手機連開三版中文）----
 //   每種語言的 key 一定跟 en 一樣多（測試 41a 會數）；{0} {1} 是數字或名字，翻譯可以換位置但不能少。俄文避開數字的變格（用「名詞：數字」）
 const L={
  en:{title:'Wobble Isles',sub:'10 islands · 60 rooms',play:'Play',sound:'Best with sound on 🔊',langT:'Language',langBtn:'Language: {0}',sep:', ',colon:': ',
-   map:'Map',restart:'Restart room',retry:'Try again',toMap:'Back to map',music:'Music',sfx:'Sound effects',stars:'★ {0}/{1}',
+   map:'Map',restart:'Restart room',retry:'Try again',toMap:'Back to map',music:'Music',sfx:'Sound effects',snd:'Sound',mute:'Mute everything',unmute:'Turn sound on',stars:'★ {0}/{1}',
    fling:'Fling Island',loop:'Loop Island',wind:'Windmill Island',door:'Candy Door Island',cookie:'Cookie Island',drift:'Drift Island',pipe:'Pipe Island',mirror:'Mirror Island',film:'Jelly Film Island',buddy:'Buddy Island',sFling:'Fling',sLoop:'Loop',sWind:'Windmill',sDoor:'Candy Door',sCookie:'Cookie',sDrift:'Drift',sPipe:'Pipe',sMirror:'Mirror',sFilm:'Jelly Film',sBuddy:'Buddy',
    howFling:'Pull back anywhere, let go — fling the jelly into the jar',howLoop:'Draw a loop around the gummies to catch them',
    howWind:'Fans blow the jelly around — ride the wind into the jar',howDoor:'Stick to a button: the door of the same color opens',
@@ -3712,9 +3751,9 @@ const L={
    bkProg:'★ {0} · {1} of {2} islands open',bkLess:'The code has less progress than you have now. Some of your progress will be lost.',
    bkYes:'Replace my progress',bkNo:'Cancel',bkKept:'Nothing was changed.',bkDone:'Done! Your progress is back.',
    // 0.20.0 隱私（設定裡的一頁，給家長看）
-   pv:'Privacy',pvTxt:'For parents: this game collects nothing. No account, no ads, no tracking, nothing to buy inside.\nProgress and language are saved only on this device. To delete them, clear the app\'s storage or uninstall it; on the web, clear this site\'s data in the browser.\nIf Android backup is on, the device may keep a copy in your own Google account. We can\'t see it.\nThe web version is hosted on GitHub, which may log technical data such as IP addresses.\nQuestions: DemjaStudio, davidformbz@gmail.com'},
+   pv:'Privacy',pvTxt:'For parents: this game collects nothing. No account, no ads, no tracking, nothing to buy inside.\nProgress and settings are saved only on this device. To delete them, clear the app\'s storage or uninstall it; on the web, clear this site\'s data in the browser.\nIf Android backup is on, the device may keep a copy in your own Google account. We can\'t see it.\nThe web version is hosted on GitHub, which may log technical data such as IP addresses.\nQuestions: DemjaStudio, davidformbz@gmail.com'},
  'zh-Hant':{title:'果凍彈彈',sub:'10 座島 · 60 個房間',play:'開始',sound:'建議打開聲音 🔊',langT:'語言',langBtn:'語言：{0}',sep:'、',colon:'：',
-   map:'地圖',restart:'重來這一間',retry:'重新開始',toMap:'回地圖',music:'音樂',sfx:'音效',stars:'★ {0}/{1}',
+   map:'地圖',restart:'重來這一間',retry:'重新開始',toMap:'回地圖',music:'音樂',sfx:'音效',snd:'聲音',mute:'全部靜音',unmute:'打開聲音',stars:'★ {0}/{1}',
    fling:'彈彈島',loop:'圈圈島',wind:'風車島',door:'糖果門島',cookie:'餅乾島',drift:'漂漂島',pipe:'糖管島',mirror:'鏡子島',film:'果凍膜島',buddy:'手牽手島',sFling:'彈彈',sLoop:'圈圈',sWind:'風車',sDoor:'糖果門',sCookie:'餅乾',sDrift:'漂漂',sPipe:'糖管',sMirror:'鏡子',sFilm:'果凍膜',sBuddy:'手牽手',
    howFling:'在畫面任何地方往後拉、放手，把果凍彈進果醬罐',howLoop:'畫一個圈把軟糖圈起來抓走',
    howWind:'風扇會把果凍吹著走，順著風把果凍送進果醬罐',howDoor:'黏到開關，同色的門就會打開',
@@ -3739,9 +3778,9 @@ const L={
    bkProg:'★ {0} · 開了 {1}／{2} 座島',bkLess:'備份碼的進度比現在少，現在的一些進度會不見。',
    bkYes:'取代現在的進度',bkNo:'取消',bkKept:'沒有改變任何東西。',bkDone:'完成！進度救回來了。',
    // 0.20.0 隱私（設定裡的一頁，給家長看）
-   pv:'隱私',pvTxt:'給家長：這款遊戲什麼都不蒐集。沒有帳號、廣告、追蹤，遊戲裡也沒有東西要買。\n進度和語言只存在這台裝置。要刪除：清除 App 的儲存空間或解除安裝；網頁版請清除瀏覽器裡這個網站的資料。\n如果開了 Android 備份，裝置可能在您自己的 Google 帳號留一份，我們看不到。\n網頁版放在 GitHub，GitHub 可能記錄 IP 位址等技術資料。\n有問題請寫信：DemjaStudio，davidformbz@gmail.com'},
+   pv:'隱私',pvTxt:'給家長：這款遊戲什麼都不蒐集。沒有帳號、廣告、追蹤，遊戲裡也沒有東西要買。\n進度和設定只存在這台裝置。要刪除：清除 App 的儲存空間或解除安裝；網頁版請清除瀏覽器裡這個網站的資料。\n如果開了 Android 備份，裝置可能在您自己的 Google 帳號留一份，我們看不到。\n網頁版放在 GitHub，GitHub 可能記錄 IP 位址等技術資料。\n有問題請寫信：DemjaStudio，davidformbz@gmail.com'},
  'zh-Hans':{title:'果冻弹弹',sub:'10 座岛 · 60 个房间',play:'开始',sound:'建议打开声音 🔊',langT:'语言',langBtn:'语言：{0}',sep:'、',colon:'：',
-   map:'地图',restart:'重来这一间',retry:'重新开始',toMap:'回地图',music:'音乐',sfx:'音效',stars:'★ {0}/{1}',
+   map:'地图',restart:'重来这一间',retry:'重新开始',toMap:'回地图',music:'音乐',sfx:'音效',snd:'声音',mute:'全部静音',unmute:'打开声音',stars:'★ {0}/{1}',
    fling:'弹弹岛',loop:'圈圈岛',wind:'风车岛',door:'糖果门岛',cookie:'饼干岛',drift:'漂漂岛',pipe:'糖管岛',mirror:'镜子岛',film:'果冻膜岛',buddy:'手牵手岛',sFling:'弹弹',sLoop:'圈圈',sWind:'风车',sDoor:'糖果门',sCookie:'饼干',sDrift:'漂漂',sPipe:'糖管',sMirror:'镜子',sFilm:'果冻膜',sBuddy:'手牵手',
    howFling:'在画面任何地方往后拉、放手，把果冻弹进果酱罐',howLoop:'画一个圈把软糖圈起来抓走',
    howWind:'风扇会把果冻吹着走，顺着风把果冻送进果酱罐',howDoor:'粘到开关，同色的门就会打开',
@@ -3766,9 +3805,9 @@ const L={
    bkProg:'★ {0} · 开了 {1}／{2} 座岛',bkLess:'备份码的进度比现在少，现在的一些进度会不见。',
    bkYes:'替换现在的进度',bkNo:'取消',bkKept:'没有改变任何东西。',bkDone:'完成！进度找回来了。',
    // 0.20.0 隱私（設定裡的一頁，給家長看）
-   pv:'隐私',pvTxt:'给家长：这款游戏不收集任何信息。没有账号、广告、追踪，游戏里也没有东西要买。\n进度和语言只保存在这台设备上。要删除：清除 App 的存储空间或卸载；网页版请清除浏览器里这个网站的数据。\n如果开了 Android 备份，设备可能在您自己的 Google 账号里留一份，我们看不到。\n网页版放在 GitHub 上，GitHub 可能记录 IP 地址等技术数据。\n有问题请写信：DemjaStudio，davidformbz@gmail.com'},
+   pv:'隐私',pvTxt:'给家长：这款游戏不收集任何信息。没有账号、广告、追踪，游戏里也没有东西要买。\n进度和设置只保存在这台设备上。要删除：清除 App 的存储空间或卸载；网页版请清除浏览器里这个网站的数据。\n如果开了 Android 备份，设备可能在您自己的 Google 账号里留一份，我们看不到。\n网页版放在 GitHub 上，GitHub 可能记录 IP 地址等技术数据。\n有问题请写信：DemjaStudio，davidformbz@gmail.com'},
  ja:{title:'ウォブルアイルズ',sub:'10の島 · 60の部屋',play:'あそぶ',sound:'音を出してあそぼう 🔊',langT:'言語',langBtn:'言語：{0}',sep:'、',colon:'：',
-   map:'マップ',restart:'この部屋をやりなおす',retry:'もういちど',toMap:'マップへ',music:'音楽',sfx:'効果音',stars:'★ {0}/{1}',
+   map:'マップ',restart:'この部屋をやりなおす',retry:'もういちど',toMap:'マップへ',music:'音楽',sfx:'効果音',snd:'サウンド',mute:'ぜんぶ消す',unmute:'音を出す',stars:'★ {0}/{1}',
    fling:'ぽんぽん島',loop:'ぐるぐる島',wind:'ふうしゃ島',door:'おかしのドア島',cookie:'クッキー島',drift:'ぷかぷか島',pipe:'パイプ島',mirror:'かがみ島',film:'ゼリーまく島',buddy:'てつなぎ島',sFling:'ぽんぽん',sLoop:'ぐるぐる',sWind:'ふうしゃ',sDoor:'おかしのドア',sCookie:'クッキー',sDrift:'ぷかぷか',sPipe:'パイプ',sMirror:'かがみ',sFilm:'ゼリーまく',sBuddy:'てつなぎ',
    howFling:'画面のどこでも、うしろに引いてはなすと、ゼリーがとぶよ。びんに入れよう',howLoop:'グミのまわりをぐるっとかこんで、つかまえよう',
    howWind:'せんぷうきの風でゼリーがとばされるよ。風にのってびんに入れよう',howDoor:'スイッチにくっつくと、同じ色のドアがあくよ',
@@ -3793,9 +3832,9 @@ const L={
    bkProg:'★ {0} · ひらいた島 {1}/{2}',bkLess:'コードの進みぐあいは今より少ないです。今の進みぐあいの一部がなくなります。',
    bkYes:'おきかえる',bkNo:'やめる',bkKept:'なにも変わっていません。',bkDone:'できた！進みぐあいがもどったよ。',
    // 0.20.0 隱私（設定裡的一頁，給家長看）
-   pv:'プライバシー',pvTxt:'保護者の方へ：このゲームは情報を一切集めません。アカウント、広告、追跡、ゲーム内の購入はありません。\n進みぐあいと言語は、この端末にだけ保存されます。消すには、アプリのデータを消去するか、アンインストールしてください。ウェブ版は、ブラウザでこのサイトのデータを消去してください。\nAndroidのバックアップがオンのとき、端末がご自身のGoogleアカウントに写しを残すことがあります。こちらからは見えません。\nウェブ版はGitHubに置かれていて、GitHubがIPアドレスなどの技術情報を記録することがあります。\nお問い合わせ：DemjaStudio、davidformbz@gmail.com'},
+   pv:'プライバシー',pvTxt:'保護者の方へ：このゲームは情報を一切集めません。アカウント、広告、追跡、ゲーム内の購入はありません。\n進みぐあいと設定は、この端末にだけ保存されます。消すには、アプリのデータを消去するか、アンインストールしてください。ウェブ版は、ブラウザでこのサイトのデータを消去してください。\nAndroidのバックアップがオンのとき、端末がご自身のGoogleアカウントに写しを残すことがあります。こちらからは見えません。\nウェブ版はGitHubに置かれていて、GitHubがIPアドレスなどの技術情報を記録することがあります。\nお問い合わせ：DemjaStudio、davidformbz@gmail.com'},
  ko:{title:'워블 아일즈',sub:'섬 10개 · 방 60개',play:'시작',sound:'소리를 켜면 더 재미있어요 🔊',langT:'언어',langBtn:'언어: {0}',sep:', ',colon:': ',
-   map:'지도',restart:'이 방 다시 하기',retry:'다시 하기',toMap:'지도로',music:'음악',sfx:'효과음',stars:'★ {0}/{1}',
+   map:'지도',restart:'이 방 다시 하기',retry:'다시 하기',toMap:'지도로',music:'음악',sfx:'효과음',snd:'소리',mute:'모두 끄기',unmute:'소리 켜기',stars:'★ {0}/{1}',
    fling:'통통 섬',loop:'동그라미 섬',wind:'풍차 섬',door:'사탕 문 섬',cookie:'쿠키 섬',drift:'둥실 섬',pipe:'파이프 섬',mirror:'거울 섬',film:'젤리 막 섬',buddy:'손잡기 섬',sFling:'통통',sLoop:'동그라미',sWind:'풍차',sDoor:'사탕 문',sCookie:'쿠키',sDrift:'둥실',sPipe:'파이프',sMirror:'거울',sFilm:'젤리 막',sBuddy:'손잡기',
    howFling:'아무 데서나 뒤로 당겼다 놓아서 젤리를 병에 넣어요',howLoop:'구미 둘레에 동그라미를 그려서 잡아요',
    howWind:'선풍기 바람이 젤리를 날려요. 바람을 타고 병에 넣어요',howDoor:'버튼에 붙으면 같은 색 문이 열려요',
@@ -3820,9 +3859,9 @@ const L={
    bkProg:'★ {0} · 섬 {2}개 중 {1}개 열림',bkLess:'코드의 진행 상황이 지금보다 적어요. 지금 진행 상황의 일부가 사라져요.',
    bkYes:'진행 상황 바꾸기',bkNo:'취소',bkKept:'아무것도 바뀌지 않았어요.',bkDone:'완료! 진행 상황을 되찾았어요.',
    // 0.20.0 隱私（設定裡的一頁，給家長看）
-   pv:'개인정보',pvTxt:'보호자께: 이 게임은 아무 정보도 수집하지 않습니다. 계정, 광고, 추적, 게임 내 구매가 없습니다.\n진행 상황과 언어는 이 기기에만 저장됩니다. 지우려면 앱의 저장 데이터를 지우거나 앱을 삭제하세요. 웹 버전은 브라우저에서 이 사이트의 데이터를 지우세요.\nAndroid 백업이 켜져 있으면 기기가 본인의 Google 계정에 사본을 남길 수 있습니다. 저희는 볼 수 없습니다.\n웹 버전은 GitHub에 있으며, GitHub가 IP 주소 같은 기술 정보를 기록할 수 있습니다.\n문의: DemjaStudio, davidformbz@gmail.com'},
+   pv:'개인정보',pvTxt:'보호자께: 이 게임은 아무 정보도 수집하지 않습니다. 계정, 광고, 추적, 게임 내 구매가 없습니다.\n진행 상황과 설정은 이 기기에만 저장됩니다. 지우려면 앱의 저장 데이터를 지우거나 앱을 삭제하세요. 웹 버전은 브라우저에서 이 사이트의 데이터를 지우세요.\nAndroid 백업이 켜져 있으면 기기가 본인의 Google 계정에 사본을 남길 수 있습니다. 저희는 볼 수 없습니다.\n웹 버전은 GitHub에 있으며, GitHub가 IP 주소 같은 기술 정보를 기록할 수 있습니다.\n문의: DemjaStudio, davidformbz@gmail.com'},
  de:{title:'Wobble Isles',sub:'10 Inseln · 60 Räume',play:'Spielen',sound:'Am besten mit Ton 🔊',langT:'Sprache',langBtn:'Sprache: {0}',sep:', ',colon:': ',
-   map:'Karte',restart:'Raum neu starten',retry:'Noch mal',toMap:'Zur Karte',music:'Musik',sfx:'Soundeffekte',stars:'★ {0}/{1}',
+   map:'Karte',restart:'Raum neu starten',retry:'Noch mal',toMap:'Zur Karte',music:'Musik',sfx:'Soundeffekte',snd:'Ton',mute:'Alles stumm',unmute:'Ton einschalten',stars:'★ {0}/{1}',
    fling:'Schleuder-Insel',loop:'Kringel-Insel',wind:'Windrad-Insel',door:'Bonbontür-Insel',cookie:'Keks-Insel',drift:'Strudel-Insel',pipe:'Röhren-Insel',mirror:'Spiegel-Insel',film:'Geleehaut-Insel',buddy:'Freundes-Insel',sFling:'Schleuder',sLoop:'Kringel',sWind:'Windrad',sDoor:'Bonbontür',sCookie:'Keks',sDrift:'Strudel',sPipe:'Röhre',sMirror:'Spiegel',sFilm:'Geleehaut',sBuddy:'Freunde',
    howFling:'Irgendwo zurückziehen, loslassen – schleudere das Gelee ins Glas',howLoop:'Zieh einen Kreis um die Gummis, um sie zu fangen',
    howWind:'Ventilatoren pusten das Gelee herum – flieg mit dem Wind ins Glas',howDoor:'Kleb an einem Knopf: Die Tür in derselben Farbe geht auf',
@@ -3847,9 +3886,9 @@ const L={
    bkProg:'★ {0} · {1} von {2} Inseln offen',bkLess:'Im Code ist weniger Fortschritt als jetzt. Ein Teil deines Spielstands geht verloren.',
    bkYes:'Spielstand ersetzen',bkNo:'Abbrechen',bkKept:'Es wurde nichts geändert.',bkDone:'Fertig! Dein Spielstand ist zurück.',
    // 0.20.0 隱私（設定裡的一頁，給家長看）
-   pv:'Datenschutz',pvTxt:'Für Eltern: Dieses Spiel sammelt nichts. Kein Konto, keine Werbung, kein Tracking, keine Käufe im Spiel.\nSpielstand und Sprache werden nur auf diesem Gerät gespeichert. Zum Löschen den App-Speicher leeren oder die App deinstallieren; im Web die Daten dieser Website im Browser löschen.\nIst die Android-Sicherung an, kann das Gerät eine Kopie im eigenen Google-Konto ablegen. Wir können sie nicht sehen.\nDie Web-Version liegt bei GitHub. GitHub kann technische Daten wie IP-Adressen speichern.\nFragen: DemjaStudio, davidformbz@gmail.com'},
+   pv:'Datenschutz',pvTxt:'Für Eltern: Dieses Spiel sammelt nichts. Kein Konto, keine Werbung, kein Tracking, keine Käufe im Spiel.\nSpielstand und Einstellungen werden nur auf diesem Gerät gespeichert. Zum Löschen den App-Speicher leeren oder die App deinstallieren; im Web die Daten dieser Website im Browser löschen.\nIst die Android-Sicherung an, kann das Gerät eine Kopie im eigenen Google-Konto ablegen. Wir können sie nicht sehen.\nDie Web-Version liegt bei GitHub. GitHub kann technische Daten wie IP-Adressen speichern.\nFragen: DemjaStudio, davidformbz@gmail.com'},
  fr:{title:'Wobble Isles',sub:'10 îles · 60 salles',play:'Jouer',sound:'C’est mieux avec le son 🔊',langT:'Langue',langBtn:'Langue\u00a0: {0}',sep:', ',colon:'\u00a0: ',
-   map:'Carte',restart:'Recommencer la salle',retry:'Réessayer',toMap:'Retour à la carte',music:'Musique',sfx:'Effets sonores',stars:'★ {0}/{1}',
+   map:'Carte',restart:'Recommencer la salle',retry:'Réessayer',toMap:'Retour à la carte',music:'Musique',sfx:'Effets sonores',snd:'Son',mute:'Tout couper',unmute:'Remettre le son',stars:'★ {0}/{1}',
    fling:'Île Catapulte',loop:'Île Lasso',wind:'Île Moulin',door:'Île des Portes',cookie:'Île Biscuit',drift:'Île Courant',pipe:'Île Tuyau',mirror:'Île Miroir',film:'Île Gelée',buddy:'Île des Copains',sFling:'Catapulte',sLoop:'Lasso',sWind:'Moulin',sDoor:'Portes',sCookie:'Biscuit',sDrift:'Courant',sPipe:'Tuyau',sMirror:'Miroir',sFilm:'Gelée',sBuddy:'Copains',
    howFling:'Tire en arrière n’importe où et lâche\u00a0: lance la gelée dans le pot',howLoop:'Dessine une boucle autour des bonbons pour les attraper',
    howWind:'Les ventilateurs poussent la gelée\u00a0: vole avec le vent jusqu’au pot',howDoor:'Colle-toi à un bouton\u00a0: la porte de la même couleur s’ouvre',
@@ -3874,9 +3913,9 @@ const L={
    bkProg:'★ {0} · {1} îles ouvertes sur {2}',bkLess:'Le code a moins de progression que maintenant. Tu vas perdre une partie de ta progression.',
    bkYes:'Remplacer ma progression',bkNo:'Annuler',bkKept:'Rien n’a changé.',bkDone:'C’est fait\u00a0! Ta progression est revenue.',
    // 0.20.0 隱私（設定裡的一頁，給家長看）
-   pv:'Confidentialité',pvTxt:'Pour les parents : ce jeu ne collecte rien. Pas de compte, pas de publicité, pas de suivi, rien à acheter dans le jeu.\nLa progression et la langue sont enregistrées seulement sur cet appareil. Pour les effacer, videz le stockage de l’appli ou désinstallez-la ; sur le web, effacez les données de ce site dans le navigateur.\nSi la sauvegarde Android est activée, l’appareil peut garder une copie dans votre propre compte Google. Nous ne pouvons pas la voir.\nLa version web est hébergée par GitHub, qui peut enregistrer des données techniques comme l’adresse IP.\nQuestions : DemjaStudio, davidformbz@gmail.com'},
+   pv:'Confidentialité',pvTxt:'Pour les parents : ce jeu ne collecte rien. Pas de compte, pas de publicité, pas de suivi, rien à acheter dans le jeu.\nLa progression et les réglages sont enregistrés seulement sur cet appareil. Pour les effacer, videz le stockage de l’appli ou désinstallez-la ; sur le web, effacez les données de ce site dans le navigateur.\nSi la sauvegarde Android est activée, l’appareil peut garder une copie dans votre propre compte Google. Nous ne pouvons pas la voir.\nLa version web est hébergée par GitHub, qui peut enregistrer des données techniques comme l’adresse IP.\nQuestions : DemjaStudio, davidformbz@gmail.com'},
  es:{title:'Wobble Isles',sub:'10 islas · 60 salas',play:'Jugar',sound:'Mejor con sonido 🔊',langT:'Idioma',langBtn:'Idioma: {0}',sep:', ',colon:': ',
-   map:'Mapa',restart:'Reiniciar la sala',retry:'Otra vez',toMap:'Ir al mapa',music:'Música',sfx:'Efectos de sonido',stars:'★ {0}/{1}',
+   map:'Mapa',restart:'Reiniciar la sala',retry:'Otra vez',toMap:'Ir al mapa',music:'Música',sfx:'Efectos de sonido',snd:'Sonido',mute:'Silenciar todo',unmute:'Activar el sonido',stars:'★ {0}/{1}',
    fling:'Isla Catapulta',loop:'Isla Lazo',wind:'Isla Molino',door:'Isla Puertas',cookie:'Isla Galleta',drift:'Isla Corriente',pipe:'Isla Tubo',mirror:'Isla Espejo',film:'Isla Gelatina',buddy:'Isla Amigos',sFling:'Catapulta',sLoop:'Lazo',sWind:'Molino',sDoor:'Puertas',sCookie:'Galleta',sDrift:'Corriente',sPipe:'Tubo',sMirror:'Espejo',sFilm:'Gelatina',sBuddy:'Amigos',
    howFling:'Tira hacia atrás donde quieras y suelta: lanza la gelatina al frasco',howLoop:'Dibuja un lazo alrededor de las gomitas para atraparlas',
    howWind:'Los ventiladores soplan la gelatina: vuela con el viento hasta el frasco',howDoor:'Pégate a un botón: se abre la puerta del mismo color',
@@ -3901,9 +3940,9 @@ const L={
    bkProg:'★ {0} · {1} de {2} islas abiertas',bkLess:'El código tiene menos progreso que ahora. Perderás parte de tu progreso.',
    bkYes:'Cambiar mi progreso',bkNo:'Cancelar',bkKept:'No cambió nada.',bkDone:'¡Listo! Recuperaste tu progreso.',
    // 0.20.0 隱私（設定裡的一頁，給家長看）
-   pv:'Privacidad',pvTxt:'Para madres y padres: este juego no recopila nada. Sin cuentas, sin anuncios, sin rastreo y sin compras dentro del juego.\nEl progreso y el idioma se guardan solo en este dispositivo. Para borrarlos, borra el almacenamiento de la app o desinstálala; en la web, borra los datos de este sitio en el navegador.\nSi la copia de seguridad de Android está activada, el dispositivo puede guardar una copia en tu propia cuenta de Google. Nosotros no podemos verla.\nLa versión web está alojada en GitHub, que puede registrar datos técnicos como la dirección IP.\nPreguntas: DemjaStudio, davidformbz@gmail.com'},
+   pv:'Privacidad',pvTxt:'Para madres y padres: este juego no recopila nada. Sin cuentas, sin anuncios, sin rastreo y sin compras dentro del juego.\nEl progreso y los ajustes se guardan solo en este dispositivo. Para borrarlos, borra el almacenamiento de la app o desinstálala; en la web, borra los datos de este sitio en el navegador.\nSi la copia de seguridad de Android está activada, el dispositivo puede guardar una copia en tu propia cuenta de Google. Nosotros no podemos verla.\nLa versión web está alojada en GitHub, que puede registrar datos técnicos como la dirección IP.\nPreguntas: DemjaStudio, davidformbz@gmail.com'},
  it:{title:'Wobble Isles',sub:'10 isole · 60 stanze',play:'Gioca',sound:'Meglio con l’audio 🔊',langT:'Lingua',langBtn:'Lingua: {0}',sep:', ',colon:': ',
-   map:'Mappa',restart:'Ricomincia la stanza',retry:'Riprova',toMap:'Alla mappa',music:'Musica',sfx:'Effetti sonori',stars:'★ {0}/{1}',
+   map:'Mappa',restart:'Ricomincia la stanza',retry:'Riprova',toMap:'Alla mappa',music:'Musica',sfx:'Effetti sonori',snd:'Audio',mute:'Silenzia tutto',unmute:'Riattiva l’audio',stars:'★ {0}/{1}',
    fling:'Isola Fionda',loop:'Isola Cerchio',wind:'Isola Mulino',door:'Isola delle Porte',cookie:'Isola Biscotto',drift:'Isola Corrente',pipe:'Isola Tubo',mirror:'Isola Specchio',film:'Isola Gelatina',buddy:'Isola Amici',sFling:'Fionda',sLoop:'Cerchio',sWind:'Mulino',sDoor:'Porte',sCookie:'Biscotto',sDrift:'Corrente',sPipe:'Tubo',sMirror:'Specchio',sFilm:'Gelatina',sBuddy:'Amici',
    howFling:'Tira indietro dove vuoi e lascia: lancia la gelatina nel barattolo',howLoop:'Disegna un cerchio intorno alle caramelle per prenderle',
    howWind:'I ventilatori soffiano la gelatina: vola col vento fino al barattolo',howDoor:'Attaccati a un pulsante: si apre la porta dello stesso colore',
@@ -3928,9 +3967,9 @@ const L={
    bkProg:'★ {0} · {1} isole aperte su {2}',bkLess:'Nel codice ci sono meno progressi di adesso. Perderai una parte dei tuoi progressi.',
    bkYes:'Sostituisci i progressi',bkNo:'Annulla',bkKept:'Non è cambiato nulla.',bkDone:'Fatto! I tuoi progressi sono tornati.',
    // 0.20.0 隱私（設定裡的一頁，給家長看）
-   pv:'Privacy',pvTxt:'Per i genitori: questo gioco non raccoglie nulla. Nessun account, nessuna pubblicità, nessun tracciamento, niente da comprare nel gioco.\nI progressi e la lingua sono salvati solo su questo dispositivo. Per eliminarli, cancella i dati dell’app o disinstallala; sul web, cancella i dati di questo sito nel browser.\nSe il backup di Android è attivo, il dispositivo può salvarne una copia nel tuo account Google. Noi non possiamo vederla.\nLa versione web è ospitata da GitHub, che può registrare dati tecnici come l’indirizzo IP.\nDomande: DemjaStudio, davidformbz@gmail.com'},
+   pv:'Privacy',pvTxt:'Per i genitori: questo gioco non raccoglie nulla. Nessun account, nessuna pubblicità, nessun tracciamento, niente da comprare nel gioco.\nI progressi e le impostazioni sono salvati solo su questo dispositivo. Per eliminarli, cancella i dati dell’app o disinstallala; sul web, cancella i dati di questo sito nel browser.\nSe il backup di Android è attivo, il dispositivo può salvarne una copia nel tuo account Google. Noi non possiamo vederla.\nLa versione web è ospitata da GitHub, che può registrare dati tecnici come l’indirizzo IP.\nDomande: DemjaStudio, davidformbz@gmail.com'},
  'pt-BR':{title:'Wobble Isles',sub:'10 ilhas · 60 salas',play:'Jogar',sound:'Melhor com som 🔊',langT:'Idioma',langBtn:'Idioma: {0}',sep:', ',colon:': ',
-   map:'Mapa',restart:'Recomeçar a sala',retry:'Tentar de novo',toMap:'Ir para o mapa',music:'Música',sfx:'Efeitos sonoros',stars:'★ {0}/{1}',
+   map:'Mapa',restart:'Recomeçar a sala',retry:'Tentar de novo',toMap:'Ir para o mapa',music:'Música',sfx:'Efeitos sonoros',snd:'Som',mute:'Silenciar tudo',unmute:'Ligar o som',stars:'★ {0}/{1}',
    fling:'Ilha Estilingue',loop:'Ilha Laço',wind:'Ilha Moinho',door:'Ilha das Portas',cookie:'Ilha Biscoito',drift:'Ilha Correnteza',pipe:'Ilha Tubo',mirror:'Ilha Espelho',film:'Ilha Gelatina',buddy:'Ilha Amigos',sFling:'Estilingue',sLoop:'Laço',sWind:'Moinho',sDoor:'Portas',sCookie:'Biscoito',sDrift:'Correnteza',sPipe:'Tubo',sMirror:'Espelho',sFilm:'Gelatina',sBuddy:'Amigos',
    howFling:'Puxe para trás em qualquer lugar e solte: jogue a gelatina no pote',howLoop:'Desenhe um círculo em volta das balinhas para pegá-las',
    howWind:'Os ventiladores sopram a gelatina: voe com o vento até o pote',howDoor:'Grude num botão: a porta da mesma cor se abre',
@@ -3955,9 +3994,9 @@ const L={
    bkProg:'★ {0} · {1} de {2} ilhas abertas',bkLess:'O código tem menos progresso do que agora. Você vai perder parte do seu progresso.',
    bkYes:'Trocar meu progresso',bkNo:'Cancelar',bkKept:'Nada mudou.',bkDone:'Pronto! Seu progresso voltou.',
    // 0.20.0 隱私（設定裡的一頁，給家長看）
-   pv:'Privacidade',pvTxt:'Para os pais: este jogo não coleta nada. Sem conta, sem anúncios, sem rastreamento e sem compras dentro do jogo.\nO progresso e o idioma ficam salvos só neste aparelho. Para apagar, limpe o armazenamento do app ou desinstale; na web, apague os dados deste site no navegador.\nSe o backup do Android estiver ativado, o aparelho pode guardar uma cópia na sua própria conta do Google. Nós não conseguimos ver.\nA versão web fica no GitHub, que pode registrar dados técnicos, como o endereço IP.\nDúvidas: DemjaStudio, davidformbz@gmail.com'},
+   pv:'Privacidade',pvTxt:'Para os pais: este jogo não coleta nada. Sem conta, sem anúncios, sem rastreamento e sem compras dentro do jogo.\nO progresso e as configurações ficam salvos só neste aparelho. Para apagar, limpe o armazenamento do app ou desinstale; na web, apague os dados deste site no navegador.\nSe o backup do Android estiver ativado, o aparelho pode guardar uma cópia na sua própria conta do Google. Nós não conseguimos ver.\nA versão web fica no GitHub, que pode registrar dados técnicos, como o endereço IP.\nDúvidas: DemjaStudio, davidformbz@gmail.com'},
  ru:{title:'Wobble Isles',sub:'10 островов · 60 комнат',play:'Играть',sound:'Лучше со звуком 🔊',langT:'Язык',langBtn:'Язык: {0}',sep:', ',colon:': ',
-   map:'Карта',restart:'Начать комнату заново',retry:'Ещё раз',toMap:'На карту',music:'Музыка',sfx:'Звуковые эффекты',stars:'★ {0}/{1}',
+   map:'Карта',restart:'Начать комнату заново',retry:'Ещё раз',toMap:'На карту',music:'Музыка',sfx:'Звуковые эффекты',snd:'Звук',mute:'Выключить всё',unmute:'Включить звук',stars:'★ {0}/{1}',
    fling:'Остров Рогатка',loop:'Остров Кружок',wind:'Остров Мельница',door:'Остров Двери',cookie:'Остров Печенье',drift:'Остров Течение',pipe:'Остров Трубы',mirror:'Остров Зеркало',film:'Остров Желе',buddy:'Остров Друзья',sFling:'Рогатка',sLoop:'Кружок',sWind:'Мельница',sDoor:'Двери',sCookie:'Печенье',sDrift:'Течение',sPipe:'Трубы',sMirror:'Зеркало',sFilm:'Желе',sBuddy:'Друзья',
    howFling:'Потяни назад где угодно и отпусти — забрось желе в банку',howLoop:'Обведи мармеладки кругом, чтобы поймать их',
    howWind:'Вентиляторы сдувают желе — лети по ветру в банку',howDoor:'Прилипни к кнопке — откроется дверь того же цвета',
@@ -3982,7 +4021,7 @@ const L={
    bkProg:'★ {0} · открыто островов: {1} из {2}',bkLess:'В коде меньше прогресса, чем сейчас. Часть прогресса пропадёт.',
    bkYes:'Заменить прогресс',bkNo:'Отмена',bkKept:'Ничего не изменилось.',bkDone:'Готово! Прогресс вернулся.',
    // 0.20.0 隱私（設定裡的一頁，給家長看）
-   pv:'Конфиденциальность',pvTxt:'Для родителей: игра ничего не собирает. Нет аккаунтов, рекламы, слежения и покупок внутри игры.\nПрогресс и язык хранятся только на этом устройстве. Чтобы удалить их, очистите данные приложения или удалите его; в веб-версии очистите данные этого сайта в браузере.\nЕсли включено резервное копирование Android, устройство может сохранить копию в вашем аккаунте Google. Мы её не видим.\nВеб-версия размещена на GitHub, который может записывать технические данные, например IP-адрес.\nВопросы: DemjaStudio, davidformbz@gmail.com'}
+   pv:'Конфиденциальность',pvTxt:'Для родителей: игра ничего не собирает. Нет аккаунтов, рекламы, слежения и покупок внутри игры.\nПрогресс и настройки хранятся только на этом устройстве. Чтобы удалить их, очистите данные приложения или удалите его; в веб-версии очистите данные этого сайта в браузере.\nЕсли включено резервное копирование Android, устройство может сохранить копию в вашем аккаунте Google. Мы её не видим.\nВеб-версия размещена на GitHub, который может записывать технические данные, например IP-адрес.\nВопросы: DemjaStudio, davidformbz@gmail.com'}
 };
 // 0.16.0 語言清單＝選單的順序（英文、繁中在最前面＝原本的兩種）。名字用各自的文字寫：不會讀英文的人也找得到自己的語言；短碼放在頂端的地球鈕上
 const LANGS=['en','zh-Hant','zh-Hans','ja','ko','de','fr','es','it','pt-BR','ru'];
@@ -4046,14 +4085,14 @@ function sound(id){
   A.start();for(const k of ORDER)if(IS[k].AU===A)started[k]=true;
 }
 const engines=()=>[...new Set(ORDER.map(k=>IS[k].AU))];
-// 0.16.1：在地圖上閒著（PRE_IDLE 秒沒在跳、沒在拖地圖、鏡頭沒在滑、沒有慶祝、沒開面板〔星星路、設定、語言選單：之後加新面板這裡也要加〕；現在這套引擎也不在算開機那一批）就把還沒建的那一套引擎先建好（還不開始、不出聲；見 fling-audio.js.part 的 prebuild）。
+// 0.16.1：在地圖上閒著（PRE_IDLE 秒沒在跳、沒在拖地圖、鏡頭沒在滑、沒有慶祝、沒開面板〔panel()〕；現在這套引擎也不在算開機那一批）就把還沒建的那一套引擎先建好（還不開始、不出聲；見 fling-audio.js.part 的 prebuild）。
 //   以前第一次跳到另一種島（例如英雄在圈圈島、點彈系島）：那一下點擊的工作裡要建引擎＋當場算按鈕的「叮」（節流 4 倍 83～140 ms，history.md 0.16.1）。
 //   建引擎本身還是一個長工作（搬到玩家沒在操作的時候）；沒閒著就跳過去＝跟以前一樣在點擊裡建（不會比以前慢）。一次建一套；建過（或已經開始）的不再建。
 //   在島裡（flow＝isle）主迴圈不會叫到這裡，所以回地圖時歸零（showMap）
 const PRE_IDLE=2;let preT=0,preDone=false,preWait=0;
 function prebuildIdle(dt){
   if(preDone)return;
-  if(flow!=='map'||hop||!started[at]||drag||camV||kbdFocus||celeQ.length||roadOpen()||setOpen()||langOpen()){preT=0;return;}
+  if(flow!=='map'||hop||!started[at]||drag||camV||kbdFocus||celeQ.length||panel()){preT=0;return;}
   if((preT+=dt)<PRE_IDLE)return;
   if((preWait-=dt)>0)return;preWait=0.25;   // stats() 不便宜：每 0.25 秒看一次就好
   const s=IS[at].AU.stats();if(!s||s.warm.left)return;   // 現在這套引擎還在算開機那一批（或換歌的那一批）：先讓它算完
@@ -4110,7 +4149,7 @@ function layout(){
   drag=null;camSnap();
 }
 addEventListener('resize',()=>{layout();pills();gearRow();});
-// 0.15.0 齒輪放哪：頂端那一排放得下（語言／音樂／音效一點都不用動）就放在語言鈕左邊；放不下（直向窄螢幕）就放第二排、音效鈕正下方，
+// 0.15.0 齒輪放哪：頂端那一排放得下（語言／聲音一點都不用動）就放在語言鈕左邊；放不下（直向窄螢幕）就放第二排、聲音鈕正下方，
 //   可視區往下讓一排。0.16.0 起語言鈕固定 44 px（地球＋短碼），頂端一排多寬跟語言無關——只剩螢幕寬度與星星路按鈕的星數決定。量的時候星星數用最長的（★ 180/180），玩家星星變多時齒輪不會突然換位置；只有換語言、轉螢幕才可能換
 function gearRow(){
   if(flow!=='map')return;   // 標題畫面頂端列整個藏起來、島裡沒有齒輪：量不到也用不到，回地圖再量
@@ -4140,7 +4179,7 @@ function camStep(dt){
 // ---- 捲動地圖的輸入：手指／滑鼠上下拖、滾輪。移動 10 px 以內都還算「點」（點島不會被拖曳搶走）；拖過的那一下放手不算點島 ----
 //   「不算點」只吃同一下手勢的 click（下一次按下去就清掉）：不用時間窗——第一版用「放手後 400 ms 內的點擊都不算」，滑一下馬上點島會被吃掉（測試抓到）
 const SLOP=10;
-const onMap=e=>flow==='map'&&!roadOpen()&&!setOpen()&&!langOpen()&&!!e.target&&(e.target===cv||!!(e.target.closest&&e.target.closest('.isl-btn')));
+const onMap=e=>flow==='map'&&!panel()&&!!e.target&&(e.target===cv||!!(e.target.closest&&e.target.closest('.isl-btn')));
 addEventListener('pointerdown',e=>{lastKey=false;eatClick=false;if(drag||e.button>0||!onMap(e))return;drag={id:e.pointerId,x0:e.clientX,y0:e.clientY,c0:camY,on:false,t:e.timeStamp,y:e.clientY,v:0};camV=0;},true);
 addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;
   if(!drag.on){if(camMax<=0||flow!=='map'||Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<SLOP)return;
@@ -4161,7 +4200,7 @@ function texts(){
   $('tTitle').textContent=T('title');$('tSub').textContent=T('sub');$('bPlay').textContent=T('play');$('tSound').textContent=T('sound');
   langUI();
   $('bMap').setAttribute('aria-label',T('map'));$('bRestart').setAttribute('aria-label',T('restart'));
-  $('bMusic').setAttribute('aria-label',T('music'));$('bSfx').setAttribute('aria-label',T('sfx'));
+  sndUI();
   $('rTitle').textContent=T('road');$('rSub').textContent=T('roadSub');$('rClose').textContent=T('close');if(roadOpen())road();
   $('bSet').setAttribute('aria-label',T('set'));kRender();   // 0.15.0 齒輪＋設定面板（開著就跟著換語言）
   document.title=T('title');$('tVer').textContent='v'+BUILD;
@@ -4170,6 +4209,31 @@ function texts(){
   gearRow();
 }
 function setLang(l){LANG=canon(l)||'en';lsSet('jfgame.lang',LANG);texts();}
+// ---- 聲音（0.22.0，負責人 12/23）：地圖和每一間都有同一顆喇叭鈕，打開聲音面板——音樂、音效各一條音量，加一顆「全部靜音」----
+//   以前：兩顆開關（音樂、音效）只在地圖上；喇叭那顆其實只關音效、音樂照放（大家都以為喇叭＝全部的聲音），而且關掉遊戲再打開又恢復成有聲音。
+//   存 jfgame.snd：{v:1,m,s,off}（m、s＝0～100，off＝全部靜音）。這台裝置的設定，不進備份碼；App 裡跟其他 jfgame.* 一起進原生存檔。
+//   在房間裡打開面板＝暫停（引擎的 frame 收到 still：時間不走、照樣畫）；音樂照放，調的時候聽得到
+const SKEY='jfgame.snd',sndOpen=()=>!$('snd').classList.contains('hide'),panel=()=>roadOpen()||setOpen()||langOpen()||sndOpen();
+const pct=v=>typeof v==='number'&&v>=0&&v<=100?Math.round(v):100;
+function loadSnd(){let o=null;try{o=JSON.parse(lsGet(SKEY));}catch(e){}o=isObj(o)?o:{};return {v:1,m:pct(o.m),s:pct(o.s),off:o.off?1:0};}
+let SND=loadSnd();
+const silent=()=>!!SND.off||!SND.m&&!SND.s;
+function sndUI(){
+  const off=silent(),b=$('bSnd');b.setAttribute('aria-label',T('snd'));b.classList.toggle('off',off);
+  $('vTitle').textContent=T('snd');$('vMusL').textContent=T('music');$('vSfxL').textContent=T('sfx');$('vClose').textContent=T('close');
+  $('vAllT').textContent=T(off?'unmute':'mute');$('vAll').classList.toggle('off',off);$('snd').classList.toggle('off',off);
+  for(const [i,v] of [['vMus',SND.off?0:SND.m],['vSfx',SND.off?0:SND.s]]){const e=$(i);if(+e.value!==v)e.value=v;e.style.setProperty('--v',v+'%');$(i+'N').textContent=v;}   // 靜音時兩條都畫在 0（耳朵聽到什麼就畫什麼）；記著的音量在 SND 裡
+}
+function sndApply(){const f=v=>SND.off?0:v/100;for(const A of engines()){A.setMusic(f(SND.m));A.setSfx(f(SND.s));}sndUI();}
+function sndSet(o){Object.assign(SND,o);sndApply();lsSet(SKEY,JSON.stringify(SND));}
+const nowAU=()=>IS[flow==='isle'&&cur?cur:at];
+const SB=['hud','isles','card','sheet','fail'];   // 面板後面的東西：Tab 不到、讀屏不念
+function openSnd(){
+  if(flow!=='map'&&flow!=='isle'||panel()||flow==='isle'&&IS[cur].drag)return;   // 手指正在拉果凍／畫線（另一隻手指碰到）：不打斷
+  if(started[at])nowAU().AU.sfx('ui');sndUI();$('snd').classList.remove('hide');for(const id of SB)$(id).inert=true;$('vAll').focus({preventScroll:true});
+}
+function closeSnd(quiet){if(!sndOpen())return;$('snd').classList.add('hide');for(const id of SB)$(id).inert=false;
+  if(!quiet){if(started[at])nowAU().AU.sfx('ui');$('bSnd').focus({preventScroll:true});}}
 // ---- 語言選單（0.16.0）：地圖頂端的地球鈕、標題畫面的語言鈕打開；樣子跟星星路／設定面板同一套。點一個語言＝換過去、關掉、焦點回到打開它的那顆鈕 ----
 //   為什麼是選單不是切換鈕：11 種語言用「按一下換下一種」要按 10 下才回得來，看不懂的語言還會把人困住；選單一眼看到全部、每個名字用自己的文字寫
 const langOpen=()=>!$('lgm').classList.contains('hide');
@@ -4183,7 +4247,7 @@ function langUI(){   // 地球鈕／標題語言鈕／選單的字（換語言�
   for(const b of $('lgList').children){const on=b.dataset.lang===LANG;b.setAttribute('aria-pressed',on);b.classList.toggle('on',on);}
 }
 function openLang(){
-  if((flow!=='map'&&flow!=='title')||roadOpen()||setOpen()||langOpen())return;   // 跳島中、島上都不開（島上沒有這顆鈕）
+  if((flow!=='map'&&flow!=='title')||panel())return;   // 跳島中、島上都不開（島上沒有這顆鈕）
   lgFrom=flow==='title'?'bLangT':'bLang';
   if(started[at])IS[at].AU.sfx('ui');
   langUI();$('lgm').classList.remove('hide');for(const id of LGB)$(id).inert=true;
@@ -4237,7 +4301,7 @@ function road(){
     box.append(btn);}
 }
 function openRoad(){
-  if(flow!=='map'||roadOpen()||setOpen()||langOpen())return;
+  if(flow!=='map'||panel())return;
   for(const [k] of LOOKS)if(H.got[k])H.seen[k]=1;saveH();
   if(started[at])IS[at].AU.sfx('ui');$('road').classList.remove('hide');road();hudMap();$('rClose').focus({preventScroll:true});
 }
@@ -4245,14 +4309,14 @@ function closeRoad(){if(!roadOpen())return;$('road').classList.add('hide');if(st
 // ---- 設定（地圖頂端的齒輪，0.15.0）：面板裡現在只有「存檔備份碼」——複製我的備份碼、用備份碼救回進度 ----
 //   為什麼：網頁版的進度只存在 localStorage，瀏覽器可能清掉（GOO BLASTER 的 itch.io 玩家回報過，CLAUDE.md 第 5 節）。讓家長把進度變成一段字存起來，之後貼回來救回。
 //   碼裡有什麼：所有 jfgame.* 存檔（用前綴列舉，不寫死島的清單：以後加島自動涵蓋），每個鍵的字原封不動（救回之後逐位元組一樣）。
-//   不包 jfgame.lang：語言是這台裝置的設定、不是進度；貼碼的人正用他選的語言看畫面，按確認之後突然換語言會嚇一跳。碼裡就算有 jfgame.lang 也不理、不刪現在的。
+//   不包 jfgame.lang、jfgame.snd（音量，0.22.0）：這台裝置的設定、不是進度；貼碼的人正用他選的語言看畫面，按確認之後突然換語言會嚇一跳。碼裡就算有 jfgame.lang 也不理、不刪現在的。
 //   格式：JF1-<檢查碼 7 字>-<資料>
 //     資料＝「jelly-fling 1 <BUILD>\n」＋每個鍵（排序）「鍵長,值長\n鍵值」→ UTF-8 → LZW（9～16 位元，字典滿 65536 就不再長）→ base64url（A-Z a-z 0-9 - _，不補 =）
 //     JF1 的 1＝格式版本：以後改格式就用 JF2，舊遊戲看到 JF2 會說「請先更新」。碼是比這一版新的遊戲做的（BUILD 比較大）也一樣。
 //     檢查碼＝資料那一段的 FNV-1a 32 位元（36 進位大寫、補到 7 字）。貼錯、少一段、亂打、別的遊戲的碼、超長：在寫進任何東西之前就擋下，給一句好懂的話，不丟例外。
 //   救回＝確認之後「整份換掉」（不是合併）：碼裡沒有的 jfgame.* 鍵會刪掉，所以確認畫面上「碼裡的進度」就是救回之後的進度。先全部寫、讀回來比對，
 //     有一個鍵寫不進去或讀回來不一樣 → 全部改回原本的字，畫面上的進度一點都沒動（不會一半新一半舊）。成功之後引擎和群島紀錄照開機的步驟重新讀一次，地圖馬上換。
-const PFX='jfgame.',NOCODE={'jfgame.lang':1,'jfgame.~probe':1,'jfgame.~rev':1},CODE_MAX=200000,OUT_MAX=1<<22,MAGIC='jelly-fling';
+const PFX='jfgame.',NOCODE={'jfgame.lang':1,'jfgame.snd':1,'jfgame.~probe':1,'jfgame.~rev':1},CODE_MAX=200000,OUT_MAX=1<<22,MAGIC='jelly-fling';
 const B64='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const lsKeys=()=>{const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(typeof k==='string'&&k.startsWith(PFX)&&!NOCODE[k])ks.push(k);}return ks.sort();};   // localStorage 被擋＝丟例外（呼叫的地方接）
@@ -4354,7 +4418,7 @@ function kRender(){
 }
 function kGo(step,msg,kind){kStep=step;kMsg=msg||'';kKind=kind||'';kRender();}
 function openSet(){
-  if(flow!=='map'||roadOpen()||setOpen()||langOpen())return;
+  if(flow!=='map'||panel())return;
   kTok++;kRead=null;$('kCode').value='';kGo('main');
   if(started[at])IS[at].AU.sfx('ui');$('set').classList.remove('hide');for(const id of ['hud','isles','card'])$(id).inert=true;   // 面板後面的東西 Tab 不到、讀屏不念
   $('kCopy').focus({preventScroll:true});
@@ -4449,7 +4513,7 @@ function checkUnlocks(){const n=total();for(const id of ORDER)if(locked(id)&&n>=
 function enter(id,i,replay,force){   // force：只有開發用入口（?dev=1&isle=…，JI.devEnter）會給——設計組在手機上直接進某一間，不看星星門檻
   if(flow!=='map'&&flow!=='isle'&&flow!=='title')return;   // 跳到一半不能進島
   if(locked(id)&&!force)return;
-  closeSet(true);closeLang(true);   // 0.15.0：面板只在地圖上開；萬一開著（測試掛鉤直接進島）就先收起來（0.16.0 語言選單也是）
+  closeSet(true);closeLang(true);closeSnd(true);   // 0.15.0：面板只在地圖上開；萬一開著（測試掛鉤直接進島）就先收起來（0.16.0 語言選單也是）
   if(flow==='isle'&&cur)IS[cur].exit();
   if(flow==='title')$('ovStart').classList.add('hide');
   if(!picked){picked=true;H.pick.push(id);if(H.pick.length>12)H.pick.shift();}
@@ -4460,7 +4524,7 @@ function enter(id,i,replay,force){   // force：只有開發用入口（?dev=1&i
   else IS[id].enter(i,!!replay);
 }
 function toMap(){
-  if(flow!=='isle'||!cur)return;
+  if(flow!=='isle'||!cur)return;closeSnd(true);
   IS[cur].AU.sfx('ui');IS[cur].exit();showMap();
 }
 function islandDone(id){   // 島上最後一間按「完成」
@@ -4471,7 +4535,7 @@ function islandDone(id){   // 島上最後一間按「完成」
 }
 const busy=v=>{for(const A of engines())A.busy(v);};   // 跳島時所有引擎都先別預先算音
 function hopTo(id){
-  if(flow!=='map'||roadOpen()||setOpen()||langOpen())return;   // 0.15.0：設定面板開著也不跳（0.16.0 語言選單也是）
+  if(flow!=='map'||panel())return;   // 0.15.0：設定面板開著也不跳（0.16.0 語言選單也是）
   if(id===at){bump=1;if(started[at])IS[at].AU.sfx('ui');return;}
   const from=at;at=id;H.at=id;H.hops++;saveH();
   sound(id);IS[id].AU.mood('calm');IS[id].AU.sfx('ui');
@@ -4504,9 +4568,12 @@ $('bRestart').onclick=()=>{if(flow==='isle')IS[cur].restart();};
 $('bNext').onclick=()=>{if(flow==='isle')IS[cur].next();};
 $('bAgain').onclick=()=>{if(flow==='isle')IS[cur].again();};
 $('fAgain').onclick=()=>{if(flow==='isle')IS[cur].restart();};$('fMap').onclick=toMap;
-$('bMusic').onclick=()=>{const on=$('bMusic').getAttribute('aria-pressed')!=='true';$('bMusic').setAttribute('aria-pressed',on);for(const A of engines())A.setMusic(on);};
-$('bSfx').onclick=()=>{const on=$('bSfx').getAttribute('aria-pressed')!=='true';$('bSfx').setAttribute('aria-pressed',on);for(const A of engines())A.setSfx(on);};
-addEventListener('keydown',e=>{if(flow==='isle'&&(e.key==='m'||e.key==='M')){toMap();e.preventDefault();}else if(e.key==='Escape'&&roadOpen()){closeRoad();e.preventDefault();}else if(e.key==='Escape'&&setOpen()){closeSet();e.preventDefault();}else if(e.key==='Escape'&&langOpen()){closeLang();e.preventDefault();}});
+$('bSnd').onclick=openSnd;$('vClose').onclick=()=>closeSnd();$('snd').onclick=e=>{if(e.target===$('snd'))closeSnd();};
+//   靜音時按「打開聲音」：回到靜音前的音量；兩條都拉到 0 的話回到 100（不然按了還是沒聲音）。靜音時把任何一條拉起來＝打開聲音，另一條維持 0（只動你拉的那一條）
+$('vAll').onclick=()=>{if(silent())sndSet(!SND.m&&!SND.s?{off:0,m:100,s:100}:{off:0});else sndSet({off:1});if(!SND.off&&started[at])nowAU().AU.sfx('ui');};
+for(const [i,k] of [['vMus','m'],['vSfx','s']]){$(i).oninput=()=>{const v=+$(i).value;sndSet(SND.off&&v?{m:0,s:0,off:0,[k]:v}:{[k]:v});};}
+$('vSfx').onchange=()=>{if(started[at])nowAU().AU.sfx('ui');};   // 放手時響一聲，聽得到現在多大
+addEventListener('keydown',e=>{if(sndOpen()){if(e.key==='Escape'){closeSnd();e.preventDefault();}return;}if(flow==='isle'&&(e.key==='m'||e.key==='M')){toMap();e.preventDefault();}else if(e.key==='Escape'&&roadOpen()){closeRoad();e.preventDefault();}else if(e.key==='Escape'&&setOpen()){closeSet();e.preventDefault();}else if(e.key==='Escape'&&langOpen()){closeLang();e.preventDefault();}});
 
 // ---- 返回鍵（0.18.0，只有 App；網頁版的瀏覽器「上一頁」不管）----
 //   為什麼：Capacitor 的外殼把 Android 的返回鍵整個吃掉；沒有人聽（backButton）就什麼都不會發生——在哪裡按都沒反應，連離開都離開不了。
@@ -4515,7 +4582,7 @@ addEventListener('keydown',e=>{if(flow==='isle'&&(e.key==='m'||e.key==='M')){toM
 const BACK_GAP=700;let backAt=-1e9;
 function goBack(){   // true＝遊戲裡還有東西可以退（已經退了）；false＝該離開 App 了
   const t=performance.now(),soon=t-backAt<BACK_GAP;
-  if(roadOpen())closeRoad();else if(langOpen())closeLang();
+  if(roadOpen())closeRoad();else if(langOpen())closeLang();else if(sndOpen())closeSnd();
   else if(setOpen()){if(kStep==='ask')cancelRestore();else if(kStep==='paste'||kStep==='priv')$('kBack').onclick();else closeSet();}
   else if(flow==='isle')toMap();
   else if(flow!=='hop'&&!soon)return false;
@@ -4798,7 +4865,7 @@ function celeFx(txt,fs,x,y,a){
 let last=performance.now(),fpsA=[],worst=0,jsAvg=0,jsMax=0;const PF={js:[],dt:[]};
 function loop(now){
   requestAnimationFrame(loop);
-  if(flow==='isle'&&cur){if(fxKey)celeFx(null);IS[cur].frame(now);last=now;return;}
+  if(flow==='isle'&&cur){if(fxKey)celeFx(null);IS[cur].frame(now,sndOpen());last=now;return;}   // 0.22.0：聲音面板開著＝房間暫停
   const j0=performance.now();let dt=Math.min(0.1,Math.max(0,(now-last)/1000));last=now;
   drawMap(now/1000,dt);
   if(started[at])IS[at].AU.frame(false);
@@ -4831,7 +4898,9 @@ window.JI={
     get open(){return setOpen()},get step(){return kStep},get msg(){return kMsg}},openSet,closeSet,
   // 0.16.0 語言（測試用）：清單、名字、短碼、三本字典（hub／彈系／圈圈系）、現在的語言、選單開關、畫布字型
   i18n:{langs:LANGS.slice(),names:{...NAMES},short:{...SHORT},dict:L,isles:{fling:window.JF&&window.JF.L10N,loop:window.GL&&window.GL.L10N},canon,get lang(){return LANG},
-    get open(){return langOpen()},font:()=>cfont(),fonts:CFONT},openLang,closeLang,pickLang
+    get open(){return langOpen()},font:()=>cfont(),fonts:CFONT},openLang,closeLang,pickLang,
+  // 0.22.0 聲音（測試用）：現在的音量／靜音、面板開關；modal＝有面板開著（引擎的鍵盤先不收）
+  snd:{get now(){return {...SND}},get open(){return sndOpen()},get silent(){return silent()}},openSnd,closeSnd,get modal(){return panel()}
 };
 // 只給測試用（?dev=1）：地圖放 n 格（最多 10），真的島從第 first 格開始，其他格放假的佔位島（鎖著、最長的島名），驗 10 座島的版面／捲動。
 //   網址 ?dev=1&slots=10&first=5 也可以（重新整理後還在）。正式畫面（沒有 dev）永遠只有 ORDER 裡的島
@@ -4846,12 +4915,12 @@ function mapSlots(n,first){
 //   設計組用全新紀錄的手機也要能直接試某一間）。測試掛鉤 JI.enter／JF.go／GL.go 照樣擋鎖著的島
 const devEnter=(id,i)=>{if(!IS[id])return;if(flow==='title'){H.opened++;saveH();}if(flow==='hop'){hop=null;flow='map';busy(false);}if(flow==='map'||flow==='title'||flow==='isle')enter(id,i,false,true);};
 if(DEV){$('dev').classList.remove('hide');JI.mapSlots=mapSlots;JI.devEnter=devEnter;}
-layout();
+sndApply();layout();
 if(DEV&&Q.has('slots'))mapSlots(+Q.get('slots'),+Q.get('first')||0);
 texts();requestAnimationFrame(loop);
 // 0.17.0 App 版：原生存檔讀完之前「開始」先不能按（通常幾毫秒；最多等 4 秒，localStorage 是空的時候 15 秒，見 store.js.part）。原生那一份比較新（例如 localStorage 被系統清掉）→ 引擎、群島紀錄、語言照開機的步驟重新讀
 if(JFSTORE.native){$('bPlay').disabled=true;JFSTORE.ready.then(r=>{
-  if(r==='native'){loadAll();if(!qLang)LANG=canon(lsGet('jfgame.lang'))||'en';texts();}
+  if(r==='native'){SND=loadSnd();loadAll();if(!qLang)LANG=canon(lsGet('jfgame.lang'))||'en';sndApply();texts();}
   $('bPlay').disabled=false;});}
 })();
 </script>

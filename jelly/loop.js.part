@@ -334,7 +334,7 @@ function nearestIdx(P,x,y){let b=0,bd=1e9;P.forEach((p,i)=>{const d=Math.hypot(p
 
 // ---- 鍵盤：R 重來、Esc 取消這一筆 ----
 addEventListener('keydown',e=>{
-  if(!active||flow!=='play'&&flow!=='lost'||!st)return;
+  if(!active||flow!=='play'&&flow!=='lost'||!st||JI.modal)return;
   if(e.key==='r'||e.key==='R'){resetRoom();e.preventDefault();}
   else if(e.key==='Escape'&&drawing){finish(true);e.preventDefault();}
 });
@@ -682,10 +682,10 @@ function hintText(){
 // ---- 主迴圈 ----
 let last=performance.now(),fpsA=[],worst=0,jsAvg=0,jsMax=0,simMs=0;
 const PF={js:[],dt:[]};
-function frame(now){   // hub 的主迴圈只呼叫目前這座島的 frame
+function frame(now,still){   // hub 的主迴圈只呼叫目前這座島的 frame；still（0.22.0）＝聲音面板開著：時間不走，照樣畫
   const j0=performance.now();
-  let dt=Math.min(0.1,Math.max(0,(now-last)/1000));last=now;const t=now/1000;
-  if(DEV){fpsA.push(dt);if(fpsA.length>60)fpsA.shift();worst=Math.max(worst*0.98,dt*1000);}
+  let dt=still?0:Math.min(0.1,Math.max(0,(now-last)/1000));last=now;const t=now/1000;
+  if(DEV&&!still){fpsA.push(dt);if(fpsA.length>60)fpsA.shift();worst=Math.max(worst*0.98,dt*1000);}
   if(flow==='play'||flow==='won'||flow==='lost'){
     ST.sec+=dt;banner=Math.max(0,banner-dt);
     const s0=performance.now();
@@ -706,7 +706,7 @@ function frame(now){   // hub 的主迴圈只呼叫目前這座島的 frame
   AU.frame(now-lastInput>6000);
   draw(t,dt);
   const js=performance.now()-j0;jsAvg=jsAvg*0.95+js*0.05;jsMax=Math.max(jsMax*0.995,js);
-  PF.js.push(js);PF.dt.push(dt);if(PF.js.length>600){PF.js.shift();PF.dt.shift();}
+  if(!still){PF.js.push(js);PF.dt.push(dt);}if(PF.js.length>600){PF.js.shift();PF.dt.shift();}
   if(DEV){const avg=fpsA.reduce((a,b)=>a+b,0)/fpsA.length;$('dev').textContent=`fps ${(1/avg).toFixed(0)}  worst ${worst.toFixed(1)}ms\njs ${jsAvg.toFixed(2)}ms (max ${jsMax.toFixed(1)})  sim ${simMs.toFixed(2)}ms  parts ${parts.length}\n${AU.debug()}`;}
 }
 function draw(t,dt){
@@ -778,7 +778,7 @@ for(const id of Object.keys(SETS)){   // 每座圈圈系的島一份介面（跟
     enter(i,replay){delete paused[id];isle=id;ST=STS[id];active=true;last=performance.now();ST.plays++;flow='play';loadRoom(i,!!replay);},
     resume(){const P=paused[id];if(!P)return false;delete paused[id];isle=id;ST=STS[id];
       ({ri,def,st,acc,loops,banner,anims,parts,winT,outT}=P);ahead=null;active=true;last=performance.now();flow='play';hud();return true;},
-    exit,frame,next,again,restart,setLang(l){LANG=l;hud();},
+    get drag(){return !!drawing},exit,frame,next,again,restart,setLang(l){LANG=l;hud();},
     // 0.15.0 存檔備份碼：peek＝用碼裡的字（get）算這座島每一間的 best／有沒有過關，不碰現在的紀錄；reload＝救回進度之後重新讀一次（整套引擎一起）
     peek:get=>loadST(id,get).rooms.map(R=>({b:R.best,w:R.wins>0})),reload:reloadSaves
   };
