@@ -1,0 +1,21 @@
+# 開一台 Android 模擬器（無畫面），等到開機完成。jelly-android.yml 的幾個工作共用。
+name: Android emulator
+description: Start a headless Android emulator and wait for boot
+inputs:
+  api: { description: Android API level, required: true }
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+        sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+        export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+        export ANDROID_AVD_HOME="$HOME/.android/avd" && mkdir -p "$ANDROID_AVD_HOME"
+        (yes || true) | sdkmanager --install emulator platform-tools 'system-images;android-${{ inputs.api }};google_apis;x86_64' | tail -3
+        echo no | avdmanager create avd -n t -k 'system-images;android-${{ inputs.api }};google_apis;x86_64' -d pixel_7
+        emulator -list-avds; emulator -accel-check || true; df -h / | tail -1
+        nohup emulator -avd t -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 4096 -cores 4 > emulator.log 2>&1 &
+        timeout 120 adb wait-for-device || { cat emulator.log; exit 1; }
+        timeout 420 adb shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -80 emulator.log; exit 1; }
+        adb shell input keyevent 82; adb shell getprop ro.build.version.release

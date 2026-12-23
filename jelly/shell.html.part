@@ -188,6 +188,8 @@ body.wide #road .box{width:min(780px,100%)}body.wide #rLooks{grid-template-colum
 #kCode:focus-visible{outline:3px solid #fff49e;outline-offset:2px}
 #kMsg{font-weight:800!important;border-radius:12px;padding:8px 10px}#kMsg:empty{display:none}
 #kMsg.ok{background:#dff7e6;color:#13532c!important}#kMsg.warn{background:#fff3b0;color:#4a2a00!important}#kMsg.err{background:#ffe1e1;color:#8a1020!important}
+#set[data-step=priv] #kWhy{text-align:left}#kWhy span{display:block}#kWhy span+span{margin-top:7px}
+#set #kPriv{align-self:center;background:none;border:0;box-shadow:none;color:var(--txt);font-size:14px;font-weight:800;text-decoration:underline;text-underline-offset:3px;margin-bottom:-8px}   /* 給家長看的，樣子安靜一點；高度一樣 ≥44 */
 body.wide #set .box{width:min(520px,100%)}
 /* ---- 語言選單（0.16.0，地球鈕／標題的語言鈕打開；樣子跟設定面板同一套）：11 個語言名，用各自的文字寫；現在的語言黃底＋打勾 ---- */
 #lgm{position:fixed;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:rgba(8,28,48,.62);
@@ -256,7 +258,7 @@ body.wide #lgm .box{width:min(640px,100%)}body.wide #lgList{grid-template-column
     <button id="rClose" class="primary big"></button>
   </div>
 </div>
-<!-- 0.15.0 設定（地圖頂端的齒輪）：現在只有存檔備份碼。步驟（data-step）：main 兩顆按鈕 → copy 碼在文字框裡 → paste 貼碼 → ask 確認 → done -->
+<!-- 0.15.0 設定（地圖頂端的齒輪）：存檔備份碼＋隱私（0.20.0，data-step=priv：只有一頁文字和「返回」）。步驟（data-step）：main 兩顆按鈕 → copy 碼在文字框裡 → paste 貼碼 → ask 確認 → done -->
 <div id="set" class="hide" role="dialog" aria-modal="true" aria-labelledby="kTitle">
   <div class="box">
     <h2 id="kTitle"></h2>
@@ -273,6 +275,7 @@ body.wide #lgm .box{width:min(640px,100%)}body.wide #lgList{grid-template-column
     <p id="kMsg" role="status" aria-live="polite"></p>
     <div id="kPaste" class="col hide"><button id="kCheck" class="primary"></button><button id="kBack"></button></div>
     <button id="kClose" class="primary"></button>
+    <button id="kPriv"></button>
   </div>
 </div>
 <!-- 0.16.0 語言選單：選項（11 顆按鈕）由 hub.js 依 LANGS 做出來，每顆有自己的 lang -->

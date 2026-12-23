@@ -1,0 +1,36 @@
+// 驗「能上傳到 Play 的 AAB」：內容對不對，還有照 Play 的做法拆成安裝檔之後，在真的 Android 上能不能玩。
+// 簽名用當場產生、跑完就刪的測試金鑰（跟正式金鑰無關）。正式版不能接除錯工具，所以全部從外面看：畫面上的字（uiautomator）、真的點、真的聲音、系統紀錄。
+// 用法：node tools/test_release.js <沒簽名的 aab> <bundletool.jar> [輸出資料夾]（只能用在測試機）
+const fs=require('fs'),path=require('path'),os=require('os'),crypto=require('crypto'),{execFileSync}=require('child_process');
+const APP=require('../capacitor.config.json').appId,AAB=path.resolve(process.argv[2]),BT=path.resolve(process.argv[3]),OUT=path.resolve(process.argv[4]||'out');fs.mkdirSync(OUT,{recursive:true});
+const html=fs.readFileSync(path.join(__dirname,'../../jelly/index.html')),BUILD=/const BUILD='([^']+)'/.exec(html.toString())[1],sha=b=>crypto.createHash('sha256').update(b).digest('hex');
+const run=(c,a)=>execFileSync(c,a,{maxBuffer:1<<28,timeout:300000}),adb=(...a)=>run('adb',a).toString().trim(),sh=c=>adb('shell',c),sleep=t=>new Promise(r=>setTimeout(r,t));
+let fail=0;const ok=(c,n,i)=>{console.log(c?'PASS':'FAIL',n,JSON.stringify(i));if(!c)fail++;};
+(async()=>{
+  const files=run('unzip',['-Z1',AAB]).toString().split('\n'),man=run('java',['-jar',BT,'dump','manifest','--bundle='+AAB]).toString();
+  const at=k=>(new RegExp('android:'+k+'="([^"]*)"').exec(man)||[])[1],perms=[...man.matchAll(/<uses-permission[^>]*android:name="([^"]*)"/g)].map(m=>m[1]);
+  ok(sha(run('unzip',['-p',AAB,'base/assets/public/index.html']))===sha(html),'the game inside the AAB is byte for byte jelly/index.html',BUILD);
+  ok(at('versionName')===BUILD&&at('targetSdkVersion')==='36'&&/package="([^"]*)"/.exec(man)[1]===APP&&at('debuggable')!=='true','AAB: version, package and target API are right; it is a release build, not a debug one',{v:at('versionName'),code:at('versionCode'),target:at('targetSdkVersion'),min:at('minSdkVersion'),debuggable:at('debuggable')||null});
+  ok(!perms.some(x=>x.startsWith('android.permission.')),'AAB: asks for no Android permission',perms);
+  ok(!files.some(f=>/\.so$/.test(f)),'AAB: no native libraries (nothing to do for 16 KB pages)',files.filter(f=>/\.so$/.test(f)));
+  ok(!files.some(f=>/^META-INF\/.*\.(RSA|DSA|EC)$/.test(f)),'AAB: not signed yet — only the owner signs it',null);
+  const T=fs.mkdtempSync(path.join(os.tmpdir(),'wi-')),K=path.join(T,'throwaway.jks'),pw=crypto.randomBytes(12).toString('hex');
+  run('keytool',['-genkeypair','-keystore',K,'-storepass',pw,'-keypass',pw,'-alias','t','-keyalg','RSA','-keysize','2048','-validity','2','-dname','CN=throwaway test key']);
+  run('java',['-jar',BT,'build-apks','--bundle='+AAB,'--output='+T+'/a.apks','--mode=universal','--ks='+K,'--ks-pass=pass:'+pw,'--ks-key-alias=t','--key-pass=pass:'+pw]);run('unzip',['-o','-q',T+'/a.apks','universal.apk','-d',T]);
+  sh('settings put secure immersive_mode_confirmations confirmed');sh(`pm uninstall ${APP} || true`);adb('install',T+'/universal.apk');fs.rmSync(T,{recursive:true,force:true});adb('logcat','-c');
+  // 畫面上的字和位置：WebView 會把網頁內容告訴無障礙服務（TalkBack 用的同一份）
+  const ui=()=>{sh('uiautomator dump /sdcard/u.xml >/dev/null 2>&1 || true');const x=sh('cat /sdcard/u.xml');return [...x.matchAll(/<node[^>]*>/g)].map(m=>{const g=k=>(new RegExp(' '+k+'="([^"]*)"').exec(m[0])||[])[1]||'',b=/\[(\d+),(\d+)\]\[(\d+),(\d+)\]/.exec(g('bounds'));return {t:(g('text')||g('content-desc')),c:g('class'),b:b?b.slice(1).map(Number):[0,0,0,0]};}).filter(n=>n.t);};
+  const see=async(re,ms)=>{const t=Date.now();for(;;){const n=ui().find(n=>re.test(n.t)&&n.b[2]>n.b[0]);if(n)return n;if(Date.now()-t>(ms||30000))return null;await sleep(700);}};
+  const tap=n=>sh(`input tap ${(n.b[0]+n.b[2])>>1} ${(n.b[1]+n.b[3])>>1}`),shot=n=>fs.writeFileSync(path.join(OUT,n+'.png'),execFileSync('adb',['exec-out','screencap','-p'],{maxBuffer:1<<27}));
+  const pid=()=>sh(`pidof ${APP} || true`).split(' ')[0],playing=()=>{const p=pid();return p?sh('dumpsys audio').split('\n').filter(l=>/AudioPlaybackConfiguration/.test(l)&&l.includes('/'+p+' ')&&/state:started/.test(l)).length:0;};
+  const front=()=>sh('dumpsys activity activities | grep -E "ResumedActivity" || true').includes(APP+'/');
+  sh(`am start -W -n ${APP}/.MainActivity`);const play=await see(/^Play$/,60000);await sleep(1000);shot('r1-title');ok(!!play,'release app opens: the title screen has a Play button',play||ui().slice(0,8));if(!play)throw new Error('no Play button');
+  tap(play);const go=await see(/^Play room 1$/);await sleep(1500);const snd=playing();shot('r2-map');ok(!!go&&snd>0,'a real tap on Play opens the map, music is playing',{go:go&&go.t,snd});if(!go)throw new Error('no map');
+  tap(go);const room=await see(/^Room 1\/6$/);await sleep(2500);shot('r3-room');ok(!!room,'a real tap opens room 1',room);
+  sh('input keyevent 4');const back=await see(/Continue room 1|Play room 1/);ok(!!back&&front(),'the back button goes to the map',back);
+  // 設定 → 隱私：Play 規定在 App 裡也看得到
+  const gear=await see(/^Settings$/);if(gear)tap(gear);const pv=await see(/^Privacy$/);if(pv)tap(pv);const txt=await see(/collects nothing/);await sleep(500);shot('r4-privacy');ok(!!gear&&!!pv&&!!txt,'settings → Privacy: the policy can be read inside the app',{gear:!!gear,pv:!!pv,txt:txt&&txt.t});
+  const dbg=sh('cat /proc/net/unix | grep -o "webview_devtools_remote_[0-9]*" | sort -u || true'),ra=(()=>{try{return sh(`run-as ${APP} ls 2>&1 || true`);}catch(e){return String(e.message);}})();ok(!dbg.includes(pid())&&/not debuggable/.test(ra),'the release app cannot be opened by debugging tools',{dbg,ra:ra.slice(0,80)});
+  sh(`am force-stop ${APP}`);sh(`am start -W -n ${APP}/.MainActivity`);const again=await see(/^Play$/,60000);const crash=sh(`logcat -d | grep -E "FATAL EXCEPTION|ANR in ${APP}" | tail -4 || true`);ok(!!again&&!crash,'closed and opened again; no crash in the system log',{again:!!again,crash});
+  console.log(fail?fail+' failed':'all passed');process.exit(fail?1:0);
+})().catch(e=>{console.error(e);try{fs.writeFileSync(path.join(OUT,'last.png'),execFileSync('adb',['exec-out','screencap','-p'],{maxBuffer:1<<27}));}catch(x){}process.exit(2);});

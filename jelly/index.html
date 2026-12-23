@@ -188,6 +188,8 @@ body.wide #road .box{width:min(780px,100%)}body.wide #rLooks{grid-template-colum
 #kCode:focus-visible{outline:3px solid #fff49e;outline-offset:2px}
 #kMsg{font-weight:800!important;border-radius:12px;padding:8px 10px}#kMsg:empty{display:none}
 #kMsg.ok{background:#dff7e6;color:#13532c!important}#kMsg.warn{background:#fff3b0;color:#4a2a00!important}#kMsg.err{background:#ffe1e1;color:#8a1020!important}
+#set[data-step=priv] #kWhy{text-align:left}#kWhy span{display:block}#kWhy span+span{margin-top:7px}
+#set #kPriv{align-self:center;background:none;border:0;box-shadow:none;color:var(--txt);font-size:14px;font-weight:800;text-decoration:underline;text-underline-offset:3px;margin-bottom:-8px}   /* 給家長看的，樣子安靜一點；高度一樣 ≥44 */
 body.wide #set .box{width:min(520px,100%)}
 /* ---- 語言選單（0.16.0，地球鈕／標題的語言鈕打開；樣子跟設定面板同一套）：11 個語言名，用各自的文字寫；現在的語言黃底＋打勾 ---- */
 #lgm{position:fixed;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:rgba(8,28,48,.62);
@@ -256,7 +258,7 @@ body.wide #lgm .box{width:min(640px,100%)}body.wide #lgList{grid-template-column
     <button id="rClose" class="primary big"></button>
   </div>
 </div>
-<!-- 0.15.0 設定（地圖頂端的齒輪）：現在只有存檔備份碼。步驟（data-step）：main 兩顆按鈕 → copy 碼在文字框裡 → paste 貼碼 → ask 確認 → done -->
+<!-- 0.15.0 設定（地圖頂端的齒輪）：存檔備份碼＋隱私（0.20.0，data-step=priv：只有一頁文字和「返回」）。步驟（data-step）：main 兩顆按鈕 → copy 碼在文字框裡 → paste 貼碼 → ask 確認 → done -->
 <div id="set" class="hide" role="dialog" aria-modal="true" aria-labelledby="kTitle">
   <div class="box">
     <h2 id="kTitle"></h2>
@@ -273,6 +275,7 @@ body.wide #lgm .box{width:min(640px,100%)}body.wide #lgList{grid-template-column
     <p id="kMsg" role="status" aria-live="polite"></p>
     <div id="kPaste" class="col hide"><button id="kCheck" class="primary"></button><button id="kBack"></button></div>
     <button id="kClose" class="primary"></button>
+    <button id="kPriv"></button>
   </div>
 </div>
 <!-- 0.16.0 語言選單：選項（11 顆按鈕）由 hub.js 依 LANGS 做出來，每顆有自己的 lang -->
@@ -3665,7 +3668,7 @@ const lsGet=k=>JFSTORE.get(k);   // 0.17.0：存檔都走 store.js.part（網頁
 const lsSet=(k,v)=>JFSTORE.set(k,v);
 
 // ---- 版本號（正式版自己的版本，跟 GOO BLASTER 的 v0.9.xx 分開；顯示在標題畫面）----
-const BUILD='0.19.0';
+const BUILD='0.20.0';
 // ---- 文字（0.16.0 起 11 種語言；預設英文，永遠不看系統語言自動切換——GOO BLASTER 踩過：自動偵測害使用者的手機連開三版中文）----
 //   每種語言的 key 一定跟 en 一樣多（測試 41a 會數）；{0} {1} 是數字或名字，翻譯可以換位置但不能少。俄文避開數字的變格（用「名詞：數字」）
 const L={
@@ -3686,7 +3689,7 @@ const L={
    newLook:'New look: {0}!',sheetNext:'Star Road: next look in {0} ★',sheetNew:'New look reached! See it on the map',sheetAll:'Star Road: all looks reached',
    plain:'Plain',bow:'Bow',leaf:'Sprout',party:'Party hat',flower:'Flower',prop:'Propeller cap',crown:'Crown',gold:'Golden jelly',
    // 0.15.0 設定（齒輪）＋存檔備份碼
-   set:'Settings',bkTitle:'Backup code',bkWhy:'Your progress is saved only in this browser, and the browser can clear it. Keep a backup code somewhere safe, like a note or a message to yourself. Make a new one after you play more.',
+   set:'Settings',bkTitle:'Backup code',bkWhy:'Your progress is saved only in this browser, and the browser can clear it. Keep a backup code somewhere safe, like a note or a message to yourself. Make a new one after you play more.',bkWhyApp:'Your progress is saved on this device. If the app is removed or the device is lost, it can be gone. Keep a backup code somewhere safe, like a note or a message to yourself. Make a new one after you play more.',
    bkCopy:'Copy my backup code',bkRestore:'Get progress back from a code',bkPaste:'Paste your backup code here',bkCheck:'Check the code',bkBack:'Back',
    bkCopied:'Copied! Paste it into a note or a message to yourself.',bkManual:"Couldn't copy it by itself. The code below is selected: touch and hold it, or press Ctrl+C (⌘C on a Mac), to copy it.",
    bkEmpty:'Paste a backup code first.',bkBad:"That isn't a Wobble Isles backup code.",bkBroken:'This code is damaged or a part is missing. Copy the whole code again.',
@@ -3694,7 +3697,9 @@ const L={
    bkNoStore:"This browser isn't letting the game save, so backup codes don't work here.",bkBig:'Your save is too big for a backup code.',bkMakeFail:"Couldn't make a backup code from this save.",
    bkFail:"Couldn't save on this device. Nothing was changed.",bkAsk:'Replace your progress with the progress in this code?',bkInCode:'In the code',bkNow:'On this device now',
    bkProg:'★ {0} · {1} of {2} islands open',bkLess:'The code has less progress than you have now. Some of your progress will be lost.',
-   bkYes:'Replace my progress',bkNo:'Cancel',bkKept:'Nothing was changed.',bkDone:'Done! Your progress is back.'},
+   bkYes:'Replace my progress',bkNo:'Cancel',bkKept:'Nothing was changed.',bkDone:'Done! Your progress is back.',
+   // 0.20.0 隱私（設定裡的一頁，給家長看）
+   pv:'Privacy',pvTxt:'For parents: this game collects nothing. No account, no ads, no tracking, nothing to buy inside.\nProgress and language are saved only on this device. To delete them, clear the app\'s storage or uninstall it; on the web, clear this site\'s data in the browser.\nIf Android backup is on, the device may keep a copy in your own Google account. We can\'t see it.\nThe web version is hosted on GitHub, which may log technical data such as IP addresses.\nQuestions: DemjaStudio, davidformbz@gmail.com'},
  'zh-Hant':{title:'果凍彈彈',sub:'10 座島 · 60 個房間',play:'開始',sound:'建議打開聲音 🔊',langT:'語言',langBtn:'語言：{0}',sep:'、',colon:'：',
    map:'地圖',restart:'重來這一間',music:'音樂',sfx:'音效',stars:'★ {0}/{1}',
    fling:'彈彈島',loop:'圈圈島',wind:'風車島',door:'糖果門島',cookie:'餅乾島',drift:'漂漂島',pipe:'糖管島',mirror:'鏡子島',film:'果凍膜島',buddy:'手牽手島',sFling:'彈彈',sLoop:'圈圈',sWind:'風車',sDoor:'糖果門',sCookie:'餅乾',sDrift:'漂漂',sPipe:'糖管',sMirror:'鏡子',sFilm:'果凍膜',sBuddy:'手牽手',
@@ -3711,7 +3716,7 @@ const L={
    roadBtn:'星星路，{0}／{1} 顆星',roadNew:'有新造型',close:'好',wearing:'戴著',tapWear:'點一下戴上',need:'★ {0}',
    newLook:'新造型：{0}！',sheetNext:'星星路：再 {0} 顆 ★ 就有新造型',sheetNew:'拿到新造型了！回地圖看看',sheetAll:'星星路：造型全拿到了',
    plain:'原本的樣子',bow:'蝴蝶結',leaf:'小嫩芽',party:'派對帽',flower:'小花',prop:'螺旋槳帽',crown:'皇冠',gold:'金色果凍',
-   set:'設定',bkTitle:'備份碼',bkWhy:'進度只存在這個瀏覽器裡，有可能被瀏覽器清掉。把備份碼放在安全的地方，例如記事本，或傳訊息給自己。玩了更多之後，記得再做一個新的。',
+   set:'設定',bkTitle:'備份碼',bkWhy:'進度只存在這個瀏覽器裡，有可能被瀏覽器清掉。把備份碼放在安全的地方，例如記事本，或傳訊息給自己。玩了更多之後，記得再做一個新的。',bkWhyApp:'進度存在這台裝置裡，移除 App 或裝置不見了，進度也可能不見。把備份碼放在安全的地方，例如記事本，或傳訊息給自己。玩了更多之後，記得再做一個新的。',
    bkCopy:'複製我的備份碼',bkRestore:'用備份碼救回進度',bkPaste:'把備份碼貼在這裡',bkCheck:'檢查備份碼',bkBack:'返回',
    bkCopied:'複製好了！貼到記事本，或傳訊息給自己。',bkManual:'沒辦法自動複製。下面的備份碼已經選好了：長按它，或按 Ctrl+C（Mac 按 ⌘C）來複製。',
    bkEmpty:'請先貼上備份碼。',bkBad:'這不是《果凍彈彈》的備份碼。',bkBroken:'這段備份碼壞掉了，或少了一段。請重新複製整段。',
@@ -3719,7 +3724,9 @@ const L={
    bkNoStore:'這個瀏覽器不讓遊戲存檔，所以這裡不能用備份碼。',bkBig:'存檔太大，做不出備份碼。',bkMakeFail:'這份存檔做不出備份碼。',
    bkFail:'這台裝置存不進去，進度沒有改變。',bkAsk:'要用這段備份碼裡的進度，取代現在的進度嗎？',bkInCode:'備份碼裡',bkNow:'這台裝置現在',
    bkProg:'★ {0} · 開了 {1}／{2} 座島',bkLess:'備份碼的進度比現在少，現在的一些進度會不見。',
-   bkYes:'取代現在的進度',bkNo:'取消',bkKept:'沒有改變任何東西。',bkDone:'完成！進度救回來了。'},
+   bkYes:'取代現在的進度',bkNo:'取消',bkKept:'沒有改變任何東西。',bkDone:'完成！進度救回來了。',
+   // 0.20.0 隱私（設定裡的一頁，給家長看）
+   pv:'隱私',pvTxt:'給家長：這款遊戲什麼都不蒐集。沒有帳號、廣告、追蹤，遊戲裡也沒有東西要買。\n進度和語言只存在這台裝置。要刪除：清除 App 的儲存空間或解除安裝；網頁版請清除瀏覽器裡這個網站的資料。\n如果開了 Android 備份，裝置可能在您自己的 Google 帳號留一份，我們看不到。\n網頁版放在 GitHub，GitHub 可能記錄 IP 位址等技術資料。\n有問題請寫信：DemjaStudio，davidformbz@gmail.com'},
  'zh-Hans':{title:'果冻弹弹',sub:'10 座岛 · 60 个房间',play:'开始',sound:'建议打开声音 🔊',langT:'语言',langBtn:'语言：{0}',sep:'、',colon:'：',
    map:'地图',restart:'重来这一间',music:'音乐',sfx:'音效',stars:'★ {0}/{1}',
    fling:'弹弹岛',loop:'圈圈岛',wind:'风车岛',door:'糖果门岛',cookie:'饼干岛',drift:'漂漂岛',pipe:'糖管岛',mirror:'镜子岛',film:'果冻膜岛',buddy:'手牵手岛',sFling:'弹弹',sLoop:'圈圈',sWind:'风车',sDoor:'糖果门',sCookie:'饼干',sDrift:'漂漂',sPipe:'糖管',sMirror:'镜子',sFilm:'果冻膜',sBuddy:'手牵手',
@@ -3736,7 +3743,7 @@ const L={
    roadBtn:'星星路，{0}／{1} 颗星',roadNew:'有新造型',close:'好',wearing:'戴着',tapWear:'点一下戴上',need:'★ {0}',
    newLook:'新造型：{0}！',sheetNext:'星星路：再 {0} 颗 ★ 就有新造型',sheetNew:'拿到新造型了！回地图看看',sheetAll:'星星路：造型全拿到了',
    plain:'原本的样子',bow:'蝴蝶结',leaf:'小嫩芽',party:'派对帽',flower:'小花',prop:'螺旋桨帽',crown:'皇冠',gold:'金色果冻',
-   set:'设置',bkTitle:'备份码',bkWhy:'进度只存在这个浏览器里，有可能被浏览器清掉。把备份码放在安全的地方，例如记事本，或发消息给自己。玩了更多之后，记得再做一个新的。',
+   set:'设置',bkTitle:'备份码',bkWhy:'进度只存在这个浏览器里，有可能被浏览器清掉。把备份码放在安全的地方，例如记事本，或发消息给自己。玩了更多之后，记得再做一个新的。',bkWhyApp:'进度存在这台设备里，删除 App 或设备丢了，进度也可能丢失。把备份码放在安全的地方，例如记事本，或发消息给自己。玩了更多之后，记得再做一个新的。',
    bkCopy:'复制我的备份码',bkRestore:'用备份码找回进度',bkPaste:'把备份码粘贴在这里',bkCheck:'检查备份码',bkBack:'返回',
    bkCopied:'复制好了！粘贴到记事本，或发消息给自己。',bkManual:'没办法自动复制。下面的备份码已经选好了：长按它，或按 Ctrl+C（Mac 按 ⌘C）来复制。',
    bkEmpty:'请先粘贴备份码。',bkBad:'这不是《果冻弹弹》的备份码。',bkBroken:'这段备份码坏掉了，或少了一段。请重新复制整段。',
@@ -3744,7 +3751,9 @@ const L={
    bkNoStore:'这个浏览器不让游戏存档，所以这里不能用备份码。',bkBig:'存档太大，做不出备份码。',bkMakeFail:'这份存档做不出备份码。',
    bkFail:'这台设备存不进去，进度没有改变。',bkAsk:'要用这段备份码里的进度，替换现在的进度吗？',bkInCode:'备份码里',bkNow:'这台设备现在',
    bkProg:'★ {0} · 开了 {1}／{2} 座岛',bkLess:'备份码的进度比现在少，现在的一些进度会不见。',
-   bkYes:'替换现在的进度',bkNo:'取消',bkKept:'没有改变任何东西。',bkDone:'完成！进度找回来了。'},
+   bkYes:'替换现在的进度',bkNo:'取消',bkKept:'没有改变任何东西。',bkDone:'完成！进度找回来了。',
+   // 0.20.0 隱私（設定裡的一頁，給家長看）
+   pv:'隐私',pvTxt:'给家长：这款游戏不收集任何信息。没有账号、广告、追踪，游戏里也没有东西要买。\n进度和语言只保存在这台设备上。要删除：清除 App 的存储空间或卸载；网页版请清除浏览器里这个网站的数据。\n如果开了 Android 备份，设备可能在您自己的 Google 账号里留一份，我们看不到。\n网页版放在 GitHub 上，GitHub 可能记录 IP 地址等技术数据。\n有问题请写信：DemjaStudio，davidformbz@gmail.com'},
  ja:{title:'ウォブルアイルズ',sub:'10の島 · 60の部屋',play:'あそぶ',sound:'音を出してあそぼう 🔊',langT:'言語',langBtn:'言語：{0}',sep:'、',colon:'：',
    map:'マップ',restart:'この部屋をやりなおす',music:'音楽',sfx:'効果音',stars:'★ {0}/{1}',
    fling:'ぽんぽん島',loop:'ぐるぐる島',wind:'ふうしゃ島',door:'おかしのドア島',cookie:'クッキー島',drift:'ぷかぷか島',pipe:'パイプ島',mirror:'かがみ島',film:'ゼリーまく島',buddy:'てつなぎ島',sFling:'ぽんぽん',sLoop:'ぐるぐる',sWind:'ふうしゃ',sDoor:'おかしのドア',sCookie:'クッキー',sDrift:'ぷかぷか',sPipe:'パイプ',sMirror:'かがみ',sFilm:'ゼリーまく',sBuddy:'てつなぎ',
@@ -3761,7 +3770,7 @@ const L={
    roadBtn:'ほしのみち、★{0}/{1}',roadNew:'新しいきせかえ',close:'とじる',wearing:'つけてる',tapWear:'タップでつける',need:'★ {0}',
    newLook:'新しいきせかえ：{0}！',sheetNext:'ほしのみち：あと ★{0} でつぎのきせかえ',sheetNew:'新しいきせかえをゲット！マップで見てね',sheetAll:'ほしのみち：きせかえをぜんぶゲット',
    plain:'いつものすがた',bow:'リボン',leaf:'ふたば',party:'パーティーぼうし',flower:'お花',prop:'プロペラぼうし',crown:'おうかん',gold:'金色ゼリー',
-   set:'設定',bkTitle:'バックアップコード',bkWhy:'進みぐあいはこのブラウザにだけ保存されていて、ブラウザが消してしまうことがあります。バックアップコードを、メモや自分あてのメッセージなど、安全な場所にとっておきましょう。たくさんあそんだら、新しいコードを作りなおしてね。',
+   set:'設定',bkTitle:'バックアップコード',bkWhy:'進みぐあいはこのブラウザにだけ保存されていて、ブラウザが消してしまうことがあります。バックアップコードを、メモや自分あてのメッセージなど、安全な場所にとっておきましょう。たくさんあそんだら、新しいコードを作りなおしてね。',bkWhyApp:'進みぐあいはこの端末に保存されています。アプリを消したり端末をなくしたりすると、消えてしまうことがあります。バックアップコードを、メモや自分あてのメッセージなど、安全な場所にとっておきましょう。たくさんあそんだら、新しいコードを作りなおしてね。',
    bkCopy:'バックアップコードをコピー',bkRestore:'コードで進みぐあいをもどす',bkPaste:'ここにバックアップコードをはりつけてね',bkCheck:'コードをチェック',bkBack:'もどる',
    bkCopied:'コピーしたよ！メモや自分あてのメッセージにはりつけてね。',bkManual:'自動ではコピーできませんでした。下のコードはえらんであります。長おしするか、Ctrl+C（Mac は ⌘C）でコピーしてね。',
    bkEmpty:'先にバックアップコードをはりつけてね。',bkBad:'これは「ウォブルアイルズ」のバックアップコードではありません。',bkBroken:'このコードはこわれているか、一部が足りません。コードをぜんぶもう一度コピーしてね。',
@@ -3769,7 +3778,9 @@ const L={
    bkNoStore:'このブラウザではゲームを保存できないので、バックアップコードは使えません。',bkBig:'セーブデータが大きすぎて、バックアップコードにできません。',bkMakeFail:'このセーブデータからは、バックアップコードを作れませんでした。',
    bkFail:'この端末に保存できませんでした。なにも変わっていません。',bkAsk:'今の進みぐあいを、このコードの進みぐあいにおきかえますか？',bkInCode:'コードの中',bkNow:'この端末の今',
    bkProg:'★ {0} · ひらいた島 {1}/{2}',bkLess:'コードの進みぐあいは今より少ないです。今の進みぐあいの一部がなくなります。',
-   bkYes:'おきかえる',bkNo:'やめる',bkKept:'なにも変わっていません。',bkDone:'できた！進みぐあいがもどったよ。'},
+   bkYes:'おきかえる',bkNo:'やめる',bkKept:'なにも変わっていません。',bkDone:'できた！進みぐあいがもどったよ。',
+   // 0.20.0 隱私（設定裡的一頁，給家長看）
+   pv:'プライバシー',pvTxt:'保護者の方へ：このゲームは情報を一切集めません。アカウント、広告、追跡、ゲーム内の購入はありません。\n進みぐあいと言語は、この端末にだけ保存されます。消すには、アプリのデータを消去するか、アンインストールしてください。ウェブ版は、ブラウザでこのサイトのデータを消去してください。\nAndroidのバックアップがオンのとき、端末がご自身のGoogleアカウントに写しを残すことがあります。こちらからは見えません。\nウェブ版はGitHubに置かれていて、GitHubがIPアドレスなどの技術情報を記録することがあります。\nお問い合わせ：DemjaStudio、davidformbz@gmail.com'},
  ko:{title:'워블 아일즈',sub:'섬 10개 · 방 60개',play:'시작',sound:'소리를 켜면 더 재미있어요 🔊',langT:'언어',langBtn:'언어: {0}',sep:', ',colon:': ',
    map:'지도',restart:'이 방 다시 하기',music:'음악',sfx:'효과음',stars:'★ {0}/{1}',
    fling:'통통 섬',loop:'동그라미 섬',wind:'풍차 섬',door:'사탕 문 섬',cookie:'쿠키 섬',drift:'둥실 섬',pipe:'파이프 섬',mirror:'거울 섬',film:'젤리 막 섬',buddy:'손잡기 섬',sFling:'통통',sLoop:'동그라미',sWind:'풍차',sDoor:'사탕 문',sCookie:'쿠키',sDrift:'둥실',sPipe:'파이프',sMirror:'거울',sFilm:'젤리 막',sBuddy:'손잡기',
@@ -3786,7 +3797,7 @@ const L={
    roadBtn:'별의 길, 별 {1}개 중 {0}개',roadNew:'새 꾸미기',close:'확인',wearing:'착용 중',tapWear:'눌러서 착용',need:'★ {0}',
    newLook:'새 꾸미기: {0}!',sheetNext:'별의 길: ★ {0}개 더 모으면 새 꾸미기',sheetNew:'새 꾸미기를 얻었어요! 지도에서 봐요',sheetAll:'별의 길: 꾸미기를 다 모았어요',
    plain:'기본',bow:'리본',leaf:'새싹',party:'파티 모자',flower:'꽃',prop:'프로펠러 모자',crown:'왕관',gold:'황금 젤리',
-   set:'설정',bkTitle:'백업 코드',bkWhy:'진행 상황은 이 브라우저에만 저장되고, 브라우저가 지울 수도 있어요. 백업 코드를 메모나 나에게 보내는 메시지처럼 안전한 곳에 보관하세요. 더 많이 플레이한 뒤에는 새 코드를 만들어 주세요.',
+   set:'설정',bkTitle:'백업 코드',bkWhy:'진행 상황은 이 브라우저에만 저장되고, 브라우저가 지울 수도 있어요. 백업 코드를 메모나 나에게 보내는 메시지처럼 안전한 곳에 보관하세요. 더 많이 플레이한 뒤에는 새 코드를 만들어 주세요.',bkWhyApp:'진행 상황은 이 기기에 저장돼요. 앱을 지우거나 기기를 잃어버리면 사라질 수 있어요. 백업 코드를 메모나 나에게 보내는 메시지처럼 안전한 곳에 보관하세요. 더 많이 플레이한 뒤에는 새 코드를 만들어 주세요.',
    bkCopy:'내 백업 코드 복사하기',bkRestore:'코드로 진행 상황 되찾기',bkPaste:'여기에 백업 코드를 붙여 넣으세요',bkCheck:'코드 확인하기',bkBack:'뒤로',
    bkCopied:'복사했어요! 메모나 나에게 보내는 메시지에 붙여 넣으세요.',bkManual:'자동으로 복사하지 못했어요. 아래 코드가 선택되어 있어요. 길게 누르거나 Ctrl+C(Mac은 ⌘C)를 눌러 복사하세요.',
    bkEmpty:'먼저 백업 코드를 붙여 넣으세요.',bkBad:'워블 아일즈 백업 코드가 아니에요.',bkBroken:'코드가 망가졌거나 일부가 빠졌어요. 코드 전체를 다시 복사하세요.',
@@ -3794,7 +3805,9 @@ const L={
    bkNoStore:'이 브라우저에서는 게임을 저장할 수 없어서 백업 코드를 쓸 수 없어요.',bkBig:'저장 데이터가 너무 커서 백업 코드를 만들 수 없어요.',bkMakeFail:'이 저장 데이터로는 백업 코드를 만들지 못했어요.',
    bkFail:'이 기기에 저장하지 못했어요. 아무것도 바뀌지 않았어요.',bkAsk:'지금 진행 상황을 이 코드의 진행 상황으로 바꿀까요?',bkInCode:'코드 안',bkNow:'지금 이 기기',
    bkProg:'★ {0} · 섬 {2}개 중 {1}개 열림',bkLess:'코드의 진행 상황이 지금보다 적어요. 지금 진행 상황의 일부가 사라져요.',
-   bkYes:'진행 상황 바꾸기',bkNo:'취소',bkKept:'아무것도 바뀌지 않았어요.',bkDone:'완료! 진행 상황을 되찾았어요.'},
+   bkYes:'진행 상황 바꾸기',bkNo:'취소',bkKept:'아무것도 바뀌지 않았어요.',bkDone:'완료! 진행 상황을 되찾았어요.',
+   // 0.20.0 隱私（設定裡的一頁，給家長看）
+   pv:'개인정보',pvTxt:'보호자께: 이 게임은 아무 정보도 수집하지 않습니다. 계정, 광고, 추적, 게임 내 구매가 없습니다.\n진행 상황과 언어는 이 기기에만 저장됩니다. 지우려면 앱의 저장 데이터를 지우거나 앱을 삭제하세요. 웹 버전은 브라우저에서 이 사이트의 데이터를 지우세요.\nAndroid 백업이 켜져 있으면 기기가 본인의 Google 계정에 사본을 남길 수 있습니다. 저희는 볼 수 없습니다.\n웹 버전은 GitHub에 있으며, GitHub가 IP 주소 같은 기술 정보를 기록할 수 있습니다.\n문의: DemjaStudio, davidformbz@gmail.com'},
  de:{title:'Wobble Isles',sub:'10 Inseln · 60 Räume',play:'Spielen',sound:'Am besten mit Ton 🔊',langT:'Sprache',langBtn:'Sprache: {0}',sep:', ',colon:': ',
    map:'Karte',restart:'Raum neu starten',music:'Musik',sfx:'Soundeffekte',stars:'★ {0}/{1}',
    fling:'Schleuder-Insel',loop:'Kringel-Insel',wind:'Windrad-Insel',door:'Bonbontür-Insel',cookie:'Keks-Insel',drift:'Strudel-Insel',pipe:'Röhren-Insel',mirror:'Spiegel-Insel',film:'Geleehaut-Insel',buddy:'Freundes-Insel',sFling:'Schleuder',sLoop:'Kringel',sWind:'Windrad',sDoor:'Bonbontür',sCookie:'Keks',sDrift:'Strudel',sPipe:'Röhre',sMirror:'Spiegel',sFilm:'Geleehaut',sBuddy:'Freunde',
@@ -3811,7 +3824,7 @@ const L={
    roadBtn:'Sternenweg, {0} von {1} Sternen',roadNew:'neuer Look',close:'OK',wearing:'Ausgewählt',tapWear:'Tippen zum Anziehen',need:'★ {0}',
    newLook:'Neuer Look: {0}!',sheetNext:'Sternenweg: nächster Look in {0} ★',sheetNew:'Neuer Look! Schau ihn dir auf der Karte an',sheetAll:'Sternenweg: alle Looks erreicht',
    plain:'Normal',bow:'Schleife',leaf:'Spross',party:'Partyhut',flower:'Blume',prop:'Propeller',crown:'Krone',gold:'Goldgelee',
-   set:'Einstellungen',bkTitle:'Sicherungscode',bkWhy:'Dein Spielstand ist nur in diesem Browser gespeichert, und der Browser kann ihn löschen. Bewahre einen Sicherungscode gut auf, zum Beispiel in einer Notiz oder einer Nachricht an dich selbst. Mach einen neuen, wenn du weitergespielt hast.',
+   set:'Einstellungen',bkTitle:'Sicherungscode',bkWhy:'Dein Spielstand ist nur in diesem Browser gespeichert, und der Browser kann ihn löschen. Bewahre einen Sicherungscode gut auf, zum Beispiel in einer Notiz oder einer Nachricht an dich selbst. Mach einen neuen, wenn du weitergespielt hast.',bkWhyApp:'Dein Spielstand ist auf diesem Gerät gespeichert. Wird die App gelöscht oder geht das Gerät verloren, kann er weg sein. Bewahre einen Sicherungscode gut auf, zum Beispiel in einer Notiz oder einer Nachricht an dich selbst. Mach einen neuen, wenn du weitergespielt hast.',
    bkCopy:'Meinen Sicherungscode kopieren',bkRestore:'Spielstand aus einem Code holen',bkPaste:'Füge deinen Sicherungscode hier ein',bkCheck:'Code prüfen',bkBack:'Zurück',
    bkCopied:'Kopiert! Füge ihn in eine Notiz oder eine Nachricht an dich selbst ein.',bkManual:'Automatisches Kopieren hat nicht geklappt. Der Code unten ist markiert: Halte ihn gedrückt oder drück Strg+C (⌘C auf dem Mac), um ihn zu kopieren.',
    bkEmpty:'Füge zuerst einen Sicherungscode ein.',bkBad:'Das ist kein Sicherungscode von Wobble Isles.',bkBroken:'Der Code ist beschädigt oder unvollständig. Kopiere den ganzen Code noch einmal.',
@@ -3819,7 +3832,9 @@ const L={
    bkNoStore:'Dieser Browser lässt das Spiel nicht speichern, deshalb gehen Sicherungscodes hier nicht.',bkBig:'Dein Spielstand ist zu groß für einen Sicherungscode.',bkMakeFail:'Aus diesem Spielstand ließ sich kein Sicherungscode machen.',
    bkFail:'Speichern auf diesem Gerät ging nicht. Es wurde nichts geändert.',bkAsk:'Deinen Spielstand durch den aus diesem Code ersetzen?',bkInCode:'Im Code',bkNow:'Jetzt auf diesem Gerät',
    bkProg:'★ {0} · {1} von {2} Inseln offen',bkLess:'Im Code ist weniger Fortschritt als jetzt. Ein Teil deines Spielstands geht verloren.',
-   bkYes:'Spielstand ersetzen',bkNo:'Abbrechen',bkKept:'Es wurde nichts geändert.',bkDone:'Fertig! Dein Spielstand ist zurück.'},
+   bkYes:'Spielstand ersetzen',bkNo:'Abbrechen',bkKept:'Es wurde nichts geändert.',bkDone:'Fertig! Dein Spielstand ist zurück.',
+   // 0.20.0 隱私（設定裡的一頁，給家長看）
+   pv:'Datenschutz',pvTxt:'Für Eltern: Dieses Spiel sammelt nichts. Kein Konto, keine Werbung, kein Tracking, keine Käufe im Spiel.\nSpielstand und Sprache werden nur auf diesem Gerät gespeichert. Zum Löschen den App-Speicher leeren oder die App deinstallieren; im Web die Daten dieser Website im Browser löschen.\nIst die Android-Sicherung an, kann das Gerät eine Kopie im eigenen Google-Konto ablegen. Wir können sie nicht sehen.\nDie Web-Version liegt bei GitHub. GitHub kann technische Daten wie IP-Adressen speichern.\nFragen: DemjaStudio, davidformbz@gmail.com'},
  fr:{title:'Wobble Isles',sub:'10 îles · 60 salles',play:'Jouer',sound:'C’est mieux avec le son 🔊',langT:'Langue',langBtn:'Langue\u00a0: {0}',sep:', ',colon:'\u00a0: ',
    map:'Carte',restart:'Recommencer la salle',music:'Musique',sfx:'Effets sonores',stars:'★ {0}/{1}',
    fling:'Île Catapulte',loop:'Île Lasso',wind:'Île Moulin',door:'Île des Portes',cookie:'Île Biscuit',drift:'Île Courant',pipe:'Île Tuyau',mirror:'Île Miroir',film:'Île Gelée',buddy:'Île des Copains',sFling:'Catapulte',sLoop:'Lasso',sWind:'Moulin',sDoor:'Portes',sCookie:'Biscuit',sDrift:'Courant',sPipe:'Tuyau',sMirror:'Miroir',sFilm:'Gelée',sBuddy:'Copains',
@@ -3836,7 +3851,7 @@ const L={
    roadBtn:'Route des étoiles, {0} étoiles sur {1}',roadNew:'nouveau look',close:'OK',wearing:'Porté',tapWear:'Touche pour le porter',need:'★ {0}',
    newLook:'Nouveau look\u00a0: {0}\u00a0!',sheetNext:'Route des étoiles\u00a0: prochain look dans {0} ★',sheetNew:'Nouveau look\u00a0! Va le voir sur la carte',sheetAll:'Route des étoiles\u00a0: tous les looks obtenus',
    plain:'Normal',bow:'Nœud',leaf:'Pousse',party:'Chapeau de fête',flower:'Fleur',prop:'Casquette à hélice',crown:'Couronne',gold:'Gelée dorée',
-   set:'Réglages',bkTitle:'Code de sauvegarde',bkWhy:'Ta progression est enregistrée seulement dans ce navigateur, et il peut l’effacer. Garde un code de sauvegarde en lieu sûr, par exemple dans une note ou un message à toi-même. Refais-en un quand tu as joué plus.',
+   set:'Réglages',bkTitle:'Code de sauvegarde',bkWhy:'Ta progression est enregistrée seulement dans ce navigateur, et il peut l’effacer. Garde un code de sauvegarde en lieu sûr, par exemple dans une note ou un message à toi-même. Refais-en un quand tu as joué plus.',bkWhyApp:'Ta progression est enregistrée sur cet appareil. Si l’appli est supprimée ou l’appareil perdu, elle peut disparaître. Garde un code de sauvegarde en lieu sûr, par exemple dans une note ou un message à toi-même. Refais-en un quand tu as joué plus.',
    bkCopy:'Copier mon code de sauvegarde',bkRestore:'Récupérer ma progression avec un code',bkPaste:'Colle ton code de sauvegarde ici',bkCheck:'Vérifier le code',bkBack:'Retour',
    bkCopied:'Copié\u00a0! Colle-le dans une note ou un message à toi-même.',bkManual:'Impossible de copier tout seul. Le code ci-dessous est sélectionné\u00a0: appuie longuement dessus, ou fais Ctrl+C (⌘C sur Mac), pour le copier.',
    bkEmpty:'Colle d’abord un code de sauvegarde.',bkBad:'Ce n’est pas un code de sauvegarde de Wobble Isles.',bkBroken:'Ce code est abîmé ou incomplet. Copie à nouveau le code en entier.',
@@ -3844,7 +3859,9 @@ const L={
    bkNoStore:'Ce navigateur empêche le jeu d’enregistrer, donc les codes de sauvegarde ne marchent pas ici.',bkBig:'Ta sauvegarde est trop grosse pour un code.',bkMakeFail:'Impossible de faire un code avec cette sauvegarde.',
    bkFail:'Impossible d’enregistrer sur cet appareil. Rien n’a changé.',bkAsk:'Remplacer ta progression par celle de ce code\u00a0?',bkInCode:'Dans le code',bkNow:'Sur cet appareil maintenant',
    bkProg:'★ {0} · {1} îles ouvertes sur {2}',bkLess:'Le code a moins de progression que maintenant. Tu vas perdre une partie de ta progression.',
-   bkYes:'Remplacer ma progression',bkNo:'Annuler',bkKept:'Rien n’a changé.',bkDone:'C’est fait\u00a0! Ta progression est revenue.'},
+   bkYes:'Remplacer ma progression',bkNo:'Annuler',bkKept:'Rien n’a changé.',bkDone:'C’est fait\u00a0! Ta progression est revenue.',
+   // 0.20.0 隱私（設定裡的一頁，給家長看）
+   pv:'Confidentialité',pvTxt:'Pour les parents : ce jeu ne collecte rien. Pas de compte, pas de publicité, pas de suivi, rien à acheter dans le jeu.\nLa progression et la langue sont enregistrées seulement sur cet appareil. Pour les effacer, videz le stockage de l’appli ou désinstallez-la ; sur le web, effacez les données de ce site dans le navigateur.\nSi la sauvegarde Android est activée, l’appareil peut garder une copie dans votre propre compte Google. Nous ne pouvons pas la voir.\nLa version web est hébergée par GitHub, qui peut enregistrer des données techniques comme l’adresse IP.\nQuestions : DemjaStudio, davidformbz@gmail.com'},
  es:{title:'Wobble Isles',sub:'10 islas · 60 salas',play:'Jugar',sound:'Mejor con sonido 🔊',langT:'Idioma',langBtn:'Idioma: {0}',sep:', ',colon:': ',
    map:'Mapa',restart:'Reiniciar la sala',music:'Música',sfx:'Efectos de sonido',stars:'★ {0}/{1}',
    fling:'Isla Catapulta',loop:'Isla Lazo',wind:'Isla Molino',door:'Isla Puertas',cookie:'Isla Galleta',drift:'Isla Corriente',pipe:'Isla Tubo',mirror:'Isla Espejo',film:'Isla Gelatina',buddy:'Isla Amigos',sFling:'Catapulta',sLoop:'Lazo',sWind:'Molino',sDoor:'Puertas',sCookie:'Galleta',sDrift:'Corriente',sPipe:'Tubo',sMirror:'Espejo',sFilm:'Gelatina',sBuddy:'Amigos',
@@ -3861,7 +3878,7 @@ const L={
    roadBtn:'Camino de estrellas, {0} de {1} estrellas',roadNew:'estilo nuevo',close:'Listo',wearing:'Puesto',tapWear:'Toca para ponértelo',need:'★ {0}',
    newLook:'¡Estilo nuevo: {0}!',sheetNext:'Camino de estrellas: próximo estilo en {0} ★',sheetNew:'¡Estilo nuevo! Míralo en el mapa',sheetAll:'Camino de estrellas: tienes todos los estilos',
    plain:'Normal',bow:'Lazo',leaf:'Brote',party:'Gorro de fiesta',flower:'Flor',prop:'Gorra con hélice',crown:'Corona',gold:'Gelatina dorada',
-   set:'Ajustes',bkTitle:'Código de respaldo',bkWhy:'Tu progreso solo se guarda en este navegador, y el navegador puede borrarlo. Guarda un código de respaldo en un lugar seguro, como una nota o un mensaje para ti. Haz uno nuevo cuando hayas jugado más.',
+   set:'Ajustes',bkTitle:'Código de respaldo',bkWhy:'Tu progreso solo se guarda en este navegador, y el navegador puede borrarlo. Guarda un código de respaldo en un lugar seguro, como una nota o un mensaje para ti. Haz uno nuevo cuando hayas jugado más.',bkWhyApp:'Tu progreso se guarda en este dispositivo. Si se borra la app o se pierde el dispositivo, puede desaparecer. Guarda un código de respaldo en un lugar seguro, como una nota o un mensaje para ti. Haz uno nuevo cuando hayas jugado más.',
    bkCopy:'Copiar mi código de respaldo',bkRestore:'Recuperar el progreso con un código',bkPaste:'Pega aquí tu código de respaldo',bkCheck:'Comprobar el código',bkBack:'Volver',
    bkCopied:'¡Copiado! Pégalo en una nota o en un mensaje para ti.',bkManual:'No se pudo copiar solo. El código de abajo está seleccionado: mantenlo pulsado o pulsa Ctrl+C (⌘C en Mac) para copiarlo.',
    bkEmpty:'Primero pega un código de respaldo.',bkBad:'Eso no es un código de respaldo de Wobble Isles.',bkBroken:'Este código está dañado o le falta una parte. Vuelve a copiar el código completo.',
@@ -3869,7 +3886,9 @@ const L={
    bkNoStore:'Este navegador no deja guardar el juego, así que aquí no funcionan los códigos de respaldo.',bkBig:'Tu partida es demasiado grande para un código de respaldo.',bkMakeFail:'No se pudo crear un código de respaldo con esta partida.',
    bkFail:'No se pudo guardar en este dispositivo. No cambió nada.',bkAsk:'¿Cambiar tu progreso por el de este código?',bkInCode:'En el código',bkNow:'Ahora en este dispositivo',
    bkProg:'★ {0} · {1} de {2} islas abiertas',bkLess:'El código tiene menos progreso que ahora. Perderás parte de tu progreso.',
-   bkYes:'Cambiar mi progreso',bkNo:'Cancelar',bkKept:'No cambió nada.',bkDone:'¡Listo! Recuperaste tu progreso.'},
+   bkYes:'Cambiar mi progreso',bkNo:'Cancelar',bkKept:'No cambió nada.',bkDone:'¡Listo! Recuperaste tu progreso.',
+   // 0.20.0 隱私（設定裡的一頁，給家長看）
+   pv:'Privacidad',pvTxt:'Para madres y padres: este juego no recopila nada. Sin cuentas, sin anuncios, sin rastreo y sin compras dentro del juego.\nEl progreso y el idioma se guardan solo en este dispositivo. Para borrarlos, borra el almacenamiento de la app o desinstálala; en la web, borra los datos de este sitio en el navegador.\nSi la copia de seguridad de Android está activada, el dispositivo puede guardar una copia en tu propia cuenta de Google. Nosotros no podemos verla.\nLa versión web está alojada en GitHub, que puede registrar datos técnicos como la dirección IP.\nPreguntas: DemjaStudio, davidformbz@gmail.com'},
  it:{title:'Wobble Isles',sub:'10 isole · 60 stanze',play:'Gioca',sound:'Meglio con l’audio 🔊',langT:'Lingua',langBtn:'Lingua: {0}',sep:', ',colon:': ',
    map:'Mappa',restart:'Ricomincia la stanza',music:'Musica',sfx:'Effetti sonori',stars:'★ {0}/{1}',
    fling:'Isola Fionda',loop:'Isola Cerchio',wind:'Isola Mulino',door:'Isola delle Porte',cookie:'Isola Biscotto',drift:'Isola Corrente',pipe:'Isola Tubo',mirror:'Isola Specchio',film:'Isola Gelatina',buddy:'Isola Amici',sFling:'Fionda',sLoop:'Cerchio',sWind:'Mulino',sDoor:'Porte',sCookie:'Biscotto',sDrift:'Corrente',sPipe:'Tubo',sMirror:'Specchio',sFilm:'Gelatina',sBuddy:'Amici',
@@ -3886,7 +3905,7 @@ const L={
    roadBtn:'Strada delle stelle, {0} stelle su {1}',roadNew:'nuovo look',close:'OK',wearing:'Indossato',tapWear:'Tocca per indossarlo',need:'★ {0}',
    newLook:'Nuovo look: {0}!',sheetNext:'Strada delle stelle: prossimo look tra {0} ★',sheetNew:'Nuovo look! Guardalo sulla mappa',sheetAll:'Strada delle stelle: tutti i look ottenuti',
    plain:'Normale',bow:'Fiocco',leaf:'Germoglio',party:'Cappello da festa',flower:'Fiore',prop:'Berretto a elica',crown:'Corona',gold:'Gelatina d’oro',
-   set:'Impostazioni',bkTitle:'Codice di backup',bkWhy:'I tuoi progressi sono salvati solo in questo browser, che può cancellarli. Tieni un codice di backup in un posto sicuro, come una nota o un messaggio per te. Creane uno nuovo dopo aver giocato ancora.',
+   set:'Impostazioni',bkTitle:'Codice di backup',bkWhy:'I tuoi progressi sono salvati solo in questo browser, che può cancellarli. Tieni un codice di backup in un posto sicuro, come una nota o un messaggio per te. Creane uno nuovo dopo aver giocato ancora.',bkWhyApp:'I tuoi progressi sono salvati su questo dispositivo. Se l’app viene rimossa o il dispositivo si perde, possono sparire. Tieni un codice di backup in un posto sicuro, come una nota o un messaggio per te. Creane uno nuovo dopo aver giocato ancora.',
    bkCopy:'Copia il mio codice di backup',bkRestore:'Recupera i progressi da un codice',bkPaste:'Incolla qui il tuo codice di backup',bkCheck:'Controlla il codice',bkBack:'Indietro',
    bkCopied:'Copiato! Incollalo in una nota o in un messaggio per te.',bkManual:'Non è stato possibile copiarlo da solo. Il codice qui sotto è selezionato: tienilo premuto o premi Ctrl+C (⌘C su Mac) per copiarlo.',
    bkEmpty:'Prima incolla un codice di backup.',bkBad:'Questo non è un codice di backup di Wobble Isles.',bkBroken:'Il codice è rovinato o incompleto. Copia di nuovo tutto il codice.',
@@ -3894,7 +3913,9 @@ const L={
    bkNoStore:'Questo browser non lascia salvare il gioco, quindi qui i codici di backup non funzionano.',bkBig:'Il tuo salvataggio è troppo grande per un codice di backup.',bkMakeFail:'Non è stato possibile creare un codice da questo salvataggio.',
    bkFail:'Non è stato possibile salvare su questo dispositivo. Non è cambiato nulla.',bkAsk:'Sostituire i tuoi progressi con quelli di questo codice?',bkInCode:'Nel codice',bkNow:'Ora su questo dispositivo',
    bkProg:'★ {0} · {1} isole aperte su {2}',bkLess:'Nel codice ci sono meno progressi di adesso. Perderai una parte dei tuoi progressi.',
-   bkYes:'Sostituisci i progressi',bkNo:'Annulla',bkKept:'Non è cambiato nulla.',bkDone:'Fatto! I tuoi progressi sono tornati.'},
+   bkYes:'Sostituisci i progressi',bkNo:'Annulla',bkKept:'Non è cambiato nulla.',bkDone:'Fatto! I tuoi progressi sono tornati.',
+   // 0.20.0 隱私（設定裡的一頁，給家長看）
+   pv:'Privacy',pvTxt:'Per i genitori: questo gioco non raccoglie nulla. Nessun account, nessuna pubblicità, nessun tracciamento, niente da comprare nel gioco.\nI progressi e la lingua sono salvati solo su questo dispositivo. Per eliminarli, cancella i dati dell’app o disinstallala; sul web, cancella i dati di questo sito nel browser.\nSe il backup di Android è attivo, il dispositivo può salvarne una copia nel tuo account Google. Noi non possiamo vederla.\nLa versione web è ospitata da GitHub, che può registrare dati tecnici come l’indirizzo IP.\nDomande: DemjaStudio, davidformbz@gmail.com'},
  'pt-BR':{title:'Wobble Isles',sub:'10 ilhas · 60 salas',play:'Jogar',sound:'Melhor com som 🔊',langT:'Idioma',langBtn:'Idioma: {0}',sep:', ',colon:': ',
    map:'Mapa',restart:'Recomeçar a sala',music:'Música',sfx:'Efeitos sonoros',stars:'★ {0}/{1}',
    fling:'Ilha Estilingue',loop:'Ilha Laço',wind:'Ilha Moinho',door:'Ilha das Portas',cookie:'Ilha Biscoito',drift:'Ilha Correnteza',pipe:'Ilha Tubo',mirror:'Ilha Espelho',film:'Ilha Gelatina',buddy:'Ilha Amigos',sFling:'Estilingue',sLoop:'Laço',sWind:'Moinho',sDoor:'Portas',sCookie:'Biscoito',sDrift:'Correnteza',sPipe:'Tubo',sMirror:'Espelho',sFilm:'Gelatina',sBuddy:'Amigos',
@@ -3911,7 +3932,7 @@ const L={
    roadBtn:'Caminho das estrelas, {0} de {1} estrelas',roadNew:'visual novo',close:'OK',wearing:'Usando',tapWear:'Toque para usar',need:'★ {0}',
    newLook:'Visual novo: {0}!',sheetNext:'Caminho das estrelas: próximo visual em {0} ★',sheetNew:'Visual novo! Veja no mapa',sheetAll:'Caminho das estrelas: todos os visuais',
    plain:'Normal',bow:'Laço',leaf:'Broto',party:'Chapéu de festa',flower:'Flor',prop:'Boné de hélice',crown:'Coroa',gold:'Gelatina dourada',
-   set:'Configurações',bkTitle:'Código de backup',bkWhy:'Seu progresso fica salvo só neste navegador, e o navegador pode apagá-lo. Guarde um código de backup num lugar seguro, como uma nota ou uma mensagem para você. Faça um novo depois de jogar mais.',
+   set:'Configurações',bkTitle:'Código de backup',bkWhy:'Seu progresso fica salvo só neste navegador, e o navegador pode apagá-lo. Guarde um código de backup num lugar seguro, como uma nota ou uma mensagem para você. Faça um novo depois de jogar mais.',bkWhyApp:'Seu progresso fica salvo neste aparelho. Se o app for removido ou o aparelho for perdido, ele pode sumir. Guarde um código de backup num lugar seguro, como uma nota ou uma mensagem para você. Faça um novo depois de jogar mais.',
    bkCopy:'Copiar meu código de backup',bkRestore:'Recuperar o progresso com um código',bkPaste:'Cole seu código de backup aqui',bkCheck:'Verificar o código',bkBack:'Voltar',
    bkCopied:'Copiado! Cole numa nota ou numa mensagem para você.',bkManual:'Não deu para copiar sozinho. O código abaixo está selecionado: toque e segure nele, ou aperte Ctrl+C (⌘C no Mac), para copiar.',
    bkEmpty:'Cole um código de backup primeiro.',bkBad:'Isso não é um código de backup do Wobble Isles.',bkBroken:'Este código está danificado ou incompleto. Copie o código inteiro de novo.',
@@ -3919,7 +3940,9 @@ const L={
    bkNoStore:'Este navegador não deixa o jogo salvar, então os códigos de backup não funcionam aqui.',bkBig:'Seu jogo salvo é grande demais para um código de backup.',bkMakeFail:'Não deu para criar um código com este jogo salvo.',
    bkFail:'Não deu para salvar neste aparelho. Nada mudou.',bkAsk:'Trocar seu progresso pelo progresso deste código?',bkInCode:'No código',bkNow:'Agora neste aparelho',
    bkProg:'★ {0} · {1} de {2} ilhas abertas',bkLess:'O código tem menos progresso do que agora. Você vai perder parte do seu progresso.',
-   bkYes:'Trocar meu progresso',bkNo:'Cancelar',bkKept:'Nada mudou.',bkDone:'Pronto! Seu progresso voltou.'},
+   bkYes:'Trocar meu progresso',bkNo:'Cancelar',bkKept:'Nada mudou.',bkDone:'Pronto! Seu progresso voltou.',
+   // 0.20.0 隱私（設定裡的一頁，給家長看）
+   pv:'Privacidade',pvTxt:'Para os pais: este jogo não coleta nada. Sem conta, sem anúncios, sem rastreamento e sem compras dentro do jogo.\nO progresso e o idioma ficam salvos só neste aparelho. Para apagar, limpe o armazenamento do app ou desinstale; na web, apague os dados deste site no navegador.\nSe o backup do Android estiver ativado, o aparelho pode guardar uma cópia na sua própria conta do Google. Nós não conseguimos ver.\nA versão web fica no GitHub, que pode registrar dados técnicos, como o endereço IP.\nDúvidas: DemjaStudio, davidformbz@gmail.com'},
  ru:{title:'Wobble Isles',sub:'10 островов · 60 комнат',play:'Играть',sound:'Лучше со звуком 🔊',langT:'Язык',langBtn:'Язык: {0}',sep:', ',colon:': ',
    map:'Карта',restart:'Начать комнату заново',music:'Музыка',sfx:'Звуковые эффекты',stars:'★ {0}/{1}',
    fling:'Остров Рогатка',loop:'Остров Кружок',wind:'Остров Мельница',door:'Остров Двери',cookie:'Остров Печенье',drift:'Остров Течение',pipe:'Остров Трубы',mirror:'Остров Зеркало',film:'Остров Желе',buddy:'Остров Друзья',sFling:'Рогатка',sLoop:'Кружок',sWind:'Мельница',sDoor:'Двери',sCookie:'Печенье',sDrift:'Течение',sPipe:'Трубы',sMirror:'Зеркало',sFilm:'Желе',sBuddy:'Друзья',
@@ -3936,7 +3959,7 @@ const L={
    roadBtn:'Звёздная дорога, звёзд: {0} из {1}',roadNew:'новый наряд',close:'Готово',wearing:'Надето',tapWear:'Нажми, чтобы надеть',need:'★ {0}',
    newLook:'Новый наряд: {0}!',sheetNext:'Звёздная дорога: до наряда ещё {0} ★',sheetNew:'Новый наряд! Посмотри на карте',sheetAll:'Звёздная дорога: все наряды получены',
    plain:'Обычный',bow:'Бантик',leaf:'Росток',party:'Колпак',flower:'Цветок',prop:'Вертушка',crown:'Корона',gold:'Золотое желе',
-   set:'Настройки',bkTitle:'Код сохранения',bkWhy:'Прогресс хранится только в этом браузере, и браузер может его стереть. Сохрани код в надёжном месте — например, в заметке или в сообщении себе. Поиграв ещё, сделай новый код.',
+   set:'Настройки',bkTitle:'Код сохранения',bkWhy:'Прогресс хранится только в этом браузере, и браузер может его стереть. Сохрани код в надёжном месте — например, в заметке или в сообщении себе. Поиграв ещё, сделай новый код.',bkWhyApp:'Прогресс хранится на этом устройстве. Если удалить приложение или потерять устройство, он может пропасть. Сохрани код в надёжном месте — например, в заметке или в сообщении себе. Поиграв ещё, сделай новый код.',
    bkCopy:'Скопировать мой код',bkRestore:'Вернуть прогресс по коду',bkPaste:'Вставь сюда свой код',bkCheck:'Проверить код',bkBack:'Назад',
    bkCopied:'Скопировано! Вставь его в заметку или в сообщение себе.',bkManual:'Не получилось скопировать само. Код ниже выделен: нажми и подержи его или нажми Ctrl+C (⌘C на Mac), чтобы скопировать.',
    bkEmpty:'Сначала вставь код.',bkBad:'Это не код сохранения Wobble Isles.',bkBroken:'Код повреждён или неполный. Скопируй весь код ещё раз.',
@@ -3944,7 +3967,9 @@ const L={
    bkNoStore:'Этот браузер не даёт игре сохраняться, поэтому коды здесь не работают.',bkBig:'Сохранение слишком большое для кода.',bkMakeFail:'Не получилось сделать код из этого сохранения.',
    bkFail:'Не получилось сохранить на этом устройстве. Ничего не изменилось.',bkAsk:'Заменить твой прогресс прогрессом из этого кода?',bkInCode:'В коде',bkNow:'Сейчас на устройстве',
    bkProg:'★ {0} · открыто островов: {1} из {2}',bkLess:'В коде меньше прогресса, чем сейчас. Часть прогресса пропадёт.',
-   bkYes:'Заменить прогресс',bkNo:'Отмена',bkKept:'Ничего не изменилось.',bkDone:'Готово! Прогресс вернулся.'}
+   bkYes:'Заменить прогресс',bkNo:'Отмена',bkKept:'Ничего не изменилось.',bkDone:'Готово! Прогресс вернулся.',
+   // 0.20.0 隱私（設定裡的一頁，給家長看）
+   pv:'Конфиденциальность',pvTxt:'Для родителей: игра ничего не собирает. Нет аккаунтов, рекламы, слежения и покупок внутри игры.\nПрогресс и язык хранятся только на этом устройстве. Чтобы удалить их, очистите данные приложения или удалите его; в веб-версии очистите данные этого сайта в браузере.\nЕсли включено резервное копирование Android, устройство может сохранить копию в вашем аккаунте Google. Мы её не видим.\nВеб-версия размещена на GitHub, который может записывать технические данные, например IP-адрес.\nВопросы: DemjaStudio, davidformbz@gmail.com'}
 };
 // 0.16.0 語言清單＝選單的順序（英文、繁中在最前面＝原本的兩種）。名字用各自的文字寫：不會讀英文的人也找得到自己的語言；短碼放在頂端的地球鈕上
 const LANGS=['en','zh-Hant','zh-Hans','ja','ko','de','fr','es','it','pt-BR','ru'];
@@ -4302,11 +4327,12 @@ let kStep='main',kMsg='',kKind='',kRead=null,kTok=0;
 const vis=(id,on)=>$(id).classList.toggle('hide',!on);
 function kRender(){
   const s=kStep;$('set').dataset.step=s;
-  $('kTitle').textContent=T('set');$('kSub').textContent=T('bkTitle');$('kWhy').textContent=T('bkWhy');
+  $('kTitle').textContent=T('set');const pv=s==='priv';$('kSub').textContent=T(pv?'pv':'bkTitle');
+  $('kWhy').replaceChildren(...T(pv?'pvTxt':JFSTORE.native?'bkWhyApp':'bkWhy').split('\n').map(t=>{const e=document.createElement('span');e.textContent=t;return e;}));$('kPriv').textContent=T('pv');   // 0.20.0：App 的進度不在瀏覽器裡，說明換一句
   $('kCopy').textContent=T('bkCopy');$('kRestore').textContent=T('bkRestore');$('kCheck').textContent=T('bkCheck');$('kBack').textContent=T('bkBack');
   $('kYes').textContent=T('bkYes');$('kNo').textContent=T('bkNo');$('kClose').textContent=T('close');
   const ta=$('kCode');ta.setAttribute('aria-label',s==='paste'?T('bkPaste'):T('bkTitle'));ta.placeholder=s==='paste'?T('bkPaste'):'';ta.readOnly=s!=='paste';
-  vis('kMain',s==='main'||s==='copy'||s==='done');vis('kCode',s==='copy'||s==='paste');vis('kPaste',s==='paste');vis('kAsk',s==='ask');vis('kClose',s!=='paste'&&s!=='ask');
+  vis('kMain',s==='main'||s==='copy'||s==='done');vis('kCode',s==='copy'||s==='paste');vis('kPaste',s==='paste'||pv);vis('kCheck',s==='paste');vis('kAsk',s==='ask');vis('kClose',s!=='paste'&&s!=='ask'&&!pv);vis('kPriv',s==='main');
   const msg=$('kMsg');msg.textContent=kMsg?T(kMsg):'';msg.className=kMsg?kKind:'';
   if(s==='ask'&&kRead){const a=progressOf(kRead.m),n=nowProgress(),N=ORDER.length;
     $('kQ').textContent=T('bkAsk');$('kCodeL').textContent=T('bkInCode');$('kCodeV').textContent=T('bkProg',a.stars,a.open,N);
@@ -4447,7 +4473,8 @@ $('lgClose').onclick=()=>closeLang();$('lgm').onclick=e=>{if(e.target===$('lgm')
 $('bMap').onclick=toMap;
 $('bRoad').onclick=openRoad;$('rClose').onclick=closeRoad;$('road').onclick=e=>{if(e.target===$('road'))closeRoad();};
 $('bSet').onclick=openSet;$('kClose').onclick=()=>closeSet();$('set').onclick=e=>{if(e.target===$('set'))closeSet();};   // 0.15.0 設定：點面板外面＝關（確認畫面點外面＝取消，什麼都不變）
-$('kCopy').onclick=copyCode;$('kRestore').onclick=startRestore;$('kCheck').onclick=checkCode;$('kBack').onclick=()=>{kGo('main');$('kRestore').focus({preventScroll:true});};
+$('kCopy').onclick=copyCode;$('kRestore').onclick=startRestore;$('kCheck').onclick=checkCode;$('kBack').onclick=()=>{const pv=kStep==='priv';kGo('main');$(pv?'kPriv':'kRestore').focus({preventScroll:true});};
+$('kPriv').onclick=()=>{kTok++;kGo('priv');$('set').querySelector('.box').scrollTop=0;$('kBack').focus({preventScroll:true});};   // 0.20.0 隱私：只有文字，沒有對外連結（小孩不會被帶出遊戲）
 $('kCode').addEventListener('click',kSelAll);$('kCode').addEventListener('focus',kSelAll);
 $('kYes').onclick=confirmRestore;$('kNo').onclick=cancelRestore;
 $('bRestart').onclick=()=>{if(flow==='isle')IS[cur].restart();};
@@ -4465,7 +4492,7 @@ const BACK_GAP=700;let backAt=-1e9;
 function goBack(){   // true＝遊戲裡還有東西可以退（已經退了）；false＝該離開 App 了
   const t=performance.now(),soon=t-backAt<BACK_GAP;
   if(roadOpen())closeRoad();else if(langOpen())closeLang();
-  else if(setOpen()){if(kStep==='ask')cancelRestore();else if(kStep==='paste')$('kBack').onclick();else closeSet();}
+  else if(setOpen()){if(kStep==='ask')cancelRestore();else if(kStep==='paste'||kStep==='priv')$('kBack').onclick();else closeSet();}
   else if(flow==='isle')toMap();
   else if(flow!=='hop'&&!soon)return false;
   backAt=t;return true;

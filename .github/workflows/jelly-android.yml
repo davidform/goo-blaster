@@ -1,12 +1,13 @@
 # 《果凍彈彈》Android 測試安裝檔：建 debug APK，在模擬器上真的裝、真的玩一間、真的按返回鍵。
-# 不簽正式版、不上傳到任何商店；安裝檔只放在這次執行的 Artifacts（30 天）。
+# 也建一份沒簽名的正式版 AAB，用當場產生、跑完就丟的測試金鑰簽一次，照 Play 的做法拆成安裝檔裝起來玩（release 工作）。
+# 正式金鑰只在負責人自己的電腦上（native-jelly/tools/sign-release.ps1；sign 工作在 Windows 上驗這支腳本）。不上傳到任何商店；檔案只放在這次執行的 Artifacts（30 天）。
 name: Wobble Isles Android test build
 
 on:
   workflow_dispatch:
   push:
     branches: ['claude/**']
-    paths: ['native-jelly/**', '.github/workflows/jelly-android.yml']
+    paths: ['native-jelly/**', '.github/workflows/jelly-android.yml', '.github/actions/emulator/**']
 
 permissions:
   contents: read
@@ -30,9 +31,9 @@ jobs:
       - name: 做出 Android 專案
         working-directory: native-jelly
         run: npm ci && node prepare.js
-      - name: 建 debug APK
+      - name: 建 debug APK 和沒簽名的正式版 AAB
         working-directory: native-jelly/android
-        run: ./gradlew --no-daemon assembleDebug
+        run: ./gradlew --no-daemon assembleDebug bundleRelease
       - name: 收好安裝檔
         run: |
           mkdir -p out && v=$(grep -o "const BUILD='[^']*'" jelly/index.html | cut -d"'" -f2)
@@ -41,6 +42,13 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging out/*.apk | grep -E "^package|targetSdk|^uses-permission|application-label:|launchable" | tee out/badging.txt
       - uses: actions/upload-artifact@v4
         with: { name: wobble-isles-debug-apk, path: out, retention-days: 30 }
+      - name: 收好沒簽名的 AAB
+        run: |
+          mkdir -p aab && v=$(grep -o "const BUILD='[^']*'" jelly/index.html | cut -d"'" -f2)
+          cp native-jelly/android/app/build/outputs/bundle/release/app-release.aab "aab/wobble-isles-$v-unsigned.aab"
+          cp native-jelly/tools/sign-release.ps1 aab/ && (cd aab && sha256sum *.aab | tee sha256.txt)
+      - uses: actions/upload-artifact@v4
+        with: { name: wobble-isles-unsigned-aab, path: aab, retention-days: 30 }
   device:
     needs: apk
     runs-on: ubuntu-latest
@@ -56,26 +64,23 @@ jobs:
         with: { node-version: 22 }
       - uses: actions/download-artifact@v4
         with: { name: wobble-isles-debug-apk, path: out }
-      - name: 模擬器
+      - uses: ./.github/actions/emulator
         timeout-minutes: 12
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
-          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
-          export ANDROID_AVD_HOME="$HOME/.android/avd" && mkdir -p "$ANDROID_AVD_HOME"
-          (yes || true) | sdkmanager --install emulator platform-tools 'system-images;android-${{ matrix.api }};google_apis;x86_64' | tail -3
-          echo no | avdmanager create avd -n t -k 'system-images;android-${{ matrix.api }};google_apis;x86_64' -d pixel_7
-          emulator -list-avds; emulator -accel-check || true; df -h / | tail -1
-          nohup emulator -avd t -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 4096 -cores 4 > emulator.log 2>&1 &
-          timeout 120 adb wait-for-device || { cat emulator.log; exit 1; }
-          timeout 420 adb shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -80 emulator.log; exit 1; }
-          adb shell input keyevent 82; adb shell getprop ro.build.version.release
+        with: { api: '${{ matrix.api }}' }
       - name: 真的裝、真的玩
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           mkdir -p t && (cd t && npm init -y >/dev/null && npm i playwright-core@1.56.0 >/dev/null)
           adb shell settings put global window_animation_scale 0
           NODE_PATH="$PWD/t/node_modules" timeout 900 node native-jelly/tools/test_device.js out/*.apk shots
+      - name: 平板、摺疊機、字體調大
+        if: matrix.api == 36
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          NODE_PATH="$PWD/t/node_modules" timeout 900 node native-jelly/tools/test_screens.js out/*.apk screens
+      - if: always() && matrix.api == 36
+        uses: actions/upload-artifact@v4
+        with: { name: wobble-isles-screens, path: screens, retention-days: 30 }
       - if: always()
         run: |
           mkdir -p shots; timeout 20 "$ANDROID_HOME/platform-tools/adb" logcat -d > shots/logcat.txt || true; tail -50 emulator.log > shots/emulator.txt || true
@@ -97,3 +102,52 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: 'wobble-isles-device-test-${{ matrix.api }}', path: shots, retention-days: 30 }
+  release:
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: actions/download-artifact@v4
+        with: { name: wobble-isles-unsigned-aab, path: aab }
+      - uses: ./.github/actions/emulator
+        timeout-minutes: 12
+        with: { api: '36' }
+      - name: 正式版：拆成安裝檔、裝、玩
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          curl -fsSL -o bundletool.jar https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar && sha256sum bundletool.jar
+          timeout 900 node native-jelly/tools/test_release.js aab/*.aab bundletool.jar shots
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: wobble-isles-release-test, path: shots, retention-days: 30 }
+  sign:
+    needs: apk
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: actions/download-artifact@v4
+        with: { name: wobble-isles-unsigned-aab, path: aab }
+      - name: 簽章腳本（用丟棄的金鑰和密碼；Windows 內建的 PowerShell 5.1）
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          $S='native-jelly\tools\sign-release.ps1';$A=(Get-ChildItem aab\*.aab)[0].FullName;$K="$env:RUNNER_TEMP\k\upload.jks";$h0=(Get-FileHash $A).Hash
+          $env:WI_KEY_PASS=[guid]::NewGuid().ToString()
+          & powershell -ExecutionPolicy Bypass -File $S -Aab $A -Key $K;if($LASTEXITCODE -ne 0){throw 'first run failed'}
+          $k0=(Get-FileHash $K).Hash;$out=(Get-ChildItem aab\*-signed.aab)[0].FullName
+          & powershell -ExecutionPolicy Bypass -File $S -Aab $A -Key $K;if($LASTEXITCODE -ne 0){throw 'second run failed'}
+          if((Get-FileHash $K).Hash -ne $k0){throw 'the second run changed the key'};if((Get-FileHash $A).Hash -ne $h0){throw 'the unsigned file was changed'}
+          $v=(& jarsigner -verify $out | Out-String);if($v -notmatch 'jar verified'){throw "not verified: $v"}
+          $env:WI_KEY_PASS='wrong-password'
+          & powershell -ExecutionPolicy Bypass -File $S -Aab $A -Key $K;if($LASTEXITCODE -eq 0){throw 'a wrong password was accepted'}
+          & powershell -ExecutionPolicy Bypass -File $S -Aab $A -Key "$PWD\upload.jks";if($LASTEXITCODE -eq 0 -or (Test-Path upload.jks)){throw 'a key inside the repository was accepted'}
+          Write-Host 'PASS sign-release.ps1: new key, same key again, wrong password refused, key inside a Git folder refused'
+          exit 0

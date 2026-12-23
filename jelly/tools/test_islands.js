@@ -3761,7 +3761,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
     const HUBSRC=fs.readFileSync(path.join(__dirname,'..','hub.js.part'),'utf8'),pick=re=>{const m=HUBSRC.match(re);return m?m[1]:'';};
     const DICT=lang=>{const blk=lang==='en'?pick(/\n en:\{([\s\S]*?)\n 'zh-Hant':/):pick(/\n 'zh-Hant':\{([\s\S]*?)\n (?:'zh-Hans':|\};)/),o={};
       for(const m of blk.matchAll(/(\w+):(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)")/g))o[m[1]]=(m[2]!==undefined?m[2]:m[3]).replace(/\\(.)/g,'$1');return o;};
-    const EN40=DICT('en'),ZH40=DICT('zh-Hant');
+    const EN40=DICT('en'),ZH40=DICT('zh-Hant'),JI_EN=()=>{const m=HUBSRC.match(/pvTxt:'((?:[^'\\]|\\.)*)'/);return {pvTxt:m[1].replace(/\\n/g,'\n').replace(/\\(.)/g,'$1')};};
     let A1=null;   // a 的第一台存檔（給 c 用）
 
     await safe('40a export and restore',async()=>{
@@ -3953,6 +3953,22 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
     });
 
     // h、i 是整合時補的（製作人的弄壞表：這兩樣弄壞之後 a～g、edge 第 35 節照樣全綠）
+    await safe('40j privacy page',async()=>{
+      // 0.20.0：Play 規定隱私政策在遊戲裡也要看得到。給小孩玩的遊戲 → 只有文字，沒有任何對外連結。
+      //   「什麼都不蒐集」要一直是真的：整個 index.html 沒有連網的呼叫、沒有網址；實際打開、玩一間、翻設定，瀏覽器一個網路請求都沒有
+      const p=await open(b,{width:412,height:915},'');const req=[];p.on('request',q=>{if(!/^(file|data|blob):/.test(q.url()))req.push(q.url().slice(0,80));});
+      await p.reload();await poll(p,()=>!!window.JI);await p.click('#bPlay');await toMapReady(p);await p.evaluate(()=>JF.go(0,'fling'));await poll(p,()=>JI.cur==='fling'&&JF.key==='r1'&&JF.state.mode==='stuck');const won=await route(p,'r1');await p.click('#bMap');await toMapReady(p);
+      const sv0=J1(await LS(p));await gear(p);const PV=()=>p.evaluate(()=>({step:JI.backup.step,sub:document.getElementById('kSub').textContent,why:[...document.getElementById('kWhy').querySelectorAll('span')].map(e=>e.textContent),btn:[...document.querySelectorAll('#set button')].filter(e=>e.offsetParent).map(e=>e.id).join(),ta:!document.getElementById('kCode').classList.contains('hide'),focus:document.activeElement&&document.activeElement.id}));
+      const m0=await PV();await p.keyboard.press('Tab');await p.focus('#kPriv');await p.keyboard.press('Enter');await poll(p,()=>JI.backup.step==='priv');const v=await PV();await p.keyboard.press('Enter');await poll(p,()=>JI.backup.step==='main');const m1=await PV();
+      await p.click('#kCopy');await poll(p,()=>!!JI.backup.msg,null,10000);const cp=await PV();await p.keyboard.press('Escape');await poll(p,()=>!JI.backup.open);const sv1=J1(await LS(p));
+      const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8'),net=html.match(/\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|<a[\s>]|window\.open|location\.(?:href|assign|replace)|https?:\/\/|\bimport\s*\(|new Image\b/g)||[];
+      const want=JI_EN().pvTxt;
+      ok(m0.btn==='kCopy,kRestore,kClose,kPriv'&&m0.why.length===1&&m0.why[0]===EN40.bkWhy&&v.sub==='Privacy'&&v.btn==='kBack'&&!v.ta&&v.focus==='kBack'&&J1(v.why)===J1(want.split('\n'))&&v.why.length===5&&/collects nothing/.test(v.why[0])&&/davidformbz@gmail\.com$/.test(v.why[4])
+        &&m1.step==='main'&&m1.focus==='kPriv'&&m1.why[0]===EN40.bkWhy&&!/kPriv/.test(cp.btn)&&sv0===sv1&&p._errs.length===0,'40j settings → Privacy: five short lines for parents and a Back button, nothing else; keyboard works, focus comes back, saves are not touched',J1({m0,v,m1,cp:cp.btn,same:sv0===sv1,errs:p._errs.slice(0,2)}));
+      ok(!!won&&req.length===0&&net.length===0,'40j "collects nothing" is true: no network call, no link and no web address anywhere in index.html, and not one network request while playing a room and using the settings',J1({won:!!won,req,net:net.slice(0,5)}));
+      const pol=fs.readFileSync(path.join(__dirname,'..','privacy.html'),'utf8');
+      ok(/<title>Privacy Policy — Wobble Isles<\/title>/.test(pol)&&/lang="zh-Hant"/.test(pol)&&pol.includes('davidformbz@gmail.com')&&/We collect nothing/.test(pol)&&/我們什麼都不蒐集/.test(pol)&&/Last updated: \d+ \w+ 20\d\d/.test(pol)&&!/<script|<img|<iframe|<form/i.test(pol),'40j the policy page for the store (privacy.html): English and Chinese, names the game and the contact, no script or form',pol.length);
+    });
     await safe('40h gear row does not depend on how many stars you have',async()=>{
       // 齒輪放哪一排，量的時候星星數用最長的「★ 180/180」（hub.js.part 的 gearRow）：玩家從 ★6 一路玩到 ★180，齒輪不會在某一顆星突然換排。
       //   resize 事件是下一次畫面更新才發（innerWidth 會先變）：轉完等兩幀才讀，不然讀到的是上一格的排（第一次寫的時候就踩到：同一份程式跑兩次，換排的那一格差 2～4 px）。
@@ -4074,7 +4090,8 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
     //   日文（新字體）不會用的简体字另外一張：来、会、画、点、学、区、写、声、条、虫、断 日文也這樣寫，不收
     const PAIRS='們们 這这 島岛 間间 開开 進进 過过 個个 來来 還还 從从 關关 時时 會会 對对 說说 彈弹 凍冻 圖图 鑰钥 風风 門门 樂乐 聲声 碼码 備备 請请 讓让 顆颗 張张 選选 擇择 離离 畫画 點点 兩两 條条 環环 戲戏 錄录 設设 記记 醬酱 蟲虫 鏡镜 層层 變变 讀读 複复 貼贴 壞坏 斷断 發发 現现 寫写 試试 學学 問问 題题 處处 實实 際际 區区 應应 該该 經经 轉转 頭头 車车 圈圈'.split(' ').filter(p=>p[0]!==p[1]);
     const TRADONLY=PAIRS.map(p=>p[0]),SIMPONLY=PAIRS.map(p=>p[1]),JA_NO=[...'们这岛间开进过个还从关时对说弹冻图钥风门乐码备请让颗张选择离两环戏录设记酱镜层变读复贴坏发现试问题处实际应该经转头车'];
-    const SAME_OK={title:l=>!CJKL.includes(l),stars:()=>true,lockPill:()=>true,need:()=>true,sep:()=>true,colon:()=>true,close:()=>true};
+      const PROPER={pvTxt:['App','Android','Google','GitHub','IP','DemjaStudio','davidformbz','gmail','com'],bkWhyApp:['App']};   // 0.20.0 隱私那一頁：中日韓文裡只准這幾個專有名詞
+    const SAME_OK={pv:l=>l==='it',title:l=>!CJKL.includes(l),stars:()=>true,lockPill:()=>true,need:()=>true,sep:()=>true,colon:()=>true,close:()=>true};
     const grab=f=>{const s=fs.readFileSync(path.join(__dirname,'..',f),'utf8');const i=s.indexOf('const L={');let d=0,j=i+8;
       for(;j<s.length;j++){const c=s[j];if(c==='{')d++;else if(c==='}'){d--;if(d===0)break;}else if(c==="'"||c==='"'||c==='`'){const q=c;j++;while(s[j]!==q){if(s[j]==='\\')j++;j++;}}}
       return new Function('return ('+s.slice(i+8,j+1)+')')();};
@@ -4099,7 +4116,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
             if(l==='zh-Hans'&&TRADONLY.some(c=>v.includes(c)))bad.push(`${mod} zh-Hans ${k} traditional: ${TRADONLY.filter(c=>v.includes(c)).join('')}`);
             if(l==='zh-Hant'&&SIMPONLY.some(c=>v.includes(c)))bad.push(`${mod} zh-Hant ${k} simplified: ${SIMPONLY.filter(c=>v.includes(c)).join('')}`);
             if(l==='ja'&&JA_NO.some(c=>v.includes(c)))bad.push(`${mod} ja ${k} simplified: ${JA_NO.filter(c=>v.includes(c)).join('')}`);
-            if(CJKL.includes(l)){const lat=(v.match(/[A-Za-z]+/g)||[]).filter(w=>!['Ctrl','C','Mac'].includes(w));if(lat.length)bad.push(`${mod} ${l} ${k} latin: ${lat.join(' ')}`);}}}}
+            if(CJKL.includes(l)){const lat=(v.match(/[A-Za-z]+/g)||[]).filter(w=>!['Ctrl','C','Mac',...(PROPER[k]||[])].includes(w));if(lat.length)bad.push(`${mod} ${l} ${k} latin: ${lat.join(' ')}`);}}}}
       // 遊戲名：沒有舊名字、備份碼的話裡的名字＝標題、網頁 <title>＝英文標題
       for(const [mod,L] of Object.entries(D41))for(const l of LANGS)for(const [k,v] of Object.entries(L[l]||{}))if(/jelly\s*-?fling|ゼリーフリング|젤리\s*플링/i.test(v))bad.push(`${mod} ${l} ${k} old name: ${v}`);
       for(const l of LANGS)for(const k of ['bkBad','bkNew'])if(!D41.hub[l][k].includes(D41.hub[l].title))bad.push(`hub ${l} ${k} does not say the title ${D41.hub[l].title}`);
@@ -4194,6 +4211,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       // 設定面板每一步
       const S=[];const pan=async k=>{const r=await p.evaluate(BOXCHK,['#set .box']);S.push(k);if(r.bad.length)R.bad['set '+k]=r.bad;await T();};
       await p.click('#bSet');await poll(p,()=>JI.backup.open&&JI.backup.step==='main');await pan('main');
+      await p.click('#kPriv');await poll(p,()=>JI.backup.step==='priv');await pan('priv');await p.click('#kBack');await poll(p,()=>JI.backup.step==='main');
       await p.click('#kCopy');await poll(p,()=>JI.backup.step==='copy'&&!!JI.backup.msg,null,10000);await pan('copy:'+await p.evaluate(()=>JI.backup.msg));
       await p.click('#kRestore');await poll(p,()=>JI.backup.step==='paste');await p.fill('#kCode','JF1-AAAAAAA-xyz');await p.click('#kCheck');
       await poll(p,()=>JI.backup.step==='paste'&&!!document.getElementById('kMsg').textContent,null,10000);await pan('paste:'+await p.evaluate(()=>JI.backup.msg));
@@ -4206,9 +4224,9 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       const jobs=[];for(const lang of LANGS)for(const vp of VPS)for(const star of [0,1])jobs.push(()=>combo(lang,vp,star));
       await pool(jobs,4);
       for(const lang of LANGS)for(const vp of VPS){const r0=R41[`${lang}|${vp[0]}|0`],r1=R41[`${lang}|${vp[0]}|180`];
-        const okk=r=>!!r&&!Object.keys(r.bad).length&&!r.errs.length&&/^main copy:bkManual paste:bk\w+ ask(\+less)? done$/.test(r.steps);
+        const okk=r=>!!r&&!Object.keys(r.bad).length&&!r.errs.length&&/^main priv copy:bkManual paste:bk\w+ ask(\+less)? done$/.test(r.steps);
         ok(okk(r0)&&okk(r1)&&/\+less/.test(r1.steps),   // 兩份都打過第 1 間才進設定：碼（全新的）比較少 → 確認畫面有黃色提醒（最長的那一步）
-          `41c ${lang} ${vp[1]}x${vp[2]} ★0/★180: title (one line), map top bar, island card, map pills, language menu, Star Road, the island top bar and the room's canvas text (fling and loop), the clear sheet and all 5 settings steps fit: nothing cut, off screen, overlapping or under 44 px`,
+          `41c ${lang} ${vp[1]}x${vp[2]} ★0/★180: title (one line), map top bar, island card, map pills, language menu, Star Road, the island top bar and the room's canvas text (fling and loop), the clear sheet and all 6 settings steps fit: nothing cut, off screen, overlapping or under 44 px`,
           J1({'★0':r0&&{bad:r0.bad,steps:r0.steps,errs:r0.errs},'★180':r1&&{bad:r1.bad,steps:r1.steps,errs:r1.errs}}).slice(0,900));}
     });
     await safe('41b scripts on screen',async()=>{
@@ -4338,6 +4356,10 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
     const synced=async(p,N)=>{const t0=Date.now();for(;;){const d=DB(N),l=await LS(p),g=await p.evaluate(()=>JFSTORE.debug);if(d&&!g.dirty&&d.rev===g.rev&&same(d.m,l))return d;if(Date.now()-t0>8000)return null;await p.waitForTimeout(50);}};
     const win=async(p,i,key)=>{await p.evaluate(i=>JI.enter('fling',i),i);if(!await poll(p,i=>JI.flow==='isle'&&JF.flow==='play',i))return false;for(const [a,pw] of ROUTES[key]){await poll(p,()=>JF.state.mode==='stuck');await p.evaluate(([a,pw])=>JF.shoot(a,pw),[a,pw]);await poll(p,()=>JF.state.mode!=='fly',null,12000);}
       const r=await poll(p,()=>JF.flow==='won'&&!document.getElementById('sheet').classList.contains('hide'),null,6000);await p.evaluate(()=>JI.toMap());await toMapReady(p);return !!r;};
+    // 0.20.0 設定裡的說明：App 的進度不在瀏覽器裡 → 換一句，11 種語言都不說「瀏覽器」
+    {const N=nat43(),p=await openN(N);await p.evaluate(()=>JFSTORE.ready);await p.click('#bPlay');await toMapReady(p);await p.click('#bSet');await poll(p,()=>JI.backup.open);
+      const r=await p.evaluate(()=>{const D=JI.i18n.dict,w=document.getElementById('kWhy').textContent;return {w,same:w===D.en.bkWhyApp,bad:Object.keys(D).filter(l=>/browser|navigat|navegador|瀏覽器|浏览器|ブラウザ|브라우저|браузер/i.test(D[l].bkWhyApp)||!/browser|navigat|navegador|瀏覽器|浏览器|ブラウザ|브라우저|браузер/i.test(D[l].bkWhy)),n:Object.keys(D).length};});
+      ok(r.same&&!r.bad.length&&r.n===11&&p._errs.length===0,'43 in the app the backup page says the progress is on this device, not in "this browser" (all 11 languages; the web version still says browser)',JSON.stringify({...r,errs:p._errs}));await p.context().close();}
     // a
     {const p=await open(b,{width:412,height:915},'',{});const dis0=await p.evaluate(()=>document.getElementById('bPlay').disabled);await p.click('#bPlay');await toMapReady(p);const w=await win(p,0,'r1');
       const r=await p.evaluate(async()=>({ready:await Promise.race([JFSTORE.ready,new Promise(r=>setTimeout(()=>r('never'),15000))]),native:JFSTORE.native,keys:Object.keys(localStorage).filter(k=>k.startsWith('jfgame')).sort(),stars:JI.stars('fling')}));
@@ -4406,8 +4428,9 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
     await p.click('#bSet');await p.click('#kRestore');await poll(p,()=>JI.backup.step==='paste');const b4=await back(),b5=await back();
     const code=await p.evaluate(()=>JI.backup.make().code),sv=await p.evaluate(()=>JSON.stringify({...localStorage}));
     await p.click('#bSet');await p.click('#kRestore');await p.fill('#kCode',code);await p.click('#kCheck');await poll(p,()=>JI.backup.step==='ask');const b6=await back(),sv2=await p.evaluate(()=>JSON.stringify({...localStorage})),b7=await back();
+    await gap();await p.click('#bSet');await p.click('#kPriv');await poll(p,()=>JI.backup.step==='priv');const b8=await back(),b9=await back();   // 0.20.0 隱私那一頁
     const inert=await p.evaluate(()=>['hud','isles','card'].some(i=>document.getElementById(i).inert));
-    ok(!b1.road&&!b2.lang&&!b3.set&&b4.set&&b4.step==='main'&&!b5.set&&b6.set&&b6.step==='main'&&sv===sv2&&!b7.set&&!inert&&[b1,b2,b3,b4,b5,b6,b7].every(x=>x.min===2&&x.flow==='map'),'44b panels go back one step at a time (star road, languages, settings; the paste and the confirm step go back to the first page and change nothing) and never leave the app',JSON.stringify({b1,b2,b3,b4,b5,b6,b7,sv:sv===sv2,inert}));
+    ok(!b1.road&&!b2.lang&&!b3.set&&b4.set&&b4.step==='main'&&!b5.set&&b6.set&&b6.step==='main'&&sv===sv2&&!b7.set&&b8.set&&b8.step==='main'&&!b9.set&&!inert&&[b1,b2,b3,b4,b5,b6,b7,b8,b9].every(x=>x.min===2&&x.flow==='map'),'44b panels go back one step at a time (star road, languages, settings; the paste, confirm and privacy steps go back to the first page and change nothing) and never leave the app',JSON.stringify({b1,b2,b3,b4,b5,b6,b7,b8,b9,sv:sv===sv2,inert}));
     // c 連按
     await p.evaluate(()=>JI.enter('fling',0));await poll(p,()=>JI.flow==='isle');await gap();
     const c1=await p.evaluate(()=>{for(let i=0;i<6;i++)__back();return {flow:JI.flow,min:__min};});await gap();const c2=await back();
