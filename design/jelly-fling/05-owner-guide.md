@@ -11,7 +11,10 @@
 這是現在最缺的東西。團隊沒有收到過任何小孩試玩的結果。
 
 **安裝**
-1. 用 Android 手機打開團隊給你的 GitHub 連結（要先登入 GitHub），最下面 Artifacts 點 `wobble-isles-debug-apk`，下載後解壓縮。
+1. **用手機的 Chrome 下載，不要用 GitHub App**（App 只看得到測試結果，不會直接列出檔案）：
+   複製團隊給你的下載連結 → 貼到 Chrome 網址列 → 登入 GitHub → 自動下載一個 zip。沒登入會看到 404。
+   如果已經在 GitHub App 裡：點上方卡片最右邊、被切掉一半的「Artifacts 7 ↗」。
+   下載完用「檔案」App 點那個 zip → 解壓縮。
 2. 手機上如果有舊的 Wobble Isles，**先移除**（測試版每次簽名不同，蓋不過去）。
 3. 點 `.apk` 安裝。手機會警告「不明來源」，這是因為還沒上架，選允許。
 
@@ -60,7 +63,7 @@
 
 **簽名**（Windows）
 1. 安裝 JDK 21：<https://adoptium.net>，一路下一步。
-2. GitHub 同一頁的 Artifacts 下載 `wobble-isles-unsigned-aab` 並解壓縮。裡面有上傳檔和簽名用的小程式。
+2. 用電腦的瀏覽器打開 GitHub 那次執行的網頁，捲到最下面 Artifacts，下載 `wobble-isles-unsigned-aab` 並解壓縮。裡面有上傳檔和簽名用的小程式。
 3. 在那個資料夾空白處按右鍵 →「在終端機中開啟」，貼上（檔名照你看到的改）：
 
 ```powershell
