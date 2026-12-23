@@ -3,6 +3,7 @@ name: Android emulator
 description: Start a headless Android emulator and wait for boot
 inputs:
   api: { description: Android API level, required: true }
+  image: { description: 'google_apis＝開發版系統（可以 run-as）；google_apis_playstore＝跟一般手機一樣的使用者版系統', default: google_apis }
 runs:
   using: composite
   steps:
@@ -12,8 +13,8 @@ runs:
         sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
         export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
         export ANDROID_AVD_HOME="$HOME/.android/avd" && mkdir -p "$ANDROID_AVD_HOME"
-        (yes || true) | sdkmanager --install emulator platform-tools 'system-images;android-${{ inputs.api }};google_apis;x86_64' | tail -3
-        echo no | avdmanager create avd -n t -k 'system-images;android-${{ inputs.api }};google_apis;x86_64' -d pixel_7
+        (yes || true) | sdkmanager --install emulator platform-tools 'system-images;android-${{ inputs.api }};${{ inputs.image }};x86_64' | tail -3
+        echo no | avdmanager create avd -n t -k 'system-images;android-${{ inputs.api }};${{ inputs.image }};x86_64' -d pixel_7
         emulator -list-avds; emulator -accel-check || true; df -h / | tail -1
         nohup emulator -avd t -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 4096 -cores 4 > emulator.log 2>&1 &
         timeout 120 adb wait-for-device || { cat emulator.log; exit 1; }

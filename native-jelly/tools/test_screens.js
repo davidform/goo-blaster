@@ -23,7 +23,7 @@ const SIZES=[['phone',null,null],['tablet-portrait','1600x2560',320],['tablet-la
     if(size){sh('wm size '+size);sh('wm density '+dpi);}await sleep(6000);
     const alive=await wait(p,()=>window.__mark===1&&JI.flow==='isle',null,8000);   // 記號還在＝同一頁，沒有整個重開
     const px=size?size.split('x').map(Number):/(\d+)x(\d+)/.exec(sh('wm size')).slice(1).map(Number);let room={bad:['page gone']},map={bad:['page gone']};
-    if(alive){room=await look(p);shot(`${n}-room`);await p.evaluate(()=>JI.toMap());await wait(p,()=>JI.flow==='map');await sleep(1500);map=await look(p);shot(`${n}-map`);await p.evaluate(()=>JI.enter('fling','resume'));await wait(p,()=>JI.flow==='isle');}
+    if(alive){room=await look(p);shot(`${n}-room`);await p.evaluate(()=>JI.toMap());await wait(p,()=>JI.flow==='map');await sleep(1500);map=await look(p);shot(`${n}-map`);await p.evaluate(()=>JI.enter('fling',0));await wait(p,()=>JI.flow==='isle');}
     const cover=room.W?[room.W*room.dpr/px[0],room.H*room.dpr/px[1]].map(x=>+x.toFixed(3)):null;R.push({n,alive:!!alive,cover});
     ok(!!alive&&room.key==='r1'&&room.full&&map.full&&!room.bad.length&&!map.bad.length&&cover[0]>0.97&&cover[1]>0.93,`screen "${n}": still in the same room after the change, fills the whole window, every button on screen and big enough`,{alive:!!alive,cover,room,map});
     if(!alive){try{await d.close();}catch(e){}({d,p}=await open());if(await p.evaluate(()=>JI.flow)==='title'){await wait(p,()=>!document.getElementById('bPlay').disabled);await p.evaluate(()=>document.getElementById('bPlay').click());await wait(p,()=>JI.flow==='map');}await p.evaluate(()=>{window.__mark=1;JI.enter('fling',0);});await wait(p,()=>JI.flow==='isle');}
@@ -31,8 +31,9 @@ const SIZES=[['phone',null,null],['tablet-portrait','1600x2560',320],['tablet-la
   sh('wm size reset');sh('wm density reset');await sleep(3000);
   // 系統字體調大（家長的手機很常見）：WebView 預設會把網頁的字跟著放大，畫布不會 → 版面是照 100% 排的
   const zoom=q=>q.evaluate(()=>{const s=document.createElement('span');s.style.cssText='position:absolute;left:0;top:0;white-space:nowrap;font:400 40px sans-serif;visibility:hidden';s.textContent='Wobble Isles 0123';document.body.append(s);const w=s.getBoundingClientRect().width;s.remove();const c=document.createElement('canvas').getContext('2d');c.font='400 40px sans-serif';return +(w/c.measureText('Wobble Isles 0123').width).toFixed(3);});
-  const z0=await zoom(p);await d.close();sh(`am force-stop ${APP}`);sh('settings put system font_scale 1.3');await sleep(3000);({d,p}=await open());await wait(p,()=>!document.getElementById('bPlay').disabled);const z1=await zoom(p);await sleep(1500);shot('font130-title');
+  const z0=await zoom(p);sh('settings put system font_scale 1.3');await sleep(5000);const live=await wait(p,()=>window.__mark===1&&JI.flow==='isle',null,6000),zl=live?await zoom(p):null;   // 開著的時候改：不能重開
+  await d.close();sh(`am force-stop ${APP}`);({d,p}=await open());await wait(p,()=>!document.getElementById('bPlay').disabled);const z1=await zoom(p);await sleep(1500);shot('font130-title');
   await p.evaluate(()=>document.getElementById('bPlay').click());await wait(p,()=>JI.flow==='map');await sleep(1500);const big=await look(p);shot('font130-map');sh('settings put system font_scale 1.0');
-  ok(Math.abs(z0-1)<0.03&&Math.abs(z1-1)<0.03&&!big.bad.length,'system font size 130%: the game keeps its own text size, nothing runs off the screen',{normal:z0,at130:z1,bad:big.bad});
+  ok(Math.abs(z0-1)<0.03&&!!live&&Math.abs(zl-1)<0.03&&Math.abs(z1-1)<0.03&&!big.bad.length,'system font size 130%, changed while playing and after a cold start: still in the room, the game keeps its own text size, nothing runs off the screen',{normal:z0,live:!!live,liveZoom:zl,at130:z1,bad:big.bad});
   ok(!errs.length,'no page errors',errs);await d.close();console.log(fail?fail+' failed':'all passed');process.exit(fail?1:0);
 })().catch(e=>{console.error(e);try{sh('wm size reset');sh('wm density reset');sh('settings put system font_scale 1.0');}catch(x){}process.exit(2);});

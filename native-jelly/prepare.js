@@ -17,7 +17,9 @@ fs.rmSync(A,{recursive:true,force:true});run('add','android');
 edit('variables.gradle',[[/minSdkVersion = \d+/,'minSdkVersion = 26'],[/compileSdkVersion = \d+/,'compileSdkVersion = 36'],[/targetSdkVersion = \d+/,'targetSdkVersion = 36']]);
 edit('app/build.gradle',[[/versionCode \d+/,`versionCode ${code}`],[/versionName "[^"]+"/,`versionName "${version}"`]]);
 // 遊戲完全離線：拿掉 Capacitor 範本預設的網路權限（家長在安裝頁看不到「網路」，App 也真的連不出去）
-edit('app/src/main/AndroidManifest.xml',[[/\n *<!-- Permissions -->\s*<uses-permission android:name="android\.permission\.INTERNET" \/>/,'']]);
+edit('app/src/main/AndroidManifest.xml',[[/\n *<!-- Permissions -->\s*<uses-permission android:name="android\.permission\.INTERNET" \/>/,''],
+  // 摺疊機打開／合起來、系統字體改大小時，Android 預設會把整個畫面重開（玩到一半回到標題）→ 告訴它我們自己處理
+  [/(android:configChanges="[^"]*\|navigation)"/,'$1|density|fontScale"']]);
 const act=path.join(A,'app/src/main/java',...id.split('.'),'MainActivity.java');if(!fs.existsSync(act))throw new Error('no '+act);
 fs.writeFileSync(act,fs.readFileSync(path.join(N,'android-src/MainActivity.java'),'utf8').replace('@APP_ID@',id));
 // 圖示：icon/ 裡做好的 PNG（tools/make_icons.js 從遊戲裡的英雄畫出來）；開場畫面＝Android 12 起系統自己用圖示做，舊手機用同一張

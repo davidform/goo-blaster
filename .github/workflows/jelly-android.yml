@@ -116,7 +116,7 @@ jobs:
         with: { name: wobble-isles-unsigned-aab, path: aab }
       - uses: ./.github/actions/emulator
         timeout-minutes: 12
-        with: { api: '36' }
+        with: { api: '36', image: google_apis_playstore }   # 開發版系統會替每個 App 打開網頁除錯，量不出正式版真正的樣子
       - name: 正式版：拆成安裝檔、裝、玩
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"

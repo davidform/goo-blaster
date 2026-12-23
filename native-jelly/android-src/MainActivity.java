@@ -19,6 +19,8 @@ public class MainActivity extends BridgeActivity {
         // 相機孔旁邊的留白（capacitor.config.json 的 adjustMarginsForEdgeToEdge）預設是白的：改成遊戲的深藍色（跟 theme-color 一樣）
         getWindow().getDecorView().setBackgroundColor(SEA);
         ((View) getBridge().getWebView().getParent()).setBackgroundColor(SEA);
+        // 系統字體調大時 WebView 會把網頁的字一起放大，版面會擠壞：遊戲的字已經照孩子看得清楚的大小排好，固定 100%
+        getBridge().getWebView().getSettings().setTextZoom(100);
         hideBars();
     }
 

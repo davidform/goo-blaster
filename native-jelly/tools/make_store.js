@@ -1,4 +1,5 @@
-// 商店圖草稿：真的遊戲畫面（1080×1920，Play 規定長邊不超過短邊兩倍）＋主圖 1024×500。用法：node native-jelly/tools/make_store.js <輸出夾> [feature＝只做主圖]
+// 商店圖草稿：真的遊戲畫面（1080×1920，Play 規定長邊不超過短邊兩倍）＋主圖 1024×500。用法：node native-jelly/tools/make_store.js <輸出夾> [feature＝只做主圖｜big＝平板和摺疊機]
+// big：平板直 1600×2560、橫 2560×1600；摺疊機打開 2106×2106、打開橫 2688×2016、合起來 1260×2016（尺寸出處在 design/jelly-fling/03-launch-readiness.md）
 const {chromium}=require('playwright');const fs=require('fs'),path=require('path');
 const HTML='file://'+path.join(__dirname,'../../jelly/index.html'),OUT=path.resolve(process.argv[2]||'store-shots');fs.mkdirSync(OUT,{recursive:true});
 const SETS={fling:['r1','r2','r3','r4','b1','b2'],wind:['r5','r6','r7','w2','w1','w3'],door:['r8','r9','d1','r10','r11','r12'],cookie:['c1','c2','c3','c4','c5','c6'],pipe:['p1','p2','p3','p4','p5','p6']};
@@ -8,10 +9,11 @@ const seed=lang=>({'jfgame.lang':lang,'jfgame.fling':save('fling',6),'jfgame.pip
   'jfgame.hub':JSON.stringify({v:1,at:'fling',opened:9,pick:[],hops:9,mapN:10,cleared:{fling:1,wind:1,door:1,cookie:1},unlocked:{wind:1,door:1,cookie:1,drift:1,pipe:1,mirror:1,film:1,buddy:1},got:{bow:1,leaf:1,party:1,flower:1,prop:1,crown:1,gold:1},seen:{bow:1,leaf:1,party:1,flower:1,prop:1,crown:1,gold:1},hat:'crown'})});
 const poll=async(p,f,a,ms)=>{const t=Date.now();for(;;){const v=await p.evaluate(f,a).catch(()=>null);if(v)return v;if(Date.now()-t>(ms||9000))throw new Error('timeout '+f);await p.waitForTimeout(40);}};
 (async()=>{const b=await chromium.launch();
-  for(const lang of process.argv[3]==='feature'?[]:['en','zh-Hant']){
-    const ctx=await b.newContext({viewport:{width:360,height:640},deviceScaleFactor:3,hasTouch:true}),p=await ctx.newPage();await p.goto(HTML);
+  const PHONE=[['',360,640,3]],BIG=[['tablet-portrait-',800,1280,2],['tablet-landscape-',1280,800,2],['fold-open-',702,702,3],['fold-wide-',896,672,3],['fold-closed-',420,672,3]];
+  for(const lang of process.argv[3]==='feature'?[]:['en','zh-Hant'])for(const [dev,vw,vh,dpr] of process.argv[3]==='big'?BIG:PHONE){
+    const ctx=await b.newContext({viewport:{width:vw,height:vh},deviceScaleFactor:dpr,hasTouch:true}),p=await ctx.newPage();await p.goto(HTML);
     await p.evaluate(S=>{localStorage.clear();for(const k in S)localStorage.setItem(k,S[k]);},seed(lang));await p.reload();await poll(p,()=>!!window.JI);
-    const shot=n=>p.screenshot({path:path.join(OUT,`${lang}-${n}.png`)});
+    const shot=n=>p.screenshot({path:path.join(OUT,`${lang}-${dev}${n}.png`)});
     await p.click('#bPlay');await poll(p,()=>JI.flow==='map'&&!JI.cele);await p.waitForTimeout(600);await shot('1-map');
     // 彈系：真的拉著不放（瞄準線、拉長的果凍都是遊戲自己畫的）
     const pull=async(id,i,a,pw,pre,n)=>{await p.evaluate(([id,i])=>JI.enter(id,i),[id,i]);await poll(p,()=>JI.flow==='isle'&&JF.state.mode==='stuck');
@@ -26,6 +28,7 @@ const poll=async(p,f,a,ms)=>{const t=Date.now();for(;;){const v=await p.evaluate
     const P=await p.evaluate(({x,y})=>{const o=[];for(let i=0;i<=30;i++){const t=i/36*Math.PI*2-1.2;o.push(GL.toScreen(x+95*Math.cos(t),y+85*Math.sin(t)));}return o;},c);
     await p.mouse.move(P[0].x,P[0].y);await p.mouse.down();for(const q of P.slice(1)){await p.mouse.move(q.x,q.y);await p.waitForTimeout(12);}await p.waitForTimeout(120);await shot('3-loop');await p.mouse.up();
     await ctx.close();}
+  if(process.argv[3]==='big'){await b.close();return;}
   // 主圖 1024×500（Play 商店頁最上面那張）：遊戲自己的地圖當背景，字和英雄用遊戲裡的畫法
   const src=fs.readFileSync(path.join(__dirname,'../../jelly/hub.js.part'),'utf8'),cut=(a,z)=>{const i=src.indexOf(a);return src.slice(i,src.indexOf(z,i)+z.length);};
   const q=await (await b.newContext({viewport:{width:1024,height:500}})).newPage();await q.goto(HTML);await q.evaluate(S=>{for(const k in S)localStorage.setItem(k,S[k]);},seed('en'));await q.reload();await poll(q,()=>!!window.JI);await q.waitForTimeout(500);
