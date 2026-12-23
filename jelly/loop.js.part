@@ -778,7 +778,7 @@ for(const id of Object.keys(SETS)){   // 每座圈圈系的島一份介面（跟
     enter(i,replay){delete paused[id];isle=id;ST=STS[id];active=true;last=performance.now();ST.plays++;flow='play';loadRoom(i,!!replay);},
     resume(){const P=paused[id];if(!P)return false;delete paused[id];isle=id;ST=STS[id];
       ({ri,def,st,acc,loops,banner,anims,parts,winT,outT}=P);ahead=null;active=true;last=performance.now();flow='play';hud();return true;},
-    get drag(){return !!drawing},exit,frame,next,again,restart,setLang(l){LANG=l;hud();},
+    get drag(){return !!drawing},get atSheet(){return flow==='won'},exit,frame,next,again,restart,setLang(l){LANG=l;hud();},
     // 0.15.0 存檔備份碼：peek＝用碼裡的字（get）算這座島每一間的 best／有沒有過關，不碰現在的紀錄；reload＝救回進度之後重新讀一次（整套引擎一起）
     peek:get=>loadST(id,get).rooms.map(R=>({b:R.best,w:R.wins>0})),reload:reloadSaves
   };

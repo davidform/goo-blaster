@@ -55,6 +55,12 @@ async function toggleLang(p,from){const cur=await p.evaluate(()=>document.docume
 async function hop(p,id){if(await p.evaluate(()=>JI.at)===id)return true;
   await p.evaluate(([id,IV])=>{if(!new Function('id','return ('+IV+')(id)')(id))JI.camTo(id);},[id,INVIEW.toString()]);
   await p.click(BTN[id]);return poll(p,id=>JI.flow==='map'&&JI.at===id,id,4000);}
+// 0.23.0 過關面板上「這一間拿到的」（新的島、新造型）：'New island!:Windmill Island|New look: Bow!'（沒有＝空字串）；面板沒開＝null
+const gotNew=p=>p.evaluate(()=>document.getElementById('sheet').classList.contains('hide')?null:[...document.querySelectorAll('#sNew>div')].map(e=>e.innerText.trim().replace(/\s*\n\s*/g,':')).join('|'));
+// 照路線打，最後一下進罐子的那一刻（面板還沒跳出來）就按「地圖」
+const quickOut=async(p,rt)=>{for(const [a,w] of rt){await poll(p,()=>JF.flow==='play'&&JF.state.mode==='stuck');await p.evaluate(([a,w])=>JF.shoot(a,w),[a,w]);await poll(p,()=>JF.state.mode!=='fly',null,12000);}
+  const r=await p.evaluate(()=>{const q=JF.state.mode+' '+JF.flow+' '+document.getElementById('sheet').classList.contains('hide');document.getElementById('bMap').click();return q;});return r==='won play true';};
+const NAMES23={pipe:'Pipe Island',mirror:'Mirror Island',film:'Jelly Film Island',buddy:'Buddy Island'};
 // 0.22.0 聲音面板：allSnd＝按喇叭 → 按最上面那顆（全部靜音／打開聲音）→ 關；vol＝把一條音量拉到 v（'vMus' 音樂、'vSfx' 音效；0～100）
 const allSnd=async p=>{await p.click('#bSnd');await p.click('#vAll');await p.click('#vClose');};
 const vol=async(p,id,v)=>{await p.click('#bSnd');await p.fill('#'+id,String(v));await p.click('#vClose');};
@@ -265,35 +271,32 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
   }
 
   // 2) 全新紀錄，三座彈系島 18 間全部用求解器路線三星通關（每座最後一間「完成」回地圖）：
-  //    彈彈島全破 → 慶祝全破＋開風車島（★10）＋蝴蝶結（★5）＋小嫩芽（★12）依序排隊；風車島全破 → 開糖果門島（★20）＋開餅乾島（★30）＋派對帽＋小花；糖果門島 → 螺旋槳帽；
   //    0.7.0 餅乾島（第 5 座）六間也照路線三星 → 全破＋皇冠（★56）＋金色果凍（★72，星星路最後一個）
-  //    造型一走到就戴上（最後一個）；結算面板有「離下一個造型還差幾顆」
+  //    造型一走到就戴上；過關面板有「離下一個造型還差幾顆」
   {
     const p=await open(b,{width:412,height:915},'?lang=zh-Hant');await p.click('#bPlay');await toMapReady(p);
-    const plan=[['fling',[['fling','clear'],['wind','open'],['fling','hat','bow'],['fling','hat','leaf']],'leaf'],
-                ['wind',[['wind','clear'],['door','open'],['cookie','open'],['wind','hat','party'],['wind','hat','flower']],'flower'],
-                ['door',[['door','clear'],['drift','open'],['pipe','open'],['door','hat','prop']],'prop'],   // 0.9.0：糖果門島全破時 ★54 ≥ 40 → 漂漂島也打開（排在全破後面、造型前面）；0.10.0：★54 ≥ 50 → 糖管島也打開
-                ['cookie',[['cookie','clear'],['mirror','open'],['film','open'],['cookie','hat','crown'],['cookie','hat','gold']],'gold'],   // 0.11.0：餅乾島全破時 ★72 ≥ 60 → 鏡子島也打開（排在全破後面、造型前面）；0.12.0：★72 ≥ 70 → 果凍膜島也打開
-                ['pipe',[['pipe','clear'],['buddy','open']],'gold'],   // 0.10.0：糖管島六間也照路線三星 → 全破（★90，星星路已經走完、沒有新造型）；0.13.0：★90 ≥ 80 → 手牽手島也打開
-                ['film',[['film','clear']],'gold']];   // 0.12.0：果凍膜島六間也照路線三星 → 全破（★108）
+    //   0.23.0：拿到的當下就在過關面板上說（造型馬上戴、島馬上開），回地圖只慶祝「全破」一件事，剛開的島名牌上有小紅點
+    const plan=[['fling','leaf'],['wind','flower'],['door','prop'],['cookie','gold'],['pipe','gold'],['film','gold']];
+    const Z=await p.evaluate(()=>JI.i18n.dict['zh-Hant']),GT=await p.evaluate(()=>JI.gate),LK=await p.evaluate(()=>JI.looks().map(l=>[l.k,l.n]));let hat0='';const freshW=new Set();
     let total=0;
-    for(const [id,want,hat] of plan){
-      await hop(p,id);ok(!(await p.evaluate(id=>JI.locked(id),id)),`${id} island is open when we get there`);
+    for(const [id,hat] of plan){
+      if(id!=='fling')freshW.delete(id);await hop(p,id);ok(!(await p.evaluate(id=>JI.locked(id),id)),`${id} island is open when we get there`);
       await p.click('#cGo');await poll(p,id=>JI.flow==='isle'&&JI.cur===id&&JF.flow==='play',id);
       for(let i=0;i<6;i++){const key=SETS[id][i];
         await poll(p,([i,key])=>JF.room===i&&JF.key===key&&JF.state.mode==='stuck',[i,key]);
         const won=await route(p,key);total+=3;
-        const s=await p.evaluate(()=>({got:JF.state.got,on:document.querySelectorAll('#sStars i.on').length,road:document.getElementById('sRoad').textContent,hud:document.getElementById('hRoom').textContent}));
-        const nx=[5,12,20,30,42,56,72].find(n=>n>total),unseen=[5,12,20,30,42,56,72].some(n=>n<=total&&n>total-3*(i+1));   // 這一趟還沒回過地圖：走到了但還沒慶祝
-        const road=unseen?'🎁 拿到新造型了！回地圖看看':nx?'星星路：再 '+(nx-total)+' 顆 ★ 就有新造型':'星星路：造型全拿到了';   // 0.10.0：糖管島在 ★72 之後，星星路已經走完
-        ok(won&&s.got===7&&s.on===3&&s.road===road&&s.hud===`第 ${i+1}/6 間`,`${id} room ${i+1} (${key}): 3-star route`,JSON.stringify(s));
+        const s=await p.evaluate(()=>({got:JF.state.got,on:document.querySelectorAll('#sStars i.on').length,road:document.getElementById('sRoad').textContent,hud:document.getElementById('hRoom').textContent,hat:JI.hat}));const nw=await gotNew(p);
+        const nx=[5,12,20,30,42,56,72].find(n=>n>total);const opens=Object.keys(GT).filter(k=>GT[k]&&GT[k]<=total&&GT[k]>total-3),looks=LK.filter(([,n])=>n<=total&&n>total-3).map(([k])=>k);for(const k of opens)freshW.add(k);if(looks.length)hat0=looks[looks.length-1];
+        const wNew=[...opens.map(k=>Z.opened+':'+Z[k]),...looks.map(k=>Z.newLook.replace('{0}',Z[k]))].join('|');
+        const road=nx?'星星路：再 '+(nx-total)+' 顆 ★ 就有新造型':'星星路：造型全拿到了';   // 0.10.0：糖管島在 ★72 之後，星星路已經走完
+        ok(won&&s.got===7&&s.on===3&&s.road===road&&nw===wNew&&s.hat===hat0&&s.hud===`第 ${i+1}/6 間`,`${id} room ${i+1} (${key}): 3-star route; new island / new look said and given right on the clear sheet`,JSON.stringify({...s,nw,wNew}));
         if(i===5&&(id==='door'||id==='cookie'))await p.screenshot({path:`${OUT}/fling-won-${id}6.png`});
         await p.click('#bNext');
       }
       const back=await poll(p,id=>JI.flow==='map'&&JI.cele&&JI.cele.id===id,id);
-      const r=await p.evaluate(id=>({q:JI.celeQ,pill:document.querySelector('#i'+id[0].toUpperCase()+id.slice(1)+' .pill i').textContent,go:document.getElementById('cGo').textContent,cleared:JI.stats().cleared[id],rn:document.getElementById('rN').textContent,hat:JI.hat}),id);
-      const q=r.q.map(c=>c.id+':'+c.kind+(c.arg?':'+c.arg:'')).join(),wq=want.map(w=>w.join(':')).join();
-      ok(back&&q===wq&&r.pill==='★ 18/18'&&r.go==='從第 1 間再玩一次'&&r.cleared===1&&r.rn===`★ ${total}/180`&&r.hat===hat,`${id} island cleared → celebrations queue, flag, new looks worn`,JSON.stringify({...r,q}));
+      const r=await p.evaluate(id=>({q:JI.celeQ,pill:document.querySelector('#i'+id[0].toUpperCase()+id.slice(1)+' .pill i').textContent,go:document.getElementById('cGo').textContent,cleared:JI.stats().cleared[id],rn:document.getElementById('rN').textContent,hat:JI.hat,fresh:JI.fresh.join(),dots:[...document.querySelectorAll('.isl-btn.new')].map(e=>e.id.slice(1).toLowerCase()).join()}),id);
+      const q=r.q.map(c=>c.id+':'+c.kind+(c.arg?':'+c.arg:'')).join(),wq=id+':clear',wf=[...freshW].join();
+      ok(back&&q===wq&&r.pill==='★ 18/18'&&r.go==='從第 1 間再玩一次'&&r.cleared===1&&r.rn===`★ ${total}/180`&&r.hat===hat&&r.fresh===wf&&r.dots===wf,`${id} island cleared → one celebration on the map ("cleared"), flag, new looks worn; islands opened on the way carry a red dot until visited`,JSON.stringify({...r,q,wf}));
       if(id==='fling'){await p.waitForTimeout(500);await p.screenshot({path:`${OUT}/map-cleared-fling.png`});}
       await poll(p,()=>!JI.cele,null,20000);   // 0.12.0：16→20 秒（餅乾島全破那一次排五則）
     }
@@ -526,19 +529,19 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       'locked islands: pill shows the gate, card explains, cannot enter, big button takes you to the stars',JSON.stringify({r0,c,f}));
     // 9 顆：還沒開，只走到蝴蝶結（★5）
     await p.click('#cGo');await poll(p,()=>JI.cur==='fling'&&JF.key==='r1'&&JF.state.mode==='stuck');
-    for(const key of ['r1','r2','r3']){await poll(p,key=>JF.key===key&&JF.state.mode==='stuck',key);await route(p,key);if(key!=='r3')await p.click('#bNext');}
+    let r1n=null;for(const key of ['r1','r2','r3']){await poll(p,key=>JF.key===key&&JF.state.mode==='stuck',key);await route(p,key);if(key==='r2')r1n=await gotNew(p);if(key!=='r3')await p.click('#bNext');}
     await p.click('#bMap');await toMapReady(p);
     const r1=await p.evaluate(()=>({q:JI.celeQ.map(c=>c.id+':'+c.kind+(c.arg?':'+c.arg:'')),lw:JI.locked('wind'),hat:JI.hat}));
     await hop(p,'wind');const how=await p.textContent('#cHow');await poll(p,()=>!JI.cele,null,8000);
-    ok(r1.q.join()==='fling:hat:bow'&&r1.lw&&r1.hat==='bow'&&how==='再拿 1 顆 ★ 就能打開這座島','9 stars: still locked, one more to go; the bow is reached and worn',JSON.stringify({...r1,how}));
-    // 第 10～12 顆：回地圖時開島＋小嫩芽（★12），開島先慶祝
-    await hop(p,'fling');await p.click('#cGo');await poll(p,()=>JI.cur==='fling'&&JF.key==='r4'&&JF.state.mode==='stuck');await route(p,'r4');
+    ok(r1.q.join()===''&&r1n==='新造型：蝴蝶結！'&&r1.lw&&r1.hat==='bow'&&how==='再拿 1 顆 ★ 就能打開這座島','9 stars: still locked, one more to go; the bow (★5) was announced on the clear sheet of room 2 and is worn, nothing left over for the map',JSON.stringify({...r1,r1n,how}));
+    // 第 10～12 顆：過關面板上就說「新的島＋小嫩芽（★12）」；回地圖沒有補播，風車島名牌上有小紅點
+    await hop(p,'fling');await p.click('#cGo');await poll(p,()=>JI.cur==='fling'&&JF.key==='r4'&&JF.state.mode==='stuck');await route(p,'r4');const r2n=await gotNew(p);
     await p.click('#bMap');await toMapReady(p);
-    const r2=await p.evaluate(()=>({q:JI.celeQ.map(c=>c.id+':'+c.kind+(c.arg?':'+c.arg:'')),lw:JI.locked('wind'),pw:document.querySelector('#iWind .pill i').textContent,hat:JI.hat}));
+    const r2=await p.evaluate(()=>({dot:document.getElementById('iWind').classList.contains('new'),lab:document.getElementById('iWind').getAttribute('aria-label'),q:JI.celeQ.map(c=>c.id+':'+c.kind+(c.arg?':'+c.arg:'')),lw:JI.locked('wind'),pw:document.querySelector('#iWind .pill i').textContent,hat:JI.hat}));
     await p.waitForTimeout(700);await p.screenshot({path:`${OUT}/map-wind-opens.png`});
     await poll(p,()=>!JI.cele,null,8000);await hop(p,'wind');
-    const c2=await p.evaluate(()=>({go:document.getElementById('cGo').textContent,tiles:document.querySelectorAll('#cRooms button').length,locked:document.getElementById('card').classList.contains('locked')}));
-    ok(r2.q.join()==='wind:open,fling:hat:leaf'&&!r2.lw&&r2.pw==='★ 0/18'&&r2.hat==='leaf'&&c2.go==='開始第 1 間'&&c2.tiles===6&&!c2.locked,'12 stars: windmill island opens with a celebration, sprout worn',JSON.stringify({...r2,...c2}));
+    const c2=await p.evaluate(()=>({go:document.getElementById('cGo').textContent,tiles:document.querySelectorAll('#cRooms button').length,locked:document.getElementById('card').classList.contains('locked'),dot2:document.getElementById('iWind').classList.contains('new')}));
+    ok(r2.q.join()===''&&r2n==='新的島打開了！:風車島|新造型：小嫩芽！'&&r2.dot&&r2.lab==='風車島 ★ 0/18 · 新的島打開了！'&&!c2.dot2&&!r2.lw&&r2.pw==='★ 0/18'&&r2.hat==='leaf'&&c2.go==='開始第 1 間'&&c2.tiles===6&&!c2.locked,'12 stars: the clear sheet says windmill island opened and the sprout is yours; on the map no late celebration, a red dot on the new island until you hop there',JSON.stringify({r2n,...r2,...c2}));
     await p.reload();await poll(p,()=>!!window.JI);await p.click('#bPlay');await toMapReady(p);await p.waitForTimeout(200);
     const r3=await p.evaluate(()=>({cele:JI.cele,lw:JI.locked('wind'),ld:JI.locked('door'),hat:JI.hat,got:JI.looks().filter(l=>l.got).map(l=>l.k).join()}));
     ok(!r3.cele&&!r3.lw&&r3.ld&&r3.hat==='leaf'&&r3.got==='bow,leaf','after reload: no repeat celebration, island stays open, look kept',JSON.stringify(r3));
@@ -1024,11 +1027,11 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
     ok(a0.btn&&a0.inV&&a0.pill==='🔒 ★ 30'&&a0.total===29&&a0.locked&&a0.gate===30&&!a0.cele&&a0.rn==='★ 29/180'&&a1.how==='Collect 1 more ★ to open this island'&&a1.locked&&a1.isl==='cookie'&&a2.flow==='map'&&!a2.cur,
       'cookie island on the map: 29 stars = still locked (gate 30), one more to go, cannot enter',JSON.stringify({a0,a1,a2}));
     // b. 風車島第 4 間（w2）補成三星 → ★30
-    await p.evaluate(()=>JF.go(3,'wind'));await poll(p,()=>JI.cur==='wind'&&JF.key==='w2'&&JF.state.mode==='stuck');const wonW2=await route(p,'w2');
+    await p.evaluate(()=>JF.go(3,'wind'));await poll(p,()=>JI.cur==='wind'&&JF.key==='w2'&&JF.state.mode==='stuck');const wonW2=await route(p,'w2'),nw2=await gotNew(p);
     await p.click('#bMap');await toMapReady(p);
     const b0=await p.evaluate(()=>({q:JI.celeQ.map(c=>c.id+':'+c.kind+(c.arg?':'+c.arg:'')).join(),locked:JI.locked('cookie'),pill:document.querySelector('#iCookie .pill i').textContent,total:JI.total()}));
     await p.waitForTimeout(600);await p.screenshot({path:`${OUT}/map-cookie-opens.png`});await poll(p,()=>!JI.cele,null,10000);
-    ok(!!wonW2&&b0.total===30&&b0.q==='cookie:open,wind:hat:flower'&&!b0.locked&&b0.pill==='★ 0/18','30 stars: cookie island opens with a celebration (the flower at ★30 is reached too)',JSON.stringify(b0));
+    ok(!!wonW2&&b0.total===30&&b0.q===''&&nw2==='New island!:Cookie Island|New look: Flower!'&&!b0.locked&&b0.pill==='★ 0/18','30 stars: the clear sheet says cookie island opened (and the flower at ★30); it is open on the map, no late celebration',JSON.stringify({...b0,nw2}));
     // c. 六間依序解鎖
     const pat=()=>p.evaluate(()=>[...document.querySelectorAll('#cRooms button')].map(e=>e.classList.contains('lk')?'_':e.classList.contains('nx')?'N':'O').join(''));
     const CKPIX=`(b=>{const c=document.getElementById('cv'),k=c.width/innerWidth,L=JF.layout,x=Math.round((L.RX+b.x*L.SC)*k)+1,y=Math.round((L.RY+b.y*L.SC)*k)+1,w=Math.max(1,Math.round(b.w*L.SC*k)-2),h=Math.max(1,Math.round(b.h*L.SC*k)-2);
@@ -1245,11 +1248,12 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
     const p=await open(b,{width:412,height:915},'?dev=1&slots=10',{seed:{'jfgame.fling':JSON.stringify({v:3,plays:1,sec:0,rooms:R29,input:{screen:0,jelly:0,key:0}})}});
     await p.click('#bPlay');await toMapReady(p);await p.waitForTimeout(100);
     const IVs='return ('+INVIEW.toString()+')(id)',k0=await p.evaluate(new Function('id',IVs),'cookie'),t0=await p.evaluate(()=>({total:JI.total(),lk:JI.locked('cookie'),cam:JI.cam.y}));
-    await p.evaluate(()=>JF.go(5,'fling'));await poll(p,()=>JF.key==='b2'&&JF.state.mode==='stuck');const won=await route(p,'b2');await p.click('#bNext');
+    // 0.23.0：打的是彈彈島第 6 間，最後一下一進罐子就按「地圖」（面板還沒跳出來）→ 這種才在地圖上說「New island!」
+    await p.evaluate(()=>JF.go(5,'fling'));await poll(p,()=>JF.key==='b2'&&JF.state.mode==='stuck');const won=await quickOut(p,ROUTES.b2);
     const op=await poll(p,()=>JI.flow==='map'&&JI.cele&&JI.cele.kind==='open'&&JI.cele.id==='cookie',null,12000);
     const seen=await poll(p,new Function('id',IVs+'&&JI.cele&&JI.cele.kind==="open"'),'cookie',3000);
     await poll(p,()=>!JI.cele,null,16000);const back=await poll(p,()=>JI.cam.y<=0.5&&JI.cam,null,4000);
-    ok(t0.total===29&&t0.lk&&t0.cam===0&&!k0&&!!won&&!!op&&!!seen&&!!back&&p._errs.length===0,'new island opens off screen: the camera goes to show it, then comes back to the hero',JSON.stringify({t0,k0,won:!!won,op:!!op,seen:!!seen,back:back&&back.y}));
+    ok(t0.total===29&&t0.lk&&t0.cam===0&&!k0&&!!won&&!!op&&!!seen&&!!back&&p._errs.length===0,'leaving before the clear sheet shows: the new island (off screen) is announced on the map once, the camera goes to show it, then comes back to the hero',JSON.stringify({t0,k0,won:!!won,op:!!op,seen:!!seen,back:back&&back.y}));
     await p.context().close();
   }
 
@@ -1310,8 +1314,8 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
         if(!won)break;await p.click('#bNext');}   // 沒過關就停（後面的項目會紅），不要卡在按不到的「下一間」
       const back=await poll(p,()=>JI.flow==='map');
       const r=await p.evaluate(()=>({at:JI.at,q:JI.celeQ.map(c=>c.id+':'+c.kind+(c.arg?':'+c.arg:'')).join(),cleared:JI.stats().cleared,best:GL.stats('drift').rooms.map(R=>R.best).join(''),loopSave:localStorage.getItem('jfgame.loop'),drift:!!localStorage.getItem('jfgame.drift'),card:document.getElementById('card').dataset.isl}));
-      // 0.9.0 放上地圖：英雄站在漂漂島（卡片也是）、全破慶祝＋插旗；★18 → 蝴蝶結（★5）、小嫩芽（★12）排在全破後面（原本：英雄留在原島、不慶祝、cleared 沒有 drift）
-      ok(back&&r.at==='drift'&&r.card==='drift'&&r.q==='drift:clear,drift:hat:bow,drift:hat:leaf'&&r.cleared.drift===1&&r.best==='333333'&&r.loopSave===null&&r.drift,'drift island: Finish goes back to the map with the hero on Drift Island, cleared celebration + flag, 6 × 3 stars saved under jfgame.drift only',JSON.stringify({...r,loopSave:r.loopSave&&r.loopSave.length}));
+      // 0.9.0 放上地圖：英雄站在漂漂島（卡片也是）、全破慶祝＋插旗；★18 → 蝴蝶結（★5）、小嫩芽（★12）0.23.0 起在過關面板上就說了（原本：英雄留在原島、不慶祝、cleared 沒有 drift）
+      ok(back&&r.at==='drift'&&r.card==='drift'&&r.q==='drift:clear'&&r.cleared.drift===1&&r.best==='333333'&&r.loopSave===null&&r.drift,'drift island: Finish goes back to the map with the hero on Drift Island, cleared celebration + flag, 6 × 3 stars saved under jfgame.drift only',JSON.stringify({...r,loopSave:r.loopSave&&r.loopSave.length}));
       ok(p._errs.length===0,'no errors during the drift run',JSON.stringify(p._errs));await p.context().close();}
     // c. 存檔、暫停各自獨立
     {const OLD=JSON.stringify({v:1,plays:3,sec:99,rooms:[3,3,0,0,0,0].map(b=>({tries:1,wins:b?1:0,best:b,fewest:b?2:0,replays:0,loops:2,empty:0,snip:0,spike:0,big:0})),input:{touch:1,mouse:4,pen:0}});
@@ -1459,12 +1463,12 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
     await safe('25c ★90 save',async()=>{const hub=HUB081({opened:30,cleared:{fling:1,loop:1,wind:1,door:1,cookie:1},got:LOOKS_ALL,seen:LOOKS_ALL,hat:'crown'});
       const p=await open(b,{width:412,height:915},'',{dsf:2,seed:{'jfgame.fling':FL72,'jfgame.loop':LPS([3,3,3,3,3,3]),'jfgame.hub':hub}});
       await p.click('#bPlay');await toMapReady(p);const v0=await inV(p,'drift');
-      const ce=await poll(p,()=>JI.cele&&{q:JI.celeQ.map(c=>c.id+':'+c.kind).join(),total:JI.total()},null,4000);
+      const ce=await poll(p,()=>JI.cele&&{q:JI.celeQ.map(c=>c.id+':'+c.kind).join(),fresh:JI.fresh.join(),total:JI.total()},null,4000);
       const seen=await poll(p,([s])=>JI.cele&&JI.cele.id==='drift'&&new Function('id','return ('+s+')(id)')('drift')&&{y:JI.cam.y,max:JI.cam.max},[INVIEW.toString()],4000);
       if(seen)await p.screenshot({path:`${OUT}/drift-open-cele.png`});
       // 0.11.0：三座新島各慶祝 2.7 秒（遊戲時間），12 秒的等待在平行跑時太緊 → 16 秒（跟第 2 節等慶祝結束一樣）；0.12.0：四座 → 20 秒；0.13.0：五座 → 24 秒
       const h1=await hubSave(p);const done=await poll(p,([s])=>!JI.cele&&new Function('id','return ('+s+')(id)')('fling'),[INVIEW.toString()],24000);
-      ok(!!ce&&ce.q==='drift:open,pipe:open,mirror:open,film:open,buddy:open'&&ce.total===90&&!!seen&&seen.y>0&&h1.mapN===10&&h1.unlocked.drift===1&&h1.unlocked.pipe===1&&h1.unlocked.mirror===1&&h1.unlocked.film===1&&h1.unlocked.buddy===1&&!!done&&p._errs.length===0,   // 0.10.0：★90 ≥ 50 → 糖管島也是新的島，排在漂漂島後面一起慶祝；0.11.0：★90 ≥ 60 → 鏡子島也是；0.12.0：★90 ≥ 70 → 果凍膜島也是；0.13.0：★90 ≥ 80 → 手牽手島也是
+      ok(!!ce&&ce.q==='drift:open'&&ce.fresh==='drift,pipe,mirror,film,buddy'&&ce.total===90&&!!seen&&seen.y>0&&h1.mapN===10&&h1.unlocked.drift===1&&h1.unlocked.pipe===1&&h1.unlocked.mirror===1&&h1.unlocked.film===1&&h1.unlocked.buddy===1&&!!done&&p._errs.length===0,   // 0.10.0：★90 ≥ 50 → 糖管島也是新的島，排在漂漂島後面一起慶祝；0.11.0：★90 ≥ 60 → 鏡子島也是；0.12.0：★90 ≥ 70 → 果凍膜島也是；0.13.0：★90 ≥ 80 → 手牽手島也是
         '0.8.1 full-clear save (★90): the first map celebrates the new Drift Island (and, since 0.10.0 / 0.11.0 / 0.12.0 / 0.13.0, Pipe, Mirror, Jelly Film and Buddy Island) once; the camera moves down to show it, then back to the hero',JSON.stringify({v0,ce,seen,mapN:h1.mapN,unl:h1.unlocked}));
       await p.reload();await poll(p,()=>!!window.JI);await p.click('#bPlay');await toMapReady(p);await frames(p,30);
       const r2=await p.evaluate(()=>({cele:JI.cele,q:JI.celeQ.length,lk:JI.locked('drift')}));
@@ -1808,7 +1812,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
         best:['p1','p2','p3','p4','p5','p6'].map(k=>JF.stats('pipe').rooms[k].best).join(''),fling:localStorage.getItem('jfgame.fling'),pipe:!!localStorage.getItem('jfgame.pipe'),stars:JI.stars('pipe')}));
       ok(c0.isl==='pipe'&&c0.go==='Play room 1'&&c0.t==='N_____'&&rooms.length===6&&rooms.every((x,i)=>x.won&&x.got===7&&x.on===3&&x.limit===LIMP[x.key]&&x.l<=x.limit&&/^1+$/.test(x.shots)&&x.t===`All 3 ★ · up to ${x.limit} flings`&&x.hud===`Room ${i+1}/6`&&x.isl==='pipe'&&x.next===(i<5?'Next':'Finish')),
         'pipe island: all 6 rooms from the card, real mouse drags (released angle/power = the solver route), 3 stars within N in every room',JSON.stringify(rooms));
-      ok(!!back&&r.at==='pipe'&&r.card==='pipe'&&r.q==='pipe:clear,pipe:hat:bow,pipe:hat:leaf'&&r.cleared===1&&r.best==='333333'&&r.stars===18&&r.fling===null&&r.pipe&&p._errs.length===0,
+      ok(!!back&&r.at==='pipe'&&r.card==='pipe'&&r.q==='pipe:clear'&&r.cleared===1&&r.best==='333333'&&r.stars===18&&r.fling===null&&r.pipe&&p._errs.length===0,
         'pipe island: Finish goes back to the map with the hero on Pipe Island, cleared celebration + flag; 6 × 3 stars saved under jfgame.pipe only (jfgame.fling never written)',JSON.stringify({...r,errs:p._errs}));});
 
     // 26c 存檔、暫停各自獨立
@@ -1931,12 +1935,10 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       const r=await p.evaluate(()=>({total:JI.total(),lk:JI.locked('pipe'),cele:JI.cele,q:JI.celeQ.length}));await hop(p,'pipe');const c=await cardInfo(p);
       ok(r.total===49&&r.lk&&!r.cele&&r.q===0&&c.locked&&c.pill==='🔒 ★ 50'&&c.how==='Collect 1 more ★ to open this island'&&c.rn==='★ 49/180'&&p._errs.length===0,'★49: Pipe Island stays locked (pill ★50, card "1 more"), no celebration',JSON.stringify({r,c}));
       await p.evaluate(()=>JF.go(3,'door'));await poll(p,()=>JI.cur==='door'&&JF.key==='r10'&&JF.state.mode==='stuck');const won=await route(p,'r10');
-      await p.click('#bMap');await toMapReady(p);
+      const sn=await gotNew(p);await p.click('#bMap');await toMapReady(p);
       const b0=await p.evaluate(()=>({q:JI.celeQ.map(c=>c.id+':'+c.kind+(c.arg?':'+c.arg:'')).join(),lk:JI.locked('pipe'),pill:document.querySelector('#iPipe .pill i').textContent,total:JI.total()}));
-      const seen=await poll(p,([s])=>JI.cele&&JI.cele.id==='pipe'&&new Function('id','return ('+s+')(id)')('pipe')&&{y:JI.cam.y},[INVIEW.toString()],4000);
-      if(seen){await p.waitForTimeout(500);await p.screenshot({path:`${OUT}/pipe-open-cele.png`});}
-      const done=await poll(p,()=>!JI.cele,null,12000);
-      ok(!!won&&b0.total===50&&b0.q==='pipe:open'&&!b0.lk&&b0.pill==='★ 0/18'&&!!seen&&!!done&&p._errs.length===0,'★50 (door room 4 to 3 stars): back on the map Pipe Island opens with a celebration and the camera shows it',JSON.stringify({won:!!won,b0,seen}));
+      await p.waitForTimeout(600);await p.screenshot({path:`${OUT}/pipe-open-dot.png`});const late=await p.evaluate(()=>({cele:!!JI.cele,fresh:JI.fresh.join(),dot:document.getElementById('iPipe').classList.contains('new')}));
+      ok(!!won&&b0.total===50&&b0.q===''&&sn.split('|')[0]==='New island!:'+NAMES23.pipe&&!late.cele&&late.fresh==='pipe'&&late.dot&&!b0.lk&&b0.pill==='★ 0/18'&&p._errs.length===0,'★50 (door room 4 to 3 stars): the clear sheet says Pipe Island opened; on the map it is open with a red dot, no late celebration',JSON.stringify({won:!!won,b0,sn,late}));
       const dur=await durable(p,'jfgame.hub',H=>H&&H.unlocked&&H.unlocked.pipe===1);
       await p.reload();await poll(p,()=>!!window.JI);await p.click('#bPlay');await toMapReady(p);await frames(p,30);
       const r3=await p.evaluate(()=>({cele:JI.celeQ.filter(c=>c.kind==='open').length,lk:JI.locked('pipe'),stars:JI.stars('pipe')}));
@@ -1952,10 +1954,10 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       //   記到的時候 flow 要已經是 map（證明量的是 showMap 之後）；沒記到＝當成在畫面裡 → FAIL（不讓量不到變成假綠）
       await p.evaluate(s=>{const f=new Function('id','return ('+s+')(id)');document.getElementById('bPlay').addEventListener('click',()=>{window.__v0={flow:JI.flow,pipe:f('pipe'),y:JI.cam.y};});},INVIEW.toString());
       await p.click('#bPlay');await toMapReady(p);const V0=await p.evaluate(()=>window.__v0||null),v0=!V0||V0.flow!=='map'||V0.pipe;
-      const ce=await poll(p,()=>JI.cele&&{q:JI.celeQ.map(c=>c.id+':'+c.kind).join(),total:JI.total()},null,4000);
+      const ce=await poll(p,()=>JI.cele&&{q:JI.celeQ.map(c=>c.id+':'+c.kind).join(),fresh:JI.fresh.join(),total:JI.total()},null,4000);
       const seen=await poll(p,([s])=>JI.cele&&JI.cele.id==='pipe'&&new Function('id','return ('+s+')(id)')('pipe')&&{y:JI.cam.y,max:JI.cam.max},[INVIEW.toString()],4000);
       const h1=await hubSave(p);const done=await poll(p,([s])=>!JI.cele&&new Function('id','return ('+s+')(id)')('fling'),[INVIEW.toString()],24000);   // 0.11.0：兩座新島 → 16 秒；0.12.0：三座 → 20 秒；0.13.0：四座 → 24 秒
-      ok(!!ce&&ce.q==='pipe:open,mirror:open,film:open,buddy:open'&&ce.total===90&&!v0&&!!seen&&seen.y>0&&h1.mapN===10&&h1.unlocked.pipe===1&&h1.unlocked.drift===1&&h1.unlocked.mirror===1&&h1.unlocked.film===1&&h1.unlocked.buddy===1&&!!done&&p._errs.length===0,   // 0.11.0：★90 ≥ 60 → 鏡子島也是新的島；0.12.0：★90 ≥ 70 → 果凍膜島也是；0.13.0：★90 ≥ 80 → 手牽手島也是
+      ok(!!ce&&ce.q==='pipe:open'&&ce.fresh==='pipe,mirror,film,buddy'&&ce.total===90&&!v0&&!!seen&&seen.y>0&&h1.mapN===10&&h1.unlocked.pipe===1&&h1.unlocked.drift===1&&h1.unlocked.mirror===1&&h1.unlocked.film===1&&h1.unlocked.buddy===1&&!!done&&p._errs.length===0,   // 0.11.0：★90 ≥ 60 → 鏡子島也是新的島；0.12.0：★90 ≥ 70 → 果凍膜島也是；0.13.0：★90 ≥ 80 → 手牽手島也是
         '0.9.x save (mapN 6, ★90): the first map celebrates only the new Pipe Island (and, since 0.11.0 / 0.12.0 / 0.13.0, Mirror, Jelly Film and Buddy Island; Drift Island is not celebrated again); the camera moves down to show it, then back to the hero',JSON.stringify({v0:V0,ce,seen,mapN:h1.mapN,unl:h1.unlocked}));
       await p.reload();await poll(p,()=>!!window.JI);await p.click('#bPlay');await toMapReady(p);await frames(p,30);
       const r2=await p.evaluate(()=>({cele:JI.cele,q:JI.celeQ.length,lk:JI.locked('pipe')}));
@@ -2189,7 +2191,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       ok(c0.isl==='mirror'&&c0.go==='Play room 1'&&c0.t==='N_____'&&rooms.length===6&&rooms.every((x,i)=>x.won&&x.exact===x.n&&x.limit===LIMM[x.key]&&x.loops<=x.limit&&x.stars===3&&x.hud===`Room ${i+1}/6`&&x.isl==='mirror'&&x.still&&x.next===(i<5?'Next':'Finish')),
         'mirror island: all 6 rooms from the card with a real mouse, 3 stars within N; preview = caught = what the solution says (twin-only catches included); the gummies never move',JSON.stringify(rooms));
       await p.waitForTimeout(400);await p.screenshot({path:`${OUT}/mirror-cleared-map.png`});
-      ok(!!back&&r.at==='mirror'&&r.card==='mirror'&&r.q==='mirror:clear,mirror:hat:bow,mirror:hat:leaf'&&r.cleared===1&&r.best==='333333'&&r.stars===18&&r.loop===null&&r.drift===null&&r.mirror&&p._errs.length===0,
+      ok(!!back&&r.at==='mirror'&&r.card==='mirror'&&r.q==='mirror:clear'&&r.cleared===1&&r.best==='333333'&&r.stars===18&&r.loop===null&&r.drift===null&&r.mirror&&p._errs.length===0,
         'mirror island: Finish goes back to the map with the hero on Mirror Island, cleared celebration + flag; 6 × 3 stars saved under jfgame.mirror only',JSON.stringify({...r,errs:p._errs}));});
 
     // 29c 存檔、暫停各自獨立
@@ -2332,12 +2334,10 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       const r=await p.evaluate(()=>({total:JI.total(),lk:JI.locked('mirror'),cele:JI.cele,q:JI.celeQ.length}));await hop(p,'mirror');const c=await cardInfo(p);
       ok(r.total===59&&r.lk&&!r.cele&&r.q===0&&c.locked&&c.pill==='🔒 ★ 60'&&c.how==='Collect 1 more ★ to open this island'&&c.rn==='★ 59/180'&&p._errs.length===0,'★59: Mirror Island stays locked (pill ★60, card "1 more"), no celebration',JSON.stringify({r,c}));
       await p.evaluate(()=>JF.go(1,'cookie'));await poll(p,()=>JI.cur==='cookie'&&JF.key==='c2'&&JF.state.mode==='stuck');const won=await route(p,'c2');
-      await p.click('#bMap');await toMapReady(p);
+      const sn=await gotNew(p);await p.click('#bMap');await toMapReady(p);
       const b0=await p.evaluate(()=>({q:JI.celeQ.map(c=>c.id+':'+c.kind+(c.arg?':'+c.arg:'')).join(),lk:JI.locked('mirror'),pill:document.querySelector('#iMirror .pill i').textContent,total:JI.total()}));
-      const seen=await poll(p,([s])=>JI.cele&&JI.cele.id==='mirror'&&new Function('id','return ('+s+')(id)')('mirror')&&{y:JI.cam.y},[INVIEW.toString()],4000);
-      if(seen){await p.waitForTimeout(500);await p.screenshot({path:`${OUT}/mirror-open-cele.png`});}
-      const done=await poll(p,()=>!JI.cele,null,12000);
-      ok(!!won&&b0.total===60&&b0.q==='mirror:open'&&!b0.lk&&b0.pill==='★ 0/18'&&!!seen&&!!done&&p._errs.length===0,'★60 (cookie room 2 to 3 stars): back on the map Mirror Island opens with a celebration and the camera shows it',JSON.stringify({won:!!won,b0,seen}));
+      await p.waitForTimeout(600);await p.screenshot({path:`${OUT}/mirror-open-dot.png`});const late=await p.evaluate(()=>({cele:!!JI.cele,fresh:JI.fresh.join(),dot:document.getElementById('iMirror').classList.contains('new')}));
+      ok(!!won&&b0.total===60&&b0.q===''&&sn.split('|')[0]==='New island!:'+NAMES23.mirror&&!late.cele&&late.fresh==='mirror'&&late.dot&&!b0.lk&&b0.pill==='★ 0/18'&&p._errs.length===0,'★60 (cookie room 2 to 3 stars): the clear sheet says Mirror Island opened; on the map it is open with a red dot, no late celebration',JSON.stringify({won:!!won,b0,sn,late}));
       const dur=await durable(p,'jfgame.hub',H=>H&&H.unlocked&&H.unlocked.mirror===1);
       await p.reload();await poll(p,()=>!!window.JI);await p.click('#bPlay');await toMapReady(p);await frames(p,30);
       const r3=await p.evaluate(()=>({cele:JI.celeQ.filter(c=>c.kind==='open').length,lk:JI.locked('mirror'),stars:JI.stars('mirror')}));
@@ -2349,10 +2349,10 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       // 0.13.0：v0 改用 27c 的量法（在按「開始」的點擊處理裡記，flow 要已經是 map）。10 座島之後鏡子島從第 6～8 幀進畫面變成第 5 幀（在頁面裡逐幀量的，isle10-design/v0probe.js；兩版第一個地圖幀都是 cam.y 0、不在畫面裡），toMapReady 回來之後才讀，第三輪負載下 1 支讀到 true。
       await p.evaluate(s=>{const f=new Function('id','return ('+s+')(id)');document.getElementById('bPlay').addEventListener('click',()=>{window.__v0={flow:JI.flow,mirror:f('mirror'),y:JI.cam.y};});},INVIEW.toString());
       await p.click('#bPlay');await toMapReady(p);const V0=await p.evaluate(()=>window.__v0||null),v0=!V0||V0.flow!=='map'||V0.mirror;
-      const ce=await poll(p,()=>JI.cele&&{q:JI.celeQ.map(c=>c.id+':'+c.kind).join(),total:JI.total()},null,4000);
+      const ce=await poll(p,()=>JI.cele&&{q:JI.celeQ.map(c=>c.id+':'+c.kind).join(),fresh:JI.fresh.join(),total:JI.total()},null,4000);
       const seen=await poll(p,([s])=>JI.cele&&JI.cele.id==='mirror'&&new Function('id','return ('+s+')(id)')('mirror')&&{y:JI.cam.y,max:JI.cam.max},[INVIEW.toString()],4000);
       const h1=await hubSave(p);const done=await poll(p,([s])=>!JI.cele&&new Function('id','return ('+s+')(id)')('fling'),[INVIEW.toString()],20000);   // 0.12.0：兩座新島 → 16 秒；0.13.0：三座 → 20 秒
-      ok(!!ce&&ce.q==='mirror:open,film:open,buddy:open'&&ce.total===90&&!v0&&!!seen&&seen.y>0&&h1.mapN===10&&h1.unlocked.mirror===1&&h1.unlocked.film===1&&h1.unlocked.buddy===1&&h1.unlocked.pipe===1&&h1.unlocked.drift===1&&!!done&&p._errs.length===0,   // 0.13.0：★90 ≥ 80 → 手牽手島也是新的島；0.12.0：★90 ≥ 70 → 果凍膜島也是新的島
+      ok(!!ce&&ce.q==='mirror:open'&&ce.fresh==='mirror,film,buddy'&&ce.total===90&&!v0&&!!seen&&seen.y>0&&h1.mapN===10&&h1.unlocked.mirror===1&&h1.unlocked.film===1&&h1.unlocked.buddy===1&&h1.unlocked.pipe===1&&h1.unlocked.drift===1&&!!done&&p._errs.length===0,   // 0.13.0：★90 ≥ 80 → 手牽手島也是新的島；0.12.0：★90 ≥ 70 → 果凍膜島也是新的島
         '0.10.x save (mapN 7, ★90): the first map celebrates only the new Mirror Island (and, since 0.12.0 / 0.13.0, Jelly Film and Buddy Island; Drift and Pipe Island are not celebrated again); the camera moves down to show it, then back to the hero',JSON.stringify({v0:V0,ce,seen,mapN:h1.mapN,unl:h1.unlocked}));
       await p.reload();await poll(p,()=>!!window.JI);await p.click('#bPlay');await toMapReady(p);await frames(p,30);
       const r2=await p.evaluate(()=>({cele:JI.cele,q:JI.celeQ.length,lk:JI.locked('mirror')}));
@@ -2588,7 +2588,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
         best:['f1','f2','f3','f4','f5','f6'].map(k=>JF.stats('film').rooms[k].best).join(''),fling:localStorage.getItem('jfgame.fling'),pipe:localStorage.getItem('jfgame.pipe'),film:!!localStorage.getItem('jfgame.film'),stars:JI.stars('film')}));
       ok(c0.isl==='film'&&c0.go==='Play room 1'&&c0.t==='N_____'&&rooms.length===6&&rooms.every((x,i)=>x.won&&x.got===7&&x.on===3&&x.limit===LIMF[x.key]&&x.l<=x.limit&&/^1+$/.test(x.shots)&&x.pass>=1&&x.t===`All 3 ★ · up to ${x.limit} flings`&&x.hud===`Room ${i+1}/6`&&x.isl==='film'&&x.next===(i<5?'Next':'Finish')),
         'jelly film island: all 6 rooms from the card, real mouse drags (released angle/power = the solver route), 3 stars within N in every room, passing through a film in every room',JSON.stringify(rooms));
-      ok(!!back&&r.at==='film'&&r.card==='film'&&r.q==='film:clear,film:hat:bow,film:hat:leaf'&&r.cleared===1&&r.best==='333333'&&r.stars===18&&r.fling===null&&r.pipe===null&&r.film&&p._errs.length===0,
+      ok(!!back&&r.at==='film'&&r.card==='film'&&r.q==='film:clear'&&r.cleared===1&&r.best==='333333'&&r.stars===18&&r.fling===null&&r.pipe===null&&r.film&&p._errs.length===0,
         'jelly film island: Finish goes back to the map with the hero on Jelly Film Island, cleared celebration + flag; 6 × 3 stars saved under jfgame.film only (jfgame.fling / jfgame.pipe never written)',JSON.stringify({...r,errs:p._errs}));});
 
     // 32c 存檔、暫停各自獨立
@@ -2758,12 +2758,10 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       const r=await p.evaluate(()=>({total:JI.total(),lk:JI.locked('film'),cele:JI.cele,q:JI.celeQ.length}));await hop(p,'film');const c=await cardInfo(p);
       ok(r.total===69&&r.lk&&!r.cele&&r.q===0&&c.locked&&c.pill==='🔒 ★ 70'&&c.how==='Collect 1 more ★ to open this island'&&c.rn==='★ 69/180'&&p._errs.length===0,'★69: Jelly Film Island stays locked (pill ★70, card "1 more"), no celebration',JSON.stringify({r,c}));
       await p.evaluate(()=>JF.go(4,'cookie'));await poll(p,()=>JI.cur==='cookie'&&JF.key==='c5'&&JF.state.mode==='stuck');const won=await route(p,'c5');
-      await p.click('#bMap');await toMapReady(p);
+      const sn=await gotNew(p);await p.click('#bMap');await toMapReady(p);
       const b0=await p.evaluate(()=>({q:JI.celeQ.map(c=>c.id+':'+c.kind+(c.arg?':'+c.arg:'')).join(),lk:JI.locked('film'),pill:document.querySelector('#iFilm .pill i').textContent,total:JI.total()}));
-      const seen=await poll(p,([s])=>JI.cele&&JI.cele.id==='film'&&new Function('id','return ('+s+')(id)')('film')&&{y:JI.cam.y},[INVIEW.toString()],4000);
-      if(seen){await p.waitForTimeout(500);await p.screenshot({path:`${OUT}/film-open-cele.png`});}
-      const done=await poll(p,()=>!JI.cele,null,12000);
-      ok(!!won&&b0.total===70&&b0.q==='film:open'&&!b0.lk&&b0.pill==='★ 0/18'&&!!seen&&!!done&&p._errs.length===0,'★70 (cookie room 5 to 3 stars): back on the map Jelly Film Island opens with a celebration and the camera shows it',JSON.stringify({won:!!won,b0,seen}));
+      await p.waitForTimeout(600);await p.screenshot({path:`${OUT}/film-open-dot.png`});const late=await p.evaluate(()=>({cele:!!JI.cele,fresh:JI.fresh.join(),dot:document.getElementById('iFilm').classList.contains('new')}));
+      ok(!!won&&b0.total===70&&b0.q===''&&sn.split('|')[0]==='New island!:'+NAMES23.film&&!late.cele&&late.fresh==='film'&&late.dot&&!b0.lk&&b0.pill==='★ 0/18'&&p._errs.length===0,'★70 (cookie room 5 to 3 stars): the clear sheet says Jelly Film Island opened; on the map it is open with a red dot, no late celebration',JSON.stringify({won:!!won,b0,sn,late}));
       const dur=await durable(p,'jfgame.hub',H=>H&&H.unlocked&&H.unlocked.film===1);
       await p.reload();await poll(p,()=>!!window.JI);await p.click('#bPlay');await toMapReady(p);await frames(p,30);
       const r3=await p.evaluate(()=>({cele:JI.celeQ.filter(c=>c.kind==='open').length,lk:JI.locked('film'),stars:JI.stars('film')}));
@@ -2775,10 +2773,10 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       // 0.13.0：v0 改用 27c 的量法（在按「開始」的點擊處理裡記，flow 要已經是 map）。10 座島之後鏡頭的目標更下面：果凍膜島從 0.12.0 的第 40～42 幀進畫面，變成第 9～10 幀（在頁面裡逐幀量的，isle10-design/v0probe.js），toMapReady 回來之後才讀，負載下會讀到 true。
       await p.evaluate(s=>{const f=new Function('id','return ('+s+')(id)');document.getElementById('bPlay').addEventListener('click',()=>{window.__v0={flow:JI.flow,film:f('film'),y:JI.cam.y};});},INVIEW.toString());
       await p.click('#bPlay');await toMapReady(p);const V0=await p.evaluate(()=>window.__v0||null),v0=!V0||V0.flow!=='map'||V0.film;
-      const ce=await poll(p,()=>JI.cele&&{q:JI.celeQ.map(c=>c.id+':'+c.kind).join(),total:JI.total()},null,4000);
+      const ce=await poll(p,()=>JI.cele&&{q:JI.celeQ.map(c=>c.id+':'+c.kind).join(),fresh:JI.fresh.join(),total:JI.total()},null,4000);
       const seen=await poll(p,([s])=>JI.cele&&JI.cele.id==='film'&&new Function('id','return ('+s+')(id)')('film')&&{y:JI.cam.y,max:JI.cam.max},[INVIEW.toString()],4000);
       const h1=await hubSave(p);const done=await poll(p,([s])=>!JI.cele&&new Function('id','return ('+s+')(id)')('fling'),[INVIEW.toString()],16000);   // 0.13.0：兩座新島 → 16 秒
-      ok(!!ce&&ce.q==='film:open,buddy:open'&&ce.total===90&&!v0&&!!seen&&seen.y>0&&h1.mapN===10&&h1.unlocked.film===1&&h1.unlocked.buddy===1&&h1.unlocked.mirror===1&&h1.unlocked.pipe===1&&h1.unlocked.drift===1&&!!done&&p._errs.length===0,
+      ok(!!ce&&ce.q==='film:open'&&ce.fresh==='film,buddy'&&ce.total===90&&!v0&&!!seen&&seen.y>0&&h1.mapN===10&&h1.unlocked.film===1&&h1.unlocked.buddy===1&&h1.unlocked.mirror===1&&h1.unlocked.pipe===1&&h1.unlocked.drift===1&&!!done&&p._errs.length===0,
         '0.11.x save (mapN 8, ★90): the first map celebrates only the new Jelly Film Island (and, since 0.13.0, Buddy Island; Drift, Pipe and Mirror Island are not celebrated again); the camera moves down to show it, then back to the hero',JSON.stringify({v0:V0,ce,seen,mapN:h1.mapN,unl:h1.unlocked}));
       await p.reload();await poll(p,()=>!!window.JI);await p.click('#bPlay');await toMapReady(p);await frames(p,30);
       const r2=await p.evaluate(()=>({cele:JI.cele,q:JI.celeQ.length,lk:JI.locked('film')}));
@@ -3201,7 +3199,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       ok(c0.isl==='buddy'&&c0.go==='Play room 1'&&c0.t==='N_____'&&rooms.length===6&&rooms.every((x,i)=>x.won&&x.exact===x.n&&x.limit===LIMB[x.key]&&x.loops<=x.limit&&x.stars===3&&x.hud===`Room ${i+1}/6`&&x.isl==='buddy'&&x.still&&x.next===(i<5?'Next':'Finish')),
         'buddy island: all 6 rooms from the card with a real mouse along the solver\'s loops (stretched and bent), 3 stars within N; preview = caught = what the solution says; nobody held; the gummies never move',JSON.stringify(rooms));
       await p.waitForTimeout(400);await p.screenshot({path:`${OUT}/buddy-cleared-map.png`});
-      ok(!!back&&r.at==='buddy'&&r.card==='buddy'&&r.q==='buddy:clear,buddy:hat:bow,buddy:hat:leaf'&&r.cleared===1&&r.best==='333333'&&r.stars===18&&r.loop===null&&r.drift===null&&r.mirror===null&&r.buddy&&p._errs.length===0,
+      ok(!!back&&r.at==='buddy'&&r.card==='buddy'&&r.q==='buddy:clear'&&r.cleared===1&&r.best==='333333'&&r.stars===18&&r.loop===null&&r.drift===null&&r.mirror===null&&r.buddy&&p._errs.length===0,
         'buddy island: Finish goes back to the map with the hero on Buddy Island, cleared celebration + flag; 6 × 3 stars saved under jfgame.buddy only',JSON.stringify({...r,errs:p._errs}));});
 
     // 35c 真觸控（CDP）：第 4 間（彎過剪剪蟲）
@@ -3388,12 +3386,10 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       const r=await p.evaluate(()=>({total:JI.total(),lk:JI.locked('buddy'),film:JI.locked('film'),cele:JI.cele,q:JI.celeQ.length}));await hop(p,'buddy');const c=await cardInfo(p);
       ok(r.total===79&&r.lk&&!r.film&&!r.cele&&r.q===0&&c.locked&&c.pill==='🔒 ★ 80'&&c.how==='Collect 1 more ★ to open this island'&&c.rn==='★ 79/180'&&p._errs.length===0,'★79: Buddy Island stays locked (pill ★80, card "1 more"), no celebration',JSON.stringify({r,c}));
       await p.evaluate(()=>JF.go(4,'cookie'));await poll(p,()=>JI.cur==='cookie'&&JF.key==='c5'&&JF.state.mode==='stuck');const won=await route(p,'c5');
-      await p.click('#bMap');await toMapReady(p);
+      const sn=await gotNew(p);await p.click('#bMap');await toMapReady(p);
       const b0=await p.evaluate(()=>({q:JI.celeQ.map(c=>c.id+':'+c.kind+(c.arg?':'+c.arg:'')).join(),lk:JI.locked('buddy'),pill:document.querySelector('#iBuddy .pill i').textContent,total:JI.total()}));
-      const seen=await poll(p,([s])=>JI.cele&&JI.cele.id==='buddy'&&new Function('id','return ('+s+')(id)')('buddy')&&{y:JI.cam.y},[INVIEW.toString()],4000);
-      if(seen){await p.waitForTimeout(500);await p.screenshot({path:`${OUT}/buddy-open-cele.png`});}
-      const done=await poll(p,()=>!JI.cele,null,12000);
-      ok(!!won&&b0.total===80&&b0.q==='buddy:open'&&!b0.lk&&b0.pill==='★ 0/18'&&!!seen&&!!done&&p._errs.length===0,'★80 (cookie room 5 to 3 stars): back on the map Buddy Island opens with a celebration and the camera shows it',JSON.stringify({won:!!won,b0,seen}));
+      await p.waitForTimeout(600);await p.screenshot({path:`${OUT}/buddy-open-dot.png`});const late=await p.evaluate(()=>({cele:!!JI.cele,fresh:JI.fresh.join(),dot:document.getElementById('iBuddy').classList.contains('new')}));
+      ok(!!won&&b0.total===80&&b0.q===''&&sn.split('|')[0]==='New island!:'+NAMES23.buddy&&!late.cele&&late.fresh==='buddy'&&late.dot&&!b0.lk&&b0.pill==='★ 0/18'&&p._errs.length===0,'★80 (cookie room 5 to 3 stars): the clear sheet says Buddy Island opened; on the map it is open with a red dot, no late celebration',JSON.stringify({won:!!won,b0,sn,late}));
       const dur=await durable(p,'jfgame.hub',H=>H&&H.unlocked&&H.unlocked.buddy===1);
       await p.reload();await poll(p,()=>!!window.JI);await p.click('#bPlay');await toMapReady(p);await frames(p,30);
       const r3=await p.evaluate(()=>({cele:JI.celeQ.filter(c=>c.kind==='open').length,lk:JI.locked('buddy'),stars:JI.stars('buddy')}));
@@ -3405,10 +3401,10 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       // 0.13.0：v0 改用 27c 的量法（在按「開始」的點擊處理裡記，flow 要已經是 map）。我自己的 36c 一開始也用舊量法：手牽手島要第 43 幀才進畫面，窗很寬，但一樣是競態，一起改。
       await p.evaluate(s=>{const f=new Function('id','return ('+s+')(id)');document.getElementById('bPlay').addEventListener('click',()=>{window.__v0={flow:JI.flow,buddy:f('buddy'),y:JI.cam.y};});},INVIEW.toString());
       await p.click('#bPlay');await toMapReady(p);const V0=await p.evaluate(()=>window.__v0||null),v0=!V0||V0.flow!=='map'||V0.buddy;
-      const ce=await poll(p,()=>JI.cele&&{q:JI.celeQ.map(c=>c.id+':'+c.kind).join(),total:JI.total()},null,4000);
+      const ce=await poll(p,()=>JI.cele&&{q:JI.celeQ.map(c=>c.id+':'+c.kind).join(),fresh:JI.fresh.join(),total:JI.total()},null,4000);
       const seen=await poll(p,([s])=>JI.cele&&JI.cele.id==='buddy'&&new Function('id','return ('+s+')(id)')('buddy')&&{y:JI.cam.y,max:JI.cam.max},[INVIEW.toString()],4000);
       const h1=await hubSave(p);const done=await poll(p,([s])=>!JI.cele&&new Function('id','return ('+s+')(id)')('fling'),[INVIEW.toString()],12000);
-      ok(!!ce&&ce.q==='buddy:open'&&ce.total===90&&!v0&&!!seen&&seen.y>0&&h1.mapN===10&&h1.unlocked.buddy===1&&h1.unlocked.film===1&&h1.unlocked.mirror===1&&h1.unlocked.pipe===1&&h1.unlocked.drift===1&&!!done&&p._errs.length===0,
+      ok(!!ce&&ce.q==='buddy:open'&&ce.fresh==='buddy'&&ce.total===90&&!v0&&!!seen&&seen.y>0&&h1.mapN===10&&h1.unlocked.buddy===1&&h1.unlocked.film===1&&h1.unlocked.mirror===1&&h1.unlocked.pipe===1&&h1.unlocked.drift===1&&!!done&&p._errs.length===0,
         '0.12.x save (mapN 9, ★90): the first map celebrates only the new Buddy Island (Drift, Pipe, Mirror and Jelly Film Island are not celebrated again); the camera moves down to show it, then back to the hero',JSON.stringify({v0:V0,ce,seen,mapN:h1.mapN,unl:h1.unlocked}));
       await p.reload();await poll(p,()=>!!window.JI);await p.click('#bPlay');await toMapReady(p);await frames(p,30);
       const r2=await p.evaluate(()=>({cele:JI.cele,q:JI.celeQ.length,lk:JI.locked('buddy')}));
@@ -3606,7 +3602,8 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
   //        每一步都剛好一個 #notes；12 px、pre-line、一行標題＋每座島一行；英文沒有中日韓字
   {
     const safe=async(name,fn)=>{try{await fn();}catch(e){ok(false,name+' (threw)',String(e&&e.message||e).split('\n')[0].slice(0,240));}finally{for(const c of b.contexts())await c.close().catch(()=>{});}};
-    const crypto=require('crypto'),H38=o=>crypto.createHash('sha256').update(JSON.stringify(Object.keys(o).sort().map(k=>[k,o[k]]))).digest('hex').slice(0,16);
+    const crypto=require('crypto'),NW38=v=>{const h=JSON.parse(v),w=JSON.stringify(h.nw);delete h.nw;return [JSON.stringify(h),w];},   // 0.23.0 起地圖存檔多一欄 nw（剛開、還沒去過的島）：拿掉它，其他每一個位元組還是要跟 0.13.0 一樣
+      H38=o=>crypto.createHash('sha256').update(JSON.stringify(Object.keys(o).sort().map(k=>[k,k==='jfgame.hub'?NW38(o[k])[0]:o[k]]))).digest('hex').slice(0,16);
     const MARK=['Playtest notes','試玩紀錄','replays of cleared rooms','過關後重玩','hops between islands','在島之間跳了'];
     const SEEN=M=>{const o={el:document.querySelectorAll('#notes').length,txt:[],attr:[]};
       const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);for(let n;(n=w.nextNode());){const pe=n.parentElement;if(pe&&pe.closest('script,style'))continue;if(M.some(m=>n.nodeValue.includes(m)))o.txt.push(n.nodeValue.slice(0,40));}
@@ -3690,8 +3687,8 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       const k=Object.keys(P.end).sort().join(),hp=H38(P.end),E=k2=>JSON.parse(P.end[k2]),hub=E('jfgame.hub'),fl=E('jfgame.fling'),lp=E('jfgame.loop');
       const spot=hub.opened===2&&JSON.stringify(hub.pick)==='["fling"]'&&hub.hops===3&&hub.at==='fling'&&fl.rooms.r1.tries===2&&fl.rooms.r1.wins===1&&fl.rooms.r1.best===3&&fl.rooms.r1.replays===1&&fl.visits.fling===1&&lp.rooms[0].loops===1&&lp.rooms[0].tries===1;
       ok(P.log.every(x=>x===true)&&D.log.every(x=>x===true)&&!P.errs.length&&!D.errs.length,'38b the same steps run in a player page and a dev page under a paused fake clock (won room 1, replayed it, drew a loop, hopped to a locked island, reloaded)',JSON.stringify({player:P.log,dev:D.log,errs:[...P.errs,...D.errs].slice(0,2)}));
-      ok(JSON.stringify(P.mid)===JSON.stringify(D.mid)&&JSON.stringify(P.end)===JSON.stringify(D.end)&&k==='jfgame.fling,jfgame.hub,jfgame.lang,jfgame.loop'&&hp===GOLD38.hash&&spot,
-        '38b records are still kept and the save format is unchanged: player and dev saves are byte-identical (mid-way and at the end) and hash the same as 0.13.0 after the same steps',JSON.stringify({keys:k,hash:hp,want:GOLD38.hash,spot,bytes:Object.fromEntries(Object.entries(P.end).map(([a,v])=>[a,v.length])),hub:P.end['jfgame.hub']}));
+      ok(JSON.stringify(P.mid)===JSON.stringify(D.mid)&&JSON.stringify(P.end)===JSON.stringify(D.end)&&k==='jfgame.fling,jfgame.hub,jfgame.lang,jfgame.loop'&&hp===GOLD38.hash&&NW38(P.end['jfgame.hub'])[1]==='{}'&&spot,
+        '38b records are still kept and the save format is unchanged: player and dev saves are byte-identical (mid-way and at the end) and hash the same as 0.13.0 after the same steps (apart from the one new field nw, empty here)',JSON.stringify({keys:k,hash:hp,want:GOLD38.hash,spot,bytes:Object.fromEntries(Object.entries(P.end).map(([a,v])=>[a,v.length])),hub:P.end['jfgame.hub']}));
       const bad=Object.entries(P.seen).filter(([,s])=>!clean(s)).map(([k3,s])=>k3+':'+JSON.stringify(s));
       ok(Object.keys(P.seen).length===11&&!bad.length&&!P.aria.length,'38b a player never sees the notes: title, map, room, result sheet, mid-hop, loop room, locked island card, language switch, after reload, end (DOM and accessibility tree)',JSON.stringify({bad,aria:P.aria}));
     });
@@ -3775,7 +3772,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       const p=await open(b,{width:412,height:915},'?lang=en',{seed:{...S1,...OTHER,'jfgame.lang':'zh-Hant'},init:clip('ok')});
       await p.click('#bPlay');await toMapReady(p);await frames(p,3);
       const scr1=await SCREEN(p),A=await LS(p);A1=A;
-      const settled=J1(onlyJF(A))===J1(onlyJF({...S1,'jfgame.hub':J1({...JSON.parse(S1['jfgame.hub']),opened:4})}));
+      const settled=J1(onlyJF(A))===J1(onlyJF({...S1,'jfgame.hub':J1({...JSON.parse(S1['jfgame.hub']),opened:4,nw:{}})}));   // nw：0.23.0 起記「剛開、還沒去過的島」
       const g=await gear(p),f0=await p.evaluate(()=>document.activeElement&&document.activeElement.id);
       await p.click('#kCopy');await poll(p,()=>JI.backup.step==='copy'&&!!JI.backup.msg,null,10000);
       const c=await p.evaluate(()=>({clip:window.__clip,ta:document.getElementById('kCode').value,ro:document.getElementById('kCode').readOnly,make:JI.backup.make(),msg:JI.backup.msg,txt:document.getElementById('kMsg').textContent}));
@@ -4000,10 +3997,10 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       await gear(p);await toPaste(p);await check(p,code);
       const ask=await p.evaluate(()=>({step:JI.backup.step,code:document.getElementById('kCodeV').textContent}));
       await p.click('#kYes');await poll(p,()=>JI.backup.step==='done');
-      const now=await p.evaluate(()=>JI.backup.now()),q=await p.evaluate(()=>JI.celeQ.filter(c=>c.kind==='open').map(c=>c.id));
+      const now=await p.evaluate(()=>JI.backup.now()),q=await p.evaluate(()=>[JI.celeQ.map(c=>c.id+':'+c.kind).join(),...JI.fresh]);
       const want=T40('en','bkProg',72,9,10);
-      ok(ask.step==='ask'&&ask.code===want&&T40('en','bkProg',now.stars,now.open,10)===want&&J1(q)===J1(['drift','pipe','mirror','film'])&&p._errs.length===0,
-        '40i a code from a 0.9.0 save (★72, four islands whose stars are enough but that open on the first map visit): the confirm screen says "★ 72 · 9 of 10 islands open", and after restoring the map has exactly that (the four open with a celebration)',
+      ok(ask.step==='ask'&&ask.code===want&&T40('en','bkProg',now.stars,now.open,10)===want&&J1(q)===J1(['drift:open','drift','pipe','mirror','film'])&&p._errs.length===0,
+        '40i a code from a 0.9.0 save (★72, four islands whose stars are enough but that open on the first map visit): the confirm screen says "★ 72 · 9 of 10 islands open", and after restoring the map has exactly that (one "New island!" for the first, a red dot on all four)',
         J1({ask,want,now,q,errs:p._errs.slice(0,2)}));
     });
   }
@@ -4566,6 +4563,61 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
         for(const id of await p.evaluate(()=>JI.layout.ids))for(let r=0;r<6;r++){await p.evaluate(([id,r])=>JI.enter(id,r),[id,r]);for(const w of [280,312,341,360,381,390,412]){await p.setViewportSize({width:w,height:653});await poll(p,w=>innerWidth===w,w);const h=await p.evaluate(HUD);n++;if(h.o.length||h.ids!=='bMap,bRestart,bSnd')bad.push(`${l} ${id}${r+1} ${w}: ${h.o.join(';')} ${h.ids}`);}}
         if(p._errs.length)bad.push(l+' '+p._errs[0]);await p.context().close();}}));
       ok(n===4620&&!bad.length,'46g the room top bar with the extra button: 60 rooms × 11 languages × 7 widths (280–412): every button ≥44 and in one row, nothing overlaps, room number and "left" text not cut, stars clear of both',J({n,bad:bad.slice(0,8),k:bad.length}));}
+  }
+
+  // 47) 新造型／新的島出現的時機（jelly 0.23.0；負責人 12/23：「new look 跟 new island 出現的時機非常怪異」）
+  //     以前：★5 的蝴蝶結在第 2 間就拿到，每一間的面板卻只說「回地圖看看」；玩完 6 間回地圖才一口氣排隊播 4 段（約 11 秒），離開地圖還會留到下次補播。
+  //     a. 全新紀錄一路玩彈彈島：每一間的面板只說「這一間」拿到的，拿到的當下頭上就戴著；同一間再贏一次不重複說
+  //     b. 地圖一次最多說一件事：全破一次（≤3 秒）；玩家一點島、一開面板、一進房間就收掉，回來不補播
+  //     c. 面板還沒看到就回地圖 → 地圖上說一次，之後不再說；d. 舊紀錄（沒有 nw 欄位、nw 壞掉）正常；小紅點存得住、跳過去就沒了、重新整理也不再亮
+  //     e. 面板的版面：11 種語言 × 直向／橫向／280 寬，同時拿到新島＋新造型（最長的島名、造型名）：都在畫面內、不重疊、字沒被切，小圖在面板裡
+  {
+    const J=o=>JSON.stringify(o),p=await open(b,{width:412,height:915},'',{});await p.click('#bPlay');await toMapReady(p);await p.click('#cGo');const A=[];
+    for(const key of ['r1','r2','r3','r4','b1','b2']){await poll(p,key=>JF.key===key&&JF.flow==='play'&&JF.state.mode==='stuck',key);await route(p,key);A.push([await gotNew(p),await p.evaluate(()=>JI.hat),await p.evaluate(()=>JI.locked('wind')?0:1)].join(' '));
+      if(key==='r4'){await p.waitForTimeout(600);await p.screenshot({path:`${OUT}/sheet-new.png`});await p.click('#bAgain');await poll(p,()=>JF.key==='r4'&&JF.flow==='play'&&JF.state.mode==='stuck');await route(p,'r4');A.push('again:'+await gotNew(p));}
+      await p.click('#bNext');}
+    await toMapReady(p);const t0=await p.evaluate(()=>performance.now()),q0=await p.evaluate(()=>JI.celeQ.map(c=>c.id+':'+c.kind).join());
+    // 頁面裡每一幀記：播過哪些、什麼時候停
+    const log=await p.evaluate(()=>new Promise(res=>{const k=[],t=performance.now();const f=()=>{const c=JI.cele?JI.cele.id+':'+JI.cele.kind:'-';if(k[k.length-1]!==c)k.push(c);if(performance.now()-t<6000)requestAnimationFrame(f);else res(k);};f();}));
+    ok(J(A)===J([' 0'.replace(' ','  '),'New look: Bow! bow 0',' bow 0','New island!:Windmill Island|New look: Sprout! leaf 1','again:',' leaf 1',' leaf 1'])&&q0==='fling:clear'&&J(log)===J(['fling:clear','-'])&&p._errs.length===0,
+      '47a a fresh save through Sling Island: each clear sheet says only what that room just earned, and you wear it at once; winning the room again does not repeat it; back on the map one celebration only, nothing replayed afterwards',J({A,q0,log}));
+    // d. 小紅點
+    const D=()=>p.evaluate(()=>({fresh:JI.fresh.join(),dots:[...document.querySelectorAll('.isl-btn.new')].map(e=>e.id).join(),lab:document.getElementById('iWind').getAttribute('aria-label'),cele:!!JI.cele}));
+    const d0=await D();await durable(p,'jfgame.hub',H=>H&&H.nw&&H.nw.wind===1);await p.reload();await poll(p,()=>!!window.JI);await p.click('#bPlay');await toMapReady(p);await frames(p,10);const d1=await D();await hop(p,'wind');const d2=await D();await durable(p,'jfgame.hub',H=>H&&H.nw&&!H.nw.wind);
+    await p.reload();await poll(p,()=>!!window.JI);await p.click('#bPlay');await toMapReady(p);await hop(p,'fling');const d3=await D();
+    ok(d0.fresh==='wind'&&d0.dots==='iWind'&&d0.lab==='Windmill Island ★ 0/18 · New island!'&&J({...d1,cele:0})===J({...d0,cele:0})&&!d1.cele&&d2.fresh===''&&d2.dots===''&&d2.lab==='Windmill Island ★ 0/18'&&d3.dots===''&&!d3.cele&&p._errs.length===0,
+      '47d the new island keeps a red dot (and says so to screen readers) across a restart, until you hop there; never again after that',J({d0,d1,d2,d3}));
+    await p.context().close();
+    // b、c
+    const F9={};for(const k of ['r1','r2','r3'])F9[k]={tries:1,wins:1,best:3,fewest:2,replays:0,pops:0};
+    const SEED={'jfgame.fling':JSON.stringify({v:3,plays:1,sec:0,rooms:F9,input:{screen:0,jelly:0,key:0}})};const R={};
+    for(const [k,act] of [['none',null],['hop',q=>q.click('#iLoop')],['road',q=>q.click('#bRoad')],['snd',q=>q.click('#bSnd')],['set',q=>q.click('#bSet')],['lang',q=>q.click('#bLang')],['room',q=>q.click('#cGo')]]){
+      const q=await open(b,{width:412,height:915},'',{seed:SEED});await q.click('#bPlay');await toMapReady(q);await q.evaluate(()=>JF.go(3,'fling'));await poll(q,()=>JF.key==='r4'&&JF.state.mode==='stuck');const out=await quickOut(q,ROUTES.r4);
+      const c0=await q.evaluate(()=>JI.celeQ.map(c=>c.id+':'+c.kind).join()+' '+JI.hat+' '+JI.fresh.join());await frames(q,3);if(act){await act(q);await frames(q,3);}
+      const c1=await q.evaluate(()=>!!JI.cele&&!document.getElementById('fx').classList.contains('hide'));if(k==='room'){await poll(q,()=>JI.flow==='isle');await q.click('#bMap');await toMapReady(q);}else if(k==='road'){await q.click('#rClose');}else if(act&&k!=='hop')await q.keyboard.press('Escape');
+      if(k==='none')await poll(q,()=>!JI.cele,null,6000);await poll(q,()=>JI.flow==='map');await frames(q,4);const c2=await q.evaluate(()=>!!JI.cele);R[k]={out,c0,c1,c2,errs:q._errs.length};await q.context().close();}
+    ok(Object.values(R).every(r=>r.out&&r.c0==='wind:open leaf wind'&&!r.c2&&!r.errs)&&Object.keys(R).length===7&&Object.keys(R).every(k=>R[k].c1===(k==='none')),
+      '47b/c leaving before the clear sheet appears: the map says it once ("New island!", the look is already worn); hopping, opening any panel (Star Road, sound, settings, language) or entering a room ends it, and it is not replayed',J(R));
+    // d. 壞掉的 nw
+    {const bad=[];for(const v of ['{"v":1,"at":"fling","pick":[],"cleared":{},"unlocked":{"wind":1},"nw":[1],"mapN":10}','{"v":1,"at":"fling","pick":[],"cleared":{},"unlocked":{"wind":1},"nw":"x","mapN":10}','{"v":1,"at":"fling","pick":[],"cleared":{},"unlocked":{"wind":1},"nw":{"door":1,"nope":1},"mapN":10}','{"v":1,"at":"fling","pick":[],"cleared":{},"unlocked":{"wind":1},"mapN":10}']){
+        const q=await open(b,{width:412,height:915},'',{seed:{'jfgame.hub':v}});await q.click('#bPlay');await toMapReady(q);await frames(q,5);const r=await q.evaluate(()=>[document.querySelectorAll('.isl-btn.new').length,!!JI.cele]);if(r[0]||r[1]||q._errs.length)bad.push([v,r,q._errs[0]]);await q.context().close();}
+      ok(!bad.length,'47d a hub record without or with a damaged "new" list: no dots on locked islands, no celebration, no error',J(bad));}
+    // e. 版面
+    {const bad=[];let n=0;const langs=['en','zh-Hant','zh-Hans','ja','ko','de','fr','es','it','pt-BR','ru'];let i=0;const F=JSON.stringify({v:3,plays:1,sec:0,rooms:{},input:{screen:0,jelly:0,key:0}});
+      const CHK=()=>{const W=innerWidth,H=innerHeight,o=[],S=document.getElementById('sheet').getBoundingClientRect(),els=['sTitle','sStars','sInfo','sNew','sRoad','bAgain','bNext'].map(k=>document.getElementById(k)),R=els.map(e=>e.getBoundingClientRect());
+        if(S.top<0||S.bottom>H+0.5)o.push('sheet '+Math.round(S.top));els.forEach((e,i)=>{const r=R[i];if(r.left<-0.5||r.right>W+0.5||r.top<S.top||r.bottom>H+0.5)o.push('out '+e.id);if(e.scrollWidth>e.clientWidth+1)o.push('cut '+e.id);});
+        for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){const a=R[i],c=R[j];if(a.left<c.right-1&&c.left<a.right-1&&a.top<c.bottom-1&&c.top<a.bottom-1)o.push(els[i].id+'/'+els[j].id);}
+        const N=document.getElementById('sNew').getBoundingClientRect();for(const c of document.querySelectorAll('#sNew canvas')){const r=c.getBoundingClientRect();if(r.width<30||r.left<N.left-1||r.right>N.right+1||r.top<N.top-1||r.bottom>N.bottom+1)o.push('picture not in the sheet');
+          const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let k=0;for(let i=3;i<d.length;i+=4)if(d[i]>200)k++;if(k<c.width*c.height*0.2)o.push('empty picture');}
+        for(const e of document.querySelectorAll('#sNew>div,#sNew span'))if(e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline')o.push('cut '+e.textContent);return {o,t:document.getElementById('sNew').innerText.replace(/\n+/g,' ')};};
+      await Promise.all([0,1,2,3].map(async()=>{while(i<langs.length){const l=langs[i++];
+        // ★39 → 過一間三星 ★42：漂漂島（★40）＋螺旋槳帽（★42，最長的造型名）
+        const seed={'jfgame.fling':JSON.stringify({v:3,plays:1,sec:0,rooms:Object.fromEntries([...SETS.fling.slice(0,5),...SETS.wind,...SETS.door.slice(0,2)].map(k=>[k,{tries:1,wins:1,best:3,fewest:2,replays:0,pops:0}])),input:{screen:0,jelly:0,key:0}}),
+          'jfgame.hub':JSON.stringify({v:1,at:'fling',opened:1,pick:['fling'],hops:0,cleared:{},unlocked:{wind:1,door:1,cookie:1},mapN:10,got:{bow:1,leaf:1,party:1,flower:1},seen:{bow:1,leaf:1,party:1,flower:1},hat:''})};
+        const q=await open(b,{width:412,height:915},'?lang='+l,{seed});await q.click('#bPlay');await toMapReady(q);await q.evaluate(()=>JF.go(5,'fling'));await poll(q,()=>JF.key==='b2'&&JF.state.mode==='stuck');await route(q,'b2');await q.waitForTimeout(800);
+        for(const [w,h] of [[412,915],[280,653],[320,568],[740,360],[1180,820]]){await q.setViewportSize({width:w,height:h});await poll(q,w=>innerWidth===w,w);await frames(q,2);const r=await q.evaluate(CHK);n++;if(r.o.length||(l!=='en'&&/New (look|island)/.test(r.t)))bad.push(l+' '+w+' '+r.o.join(';')+' '+r.t);if(l==='ru'&&w===280||l==='de'&&w===740)await q.screenshot({path:`${OUT}/sheet-new-${l}-${w}.png`});}
+        if(q._errs.length)bad.push(l+' '+q._errs[0]);await q.context().close();}}));
+      ok(n===55&&!bad.length,'47e clear sheet with a new island AND a new look, 11 languages × 5 screens: everything on screen, nothing cut or overlapping, both pictures drawn inside the sheet',J({n,bad:bad.slice(0,8)}));}
   }
 
   // 10) 效能（CPU 節流 4 倍、dsf 1）：地圖上（浪花＋英雄在六座島之間跳（0.9.0 起含漂漂島；地圖會捲，目的地不在畫面裡就先 JI.camTo 過去），戴著會轉的螺旋槳帽）；兩種島各畫一次最重的情況

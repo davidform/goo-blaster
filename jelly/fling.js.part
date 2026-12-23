@@ -841,7 +841,7 @@ for(const id of Object.keys(SETS)){
     enter(i,replay){delete paused[id];isle=id;ST=SOF(id);active=true;last=performance.now();visit(id);flow='play';loadRoom(gIdx(id,i),!!replay);},
     resume(){const P=paused[id];if(!P)return false;delete paused[id];isle=id;ST=SOF(id);active=true;last=performance.now();visit(id);
       loadRoom(P.ri,false);REC(P.ri).tries--;st=P.st;seenCrumb=st.crumb||0;roomFlings=P.rf;banner=0;flow='play';saveST();hud();return true;},
-    get drag(){return !!pull},exit,frame,next,again,restart,setLang(l){LANG=l;hud();},
+    get drag(){return !!pull},get atSheet(){return flow==='won'},exit,frame,next,again,restart,setLang(l){LANG=l;hud();},
     // 0.15.0 存檔備份碼：peek＝用碼裡的字（get）算這座島每一間的 best／有沒有過關，不碰現在的紀錄；reload＝救回進度之後重新讀一次（整套引擎一起）
     peek:get=>{const r=loadFrom(get),S=OWN[id]?r.STS[id]:r.LEG;return SETS[id].map(k=>({b:S.rooms[k].best,w:S.rooms[k].wins>0}));},reload:reloadSaves
   };

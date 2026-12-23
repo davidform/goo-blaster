@@ -119,6 +119,8 @@ body.map #hInfo{visibility:hidden}
   background:#fffdf6;border:2px solid var(--edge);border-radius:14px;padding:3px 12px 4px;box-shadow:0 3px var(--sh);color:var(--ink);line-height:1.15}
 .isl-btn .pill b{font-size:15px}.isl-btn .pill i{font-style:normal;font-size:13px;color:#8a5500;font-weight:800}
 .isl-btn.here .pill{background:#fff3b0;border-color:#7a4a00;box-shadow:0 3px #8a5500}
+/* 剛開、還沒去過的島（0.23.0）：名牌角上一個小紅點（跟星星路按鈕的同一套），跳過去就沒了 */
+.isl-btn.new .pill::after{content:'';position:absolute;right:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:#ff4d6d;border:2.5px solid #fff;box-shadow:0 2px #00000030}
 .isl-btn.locked .pill{background:#dfe8f0;border-color:#4a6f92;box-shadow:0 3px #2c4a68}.isl-btn.locked .pill i{color:#2c4a68}
 #card.locked #cRooms{display:none}
 #card{position:fixed;z-index:4;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:8px;box-sizing:border-box;
@@ -156,6 +158,13 @@ body.wide #card{left:auto;top:calc(env(safe-area-inset-top) + 56px);width:min(46
 #fMap svg{width:22px;height:22px;stroke:var(--ink);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-5px;margin-right:6px}
 @keyframes jfUp{from{transform:translateY(60%);opacity:0}}
 #fail{animation:jfUp .18s ease-out}@media (prefers-reduced-motion:reduce){#fail{animation:none}}
+/* 0.23.0 這一間讓你拿到的：新造型（果凍戴著給你看）、新的島 */
+#sNew{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:100%}#sNew:empty{display:none}
+#sNew>div{display:flex;align-items:center;gap:8px;padding:4px 14px 4px 6px;border-radius:16px;background:#ffd84d linear-gradient(#fff3b0,#ffd84d);border:3px solid #7a4a00;color:#4a2a00;
+  font-size:16px;font-weight:900;line-height:1.2;text-align:left;box-sizing:border-box;max-width:100%;min-width:0;animation:jfPop .45s cubic-bezier(.3,1.7,.5,1) backwards}
+#sNew>div+div{animation-delay:.18s}#sNew canvas{position:static;width:48px;height:48px;flex:none}#sNew span{min-width:0;overflow-wrap:anywhere}#sNew b{font-size:14px;color:#7a4a00}
+@keyframes jfPop{from{transform:scale(.4);opacity:0}}@media (prefers-reduced-motion:reduce){#sNew>div{animation:none}}
+@media (max-height:400px){#sheet{gap:5px;padding-top:8px}#sNew canvas{width:36px;height:36px}}
 #sRoad{font-size:14px;font-weight:800;color:#ffe066;text-align:center}#sRoad:empty{display:none}
 /* ---- 星星路：總星數的進度條（每個造型一個里程碑點）＋造型磚；還沒走到的灰灰的、看得到要幾顆星 ---- */
 #road{position:fixed;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:rgba(8,28,48,.62);
@@ -275,6 +284,7 @@ body.wide #lgm .box{width:min(640px,100%)}body.wide #lgList{grid-template-column
   <h2 id="sTitle"></h2>
   <div id="sStars" aria-hidden="true"><i>★</i><i>★</i><i>★</i></div>
   <div id="sInfo"></div>
+  <div id="sNew" role="status"></div>
   <div id="sRoad"></div>
   <div class="row"><button id="bAgain"></button><button id="bNext" class="primary big"></button></div>
 </div>
