@@ -32,7 +32,7 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
     const o=await inset(),x=Math.round(r.x*r.d+o.x),y=Math.round(r.y*r.d+o.y);await sh(`input tap ${x} ${y}`);await sleep(1500);lastTap={x,y,d:r.d,inset:o,focus:(await sh('dumpsys window | grep mCurrentFocus')).slice(0,160),got:await p.evaluate(()=>window.__tap),errs};};
   // WebView 在螢幕上的左上角（避開瀏海時不是 0,0）
   // 別的 App（多半是模擬器的手機桌面）「沒有回應」的訊息會蓋在畫面中間、把點擊吃掉（2026-12-23 截圖抓到）→ 按「Wait」關掉、印出來。我們自己的不關：第 10 項會紅
-  const inset=async()=>{let x='';for(let i=0;i<5;i++){x=await sh(`uiautomator dump /sdcard/u.xml >/dev/null 2>&1; cat /sdcard/u.xml`);const q=/text="([^"]*isn.{1,6}t responding)"/.exec(x),w=/text="Wait"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]/.exec(x);
+  const inset=async()=>{let x='';for(let i=0;i<5;i++){x=await sh(`rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml >/dev/null 2>&1; cat /sdcard/u.xml 2>/dev/null`);const q=/text="([^"]*isn.{1,6}t responding)"/.exec(x),w=/text="Wait"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]/.exec(x);
       if(!q||!w||q[1].includes(cfg.appName))break;console.log('   (closed a message from another app: '+q[1]+')');await sh(`input tap ${(+w[1]+ +w[3])>>1} ${(+w[2]+ +w[4])>>1}`);await sleep(1500);}const m=/class="android\.webkit\.WebView"[^>]*bounds="\[(\d+),(\d+)\]/.exec(x);return m?{x:+m[1],y:+m[2]}:{x:0,y:0};};
   await sh('settings put secure immersive_mode_confirmations confirmed');   // 系統第一次進全螢幕會蓋一張「怎麼離開全螢幕」的說明（每支手機一次），會把第一下點擊吃掉
   await sh('cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural');await sleep(6000);   // 手勢導覽要在開 App 之前切：Android 12 中途切換會把整個畫面重建

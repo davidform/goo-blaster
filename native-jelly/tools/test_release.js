@@ -19,14 +19,15 @@ let fail=0;const ok=(c,n,i)=>{console.log(c?'PASS':'FAIL',n,JSON.stringify(i));i
   run('java',['-jar',BT,'build-apks','--bundle='+AAB,'--output='+T+'/a.apks','--mode=universal','--ks='+K,'--ks-pass=pass:'+pw,'--ks-key-alias=t','--key-pass=pass:'+pw]);run('unzip',['-o','-q',T+'/a.apks','universal.apk','-d',T]);
   sh('settings put secure immersive_mode_confirmations confirmed');sh(`pm uninstall ${APP} || true`);adb('install',T+'/universal.apk');fs.rmSync(T,{recursive:true,force:true});adb('logcat','-c');
   // 畫面上的字和位置：WebView 會把網頁內容告訴無障礙服務（TalkBack 用的同一份）
-  const ui=()=>{sh('uiautomator dump /sdcard/u.xml >/dev/null 2>&1 || true');const x=sh('cat /sdcard/u.xml');return [...x.matchAll(/<node[^>]*>/g)].map(m=>{const g=k=>(new RegExp(' '+k+'="([^"]*)"').exec(m[0])||[])[1]||'',b=/\[(\d+),(\d+)\]\[(\d+),(\d+)\]/.exec(g('bounds'));return {t:(g('text')||g('content-desc')),c:g('class'),b:b?b.slice(1).map(Number):[0,0,0,0]};}).filter(n=>n.t);};
+  // 畫面一直在動的時候 uiautomator 偶爾讀不到：回空的、下一輪再讀（先刪舊檔，免得讀到上一次的畫面），理由留著，最後找不到時印出來
+  let why='';const ui=()=>{const m=sh('rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml 2>&1 || true'),x=sh('cat /sdcard/u.xml 2>/dev/null || true');if(!x)why=m.slice(0,200);return [...x.matchAll(/<node[^>]*>/g)].map(m=>{const g=k=>(new RegExp(' '+k+'="([^"]*)"').exec(m[0])||[])[1]||'',b=/\[(\d+),(\d+)\]\[(\d+),(\d+)\]/.exec(g('bounds'));return {t:(g('text')||g('content-desc')),c:g('class'),b:b?b.slice(1).map(Number):[0,0,0,0]};}).filter(n=>n.t);};
   // 別的 App（多半是模擬器的手機桌面）「沒有回應」的訊息會蓋住畫面 → 按「Wait」關掉、印出來；我們自己的不關
   const see=async(re,ms)=>{const t=Date.now();for(;;){const L=ui(),q=L.find(n=>/isn.{1,6}t responding/.test(n.t)&&!n.t.includes('Wobble Isles')),w=q&&L.find(n=>n.t==='Wait');if(w){console.log('   (closed a message from another app: '+q.t+')');tap(w);await sleep(1500);continue;}
     const n=L.find(n=>re.test(n.t)&&n.b[2]>n.b[0]);if(n)return n;if(Date.now()-t>(ms||30000))return null;await sleep(700);}};
   const tap=n=>sh(`input tap ${(n.b[0]+n.b[2])>>1} ${(n.b[1]+n.b[3])>>1}`),shot=n=>fs.writeFileSync(path.join(OUT,n+'.png'),execFileSync('adb',['exec-out','screencap','-p'],{maxBuffer:1<<27}));
   const pid=()=>sh(`pidof ${APP} || true`).split(' ')[0],playing=()=>{const p=pid();return p?sh('dumpsys audio').split('\n').filter(l=>/AudioPlaybackConfiguration/.test(l)&&l.includes('/'+p+' ')&&/state:started/.test(l)).length:0;};
   const front=()=>sh('dumpsys activity activities | grep -E "ResumedActivity" || true').includes(APP+'/');
-  sh(`am start -W -n ${APP}/.MainActivity`);const play=await see(/^Play$/,60000);await sleep(1000);shot('r1-title');ok(!!play,'release app opens: the title screen has a Play button',play||ui().slice(0,8));if(!play)throw new Error('no Play button');
+  sh(`am start -W -n ${APP}/.MainActivity`);const play=await see(/^Play$/,60000);await sleep(1000);shot('r1-title');ok(!!play,'release app opens: the title screen has a Play button',play||ui().slice(0,8));if(!play)throw new Error('no Play button; uiautomator said: '+why);
   tap(play);const go=await see(/^Play room 1$/);await sleep(1500);const snd=playing();shot('r2-map');ok(!!go&&snd>0,'a real tap on Play opens the map, music is playing',{go:go&&go.t,snd});if(!go)throw new Error('no map');
   tap(go);const room=await see(/^Room 1\/6$/);await sleep(2500);shot('r3-room');ok(!!room,'a real tap opens room 1',room);
   sh('input keyevent 4');const back=await see(/Continue room 1|Play room 1/);ok(!!back&&front(),'the back button goes to the map',back);
