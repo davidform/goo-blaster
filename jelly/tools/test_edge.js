@@ -528,7 +528,7 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
     ok(r.lk===5&&r.min>=44&&!r.clip&&r.inCard&&p._errs.length===0,`locked room tiles fit ${nm} ${w}x${h} ${lang}`,JSON.stringify(r));
     await p.context().close();
   }
-  for(const [nm,save,want,go] of [['all',{r1:3,r2:3,r3:3,r4:3,b1:3,b2:3},'OOOOOO','Play again from room 1'],['gap',{r1:3,r2:2,r3:1,r4:3,b2:3},'OOOONO','Play room 5']]){
+  for(const [nm,save,want,go] of [['all',{r1:3,r2:3,r3:3,r4:3,b1:3,b2:3},'OOOOOO','Loop Island →'],['gap',{r1:3,r2:2,r3:1,r4:3,b2:3},'OOOONO','Play room 5']]){
     const p=await open(b,{width:390,height:844},'',{init:flingSave(save)});await p.click('#bPlay');await toMapReady(p);
     const r=await p.evaluate(()=>({t:[...document.querySelectorAll('#cRooms button')].map(e=>e.classList.contains('lk')?'_':e.classList.contains('nx')?'N':'O').join(''),go:document.getElementById('cGo').textContent}));
     ok(r.t===want&&r.go===go&&p._errs.length===0,`room order: ${nm}`,JSON.stringify(r));
@@ -2481,7 +2481,7 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
           pressed:[...document.querySelectorAll('#lgList button[aria-pressed="true"]')].length,c:document.getElementById('bLangC').textContent,go:document.getElementById('cGo').textContent,
           hb:document.getElementById('bRoad').getBoundingClientRect().bottom,font:JI.i18n.font()}));
         ok(c0===D.hub.en.opened&&seq&&!!t&&!c1.cele&&c1.fx&&c1.dots===4&&s.html==='ru'&&s.ls==='ru'&&s.jf==='ru'&&s.gl==='ru'&&s.title===D.hub.ru.title&&s.on==='ru'&&s.pressed===1&&s.c==='RU'&&
-          PATS({a:D.hub.ru.go,b:D.hub.ru.cont,c:D.hub.ru.again}).some(r=>r.test(s.go))&&p._errs.length===0,
+          s.go===D.hub.ru.pipe+' →'&&p._errs.length===0,
           '36h 30 language switches in a row while "New island!" plays, then one real tap on Русский: the last one wins everywhere — page, save, both island engines; opening the menu ended the celebration and it does not come back (four new islands keep their red dots); one tick in the menu; no errors',
           J1({c0,seq,c1,s,errs:p._errs.slice(0,2)}));
       });

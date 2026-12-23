@@ -296,13 +296,14 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       const back=await poll(p,id=>JI.flow==='map'&&JI.cele&&JI.cele.id===id,id);
       const r=await p.evaluate(id=>({q:JI.celeQ,pill:document.querySelector('#i'+id[0].toUpperCase()+id.slice(1)+' .pill i').textContent,go:document.getElementById('cGo').textContent,cleared:JI.stats().cleared[id],rn:document.getElementById('rN').textContent,hat:JI.hat,fresh:JI.fresh.join(),dots:[...document.querySelectorAll('.isl-btn.new')].map(e=>e.id.slice(1).toLowerCase()).join()}),id);
       const q=r.q.map(c=>c.id+':'+c.kind+(c.arg?':'+c.arg:'')).join(),wq=id+':clear',wf=[...freshW].join();
-      ok(back&&q===wq&&r.pill==='★ 18/18'&&r.go==='從第 1 間再玩一次'&&r.cleared===1&&r.rn===`★ ${total}/180`&&r.hat===hat&&r.fresh===wf&&r.dots===wf,`${id} island cleared → one celebration on the map ("cleared"), flag, new looks worn; islands opened on the way carry a red dot until visited`,JSON.stringify({...r,q,wf}));
+      const NEXTI={fling:'圈圈島 →',wind:'糖果門島 →',door:'餅乾島 →',cookie:'漂漂島 →',pipe:'鏡子島 →',film:'手牽手島 →'};   // 0.24.0：全破後大按鈕去石頭路上下一座開著、還沒玩完的島
+      ok(back&&q===wq&&r.pill==='★ 18/18'&&r.go===NEXTI[id]&&r.cleared===1&&r.rn===`★ ${total}/180`&&r.hat===hat&&r.fresh===wf&&r.dots===wf,`${id} island cleared → one celebration on the map ("cleared"), flag, new looks worn; islands opened on the way carry a red dot until visited`,JSON.stringify({...r,q,wf}));
       if(id==='fling'){await p.waitForTimeout(500);await p.screenshot({path:`${OUT}/map-cleared-fling.png`});}
       await poll(p,()=>!JI.cele,null,20000);   // 0.12.0：16→20 秒（餅乾島全破那一次排五則）
     }
     await p.screenshot({path:`${OUT}/map-five-cleared.png`});
     // 再玩一次＝第 1 間、算重玩；這次不再慶祝（只有第一次全破）
-    await hop(p,'fling');await p.click('#cGo');await poll(p,()=>JI.flow==='isle'&&JF.room===0&&JF.key==='r1');
+    await hop(p,'fling');await p.click('#cRooms button');await poll(p,()=>JI.flow==='isle'&&JF.room===0&&JF.key==='r1');   // 0.24.0：全破的島重玩＝按第 1 格（大按鈕去下一座島）
     await route(p,'r1');await p.click('#bMap');await toMapReady(p);
     ok((await p.evaluate(()=>JF.stats().rooms.r1.replays))===1,'replay from the island card counted');
     await p.evaluate(()=>JF.go(5,'fling'));await poll(p,()=>JF.room===5&&JF.key==='b2'&&JF.state.mode==='stuck');
@@ -3917,7 +3918,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       const g=()=>p.evaluate(()=>{const e=document.getElementById('bSet');return {shown:!!e.offsetParent,disp:getComputedStyle(e).display,open:JI.backup.open};});
       const title=await g();await p.click('#bPlay');await toMapReady(p);const map=await g();
       const R={title,map};
-      for(const id of ['fling','loop']){await hop(p,id);await p.click('#cGo');await poll(p,id=>JI.flow==='isle'&&JI.cur===id,id);await frames(p,2);R[id]=await g();
+      for(const id of ['fling','loop']){await hop(p,id);await p.click('#cRooms button');await poll(p,id=>JI.flow==='isle'&&JI.cur===id,id);await frames(p,2);R[id]=await g();
         R[id+'Open']=await p.evaluate(()=>{JI.openSet();return JI.backup.open;});await p.click('#bMap');await toMapReady(p);}
       // 跳島途中按齒輪：沒反應
       R.hop=await p.evaluate(()=>{JI.camTo('wind');JI.hopTo('wind');const f=JI.flow;document.getElementById('bSet').click();return {open:JI.backup.open,flow:f};});await poll(p,()=>JI.flow==='map'&&JI.at==='wind');
@@ -4618,6 +4619,43 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
         for(const [w,h] of [[412,915],[280,653],[320,568],[740,360],[1180,820]]){await q.setViewportSize({width:w,height:h});await poll(q,w=>innerWidth===w,w);await frames(q,2);const r=await q.evaluate(CHK);n++;if(r.o.length||(l!=='en'&&/New (look|island)/.test(r.t)))bad.push(l+' '+w+' '+r.o.join(';')+' '+r.t);if(l==='ru'&&w===280||l==='de'&&w===740)await q.screenshot({path:`${OUT}/sheet-new-${l}-${w}.png`});}
         if(q._errs.length)bad.push(l+' '+q._errs[0]);await q.context().close();}}));
       ok(n===55&&!bad.length,'47e clear sheet with a new island AND a new look, 11 languages × 5 screens: everything on screen, nothing cut or overlapping, both pictures drawn inside the sheet',J({n,bad:bad.slice(0,8)}));}
+  }
+
+  // 48) 島全破後，卡片的大按鈕帶你去下一座島（jelly 0.24.0）：以前是「從第 1 間再玩一次」——小朋友剛玩完，最大顆的按鈕卻叫他重來
+  //     a. 真的點：跳到那座島、卡片換成那座島；島上還有房間沒過、暫停中的島都跟以前一樣（go／cont）；全破的島 1～6 每一格照樣能重玩
+  //     b. 去哪一座：石頭路上下一座「開著、還有房間沒過」的島；走到底從頭找；鎖著的不去；全部玩完＝「從第 1 間再玩一次」
+  //     c. 11 種語言 × 280／320／412／740×360，十個島名都放得下（大按鈕在卡片裡、字沒被切、≥44）
+  {
+    const J=o=>JSON.stringify(o),mk=(at,un,open)=>{const FR=v=>({tries:2,wins:1,best:v,fewest:2,replays:0,pops:0}),LR=v=>v?{tries:1,wins:1,best:v,fewest:1,replays:0,loops:3,empty:0,snip:0,spike:0,big:0}:{tries:0,wins:0,best:0,fewest:0,replays:0,loops:0,empty:0,snip:0,spike:0,big:0};
+      const S={},full=id=>!un.includes(id),R={};for(const id of ['fling','wind','door','cookie'])if(full(id))SETS[id].forEach(k=>{R[k]=FR(3);});S['jfgame.fling']=J({v:3,plays:7,sec:300,rooms:R,input:{screen:9,jelly:0,key:0},visits:{}});
+      for(const id of ['pipe','film'])if(full(id))S['jfgame.'+id]=J({v:3,plays:2,sec:60,rooms:Object.fromEntries(SETS[id].map(k=>[k,FR(3)])),input:{screen:4,jelly:0,key:0},visits:{}});
+      for(const id of ['loop','drift','mirror','buddy'])if(full(id))S['jfgame.'+id]=J({v:1,plays:3,sec:90,rooms:[0,1,2,3,4,5].map(()=>LR(3)),input:{touch:5,mouse:2,pen:0}});
+      const all={};for(const id of open||ISLES.filter(i=>i!=='fling'&&i!=='loop'))all[id]=1;const cl={};for(const id of ISLES)if(full(id))cl[id]=1;const got={};for(const k of ['bow','leaf','party','flower','prop','crown','gold'])got[k]=1;
+      S['jfgame.hub']=J({v:1,at,opened:9,pick:[],hops:9,mapN:10,cleared:cl,unlocked:all,got,seen:{...got},hat:'crown'});return S;};
+    {
+      const p=await open(b,{width:390,height:844},'',{seed:mk('fling',ISLES.filter(i=>i!=='fling'),['wind'])});await p.click('#bPlay');await toMapReady(p);
+      const at=()=>p.evaluate(()=>({at:JI.at,flow:JI.flow,isl:document.getElementById('card').dataset.isl,go:document.getElementById('cGo').textContent}));
+      const a=await at();await p.waitForTimeout(500);await p.screenshot({path:`${OUT}/next-island.png`});await p.click('#cGo');await poll(p,()=>JI.flow==='map'&&JI.at==='loop'&&!JI.hop);const b1=await at();
+      await hop(p,'fling');await p.click('#cRooms button:nth-child(1)');const re=await poll(p,()=>JI.cur==='fling'&&JF.room===0&&JF.flow==='play');await p.click('#bMap');await toMapReady(p);const c=await at();
+      ok(a.go==='Loop Island →'&&b1.at==='loop'&&b1.isl==='loop'&&b1.go==='Play room 1'&&!!re&&c.go==='Continue room 1'&&p._errs.length===0,'48a a finished island: the big button hops to the next island (its card shows up, "Play room 1"); finished rooms can still be replayed from their tiles, a paused room still says Continue',J({a,b1,re:!!re,c}));
+      await p.context().close();
+    }
+    {
+      const bad=[],seen=[];for(const [at,un,op,want] of [['fling',['wind','buddy'],null,'Windmill Island →'],['wind',['fling','loop','film'],null,'Jelly Film Island →'],['buddy',['loop','door'],null,'Loop Island →'],['loop',['wind','door','cookie','drift','pipe','mirror','film','buddy'],['wind','door','cookie'],'Windmill Island →'],['cookie',[],null,'Play again from room 1'],['door',['door','loop'],null,'Play room 1']]){
+        const p=await open(b,{width:390,height:844},'',{seed:mk(at,un,op)});await p.click('#bPlay');await toMapReady(p);const g=await p.evaluate(()=>[JI.at,document.getElementById('cGo').textContent]);seen.push(g.join(':'));if(g[0]!==at||g[1]!==want||p._errs.length)bad.push([at,un,g,want]);await p.context().close();}
+      ok(!bad.length&&seen.length===6,'48b which island: the next one along the path that is open and unfinished, wrapping around; everything finished = "Play again from room 1"; an unfinished island keeps "Play room N"',J({bad,seen}));
+    }
+    {
+      let n=0;const bad=[],LL=['en','zh-Hant','zh-Hans','ja','ko','de','fr','es','it','pt-BR','ru'];let li=0;
+      await Promise.all([0,1].map(async()=>{while(li<LL.length){const l=LL[li++],p=await open(b,{width:280,height:653},'?lang='+l,{seed:mk('fling',['loop'])});await p.click('#bPlay');await toMapReady(p);
+        for(const [w,h] of [[280,653],[320,568],[412,915],[740,360]]){await p.setViewportSize({width:w,height:h});await poll(p,w=>innerWidth===w,w);
+          const r=await p.evaluate(ids=>{const go=document.getElementById('cGo'),C=document.getElementById('card').getBoundingClientRect(),nm=k=>JI.i18n.dict[JI.i18n.lang][k],real=go.textContent,o=[];
+            if(real!==nm('loop')+' →')o.push('text '+real);
+            for(const k of ids){go.textContent=nm(k)+' →';const g=go.getBoundingClientRect(),t=document.createRange();t.selectNodeContents(go);const q=t.getBoundingClientRect();if(g.left<C.left+4||g.right>C.right-4||g.height<44||g.bottom>innerHeight||q.left<g.left+4||q.right>g.right-4||q.height>go.clientHeight||go.scrollWidth>go.clientWidth)o.push(k+' '+go.textContent+' '+Math.round(q.width)+'/'+Math.round(g.width));}
+            go.textContent=real;return o;},ISLES);n+=ISLES.length;if(r.length)bad.push(l+' '+w+': '+r.join('; '));}
+        if(p._errs.length)bad.push(l+' errs '+p._errs.join());await p.context().close();}}));
+      ok(n===440&&!bad.length,'48c the island name + arrow fits the big button: 11 languages × 4 screens × 10 names',J({n,bad:bad.slice(0,8)}));
+    }
   }
 
   // 10) 效能（CPU 節流 4 倍、dsf 1）：地圖上（浪花＋英雄在六座島之間跳（0.9.0 起含漂漂島；地圖會捲，目的地不在畫面裡就先 JI.camTo 過去），戴著會轉的螺旋槳帽）；兩種島各畫一次最重的情況

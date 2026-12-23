@@ -3730,7 +3730,7 @@ const lsGet=k=>JFSTORE.get(k);   // 0.17.0：存檔都走 store.js.part（網頁
 const lsSet=(k,v)=>JFSTORE.set(k,v);
 
 // ---- 版本號（正式版自己的版本，跟 GOO BLASTER 的 v0.9.xx 分開；顯示在標題畫面）----
-const BUILD='0.23.0';
+const BUILD='0.24.0';
 // ---- 文字（0.16.0 起 11 種語言；預設英文，永遠不看系統語言自動切換——GOO BLASTER 踩過：自動偵測害使用者的手機連開三版中文）----
 //   每種語言的 key 一定跟 en 一樣多（測試 41a 會數）；{0} {1} 是數字或名字，翻譯可以換位置但不能少。俄文避開數字的變格（用「名詞：數字」）
 const L={
@@ -4472,6 +4472,8 @@ function award(n){const got=[];
   if(got.length)saveH();return got;}
 // 去哪裡拿星星：開著的島裡，還沒拿到的星星最多的那座
 function bestStarIsle(){let best=null,gap=-1;for(const id of ORDER){if(locked(id))continue;const g=maxOf(id)-starsOf(id);if(g>gap){gap=g;best=id;}}return best||'fling';}
+// 沿著石頭路往後找（走到底從頭找）：開著、而且還有房間沒過的島
+function nextIsle(){const i=ORDER.indexOf(at);for(let k=1;k<ORDER.length;k++){const id=ORDER[(i+k)%ORDER.length];if(!locked(id)&&!allWon(id))return id;}return null;}
 function card(){
   const I=IS[at],c=$('card');c.dataset.isl=at;
   $('cName').textContent=T(at);$('cHow').textContent=T('how'+at[0].toUpperCase()+at.slice(1));
@@ -4493,7 +4495,8 @@ function card(){
     btn.setAttribute('aria-label',T('roomN',i+1)+' · '+I.name(i)+' · '+T('stars',best,3));
     btn.onclick=()=>enter(at,i,I.won(i));box.append(btn);}
   if(I.flow==='paused'){go.textContent=T('cont',I.room+1);go.onclick=()=>enter(at,'resume');}
-  else if(nx<0){go.textContent=T('again');go.onclick=()=>enter(at,0,true);}
+  else if(nx<0){const to=nextIsle();   // 0.24.0：這座島全破了 → 大按鈕帶你去下一座還沒玩完的島（想重玩，下面 1～6 每一格都按得到）；開著的都玩完了才是「從第 1 間再玩一次」
+    if(to){go.textContent=T(to)+' →';go.onclick=()=>hopTo(to);}else{go.textContent=T('again');go.onclick=()=>enter(at,0,true);}}
   else{go.textContent=T('go',nx+1);go.onclick=()=>enter(at,nx,false);}
   notesText();
 }
