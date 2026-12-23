@@ -1,4 +1,4 @@
-# 果凍彈彈：可以上架了嗎？（2026-12-22）
+# 果凍彈彈：可以上架了嗎？（2026-12-22，12-23 更新）
 
 負責人問：「遊戲做到什麼程度可以上架賺錢？如果可以就停下來告訴我，不行就繼續運作。」
 
@@ -12,15 +12,16 @@
 | 2 | 11 種語言版面不破、漏翻抓得到 | ✅ | — |
 | 3 | 進度不會不見：App 裡存進原生儲存 | ✅ 0.17.0、0.18.2；Android 16、12 模擬器上真的刪掉 localStorage，星星救回來了 | 團隊 |
 | 4 | Android 外殼：自己的 appId、名字、圖示、返回鍵 | 🔨 `native-jelly/` 做好了：返回鍵 0.18.0、全螢幕、不要任何權限；appId 暫定、圖示是草稿 | 團隊（appId 要負責人點頭） |
-| 5 | 安裝檔（APK／AAB）建得出來，而且裡面的遊戲＝repo 那一份 | ✅ 測試用 APK 由 GitHub Actions 自動建（逐位元組相同）；❌ 正式簽章的 AAB 還沒做 | 團隊；正式簽章要負責人的金鑰 |
+| 5 | 安裝檔（APK／AAB）建得出來，而且裡面的遊戲＝repo 那一份 | ✅ 測試用 APK、沒簽名的正式版 AAB 都由 GitHub Actions 自動建（逐位元組相同）；正式版用丟棄的金鑰簽過、裝到 Android 16 玩過。只差負責人用自己的金鑰簽名（`native-jelly/tools/sign-release.ps1`，在 Windows 上驗過） | 負責人（約 10 分鐘） |
 | 6 | 真手機玩過：聲音、存檔、順不順、關掉再開 | ❌ 模擬器過了，真手機還沒 | 負責人（約 15 分鐘，安裝檔已經有了） |
 | 7 | 小孩試玩：第 1 間、手牽手島第 2 間會不會卡住 | ❌ 從來沒有 | 負責人 |
-| 8 | 隱私政策寫到這款遊戲 | 📝 草稿在 `04-store-draft.md`，還沒公開 | 團隊寫，負責人看過 |
-| 9 | 商店素材：圖示、主圖、截圖、介紹文字 | 📝 草稿都有了：`04-store-draft.md`、`store/` | 負責人看過再定稿 |
+| 8 | 隱私政策寫到這款遊戲，商店頁和 App 裡都看得到 | 📝 網頁 `jelly/privacy.html` 寫好、還沒公開；遊戲裡 0.20.0 加好了（齒輪 → 隱私，11 種語言） | 負責人看過，同意公開 |
+| 9 | 商店素材：圖示、主圖、截圖（手機、平板、摺疊機）、介紹文字 | 📝 草稿都有了：`04-store-draft.md`、`store/` | 負責人看過再定稿 |
 | 10 | 英文名沒有撞名 | ✅ 0.18.1 改名「Wobble Isles」（負責人 12/22 決定），沒查到同名遊戲（見下面「撞名」） | 送審前負責人在兩個商店各搜尋一次；要更保險就做正式商標檢索 |
 | 11 | Play Console：帳號、簽章金鑰、兒童類問卷、資料安全表 | ❌ | 負責人（金鑰和帳號只能本人處理） |
 | 12 | 封閉測試：至少 12 位測試者、連續 14 天 | ❌ 2023/11/13 之後開的個人帳號才需要；組織帳號不用 | 負責人找人 |
 
+- **負責人照著做的步驟：[`05-owner-guide.md`](05-owner-guide.md)**（15 分鐘試玩單、開帳號、簽名、上傳、送審）。
 - 第 12 項最花時間，而且急不來：就算今天全部做完，個人帳號最快也要兩週多以後才能公開販售。**越早找 12 位測試者越好。**
 - 新 App 從 2026/8/31 起要以 Android 16（API 36）為目標；舊外殼當初就是用 SDK 36 建的，新外殼照做。
 
@@ -35,8 +36,22 @@
 2. **Android 用新的 appId**：建議 `com.demjastudio.wobbleisles`（跟著改名換好了）。上架之後就不能再改。
 3. **9 種新語言沒有母語者審過**：建議第一版先只上英文＋繁體中文，或找人審（花錢）。
 
+4. **個人帳號還是組織帳號**：賣付費 App，帳號的完整地址會公開在商店頁（個人帳號＝住家地址）。有登記公司就用組織帳號，也不用 12 人測試。
+
+## 12/23 查到的 Play 規定
+團隊讀不到 `support.google.com` 原文，標「摘要」的只看到搜尋摘要；`developer.android.com` 是讀原文。
+| 規定 | 對我們的影響 | 出處 |
+|---|---|---|
+| 就算什麼都不蒐集，商店頁和 App 裡都要有隱私政策，資料安全表也要填 | 0.20.0 做了遊戲裡那一頁 | [10144311](https://support.google.com/googleplay/android-developer/answer/10144311?hl=en)（摘要） |
+| 付費 App：內部測試免費裝，封閉／開放測試的人要先購買 | 用促銷代碼（一季 500 組）；能不能用在封閉測試，官方頁沒寫 | [9845334](https://support.google.com/googleplay/android-developer/answer/9845334?hl=en)、[6321495](https://support.google.com/googleplay/android-developer/answer/6321495?hl=en)（摘要） |
+| 曾經免費提供就不能改成付費，要換新的 App 代號 | **測試時也不要設成免費** | [6334373](https://support.google.com/googleplay/android-developer/answer/6334373?hl=en)（摘要） |
+| 有營利的帳號，付款資料的完整地址公開顯示 | 帳號類型要先決定 | [13634081](https://support.google.com/googleplay/android-developer/answer/13634081?hl=en)（摘要） |
+| AAB 先用上傳金鑰簽，再由 Play App Signing 處理；用 `jarsigner` 簽 | 簽名腳本照做 | [app-signing](https://developer.android.com/studio/publish/app-signing)、[building-cmdline](https://developer.android.com/build/building-cmdline)（原文） |
+| 沒有原生程式庫就符合 16 KB 分頁（2027/2/1 起強制） | 每次建置都檢查 AAB 裡沒有 `.so` | [page-sizes](https://developer.android.com/guide/practices/page-sizes)（原文） |
+| 2027 年 4 月起遊戲送出要附至少 3 張摺疊機截圖；8 月起要目標 API 37、大螢幕鋪滿 | 截圖做好了；大螢幕每次建置都在模擬器上驗 | [games](https://developer.android.com/blog/posts/elevating-game-quality-foldables-large-screens-google-play)、[截圖規格](https://developer.android.com/google/play/requirements/screenshots-android-cli)（原文） |
+
 ## 順序
-✅ 0.16.1（點島不再卡）→ ✅ 0.17.0 原生存檔 → ✅ 0.18.0 返回鍵＋測試安裝檔 → ✅ 0.18.1 改名 Wobble Isles、0.18.2 開機很慢也看得到星星 → ✅ 0.19.0 漂漂島重做（負責人回饋） → **負責人真機＋小孩試玩（現在在這裡）** → 修 → 隱私政策＋商店素材定稿 → 封閉測試 14 天 → 送審。
+✅ 0.16.1（點島不再卡）→ ✅ 0.17.0 原生存檔 → ✅ 0.18.0 返回鍵＋測試安裝檔 → ✅ 0.18.1 改名 Wobble Isles、0.18.2 開機很慢也看得到星星 → ✅ 0.19.0 漂漂島重做（負責人回饋） → ✅ 0.20.0 隱私頁、正式版 AAB、平板與摺疊機 → **負責人真機＋小孩試玩、開帳號（現在在這裡）** → 修 → 隱私政策＋商店素材定稿 → 封閉測試 14 天 → 送審。
 
 規定出處：[封閉測試 12 人 14 天](https://support.google.com/googleplay/android-developer/answer/14151465)、[目標 API 等級](https://support.google.com/googleplay/android-developer/answer/11926878)、[兒童與家庭類規定](https://support.google.com/googleplay/android-developer/answer/9893335)。兒童類規定對「付費下載」有沒有額外要求還沒查到，送審前要再讀一次原文。
 
