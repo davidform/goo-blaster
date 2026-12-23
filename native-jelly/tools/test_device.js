@@ -31,10 +31,12 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
     await p.evaluate(()=>{window.__tap=[];if(!window.__tapOn){window.__tapOn=1;for(const t of ['pointerdown','pointercancel','click'])addEventListener(t,e=>__tap.push([t,Math.round(e.clientX),Math.round(e.clientY),e.target.id||e.target.tagName]),true);}});
     const o=await inset(),x=Math.round(r.x*r.d+o.x),y=Math.round(r.y*r.d+o.y);await sh(`input tap ${x} ${y}`);await sleep(1500);lastTap={x,y,d:r.d,inset:o,focus:(await sh('dumpsys window | grep mCurrentFocus')).slice(0,160),got:await p.evaluate(()=>window.__tap),errs};};
   // WebView 在螢幕上的左上角（避開瀏海時不是 0,0）
-  const inset=async()=>{const x=await sh(`uiautomator dump /sdcard/u.xml >/dev/null 2>&1; cat /sdcard/u.xml`);const m=/class="android\.webkit\.WebView"[^>]*bounds="\[(\d+),(\d+)\]/.exec(x);return m?{x:+m[1],y:+m[2]}:{x:0,y:0};};
+  // 別的 App（多半是模擬器的手機桌面）「沒有回應」的訊息會蓋在畫面中間、把點擊吃掉（2026-12-23 截圖抓到）→ 按「Wait」關掉、印出來。我們自己的不關：第 10 項會紅
+  const inset=async()=>{let x='';for(let i=0;i<5;i++){x=await sh(`uiautomator dump /sdcard/u.xml >/dev/null 2>&1; cat /sdcard/u.xml`);const q=/text="([^"]*isn.{1,6}t responding)"/.exec(x),w=/text="Wait"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]/.exec(x);
+      if(!q||!w||q[1].includes(cfg.appName))break;console.log('   (closed a message from another app: '+q[1]+')');await sh(`input tap ${(+w[1]+ +w[3])>>1} ${(+w[2]+ +w[4])>>1}`);await sleep(1500);}const m=/class="android\.webkit\.WebView"[^>]*bounds="\[(\d+),(\d+)\]/.exec(x);return m?{x:+m[1],y:+m[2]}:{x:0,y:0};};
   await sh('settings put secure immersive_mode_confirmations confirmed');   // 系統第一次進全螢幕會蓋一張「怎麼離開全螢幕」的說明（每支手機一次），會把第一下點擊吃掉
   await sh('cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural');await sleep(6000);   // 手勢導覽要在開 App 之前切：Android 12 中途切換會把整個畫面重建
-  await sh(`pm uninstall ${APP}`);execFileSync('adb',['install','-r',APK],{stdio:'inherit'});
+  await sh('logcat -c');await sh(`pm uninstall ${APP}`);execFileSync('adb',['install','-r',APK],{stdio:'inherit'});
   const pk=await sh(`dumpsys package ${APP}`);
   ok(pk.includes('versionName='+BUILD)&&/targetSdk=36/.test(pk),'2 installed: version name is the game version, target API 36',{v:/versionName=\S+/.exec(pk),c:/versionCode=\S+ .*targetSdk=\d+/.exec(pk)});
   const perm=[...new Set((/requested permissions:([\s\S]*?)(?:install permissions|User 0)/.exec(pk)||['',''])[1].match(/[\w.]+\.[A-Z_]+/g)||[])];
@@ -92,6 +94,7 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
   adb(`am start -W -n ${APP}/.MainActivity`);const a4=await until(v=>v.on>0,10000);await sleep(1000);adb('input keyevent 3');const a5=await until(v=>v.on===0,15000);
   ok(a0.on===0&&a1.on>0&&a2.on===0&&a3.on===0&&a3.pid===a1.pid,'9b no tool attached: music plays on the map and stops after leaving with the back button',{a0,a1,a2,a3});
   ok(a4.on>0&&a4.pid===a1.pid&&a5.on===0,'9b opened again: the music comes back; leaving with the home button stops it too',{a4,a5});
+  const crash=adb(`logcat -d | grep -E "ANR in ${APP}|Process: ${APP}" | tail -6 || true`);ok(!crash,'10 the system log has no crash and no "not responding" from this app',crash);
   ok(errs.length===0&&ext.length===0,'10 no page errors, no request leaves the device',{errs,ext});
   fs.writeFileSync(path.join(OUT,'result.json'),JSON.stringify({BUILD,sha:sha(html),fail,...info},null,1));console.log(JSON.stringify(info));
   console.log(fail?fail+' failed':'all passed');process.exit(fail?1:0);

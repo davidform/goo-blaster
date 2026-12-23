@@ -9,6 +9,9 @@
 | `android-src/MainActivity.java` | 全螢幕，邊緣滑第一下只叫出導覽列，孩子拉彈弓不會誤觸「返回」 |
 | `update.html` | 手機的瀏覽器核心太舊、畫不出遊戲時顯示的「請更新」 |
 | `icon/`、`tools/make_icons.js` | 圖示草稿，用遊戲裡的英雄畫的 |
+| `tools/test_screens.js` | 平板、摺疊機打開／合起來、系統字體調大：畫面鋪滿、玩到一半不會重開 |
+| `tools/test_release.js` | 正式版 AAB：內容、權限、除錯關閉；用當場產生的測試金鑰拆成安裝檔裝起來玩 |
+| `tools/sign-release.ps1` | **負責人自己用**：在 Windows 上做上傳金鑰、簽 AAB（步驟在 `design/jelly-fling/05-owner-guide.md`） |
 | `tools/test_device.js` | 在真的 Android 上裝、玩一間、按返回鍵、清掉 localStorage 再打開（只能用在測試機） |
 
 ## 建測試安裝檔
@@ -20,5 +23,5 @@ cd native-jelly && npm ci && node prepare.js && cd android && ./gradlew assemble
 ```
 
 ## 這裡刻意沒有的
-- **正式簽章、AAB、送審**：金鑰只能由負責人保管，不進 repo、不進 GitHub。
+- **正式簽章、送審**：金鑰只能由負責人保管，不進 repo、不進 GitHub。GitHub 只建沒簽名的 AAB（Artifacts 的 `wobble-isles-unsigned-aab`）。
 - 測試安裝檔用的是當次自動產生的測試金鑰，跟正式版不能互相更新；測試機裝正式版之前要先移除。

@@ -20,7 +20,9 @@ let fail=0;const ok=(c,n,i)=>{console.log(c?'PASS':'FAIL',n,JSON.stringify(i));i
   sh('settings put secure immersive_mode_confirmations confirmed');sh(`pm uninstall ${APP} || true`);adb('install',T+'/universal.apk');fs.rmSync(T,{recursive:true,force:true});adb('logcat','-c');
   // 畫面上的字和位置：WebView 會把網頁內容告訴無障礙服務（TalkBack 用的同一份）
   const ui=()=>{sh('uiautomator dump /sdcard/u.xml >/dev/null 2>&1 || true');const x=sh('cat /sdcard/u.xml');return [...x.matchAll(/<node[^>]*>/g)].map(m=>{const g=k=>(new RegExp(' '+k+'="([^"]*)"').exec(m[0])||[])[1]||'',b=/\[(\d+),(\d+)\]\[(\d+),(\d+)\]/.exec(g('bounds'));return {t:(g('text')||g('content-desc')),c:g('class'),b:b?b.slice(1).map(Number):[0,0,0,0]};}).filter(n=>n.t);};
-  const see=async(re,ms)=>{const t=Date.now();for(;;){const n=ui().find(n=>re.test(n.t)&&n.b[2]>n.b[0]);if(n)return n;if(Date.now()-t>(ms||30000))return null;await sleep(700);}};
+  // 別的 App（多半是模擬器的手機桌面）「沒有回應」的訊息會蓋住畫面 → 按「Wait」關掉、印出來；我們自己的不關
+  const see=async(re,ms)=>{const t=Date.now();for(;;){const L=ui(),q=L.find(n=>/isn.{1,6}t responding/.test(n.t)&&!n.t.includes('Wobble Isles')),w=q&&L.find(n=>n.t==='Wait');if(w){console.log('   (closed a message from another app: '+q.t+')');tap(w);await sleep(1500);continue;}
+    const n=L.find(n=>re.test(n.t)&&n.b[2]>n.b[0]);if(n)return n;if(Date.now()-t>(ms||30000))return null;await sleep(700);}};
   const tap=n=>sh(`input tap ${(n.b[0]+n.b[2])>>1} ${(n.b[1]+n.b[3])>>1}`),shot=n=>fs.writeFileSync(path.join(OUT,n+'.png'),execFileSync('adb',['exec-out','screencap','-p'],{maxBuffer:1<<27}));
   const pid=()=>sh(`pidof ${APP} || true`).split(' ')[0],playing=()=>{const p=pid();return p?sh('dumpsys audio').split('\n').filter(l=>/AudioPlaybackConfiguration/.test(l)&&l.includes('/'+p+' ')&&/state:started/.test(l)).length:0;};
   const front=()=>sh('dumpsys activity activities | grep -E "ResumedActivity" || true').includes(APP+'/');
@@ -31,6 +33,6 @@ let fail=0;const ok=(c,n,i)=>{console.log(c?'PASS':'FAIL',n,JSON.stringify(i));i
   // 設定 → 隱私：Play 規定在 App 裡也看得到
   const gear=await see(/^Settings$/);if(gear)tap(gear);const pv=await see(/^Privacy$/);if(pv)tap(pv);const txt=await see(/collects nothing/);await sleep(500);shot('r4-privacy');ok(!!gear&&!!pv&&!!txt,'settings → Privacy: the policy can be read inside the app',{gear:!!gear,pv:!!pv,txt:txt&&txt.t});
   const dbg=sh('cat /proc/net/unix | grep -o "webview_devtools_remote_[0-9]*" | sort -u || true'),ra=(()=>{try{return sh(`run-as ${APP} ls 2>&1 || true`);}catch(e){return String(e.message);}})();const me=pid(),sys=sh('getprop ro.build.type');ok(sys==='user'&&!!me&&!dbg.split(/\s+/).includes('webview_devtools_remote_'+me)&&/not debuggable/.test(ra),'on a normal (user build) Android, the release app cannot be opened by debugging tools',{sys,me,dbg,ra:ra.slice(0,80)});
-  sh(`am force-stop ${APP}`);sh(`am start -W -n ${APP}/.MainActivity`);const again=await see(/^Play$/,60000);const crash=sh(`logcat -d | grep -E "FATAL EXCEPTION|ANR in ${APP}" | tail -4 || true`);ok(!!again&&!crash,'closed and opened again; no crash in the system log',{again:!!again,crash});
+  sh(`am force-stop ${APP}`);sh(`am start -W -n ${APP}/.MainActivity`);const again=await see(/^Play$/,60000);const crash=sh(`logcat -d | grep -E "ANR in ${APP}|Process: ${APP}" | tail -4 || true`);ok(!!again&&!crash,'closed and opened again; no crash in the system log',{again:!!again,crash});
   console.log(fail?fail+' failed':'all passed');process.exit(fail?1:0);
 })().catch(e=>{console.error(e);try{fs.writeFileSync(path.join(OUT,'last.png'),execFileSync('adb',['exec-out','screencap','-p'],{maxBuffer:1<<27}));}catch(x){}process.exit(2);});

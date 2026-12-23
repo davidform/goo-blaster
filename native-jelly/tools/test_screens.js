@@ -6,9 +6,10 @@ const APP=require('../capacitor.config.json').appId,APK=path.resolve(process.arg
 const adb=(...a)=>execFileSync('adb',a,{timeout:90000,maxBuffer:1<<26}).toString().trim(),sh=c=>adb('shell',c),sleep=t=>new Promise(r=>setTimeout(r,t));
 let fail=0;const ok=(c,n,i)=>{console.log(c?'PASS':'FAIL',n,JSON.stringify(i));if(!c)fail++;};
 const lim=(q,ms,w)=>{let t;return Promise.race([q,new Promise((_,no)=>{t=setTimeout(()=>no(new Error('stuck: '+w)),ms);})]).finally(()=>clearTimeout(t));};
-const SIZES=[['phone',null,null],['tablet-portrait','1600x2560',320],['tablet-landscape','2560x1600',320],['fold-open','2076x2152',390],['fold-open-turned','2152x2076',390],['fold-closed','1080x2424',420]];
+const SIZES=[['phone',null,null],['tablet-portrait','1600x2560',320],['tablet-landscape','2560x1600',320],['fold-open','2076x2152',390],['fold-open-turned','2152x2076',390],['fold-closed','1080x2424',420],
+  ['fold-open-2','2076x2152',390],['fold-closed-2','1080x2424',420]];   // 摺疊機多開合一次：密度每次都變
 (async()=>{
-  const errs=[];sh('settings put secure immersive_mode_confirmations confirmed');sh(`pm uninstall ${APP} || true`);adb('install','-r',APK);
+  const errs=[];sh('settings put secure immersive_mode_confirmations confirmed');sh('logcat -c');sh(`pm uninstall ${APP} || true`);adb('install','-r',APK);
   const open=async()=>{sh(`am start -W -n ${APP}/.MainActivity`);const [d]=await _android.devices();d.setDefaultTimeout(60000);const v=await lim(d.webView({pkg:APP}),60000,'web view'),p=await lim(v.page(),60000,'page');p.on('pageerror',e=>errs.push(String(e)));
     for(let i=0;i<300&&!await p.evaluate(()=>!!window.JI&&!!window.JFSTORE).catch(()=>false);i++)await sleep(100);return {d,p};};
   const wait=async(p,f,a,ms)=>{const t=Date.now();for(;;){const v=await lim(p.evaluate(f,a),30000,String(f).slice(0,60)).catch(()=>null);if(v)return v;if(Date.now()-t>(ms||20000))return null;await sleep(100);}};
@@ -18,14 +19,14 @@ const SIZES=[['phone',null,null],['tablet-portrait','1600x2560',320],['tablet-la
     const c=[...document.querySelectorAll('canvas')].filter(x=>x.offsetParent!==null||getComputedStyle(x).position==='fixed').map(x=>x.getBoundingClientRect()).filter(r=>r.width>=W-1&&r.height>=H-1).length;
     return {W,H,dpr:devicePixelRatio,flow:JI.flow,cur:JI.cur,key:window.JF&&JF.key,full:c>0,bad};}),30000,'look');
   let {d,p}=await open();await p.evaluate(()=>document.getElementById('bPlay').click());await wait(p,()=>JI.flow==='map');
-  await p.evaluate(()=>{window.__mark=1;JI.enter('fling',0);});await wait(p,()=>JI.flow==='isle'&&JF.state.mode==='stuck');const R=[];
+  await p.evaluate(()=>{window.__mark=1;window.__sz=[];addEventListener('resize',()=>__sz.push([innerWidth,innerHeight,+devicePixelRatio.toFixed(3)]));JI.enter('fling',0);});await wait(p,()=>JI.flow==='isle'&&JF.state.mode==='stuck');const R=[];
   for(const [n,size,dpi] of SIZES){
-    if(size){sh('wm size '+size);sh('wm density '+dpi);}await sleep(6000);
+    await p.evaluate(()=>{window.__sz=[];}).catch(()=>{});if(size){sh('wm size '+size);sh('wm density '+dpi);}await sleep(6000);
     const alive=await wait(p,()=>window.__mark===1&&JI.flow==='isle',null,8000);   // 記號還在＝同一頁，沒有整個重開
     const px=size?size.split('x').map(Number):/(\d+)x(\d+)/.exec(sh('wm size')).slice(1).map(Number);let room={bad:['page gone']},map={bad:['page gone']};
     if(alive){room=await look(p);shot(`${n}-room`);await p.evaluate(()=>JI.toMap());await wait(p,()=>JI.flow==='map');await sleep(1500);map=await look(p);shot(`${n}-map`);await p.evaluate(()=>JI.enter('fling',0));await wait(p,()=>JI.flow==='isle');}
     const cover=room.W?[room.W*room.dpr/px[0],room.H*room.dpr/px[1]].map(x=>+x.toFixed(3)):null;R.push({n,alive:!!alive,cover});
-    ok(!!alive&&room.key==='r1'&&room.full&&map.full&&!room.bad.length&&!map.bad.length&&cover[0]>0.97&&cover[1]>0.93,`screen "${n}": still in the same room after the change, fills the whole window, every button on screen and big enough`,{alive:!!alive,cover,room,map});
+    ok(!!alive&&room.key==='r1'&&room.full&&map.full&&!room.bad.length&&!map.bad.length&&cover[0]>0.97&&cover[1]>0.93&&cover[0]<1.01&&cover[1]<1.01,`screen "${n}": still in the same room after the change, fills exactly the whole window, every button on screen and big enough`,{alive:!!alive,cover,room,map,sizes:alive?await p.evaluate(()=>window.__sz):null});
     if(!alive){try{await d.close();}catch(e){}({d,p}=await open());if(await p.evaluate(()=>JI.flow)==='title'){await wait(p,()=>!document.getElementById('bPlay').disabled);await p.evaluate(()=>document.getElementById('bPlay').click());await wait(p,()=>JI.flow==='map');}await p.evaluate(()=>{window.__mark=1;JI.enter('fling',0);});await wait(p,()=>JI.flow==='isle');}
   }
   sh('wm size reset');sh('wm density reset');await sleep(3000);
@@ -35,5 +36,5 @@ const SIZES=[['phone',null,null],['tablet-portrait','1600x2560',320],['tablet-la
   await d.close();sh(`am force-stop ${APP}`);({d,p}=await open());await wait(p,()=>!document.getElementById('bPlay').disabled);const z1=await zoom(p);await sleep(1500);shot('font130-title');
   await p.evaluate(()=>document.getElementById('bPlay').click());await wait(p,()=>JI.flow==='map');await sleep(1500);const big=await look(p);shot('font130-map');sh('settings put system font_scale 1.0');
   ok(Math.abs(z0-1)<0.03&&!!live&&Math.abs(zl-1)<0.03&&Math.abs(z1-1)<0.03&&!big.bad.length,'system font size 130%, changed while playing and after a cold start: still in the room, the game keeps its own text size, nothing runs off the screen',{normal:z0,live:!!live,liveZoom:zl,at130:z1,bad:big.bad});
-  ok(!errs.length,'no page errors',errs);await d.close();console.log(fail?fail+' failed':'all passed');process.exit(fail?1:0);
+  const crash=sh(`logcat -d | grep -E "ANR in ${APP}|Process: ${APP}" | tail -6 || true`);ok(!errs.length&&!crash,'no page errors, no crash and no "not responding" in the system log',{errs,crash});await d.close();console.log(fail?fail+' failed':'all passed');process.exit(fail?1:0);
 })().catch(e=>{console.error(e);try{sh('wm size reset');sh('wm density reset');sh('settings put system font_scale 1.0');}catch(x){}process.exit(2);});

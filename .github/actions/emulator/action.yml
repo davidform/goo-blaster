@@ -18,5 +18,10 @@ runs:
         emulator -list-avds; emulator -accel-check || true; df -h / | tail -1
         nohup emulator -avd t -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 4096 -cores 4 > emulator.log 2>&1 &
         timeout 120 adb wait-for-device || { cat emulator.log; exit 1; }
-        timeout 420 adb shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -80 emulator.log; exit 1; }
+        # 開機途中連線會斷一兩次（使用者版系統的 adbd 會重啟）：斷了就再問，總共最多等 420 秒
+        for i in $(seq 210); do [ "$(timeout 20 adb shell getprop sys.boot_completed 2>&1 | tr -d '\r')" = 1 ] && break; sleep 2; done
+        [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] || { adb devices; tail -80 emulator.log; exit 1; }
+        # 模擬器剛開機很忙，手機桌面自己會「沒有回應」，跳出來的訊息蓋住畫面中間、把測試的點擊吃掉（2026-12-23 截圖抓到）→ 不要顯示。改完要有一次設定變動才會生效，所以切一下深色模式
+        # 我們自己的 App 有沒有當掉，各支測試看系統紀錄，不靠這個訊息
+        adb shell settings put global hide_error_dialogs 1; adb shell cmd uimode night yes; adb shell cmd uimode night no
         adb shell input keyevent 82; adb shell getprop ro.build.version.release
