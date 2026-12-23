@@ -8,7 +8,8 @@
 - `const BUILD` 在 `jelly/hub.js.part`。
 
 ## 三輪測試（遊戲改動必跑；效能單獨跑）
-- **第一輪**：在 `jelly/` 裡兩支同時跑：
+- **第一輪（0.22.0 起）**：把 `jelly/` 複製到 scratch，`python3 jelly/tools/ops/split.py <副本> 4`：照節拆開、排隊跑，約 25 分鐘；檢查一項都沒少，只有效能（第 10 節）要另外單獨跑。
+  改完一處先只跑相關的節：`split.py <副本> 3 e 29 36`。整支跑的老方法：在 `jelly/` 裡兩支同時跑：
   `SKIP_PERF=1 node tools/test_islands.js <輸出夾>` 與 `node tools/test_edge.js <輸出夾>`。0.18.2 時是 islands 631、edge 338 項；0.19.0 是 islands 637、edge 340；0.20.0 是 islands 641、edge 340。
 - **第二輪**：針對改動自己寫破壞測試（mutation）：在 scratch 副本故意弄壞一處，只跑相關的節，要看到紅；同批一定放一份沒改的對照組。
   加手機實點：Playwright `devices['Pixel 7']`（視窗高 839，點超過的座標等於沒點）。附截圖。

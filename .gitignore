@@ -25,3 +25,5 @@ docs/
 
 # 只跑部分測試節時產生的暫存檔（jelly/tools/ops/only.js）
 jelly/tools/_only*.js
+# 照節拆開跑測試的記錄（jelly/tools/ops/split.py）
+jelly/sp/
