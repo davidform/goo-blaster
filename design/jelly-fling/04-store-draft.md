@@ -1,10 +1,10 @@
 # 果凍彈彈：隱私政策與商店資料草稿（2026-12-22）
 
-**全部是草稿，還沒公開、沒送出。** 負責人看過之後：隱私政策放上公開網址，其餘貼進 Play Console。
+**商店文案、問卷、圖都是草稿，還沒送出**，負責人看過之後貼進 Play Console。隱私權網頁 12/23 已公開。
 聯絡信箱沿用 GOO BLASTER 隱私政策上已經公開的那一個。
 
 ## 1、2. 隱私政策（英文＋繁體中文）
-正本是 [`jelly/privacy.html`](../../jelly/privacy.html)（同一頁兩種語言），**還沒公開**：負責人看過同意，這一版推上 `main` 之後，網址才會是 `https://davidform.github.io/goo-blaster/jelly/privacy.html`。公開那天把頁面上的日期改成當天。
+正本是 [`jelly/privacy.html`](../../jelly/privacy.html)（同一頁兩種語言），負責人 12/23 同意公開：<https://davidform.github.io/goo-blaster/jelly/privacy.html>。以後內容有改，頁面上的日期也要改。
 遊戲裡也看得到（0.20.0，齒輪 → 隱私，11 種語言，只有文字、沒有對外連結）。
 
 每一句都對過程式（2026-12-22）：原始碼沒有任何連網呼叫；安裝檔在 Android 16 模擬器上列出的權限只有 App 自己內部用的一個（`DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`）；存檔的鍵是 `jfgame.*`。

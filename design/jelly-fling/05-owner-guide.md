@@ -47,7 +47,6 @@
 | **App 的永久代號** | `com.demjastudio.wobbleisles` | 上架後永遠不能改 |
 | **第一版語言** | 只上英文＋繁體中文的商店頁 | 另外 9 種語言沒有母語者看過。遊戲裡的 11 種語言可以留著 |
 | **目標年齡** | 小孩試玩後再決定要不要勾「5 歲以下」 | 遊戲做給小孩玩，要照實選 13 歲以下的年齡層，並遵守兒童類規定 |
-| **隱私權政策** | 公開 `jelly/privacy.html` | 商店和 App 裡都要有。上面會公開聯絡信箱 davidformbz@gmail.com |
 
 ## 3. 開帳號（約 30 分鐘，另外等 Google 審核身分）
 1. 到 <https://play.google.com/console> 用你要長期使用的 Google 帳號登入。**先開兩步驟驗證。**
@@ -80,7 +79,7 @@ powershell -ExecutionPolicy Bypass -File .\sign-release.ps1 -Aab .\wobble-isles-
 3. 加自己的 email 當測試者，用連結裝到手機，再玩一次第 1 間。
 
 ## 5. 填資料、封閉測試、送審
-1. 問卷和商店文字照 [`04-store-draft.md`](04-store-draft.md) 填；圖在 [`store/`](store/)。隱私權政策網址填 `https://davidform.github.io/goo-blaster/jelly/privacy.html`（你同意公開後才會有）。
+1. 問卷和商店文字照 [`04-store-draft.md`](04-store-draft.md) 填；圖在 [`store/`](store/)。隱私權政策網址填 `https://davidform.github.io/goo-blaster/jelly/privacy.html`（12/23 已公開）。
 2. 定價 US$2.99，選要賣的國家。
 3. **個人帳號才要**：封閉測試，至少 12 人加入並連續待滿 14 天（⚠ 摘要，[官方頁](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en)）。建議找 15 人，中途有人退出也還夠。
    - 付費 App 的封閉測試者**要先購買**。可以在 Play Console 產生促銷代碼送他們免費拿（一季最多 500 組，[官方頁](https://support.google.com/googleplay/android-developer/answer/6321495?hl=en)）。
