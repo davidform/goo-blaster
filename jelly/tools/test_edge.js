@@ -45,6 +45,9 @@ async function toggleLang(p,from){const cur=await p.evaluate(()=>document.docume
 async function hop(p,id){if(await p.evaluate(()=>JI.at)===id)return true;
   await p.evaluate(([id,IV])=>{if(!new Function('id','return ('+IV+')(id)')(id))JI.camTo(id);},[id,INVIEW.toString()]);
   await p.click(BTN[id]);return poll(p,id=>JI.flow==='map'&&JI.at===id,id,4000);}
+// 0.21.0 失敗面板（碰到刺、次數用完、星星沒拿齊）：不會自己重來。failed＝等它跳出來、按鈕能按了，回傳標題／提示／原因；retry＝再按「重新開始」
+const failed=(p,ms)=>poll(p,()=>{const g=i=>document.getElementById(i),f=g('fail');return !f.classList.contains('hide')&&!g('fAgain').disabled&&{t:g('fTitle').textContent,i:g('fInfo').textContent,why:JF.lost||GL.lost};},null,ms||8000);
+const retry=async(p,ms)=>{const r=await failed(p,ms);if(r){await p.click('#fAgain');await poll(p,()=>document.getElementById('fail').classList.contains('hide'));}return r;};
 const waitRest=p=>poll(p,()=>JF.state.mode!=='fly',null,12000);
 async function flingRoom(p,key){for(const [a,pw] of ROUTES[key]){await poll(p,()=>JF.state.mode==='stuck');if(!await p.evaluate(([a,pw])=>JF.shoot(a,pw),[a,pw]))return false;await waitRest(p);}
   return poll(p,()=>JF.flow==='won'&&!document.getElementById('sheet').classList.contains('hide'),null,4000);}
@@ -428,7 +431,7 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
     const L=()=>p.evaluate(()=>({n:JF.state.launches,t:document.getElementById('hStatus').textContent,out:JF.out}));
     const tiny=async k=>{for(let i=0;i<k;i++){await poll(p,()=>JF.state.mode==='stuck');await p.evaluate(()=>JF.shoot(270,0.12));await waitRest(p);}};
     await tiny(3);await p.click('#bRestart');await poll(p,()=>JF.state.launches===0);const r1=await L();
-    await tiny(2);await p.evaluate(()=>JF.shoot(180,0.7));await poll(p,()=>JF.state.launches===0&&JF.state.mode==='stuck',null,6000);const r2=await L();const pops=await p.evaluate(()=>JF.stats().rooms.r4.pops);
+    await tiny(2);await p.evaluate(()=>JF.shoot(180,0.7));await retry(p);await poll(p,()=>JF.state.launches===0&&JF.state.mode==='stuck',null,6000);const r2=await L();const pops=await p.evaluate(()=>JF.stats().rooms.r4.pops);
     await tiny(1);for(const [a,pw] of [[272,0.78],[240,0.66]]){await poll(p,()=>JF.state.mode==='stuck');await p.evaluate(([a,pw])=>JF.shoot(a,pw),[a,pw]);await waitRest(p);}
     await poll(p,()=>JF.flow==='won'&&!document.getElementById('sheet').classList.contains('hide'),null,4000);await p.click('#bAgain');await poll(p,()=>JF.flow==='play'&&JF.state.launches===0);const r3=await L();
     ok([r1,r2,r3].every(r=>r.n===0&&r.t==='4 flings left'&&!r.out)&&pops===1&&p._errs.length===0,'counter resets on restart, on spikes, and on try again',JSON.stringify({r1,r2,r3,pops}));
@@ -492,7 +495,7 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
     await p.click('#bMap');await toMapReady(p);await enter(p,2);
     const w4=[];for(let i=0;i<2;i++)w4.push(await empty(p));const s4=await L();
     await stroke(p,[146,236],[180,236],6);const sh=await p.evaluate(()=>({...GL.lastLoop,loops:GL.loops,out:GL.out}));await p.waitForTimeout(200);const shOut=await p.evaluate(()=>GL.out);
-    await stroke(p,[60,236],[180,236],16);const lg=await p.evaluate(()=>({...GL.lastLoop,loops:GL.loops,out:GL.out,banner:GL.banner}));
+    await stroke(p,[60,236],[180,236],16);const lg=await p.evaluate(()=>({...GL.lastLoop,loops:GL.loops,out:GL.out,banner:GL.banner}));await retry(p);
     const back=await poll(p,()=>!GL.out&&GL.loops===0&&GL.state.left===GL.def.n,null,6000);
     ok(w4.join()==='empty,empty'&&s4.t==='Last loop! · 🍬 0/8'&&sh.why==='spike'&&!sh.counted&&sh.loops===2&&!sh.out&&!shOut
       &&lg.why==='spike'&&lg.counted&&lg.loops===3&&lg.out&&lg.banner===0&&!!back&&p._errs.length===0,'spike-broken line: too short does not count, a long one as the last loop runs out',JSON.stringify({s4,sh,lg}));
@@ -525,17 +528,17 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
     await p.context().close();
   }
 
-  // 21) 三顆星才過關的邊角（0.5.0）：極端螢幕、兩種語言，房間裡的「3 顆 ★ · 最多彈 N 次」「還差 N 顆 ★！」不比房間寬；
-  //     正在重來的那幾秒離開（掉到刺上、沒有次數了、星星沒拿齊進罐子）→ 回來是可以玩的新房間（0.4.0 以前掉刺這條會卡住）
+  // 21) 三顆星才過關的邊角（0.5.0）：極端螢幕、兩種語言，房間裡的「3 顆 ★ · 最多彈 N 次」不比房間寬、失敗面板整個在畫面裡；
+  //     失敗的那一刻（面板還沒跳出來）離開（掉到刺上、沒有次數了、星星沒拿齊進罐子）→ 回來是可以玩的新房間（0.4.0 以前掉刺這條會卡住）
   for(const [nm,w,h] of [['fold',280,653],['se1',320,568],['short-wide',740,360],['fhd',1920,1080]])for(const lang of ['en','zh-Hant']){
     const p=await open(b,{width:w,height:h},'?lang='+lang,{unlock:true});await p.click('#bPlay');await toMapReady(p);
     await p.evaluate(()=>JF.go(3,'door'));await poll(p,()=>JF.key==='r10'&&JF.state.mode==='stuck');await p.waitForTimeout(300);
     const g=await p.evaluate(()=>({t:JF.goalText,...JF.fit}));
     await p.click('#bMap');await toMapReady(p);await p.evaluate(()=>JF.go(0,'fling'));await poll(p,()=>JF.key==='r1'&&JF.state.mode==='stuck');
-    await p.evaluate(()=>JF.shoot(279,0.8));await poll(p,()=>JF.out,null,12000);await p.waitForTimeout(250);
-    const m=await p.evaluate(()=>({t:JF.outMsg,...JF.fit}));
+    await p.evaluate(()=>JF.shoot(279,0.8));const m=await failed(p,12000);await p.waitForTimeout(300);
+    const f=await p.evaluate(()=>{const W=innerWidth,H=innerHeight,q=e=>{const r=e.getBoundingClientRect();return r.left>=-0.5&&r.right<=W+0.5&&r.top>=0&&r.bottom<=H+0.5&&e.scrollWidth<=e.clientWidth+1;};return ['fail','fTitle','fInfo','fMap','fAgain'].filter(i=>!q(document.getElementById(i)));});
     if(nm==='fold')await p.screenshot({path:`${OUT}/stars-miss-${nm}-${lang}.png`});
-    ok(g.goal>0&&g.goal<=g.field&&m.out>0&&m.out<=m.field&&m.outSub<=m.field&&/8/.test(g.t)&&/3/.test(m.t)&&p._errs.length===0,`goal and miss text fit ${nm} ${w}x${h} ${lang}`,JSON.stringify({g,m}));
+    ok(g.goal>0&&g.goal<=g.field&&!!m&&!f.length&&/8/.test(g.t)&&/3/.test(m.t)&&p._errs.length===0,`goal text and the fail panel fit ${nm} ${w}x${h} ${lang}`,JSON.stringify({g,m,f}));
     await p.context().close();
   }
   {
@@ -1744,9 +1747,9 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
     // f. 怪輸入（412×915）
     await safe('32f odd input',async()=>{const p=await open(b,{width:412,height:915},'',{seed:{'jfgame.hub':OPEN10()}});await p.click('#bPlay');await toMapReady(p);
       await enterB(p,0);await poll(p,()=>GL.banner===0,null,8000);
-      // 1. 第 1 間（最多 2 圈）連兩圈都只圈到左上那一對的一隻 → 兩圈都被拉住 → 用完 → 自己重來
+      // 1. 第 1 間（最多 2 圈）連兩圈都只圈到左上那一對的一隻 → 兩圈都被拉住 → 用完 → 按「重新開始」
       await drawP(p,circ(96,140,30));const h1=await p.evaluate(()=>({last:GL.lastLoop,loops:GL.loops,hs:document.getElementById('hStatus').textContent}));
-      await drawP(p,circ(96,140,30));const h2=await p.evaluate(()=>({last:GL.lastLoop,loops:GL.loops,out:GL.out}));
+      await drawP(p,circ(96,140,30));const h2=await p.evaluate(()=>({last:GL.lastLoop,loops:GL.loops,out:GL.out}));await retry(p);
       const reset=await poll(p,()=>GL.loops===0&&!GL.out&&GL.state.left===7&&GL.flow==='play'&&{left:GL.state.left,st:GL.stats('buddy').rooms[0]},null,8000);
       // 2. 點一下（動 2 px）＝太小、不算一圈
       const s=await p.evaluate(()=>GL.toScreen(300,60));await p.mouse.move(s.x,s.y);await p.mouse.down();await p.mouse.move(s.x+2,s.y+1);await p.mouse.up();await poll(p,()=>!GL.drawing);
@@ -1760,7 +1763,7 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
       ok(h1.last.why==='held'&&h1.last.held===1&&h1.loops===1&&/Last loop!/.test(h1.hs)&&h2.last.why==='held'&&h2.loops===2&&h2.out&&!!reset&&reset.st.empty===2&&reset.st.loops===2
         &&tap.last.why==='small'&&!tap.last.counted&&tap.loops===0&&!!pv&&J1(pv.held)==='[0]'&&!esc.drawing&&esc.taut===0&&esc.ropes===2&&esc.loops===0&&esc.preview===null&&J1(esc.last)===J1(tap.last)&&!esc2.drawing&&esc2.loops===0&&J1(esc2.last)===J1(tap.last)&&esc2.left===7
         &&rope.last.why==='empty'&&rope.last.caught===0&&rope.last.held===0&&rope.last.counted&&rope.left===6&&p._errs.length===0,
-        'odd input on Buddy Island: two held loops in a row use up room 1 and it restarts by itself (saved as 2 missed); a tap is too small and not counted; Esc while the preview splits a pair cancels the stroke and the rope slackens again; a loop round only the rope catches nothing',J1({h1,h2,reset,tap,pv,esc,esc2,rope}));});
+        'odd input on Buddy Island: two held loops in a row use up room 1, "Try again" starts it over (saved as 2 missed); a tap is too small and not counted; Esc while the preview splits a pair cancels the stroke and the rope slackens again; a loop round only the rope catches nothing',J1({h1,h2,reset,tap,pv,esc,esc2,rope}));});
 
     // f（續）極端螢幕 × 兩種語言：「好朋友要一起抓！」在場地裡、在畫面裡；計數、房間名、提示放得下
     for(const [nm,w,h] of [['fold',280,653],['se1',320,568],['short-wide',740,360],['fhd',1920,1080]])for(const lang of ['en','zh-Hant'])

@@ -137,14 +137,19 @@ body.wide #card{left:auto;top:calc(env(safe-area-inset-top) + 56px);width:min(46
 /* 試玩紀錄：0.14.0 起只有開發模式（?dev=1）才由 hub.js 放進卡片最下面；一般玩家的卡片上沒有這個元素 */
 #notes{font-size:12px;line-height:1.5;color:var(--note);max-width:32em;background:#00000026;border-radius:12px;padding:8px 12px}
 
-/* ---- 過關面板（兩座島共用）---- */
-#sheet{position:fixed;left:0;right:0;bottom:0;z-index:4;display:flex;flex-direction:column;align-items:center;gap:8px;
+/* ---- 過關面板、失敗面板（0.21.0）：所有的島共用 ---- */
+#sheet,#fail{position:fixed;left:0;right:0;bottom:0;z-index:4;display:flex;flex-direction:column;align-items:center;gap:8px;
   padding:14px 16px calc(env(safe-area-inset-bottom) + 14px);box-sizing:border-box;color:#fff;
   background:linear-gradient(var(--sh1),var(--sh2));border-top:3px solid #ffffff40;border-radius:22px 22px 0 0}
-#sheet h2{margin:0;font-size:28px;font-weight:900;font-style:italic;color:#fff8fc;-webkit-text-stroke:2px var(--stk);paint-order:stroke fill}
+#sheet h2,#fail h2{margin:0;font-size:28px;text-align:center;font-weight:900;font-style:italic;color:#fff8fc;-webkit-text-stroke:2px var(--stk);paint-order:stroke fill}
 #sStars{font-size:38px;letter-spacing:4px;line-height:1}
 #sStars i{font-style:normal;color:var(--soff)}#sStars i.on{color:#ffd23f;text-shadow:0 3px #8a5500}
 #sInfo{font-size:15px;color:var(--txt)}
+#fInfo{margin:0;font-size:15px;line-height:1.35;color:var(--txt);text-align:center;max-width:30em}
+#sheet .row,#fail .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#fMap svg{width:22px;height:22px;stroke:var(--ink);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-5px;margin-right:6px}
+@keyframes jfUp{from{transform:translateY(60%);opacity:0}}
+#fail{animation:jfUp .18s ease-out}@media (prefers-reduced-motion:reduce){#fail{animation:none}}
 #sRoad{font-size:14px;font-weight:800;color:#ffe066;text-align:center}#sRoad:empty{display:none}
 /* ---- 星星路：總星數的進度條（每個造型一個里程碑點）＋造型磚；還沒走到的灰灰的、看得到要幾顆星 ---- */
 #road{position:fixed;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:rgba(8,28,48,.62);
@@ -246,7 +251,13 @@ body.wide #lgm .box{width:min(640px,100%)}body.wide #lgList{grid-template-column
   <div id="sStars" aria-hidden="true"><i>★</i><i>★</i><i>★</i></div>
   <div id="sInfo"></div>
   <div id="sRoad"></div>
-  <div class="row" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button id="bAgain"></button><button id="bNext" class="primary big"></button></div>
+  <div class="row"><button id="bAgain"></button><button id="bNext" class="primary big"></button></div>
+</div>
+<!-- 0.21.0 失敗面板：碰到刺、次數用完、星星沒拿齊 → 說為什麼＋選「重新開始／回地圖」（以前是自己整間重來）-->
+<div id="fail" class="hide" role="dialog" aria-labelledby="fTitle" aria-describedby="fInfo">
+  <h2 id="fTitle"></h2>
+  <p id="fInfo"></p>
+  <div class="row"><button id="fMap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14"/><path d="M15 6v14"/></svg><span id="fMapT"></span></button><button id="fAgain" class="primary big"></button></div>
 </div>
 <div id="road" class="hide" role="dialog" aria-modal="true" aria-labelledby="rTitle">
   <div class="box">
@@ -2021,7 +2032,7 @@ const L={
    c1:'Cookie steps',c2:'Cookie door',c3:'Cookie lid',c4:'Secret button',c5:'Wind lift',c6:'Up and down',
    p1:'Into the pipe',p2:'Fast in, fast out',p3:'Pipe and boing',p4:'Out into the wind',p5:'Secret pipe',p6:'Two pipes',
    f1:'Up through',f2:'Sticky side',f3:'In and out',f4:'Ride the wind up',f5:'Button room',f6:'All the way round',
-   flings:'{0} flings',fling1:'1 fling',left:'{0} flings left',left1:'Last fling!',out:'Out of flings!',outSub:'Back to the start',goal:'Grab all 3 ★, then the jar',goalMax:'All 3 ★ · up to {0} flings',miss:'Missing {0} ★!',missSub:'Grab all 3 ★, then the jar',win:'Plop!',next:'Next',again:'Try again',last:'Finish',
+   flings:'{0} flings',fling1:'1 fling',left:'{0} flings left',left1:'Last fling!',out:'Out of flings!',pop:'Pop!',popSub:'Spikes pop the jelly. Steer around them!',goal:'Grab all 3 ★, then the jar',goalMax:'All 3 ★ · up to {0} flings',miss:'Missing {0} ★!',missSub:'Grab all 3 ★, then the jar',win:'Plop!',next:'Next',again:'Try again',last:'Finish',
    hints:'hint ring shown in room {0}',
    notes:'visits {0} · replays of cleared rooms {1}',notesAll:'{0} min on the fling islands · drags on the screen {1}, on the jelly {2}, keyboard {3}'},
  'zh-Hant':{pull:'在畫面任何地方拖曳：往後拉、放手就彈出去',room:'第 {0}/{1} 間',r1:'拉、放！',r2:'黏住再彈',r3:'棉花糖彈彈',r4:'兩條路',
@@ -2030,7 +2041,7 @@ const L={
    c1:'餅乾跳石',c2:'餅乾門',c3:'餅乾蓋子',c4:'祕密開關',c5:'風的電梯',c6:'上去再下來',
    p1:'鑽進管子',p2:'快進快出',p3:'出管子彈彈',p4:'一出來就有風',p5:'祕密管道',p6:'兩根管子',
    f1:'往上穿過去',f2:'黏黏的那一面',f3:'進去再出來',f4:'坐風上樓',f5:'開關小房間',f6:'繞一大圈',
-   flings:'彈了 {0} 次',fling1:'彈了 1 次',left:'還能彈 {0} 次',left1:'最後一下！',out:'沒有次數了！',outSub:'從頭再來一次',goal:'3 顆 ★ 都拿到再進果醬罐',goalMax:'3 顆 ★ · 最多彈 {0} 次',miss:'還差 {0} 顆 ★！',missSub:'3 顆 ★ 都拿到再進果醬罐',win:'噗通！',next:'下一間',again:'再玩一次',last:'完成',
+   flings:'彈了 {0} 次',fling1:'彈了 1 次',left:'還能彈 {0} 次',left1:'最後一下！',out:'沒有次數了！',pop:'啵！果凍破了',popSub:'碰到刺就會破掉，繞開它！',goal:'3 顆 ★ 都拿到再進果醬罐',goalMax:'3 顆 ★ · 最多彈 {0} 次',miss:'還差 {0} 顆 ★！',missSub:'3 顆 ★ 都拿到再進果醬罐',win:'噗通！',next:'下一間',again:'再玩一次',last:'完成',
    hints:'第 {0} 間出現過提示光圈',
    notes:'進島 {0} 次 · 過關後重玩 {1} 次',notesAll:'彈彈系的島共 {0} 分鐘 · 在畫面上拖 {1} 次、拉果凍 {2} 次、鍵盤 {3} 次'},
  'zh-Hans':{pull:'在画面任何地方拖动：往后拉、放手就弹出去',room:'第 {0}/{1} 间',r1:'拉、放！',r2:'粘住再弹',r3:'棉花糖弹弹',r4:'两条路',
@@ -2039,7 +2050,7 @@ const L={
    c1:'饼干跳石',c2:'饼干门',c3:'饼干盖子',c4:'秘密开关',c5:'风的电梯',c6:'上去再下来',
    p1:'钻进管子',p2:'快进快出',p3:'出管子弹弹',p4:'一出来就有风',p5:'秘密管道',p6:'两根管子',
    f1:'往上穿过去',f2:'粘粘的那一面',f3:'进去再出来',f4:'坐风上楼',f5:'开关小房间',f6:'绕一大圈',
-   flings:'弹了 {0} 次',fling1:'弹了 1 次',left:'还能弹 {0} 次',left1:'最后一下！',out:'没有次数了！',outSub:'从头再来一次',goal:'3 颗 ★ 都拿到再进果酱罐',goalMax:'3 颗 ★ · 最多弹 {0} 次',miss:'还差 {0} 颗 ★！',missSub:'3 颗 ★ 都拿到再进果酱罐',win:'扑通！',next:'下一间',again:'再玩一次',last:'完成',
+   flings:'弹了 {0} 次',fling1:'弹了 1 次',left:'还能弹 {0} 次',left1:'最后一下！',out:'没有次数了！',pop:'啵！果冻破了',popSub:'碰到刺就会破掉，绕开它！',goal:'3 颗 ★ 都拿到再进果酱罐',goalMax:'3 颗 ★ · 最多弹 {0} 次',miss:'还差 {0} 颗 ★！',missSub:'3 颗 ★ 都拿到再进果酱罐',win:'扑通！',next:'下一间',again:'再玩一次',last:'完成',
    hints:'第 {0} 间出现过提示光圈',
    notes:'进岛 {0} 次 · 过关后重玩 {1} 次',notesAll:'弹弹系的岛共 {0} 分钟 · 在画面上拖 {1} 次、拉果冻 {2} 次、键盘 {3} 次'},
  ja:{pull:'どこでもドラッグ：うしろに引いて、はなすととぶよ',room:'部屋 {0}/{1}',r1:'ぽーん！',r2:'くっついて、とぶ',r3:'ぼよーん！',r4:'2つの道',
@@ -2048,7 +2059,7 @@ const L={
    c1:'クッキーのとびいし',c2:'クッキーのドア',c3:'クッキーのふた',c4:'ひみつのスイッチ',c5:'風のエレベーター',c6:'のぼって、おりて',
    p1:'パイプにとびこもう',p2:'はやく入って、はやく出る',p3:'パイプとぼよーん',p4:'出たら風の中',p5:'ひみつのパイプ',p6:'2本のパイプ',
    f1:'上へすりぬけ',f2:'ねばねばのがわ',f3:'入って、出て',f4:'風にのって上へ',f5:'スイッチの部屋',f6:'ぐるっと一周',
-   flings:'{0}回とばした',fling1:'1回とばした',left:'あと{0}回',left1:'ラスト1回！',out:'もう回数がないよ！',outSub:'さいしょからやりなおし',goal:'★を3つとってから、びんへ',goalMax:'★3つ · {0}回まで',miss:'★があと{0}つ！',missSub:'★を3つとってから、びんへ',win:'ポチャン！',next:'つぎへ',again:'もういちど',last:'おわり',
+   flings:'{0}回とばした',fling1:'1回とばした',left:'あと{0}回',left1:'ラスト1回！',out:'もう回数がないよ！',pop:'パチン！われちゃった',popSub:'トゲにさわるとわれるよ。よけてとぼう！',goal:'★を3つとってから、びんへ',goalMax:'★3つ · {0}回まで',miss:'★があと{0}つ！',missSub:'★を3つとってから、びんへ',win:'ポチャン！',next:'つぎへ',again:'もういちど',last:'おわり',
    hints:'ヒントの輪が出た部屋：{0}',
    notes:'島に入った回数 {0} · クリア後のやりなおし {1}',notesAll:'とばす島で {0} 分 · 画面でドラッグ {1}、ゼリーを引く {2}、キーボード {3}'},
  ko:{pull:'아무 데나 끌어요: 뒤로 당겼다 놓으면 날아가요',room:'{0}/{1}번 방',r1:'슝!',r2:'붙었다가 출발',r3:'띠용!',r4:'두 갈래 길',
@@ -2057,7 +2068,7 @@ const L={
    c1:'쿠키 징검다리',c2:'쿠키 문',c3:'쿠키 뚜껑',c4:'비밀 버튼',c5:'바람 엘리베이터',c6:'올라갔다 내려가기',
    p1:'파이프 속으로',p2:'빨리 들어가 빨리 나오기',p3:'파이프와 띠용',p4:'나오면 바람',p5:'비밀 파이프',p6:'파이프 두 개',
    f1:'위로 통과',f2:'끈적한 쪽',f3:'들어갔다 나오기',f4:'바람 타고 위로',f5:'버튼 방',f6:'한 바퀴 빙 돌기',
-   flings:'{0}번 튕김',fling1:'1번 튕김',left:'{0}번 남음',left1:'마지막 한 번!',out:'횟수를 다 썼어요!',outSub:'처음부터 다시',goal:'★ 3개를 다 모으고 병으로',goalMax:'★ 3개 · 최대 {0}번',miss:'★이 {0}개 모자라요!',missSub:'★ 3개를 다 모으고 병으로',win:'퐁당!',next:'다음',again:'다시 하기',last:'끝내기',
+   flings:'{0}번 튕김',fling1:'1번 튕김',left:'{0}번 남음',left1:'마지막 한 번!',out:'횟수를 다 썼어요!',pop:'펑! 터졌어요',popSub:'가시에 닿으면 터져요. 피해서 가요!',goal:'★ 3개를 다 모으고 병으로',goalMax:'★ 3개 · 최대 {0}번',miss:'★이 {0}개 모자라요!',missSub:'★ 3개를 다 모으고 병으로',win:'퐁당!',next:'다음',again:'다시 하기',last:'끝내기',
    hints:'힌트 고리가 나온 방: {0}',
    notes:'방문 {0}회 · 깬 방 다시 하기 {1}회',notesAll:'튕기기 섬에서 {0}분 · 화면 드래그 {1}, 젤리 당기기 {2}, 키보드 {3}'},
  de:{pull:'Zieh irgendwo: zurückziehen, loslassen zum Schleudern',room:'Raum {0}/{1}',r1:'Schleudern!',r2:'Kleben & los',r3:'Hops!',r4:'Zwei Wege',
@@ -2066,7 +2077,7 @@ const L={
    c1:'Keksstufen',c2:'Kekstür',c3:'Keksdeckel',c4:'Geheimer Knopf',c5:'Windaufzug',c6:'Rauf und runter',
    p1:'Ab in die Röhre',p2:'Schnell rein, schnell raus',p3:'Röhre und Hops',p4:'Raus in den Wind',p5:'Geheime Röhre',p6:'Zwei Röhren',
    f1:'Durch nach oben',f2:'Die klebrige Seite',f3:'Rein und raus',f4:'Mit dem Wind hoch',f5:'Knopfzimmer',f6:'Einmal rundherum',
-   flings:'{0} Würfe',fling1:'1 Wurf',left:'Noch {0} Würfe',left1:'Letzter Wurf!',out:'Keine Würfe mehr!',outSub:'Zurück zum Anfang',goal:'Hol alle 3 ★, dann ab ins Glas',goalMax:'Alle 3 ★ · höchstens {0} Würfe',miss:'Noch {0} ★ holen!',missSub:'Hol alle 3 ★, dann ab ins Glas',win:'Plopp!',next:'Weiter',again:'Noch mal',last:'Fertig',
+   flings:'{0} Würfe',fling1:'1 Wurf',left:'Noch {0} Würfe',left1:'Letzter Wurf!',out:'Keine Würfe mehr!',pop:'Peng! Geplatzt!',popSub:'Stacheln lassen das Gelee platzen. Flieg drum herum!',goal:'Hol alle 3 ★, dann ab ins Glas',goalMax:'Alle 3 ★ · höchstens {0} Würfe',miss:'Noch {0} ★ holen!',missSub:'Hol alle 3 ★, dann ab ins Glas',win:'Plopp!',next:'Weiter',again:'Noch mal',last:'Fertig',
    hints:'Hinweisring in Raum {0}',
    notes:'Besuche {0} · Wiederholungen geschaffter Räume {1}',notesAll:'{0} Min. auf den Schleuder-Inseln · Ziehen auf dem Bildschirm {1}, am Gelee {2}, Tastatur {3}'},
  fr:{pull:'Glisse n’importe où\u00a0: tire en arrière, lâche pour lancer',room:'Salle {0}/{1}',r1:'Lance\u00a0!',r2:'Colle et repars',r3:'Boing\u00a0!',r4:'Deux chemins',
@@ -2075,7 +2086,7 @@ const L={
    c1:'Marches en biscuit',c2:'Porte en biscuit',c3:'Couvercle en biscuit',c4:'Bouton secret',c5:'Ascenseur à vent',c6:'Monte et descends',
    p1:'Dans le tuyau',p2:'Vite dedans, vite dehors',p3:'Tuyau et boing',p4:'Sortie dans le vent',p5:'Tuyau secret',p6:'Deux tuyaux',
    f1:'Traverse vers le haut',f2:'Le côté collant',f3:'Entre et sors',f4:'Monte avec le vent',f5:'La salle des boutons',f6:'Le grand tour',
-   flings:'{0} lancers',fling1:'1 lancer',left:'Encore {0} lancers',left1:'Dernier lancer\u00a0!',out:'Plus de lancers\u00a0!',outSub:'Retour au départ',goal:'Prends les 3 ★, puis le pot',goalMax:'Les 3 ★ · {0} lancers max',miss:'Il manque {0} ★\u00a0!',missSub:'Prends les 3 ★, puis le pot',win:'Plouf\u00a0!',next:'Suivante',again:'Rejouer',last:'Terminer',
+   flings:'{0} lancers',fling1:'1 lancer',left:'Encore {0} lancers',left1:'Dernier lancer\u00a0!',out:'Plus de lancers\u00a0!',pop:'Paf\u00a0!',popSub:'Les piques font éclater la gelée. Contourne-les\u00a0!',goal:'Prends les 3 ★, puis le pot',goalMax:'Les 3 ★ · {0} lancers max',miss:'Il manque {0} ★\u00a0!',missSub:'Prends les 3 ★, puis le pot',win:'Plouf\u00a0!',next:'Suivante',again:'Rejouer',last:'Terminer',
    hints:'anneau d’aide en salle {0}',
    notes:'visites {0} · salles finies rejouées {1}',notesAll:'{0} min sur les îles à lancer · glissés sur l’écran {1}, sur la gelée {2}, clavier {3}'},
  es:{pull:'Arrastra donde quieras: tira hacia atrás y suelta para lanzar',room:'Sala {0}/{1}',r1:'¡Lanza!',r2:'Pega y sigue',r3:'¡Boing!',r4:'Dos caminos',
@@ -2084,7 +2095,7 @@ const L={
    c1:'Escalones de galleta',c2:'Puerta de galleta',c3:'Tapa de galleta',c4:'Botón secreto',c5:'Ascensor de viento',c6:'Sube y baja',
    p1:'Al tubo',p2:'Rápido dentro, rápido fuera',p3:'Tubo y boing',p4:'Salida al viento',p5:'Tubo secreto',p6:'Dos tubos',
    f1:'Atraviesa hacia arriba',f2:'El lado pegajoso',f3:'Entra y sal',f4:'Sube con el viento',f5:'Sala de botones',f6:'La vuelta completa',
-   flings:'{0} tiros',fling1:'1 tiro',left:'Quedan {0} tiros',left1:'¡Último tiro!',out:'¡Sin tiros!',outSub:'Vuelta al principio',goal:'Toma las 3 ★ y luego el frasco',goalMax:'Las 3 ★ · máximo {0} tiros',miss:'¡Faltan estrellas: {0}!',missSub:'Toma las 3 ★ y luego el frasco',win:'¡Plof!',next:'Siguiente',again:'Otra vez',last:'Terminar',
+   flings:'{0} tiros',fling1:'1 tiro',left:'Quedan {0} tiros',left1:'¡Último tiro!',out:'¡Sin tiros!',pop:'¡Pum!',popSub:'Los pinchos revientan la gelatina. ¡Esquívalos!',goal:'Toma las 3 ★ y luego el frasco',goalMax:'Las 3 ★ · máximo {0} tiros',miss:'¡Faltan estrellas: {0}!',missSub:'Toma las 3 ★ y luego el frasco',win:'¡Plof!',next:'Siguiente',again:'Otra vez',last:'Terminar',
    hints:'aro de pista en la sala {0}',
    notes:'visitas {0} · salas superadas repetidas {1}',notesAll:'{0} min en las islas de lanzar · arrastres en la pantalla {1}, en la gelatina {2}, teclado {3}'},
  it:{pull:'Trascina dove vuoi: tira indietro, lascia per lanciare',room:'Stanza {0}/{1}',r1:'Lancia!',r2:'Attacca e vai',r3:'Rimbalzo!',r4:'Due strade',
@@ -2093,7 +2104,7 @@ const L={
    c1:'Gradini di biscotto',c2:'Porta di biscotto',c3:'Coperchio di biscotto',c4:'Pulsante segreto',c5:'Ascensore a vento',c6:'Su e giù',
    p1:'Dentro il tubo',p2:'Dentro e fuori veloce',p3:'Tubo e rimbalzo',p4:'Fuori nel vento',p5:'Tubo segreto',p6:'Due tubi',
    f1:'Su attraverso',f2:'Il lato appiccicoso',f3:'Dentro e fuori',f4:'Su col vento',f5:'Stanza dei pulsanti',f6:'Il giro completo',
-   flings:'{0} lanci',fling1:'1 lancio',left:'Ancora {0} lanci',left1:'Ultimo lancio!',out:'Lanci finiti!',outSub:'Si ricomincia',goal:'Prendi le 3 ★, poi il barattolo',goalMax:'Tutte e 3 le ★ · massimo {0} lanci',miss:'Stelle mancanti: {0}!',missSub:'Prendi le 3 ★, poi il barattolo',win:'Ploff!',next:'Avanti',again:'Riprova',last:'Fine',
+   flings:'{0} lanci',fling1:'1 lancio',left:'Ancora {0} lanci',left1:'Ultimo lancio!',out:'Lanci finiti!',pop:'Bum!',popSub:'Le spine fanno scoppiare la gelatina. Evitale!',goal:'Prendi le 3 ★, poi il barattolo',goalMax:'Tutte e 3 le ★ · massimo {0} lanci',miss:'Stelle mancanti: {0}!',missSub:'Prendi le 3 ★, poi il barattolo',win:'Ploff!',next:'Avanti',again:'Riprova',last:'Fine',
    hints:'anello di aiuto nella stanza {0}',
    notes:'visite {0} · stanze completate rigiocate {1}',notesAll:'{0} min sulle isole dei lanci · trascinamenti sullo schermo {1}, sulla gelatina {2}, tastiera {3}'},
  'pt-BR':{pull:'Arraste em qualquer lugar: puxe para trás e solte para lançar',room:'Sala {0}/{1}',r1:'Lança!',r2:'Gruda e vai',r3:'Quica!',r4:'Dois caminhos',
@@ -2102,7 +2113,7 @@ const L={
    c1:'Degraus de biscoito',c2:'Porta de biscoito',c3:'Tampa de biscoito',c4:'Botão secreto',c5:'Elevador de vento',c6:'Sobe e desce',
    p1:'Para dentro do tubo',p2:'Entra rápido, sai rápido',p3:'Tubo e quique',p4:'Saída no vento',p5:'Tubo secreto',p6:'Dois tubos',
    f1:'Atravessa para cima',f2:'O lado grudento',f3:'Entra e sai',f4:'Sobe com o vento',f5:'Sala dos botões',f6:'A volta toda',
-   flings:'{0} jogadas',fling1:'1 jogada',left:'Restam {0} jogadas',left1:'Última jogada!',out:'Acabaram as jogadas!',outSub:'De volta ao começo',goal:'Pegue as 3 ★ e depois o pote',goalMax:'As 3 ★ · até {0} jogadas',miss:'Estrelas faltando: {0}!',missSub:'Pegue as 3 ★ e depois o pote',win:'Ploft!',next:'Próxima',again:'De novo',last:'Terminar',
+   flings:'{0} jogadas',fling1:'1 jogada',left:'Restam {0} jogadas',left1:'Última jogada!',out:'Acabaram as jogadas!',pop:'Pof!',popSub:'Os espinhos estouram a gelatina. Desvie deles!',goal:'Pegue as 3 ★ e depois o pote',goalMax:'As 3 ★ · até {0} jogadas',miss:'Estrelas faltando: {0}!',missSub:'Pegue as 3 ★ e depois o pote',win:'Ploft!',next:'Próxima',again:'De novo',last:'Terminar',
    hints:'anel de dica na sala {0}',
    notes:'visitas {0} · salas completas jogadas de novo {1}',notesAll:'{0} min nas ilhas de lançar · arrastos na tela {1}, na gelatina {2}, teclado {3}'},
  ru:{pull:'Тяни где угодно: оттяни назад и отпусти, чтобы бросить',room:'Комната {0}/{1}',r1:'Бросок!',r2:'Прилипни и лети',r3:'Прыг-скок!',r4:'Два пути',
@@ -2111,7 +2122,7 @@ const L={
    c1:'Ступеньки из печенья',c2:'Дверь из печенья',c3:'Крышка из печенья',c4:'Тайная кнопка',c5:'Ветряной лифт',c6:'Вверх и вниз',
    p1:'В трубу!',p2:'Быстро туда и обратно',p3:'Труба и прыг-скок',p4:'Наружу на ветер',p5:'Тайная труба',p6:'Две трубы',
    f1:'Насквозь вверх',f2:'Липкая сторона',f3:'Туда и обратно',f4:'Вверх с ветром',f5:'Комната с кнопками',f6:'Большой круг',
-   flings:'Бросков: {0}',fling1:'1 бросок',left:'Ещё бросков: {0}',left1:'Последний!',out:'Броски кончились!',outSub:'Начнём сначала',goal:'Собери все 3 ★, потом в банку',goalMax:'Все 3 ★ · бросков не больше {0}',miss:'Не хватает ★: {0}!',missSub:'Собери все 3 ★, потом в банку',win:'Плюх!',next:'Дальше',again:'Ещё раз',last:'Готово',
+   flings:'Бросков: {0}',fling1:'1 бросок',left:'Ещё бросков: {0}',left1:'Последний!',out:'Броски кончились!',pop:'Хлоп!',popSub:'Желе лопается от шипов. Облетай их!',goal:'Собери все 3 ★, потом в банку',goalMax:'Все 3 ★ · бросков не больше {0}',miss:'Не хватает ★: {0}!',missSub:'Собери все 3 ★, потом в банку',win:'Плюх!',next:'Дальше',again:'Ещё раз',last:'Готово',
    hints:'подсказка в комнате {0}',
    notes:'визитов: {0} · повторов пройденных комнат: {1}',notesAll:'{0} мин на островах с бросками · протяжек по экрану: {1}, за желе: {2}, клавиатура: {3}'}
 };
@@ -2200,11 +2211,13 @@ const HINT={r1:{x:268,y:428,r:50},r2:{x:334,y:247,r:30},r3:{x:335,y:340,r:42},r4
 let roomFlings=0,outT=-1,outWhy='out';
 // 酥酥餅乾（0.7.0）：seenCrumb＝上一幀已經畫成碎掉的餅乾（位元）；每幀跟 st.crumb 比，哪一位由 0 變 1 就在那塊做碎塊（核心在彈走的那一下就把它記成碎掉）
 let seenCrumb=0,frags=[],ckLand={},crumbles=0;
-const fit={goal:0,out:0,outSub:0,field:0,name:0,hint:0,hintMax:0};   // 測試用：畫在房間裡的字有多寬（不可以比房間寬）
-// 三顆星才過關（0.5.0）：星星沒拿齊就進罐子 → 「還差 N 顆 ★」→ 跟用完一樣 1.3 秒後整間重來（不記過關、不扣星）
+const fit={goal:0,field:0,name:0,hint:0,hintMax:0};   // 測試用：畫在房間裡的字有多寬（不可以比房間寬）
+// 三顆星才過關（0.5.0）：星星沒拿齊就進罐子＝不算過關（不記、不扣星）
 const GOT=()=>[0,1,2].filter(i=>st.got>>i&1).length;
-// 步數上限（0.2.0）：這間最多彈幾次，0＝不限。用完而且果凍停下來（沒過關）→ 顯示「沒有次數了」→ 整間重來（沒有命、不扣星）
-const LIM=()=>C.ROOMS[ri].limit||0,OUT_T=1.3;
+// 步數上限（0.2.0）：這間最多彈幾次，0＝不限。用完而且果凍停下來（沒過關）＝這一次失敗（沒有命、不扣星）
+// 失敗（0.21.0，負責人 12/23：「果凍死掉不要立即重來，應該出現選項」）：碰到刺、次數用完、星星沒拿齊 → 先看清楚發生什麼（POP_T／OUT_T）→ flow＝'lost'、hub 的失敗面板（重新開始／回地圖）。
+//   以前是 0.45～1.3 秒後自己整間重來。面板開著時房間停在原地；頂端的「重來」、鍵盤 R 一樣可以用
+const LIM=()=>C.ROOMS[ri].limit||0,OUT_T=0.8,POP_T=0.6;
 function loadRoom(i,isReplay){
   if(i!==ri||isReplay)roomFlings=0;
   ri=i;room=C.buildRoom(C.ROOMS[i]);st=C.newState(room);roomClock=0;popT=-1;winT=-1;outT=-1;outWhy='out';banner=1.6;parts=[];marsh.clear();openT={};
@@ -2213,9 +2226,9 @@ function loadRoom(i,isReplay){
   squash={w:0,v:0,nx:0,ny:-1};pull=null;
   AU.layer('reed',false);
   const R=REC(i);R.tries++;if(isReplay)R.replays++;saveST();
-  $('sheet').classList.add('hide');hud();
+  $('sheet').classList.add('hide');JI.failHide();hud();
 }
-function resetRoom(){loadRoom(ri,false);}
+function resetRoom(){flow='play';loadRoom(ri,false);}
 function hud(){
   if(!room||!active)return;
   $('hRoom').textContent=T('room',localIdx()+1,SETS[isle].length);
@@ -2278,9 +2291,10 @@ cv.addEventListener('contextmenu',e=>e.preventDefault());
 
 // ---- 鍵盤 ----
 addEventListener('keydown',e=>{
-  if(!active||flow!=='play'||!st)return;
+  if(!active||flow!=='play'&&flow!=='lost'||!st)return;
   const k=e.key;
   if(k==='r'||k==='R'){resetRoom();e.preventDefault();return;}
+  if(flow!=='play')return;
   if(st.mode!=='stuck'||outT>=0)return;
   if(k==='ArrowLeft'||k==='ArrowRight'||k==='ArrowUp'||k==='ArrowDown'){
     if(!keyAim.on){keyAim.on=true;}
@@ -2295,7 +2309,10 @@ addEventListener('keydown',e=>{
 // ---- 按鈕（hub 綁在共用的按鈕上，只呼叫目前這座島的）----
 function next(){if(flow!=='won')return;AU.sfx('ui');const li=localIdx();if(li<SETS[isle].length-1){flow='play';loadRoom(gIdx(isle,li+1),false);}else window.JI.islandDone(isle);}
 function again(){if(flow!=='won')return;AU.sfx('ui');flow='play';loadRoom(ri,true);}
-function restart(){if(flow==='play'){AU.sfx('ui');resetRoom();}}
+function restart(){if(flow==='play'||flow==='lost'){AU.sfx('ui');resetRoom();}}
+const lostWhy=()=>popT>=0?'pop':outWhy;
+function lose(){flow='lost';keyAim.on=false;const w=lostWhy();   // 原因＋一句提示：刺＝繞開；星星＝先拿 3 顆；次數＝這間的目標
+  if(w==='pop')JI.fail(T('pop'),T('popSub'));else if(w==='stars')JI.fail(T('miss',3-GOT()),T('missSub'));else JI.fail(T('out'),T('goalMax',LIM()));}
 
 function showWin(){
   flow='won';const R=REC(ri),n=st.launches,stars=[0,1,2].filter(i=>st.got>>i&1).length;
@@ -2740,16 +2757,16 @@ function frame(now){   // hub 的主迴圈只呼叫目前這座島的 frame
   const j0=performance.now();
   let dt=Math.min(0.1,Math.max(0,(now-last)/1000));last=now;const t=now/1000;
   if(DEV){fpsA.push(dt);if(fpsA.length>60)fpsA.shift();worst=Math.max(worst*0.98,dt*1000);}
-  if(flow==='play'||flow==='won'){
+  if(flow==='play'||flow==='won'||flow==='lost'){
     ST.sec+=dt;roomClock+=dt;banner=Math.max(0,banner-dt);
     const p0=performance.now();
     if(st.mode==='fly'){acc+=dt;const ev=[];while(acc>=C.DT){C.step(st,room,ev);acc-=C.DT;if(films.length)filmPass();if(st.mode!=='fly')break;}if(st.mode!=='fly'){acc=0;inFilm.clear();}ev.forEach(onEvent);}
     physMs=performance.now()-p0;
     if(st.crumb!==seenCrumb){const nb=st.crumb&~seenCrumb;seenCrumb=st.crumb;if(nb)crumble(nb);}   // 這一幀有餅乾碎掉（彈走的那一下）
-    if(popT>=0){popT+=dt;if(popT>0.45)resetRoom();}
+    if(popT>=0){popT+=dt;if(popT>POP_T&&flow==='play')lose();}
     if(winT>=0){winT+=dt;jarWob=Math.max(0,jarWob-dt*1.5);if(winT>0.7&&flow==='play')showWin();}
     if(outT<0&&popT<0&&winT<0&&flow==='play'&&LIM()&&st.mode==='stuck'&&st.launches>=LIM()){outT=0;outWhy='out';banner=0;keyAim.on=false;AU.sfx('out');hud();}
-    if(outT>=0){outT+=dt;if(outT>OUT_T&&flow==='play')resetRoom();}
+    if(outT>=0){outT+=dt;if(outT>OUT_T&&flow==='play')lose();}
     squash.v+=(-260*squash.w-12*squash.v)*dt;squash.w+=squash.v*dt;squash.w=Math.max(-0.35,Math.min(0.45,squash.w));
   }
   for(const k in openT)openT[k]+=dt;
@@ -2802,16 +2819,13 @@ function draw(t){
     const s=T(C.ROOMS[ri].key);fit.name=fitText(s,900,26*SC,fw);cx.strokeText(s,wx(C.W0/2),y);cx.fillStyle='#fff8fc';cx.fillText(s,wx(C.W0/2),y);
     {const m=LIM()?T('goalMax',LIM()):T('goal'),y2=wy(80);fit.goal=fitText(m,800,16*SC,fw);fit.field=C.W0*SC;cx.lineWidth=5*SC;cx.strokeText(m,wx(C.W0/2),y2);cx.fillStyle='#ffe066';cx.fillText(m,wx(C.W0/2),y2);}
     cx.globalAlpha=1;}
-  if(outT>=0&&flow==='play'){const a=Math.min(1,outT/0.15),y=wy(C.H0*0.42);cx.globalAlpha=a;cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';cx.strokeStyle='#47215f';
-    const fw=(C.W0-16)*SC,s=outWhy==='stars'?T('miss',3-GOT()):T('out');fit.out=fitText(s,900,30*SC,fw);cx.lineWidth=7*SC;cx.strokeText(s,wx(C.W0/2),y);cx.fillStyle='#fff8fc';cx.fillText(s,wx(C.W0/2),y);
-    const s2=T(outWhy==='stars'?'missSub':'outSub');fit.outSub=fitText(s2,800,17*SC,fw);cx.lineWidth=5*SC;fit.field=C.W0*SC;cx.strokeText(s2,wx(C.W0/2),y+34*SC);cx.fillStyle='#ffe066';cx.fillText(s2,wx(C.W0/2),y+34*SC);cx.globalAlpha=1;}
   cx.restore();
   dragDraw(t);
 }
 
 // ---- 測試用的掛鉤（不影響遊戲）----
 window.JF={
-  get flow(){return flow},get hint(){return roomFlings>=HINT_AFTER},get limit(){return LIM()},get out(){return outT>=0},get outWhy(){return outT>=0?outWhy:''},get outMsg(){return outT>=0?(outWhy==='stars'?T('miss',3-GOT()):T('out')):''},get goalText(){return LIM()?T('goalMax',LIM()):T('goal')},get fit(){return {...fit}},get banner(){return banner},get perf(){return {js:jsAvg,jsMax}},
+  get flow(){return flow},get hint(){return roomFlings>=HINT_AFTER},get limit(){return LIM()},get out(){return outT>=0},get outWhy(){return outT>=0?outWhy:''},get lost(){return flow==='lost'?lostWhy():''},get goalText(){return LIM()?T('goalMax',LIM()):T('goal')},get fit(){return {...fit}},get banner(){return banner},get perf(){return {js:jsAvg,jsMax}},
   perfReset:()=>{PF.js.length=PF.prev.length=PF.dt.length=0;},
   perfWindow:()=>{const q=(a,f)=>{const b=[...a].sort((x,y)=>x-y);return b[Math.min(b.length-1,Math.floor(b.length*f))]||0;},m=a=>a.reduce((x,y)=>x+y,0)/(a.length||1);
     return {frames:PF.js.length,fps:1/m(PF.dt),jsMean:m(PF.js),jsP95:q(PF.js,0.95),prevMean:m(PF.prev),dtP95:q(PF.dt,0.95)*1000};},get lastShot(){return lastShot},get cookie(){return {...ckDraw,crumbles,frags:frags.length,seen:seenCrumb}},get pipe(){return {...pDraw,n:room?room.pipes.length:0}},get film(){return {...fDraw,films:films.length,ripples:ripples.length,inside:inFilm.size}},get room(){return localIdx()},get isle(){return isle},get key(){return C.ROOMS[ri].key},get state(){return st},get layout(){return {VW,VH,SC,RX,RY,DRAG:dragStart(),maxPull:maxPull()}},
@@ -2827,7 +2841,7 @@ function exit(){   // 離開島：正在玩就暫停（再進來接著玩，記�
   if(flow==='play'&&winT>=0)showWin();
   // 正在「重來」的那幾秒（沒有次數、星星沒拿齊進罐子、掉到刺上）就離開：先重來再暫停。
   // 不然記下來的是死掉的狀態（果凍在罐子裡／破掉了），回來時計時器沒了，果凍卡住彈不出去（0.5.0 修；掉刺這條 0.4.0 以前就有）
-  if(flow==='play'&&(outT>=0||popT>=0))resetRoom();
+  if(flow==='lost'||flow==='play'&&(outT>=0||popT>=0))resetRoom();   // 失敗面板開著時離開（回地圖）也一樣：下次進來是全新的這一間
   if(flow==='play')paused[isle]={ri,st:{...st},rf:roomFlings};
   flow='idle';active=false;keyAim.on=false;$('sheet').classList.add('hide');
 }
@@ -2869,7 +2883,7 @@ const PEN_UP=36;   // 觸控時筆尖在手指上方幾 px：手指不會擋住�
 const L={
  en:{hintDraw:'Draw a loop around the gummies, then let go',room:'Room {0}/{1}',r1:'Loop them!',r2:'Mind the snipper',r3:'Spikes & short goo',r4:'Big crowd',r5:'Snipper in the middle',r6:'Everything at once',
    status:'{0} loops · 🍬 {1}/{2}',status1:'1 loop · 🍬 {1}/{2}',left:'{0} loops left · 🍬 {1}/{2}',left1:'Last loop! · 🍬 {1}/{2}',
-   max:'Catch all in {0} loops',out:'Out of loops!',outSub:'Back to the start',
+   max:'Catch all in {0} loops',out:'Out of loops!',
    win:'All caught!',next:'Next',again:'Try again',last:'Finish',loops:'{0} loops',loop1:'1 loop',
    big:'Big catch!',snip:'Snip!',spike:'Pop!',empty:'Missed',
    dr1:'Go with the flow',dr2:'Which whirlpool?',dr3:'Spikes by the river',dr4:'Round the spike',dr5:'Snipper by the river',dr6:'Everything flows',
@@ -2881,7 +2895,7 @@ const L={
    notes:'visits {0} · {1} min · replays of cleared rooms {2} · loops {3} (missed {4}, snipped {5}, popped {6}) · catches of 5+: {7} · touch/mouse/pen {8}'},
  'zh-Hant':{hintDraw:'在畫面上畫一個圈把軟糖圈起來，放手就收口',room:'第 {0}/{1} 間',r1:'圈起來！',r2:'小心剪剪蟲',r3:'尖刺＋短短的線',r4:'一大群',r5:'剪剪蟲走中間',r6:'全部一起來',
    status:'圈了 {0} 次 · 🍬 {1}/{2}',status1:'圈了 1 次 · 🍬 {1}/{2}',left:'還能圈 {0} 次 · 🍬 {1}/{2}',left1:'最後一圈！ · 🍬 {1}/{2}',
-   max:'{0} 圈內全部抓完',out:'沒有次數了！',outSub:'從頭再來一次',
+   max:'{0} 圈內全部抓完',out:'沒有次數了！',
    win:'全部抓到！',next:'下一間',again:'再玩一次',last:'完成',loops:'圈了 {0} 次',loop1:'圈了 1 次',
    big:'大豐收！',snip:'喀擦！',spike:'啵！',empty:'沒圈到',
    dr1:'順著水流',dr2:'去哪個漩渦？',dr3:'河邊的尖刺',dr4:'繞著尖刺轉',dr5:'河邊的剪剪蟲',dr6:'全部一起漂',
@@ -2893,7 +2907,7 @@ const L={
    notes:'進島 {0} 次 · {1} 分鐘 · 過關後重玩 {2} 次 · 畫了 {3} 圈（沒圈到 {4}、被剪斷 {5}、碰到尖刺 {6}）· 一次圈 5 隻以上 {7} 次 · 觸控／滑鼠／觸控筆 {8}'},
  'zh-Hans':{hintDraw:'在画面上画一个圈把软糖圈起来，放手就收口',room:'第 {0}/{1} 间',r1:'圈起来！',r2:'小心剪剪虫',r3:'尖刺＋短短的线',r4:'一大群',r5:'剪剪虫走中间',r6:'全部一起来',
    status:'圈了 {0} 次 · 🍬 {1}/{2}',status1:'圈了 1 次 · 🍬 {1}/{2}',left:'还能圈 {0} 次 · 🍬 {1}/{2}',left1:'最后一圈！ · 🍬 {1}/{2}',
-   max:'{0} 圈内全部抓完',out:'没有次数了！',outSub:'从头再来一次',
+   max:'{0} 圈内全部抓完',out:'没有次数了！',
    win:'全部抓到！',next:'下一间',again:'再玩一次',last:'完成',loops:'圈了 {0} 次',loop1:'圈了 1 次',
    big:'大丰收！',snip:'咔嚓！',spike:'啵！',empty:'没圈到',
    dr1:'顺着水流',dr2:'去哪个漩涡？',dr3:'河边的尖刺',dr4:'绕着尖刺转',dr5:'河边的剪剪虫',dr6:'全部一起漂',
@@ -2905,7 +2919,7 @@ const L={
    notes:'进岛 {0} 次 · {1} 分钟 · 过关后重玩 {2} 次 · 画了 {3} 圈（没圈到 {4}、被剪断 {5}、碰到尖刺 {6}）· 一次圈 5 只以上 {7} 次 · 触控／鼠标／触控笔 {8}'},
  ja:{hintDraw:'グミのまわりをぐるっとかこんで、はなしてね',room:'部屋 {0}/{1}',r1:'かこもう！',r2:'チョキチョキ虫に注意',r3:'トゲとみじかいせん',r4:'大ぜい',r5:'まん中のチョキチョキ虫',r6:'ぜんぶいっしょ',
    status:'{0}回 · 🍬 {1}/{2}',status1:'1回 · 🍬 {1}/{2}',left:'あと{0}回 · 🍬 {1}/{2}',left1:'ラスト1回！ · 🍬 {1}/{2}',
-   max:'{0}回いないでぜんぶつかまえよう',out:'もう回数がないよ！',outSub:'さいしょからやりなおし',
+   max:'{0}回いないでぜんぶつかまえよう',out:'もう回数がないよ！',
    win:'ぜんぶつかまえた！',next:'つぎへ',again:'もういちど',last:'おわり',loops:'{0}回かこんだ',loop1:'1回かこんだ',
    big:'大りょう！',snip:'チョキン！',spike:'パン！',empty:'からぶり',
    dr1:'流れにのって',dr2:'どのうずまき？',dr3:'川べのトゲ',dr4:'トゲのまわり',dr5:'川べのチョキチョキ虫',dr6:'ぜんぶ流れる',
@@ -2917,7 +2931,7 @@ const L={
    notes:'島に入った回数 {0} · {1} 分 · クリア後のやりなおし {2} · かこんだ回数 {3}（からぶり {4}、切られた {5}、トゲ {6}）· 5こ以上いっぺんに {7} · タッチ/マウス/ペン {8}'},
  ko:{hintDraw:'구미 둘레에 동그라미를 그리고 손을 떼요',room:'{0}/{1}번 방',r1:'동그라미!',r2:'싹둑벌레 조심',r3:'가시와 짧은 줄',r4:'큰 무리',r5:'가운데 싹둑벌레',r6:'모두 한꺼번에',
    status:'{0}번 그림 · 🍬 {1}/{2}',status1:'1번 그림 · 🍬 {1}/{2}',left:'{0}번 남음 · 🍬 {1}/{2}',left1:'마지막 한 번! · 🍬 {1}/{2}',
-   max:'{0}번 안에 모두 잡아요',out:'횟수를 다 썼어요!',outSub:'처음부터 다시',
+   max:'{0}번 안에 모두 잡아요',out:'횟수를 다 썼어요!',
    win:'다 잡았어요!',next:'다음',again:'다시 하기',last:'끝내기',loops:'{0}번 그림',loop1:'1번 그림',
    big:'대박!',snip:'싹둑!',spike:'펑!',empty:'놓쳤어요',
    dr1:'물결 따라',dr2:'어느 소용돌이?',dr3:'강가의 가시',dr4:'가시 둘레',dr5:'강가의 싹둑벌레',dr6:'모두 흘러가요',
@@ -2929,7 +2943,7 @@ const L={
    notes:'방문 {0}회 · {1}분 · 깬 방 다시 하기 {2}회 · 그린 동그라미 {3}개(놓침 {4}, 잘림 {5}, 가시 {6}) · 한 번에 5개 이상 {7}회 · 터치/마우스/펜 {8}'},
  de:{hintDraw:'Zieh einen Kreis um die Gummis und lass los',room:'Raum {0}/{1}',r1:'Einkreisen!',r2:'Achtung, Schnippler!',r3:'Stacheln & kurze Schnur',r4:'Große Menge',r5:'Schnippler in der Mitte',r6:'Alles auf einmal',
    status:'{0} Kreise · 🍬 {1}/{2}',status1:'1 Kreis · 🍬 {1}/{2}',left:'Noch {0} · 🍬 {1}/{2}',left1:'Letzter! · 🍬 {1}/{2}',
-   max:'Fang alle mit {0} Kreisen',out:'Keine Kreise mehr!',outSub:'Zurück zum Anfang',
+   max:'Fang alle mit {0} Kreisen',out:'Keine Kreise mehr!',
    win:'Alle gefangen!',next:'Weiter',again:'Noch mal',last:'Fertig',loops:'{0} Kreise',loop1:'1 Kreis',
    big:'Großer Fang!',snip:'Schnipp!',spike:'Peng!',empty:'Daneben',
    dr1:'Mit dem Strom',dr2:'Welcher Strudel?',dr3:'Stacheln am Fluss',dr4:'Um den Stachel',dr5:'Schnippler am Fluss',dr6:'Alles fließt',
@@ -2941,7 +2955,7 @@ const L={
    notes:'Besuche {0} · {1} Min. · Wiederholungen geschaffter Räume {2} · Kreise {3} (daneben {4}, durchgeschnitten {5}, geplatzt {6}) · Fänge ab 5: {7} · Touch/Maus/Stift {8}'},
  fr:{hintDraw:'Dessine une boucle autour des bonbons, puis lâche',room:'Salle {0}/{1}',r1:'Encercle-les\u00a0!',r2:'Attention au coupeur',r3:'Pics et fil court',r4:'Grande foule',r5:'Coupeur au milieu',r6:'Tout à la fois',
    status:'{0} boucles · 🍬 {1}/{2}',status1:'1 boucle · 🍬 {1}/{2}',left:'Encore {0} · 🍬 {1}/{2}',left1:'Dernière\u00a0! · 🍬 {1}/{2}',
-   max:'Attrape-les tous en {0} boucles',out:'Plus de boucles\u00a0!',outSub:'Retour au départ',
+   max:'Attrape-les tous en {0} boucles',out:'Plus de boucles\u00a0!',
    win:'Tous attrapés\u00a0!',next:'Suivante',again:'Rejouer',last:'Terminer',loops:'{0} boucles',loop1:'1 boucle',
    big:'Belle prise\u00a0!',snip:'Clac\u00a0!',spike:'Paf\u00a0!',empty:'Raté',
    dr1:'Suis le courant',dr2:'Quel tourbillon\u00a0?',dr3:'Pics au bord de l’eau',dr4:'Autour du pic',dr5:'Coupeur au bord de l’eau',dr6:'Tout coule',
@@ -2953,7 +2967,7 @@ const L={
    notes:'visites {0} · {1} min · salles finies rejouées {2} · boucles {3} (ratées {4}, coupées {5}, éclatées {6}) · prises de 5+\u00a0: {7} · tactile/souris/stylet {8}'},
  es:{hintDraw:'Dibuja un lazo alrededor de las gomitas y suelta',room:'Sala {0}/{1}',r1:'¡Rodéalas!',r2:'Cuidado con el cortador',r3:'Pinchos y cuerda corta',r4:'Gran multitud',r5:'Cortador en el medio',r6:'Todo a la vez',
    status:'{0} lazos · 🍬 {1}/{2}',status1:'1 lazo · 🍬 {1}/{2}',left:'{0} lazos más · 🍬 {1}/{2}',left1:'¡Último lazo! · 🍬 {1}/{2}',
-   max:'Atrápalas todas en {0} lazos',out:'¡Sin lazos!',outSub:'Vuelta al principio',
+   max:'Atrápalas todas en {0} lazos',out:'¡Sin lazos!',
    win:'¡Todas atrapadas!',next:'Siguiente',again:'Otra vez',last:'Terminar',loops:'{0} lazos',loop1:'1 lazo',
    big:'¡Gran captura!',snip:'¡Chas!',spike:'¡Pum!',empty:'Fallo',
    dr1:'Sigue la corriente',dr2:'¿Qué remolino?',dr3:'Pinchos junto al río',dr4:'Alrededor del pincho',dr5:'Cortador junto al río',dr6:'Todo fluye',
@@ -2965,7 +2979,7 @@ const L={
    notes:'visitas {0} · {1} min · salas superadas repetidas {2} · lazos {3} (fallidos {4}, cortados {5}, pinchados {6}) · capturas de 5+: {7} · táctil/ratón/lápiz {8}'},
  it:{hintDraw:'Disegna un cerchio intorno alle caramelle, poi lascia',room:'Stanza {0}/{1}',r1:'Cerchiale!',r2:'Occhio al tagliatore',r3:'Spine e filo corto',r4:'Che folla',r5:'Tagliatore in mezzo',r6:'Tutto insieme',
    status:'{0} cerchi · 🍬 {1}/{2}',status1:'1 cerchio · 🍬 {1}/{2}',left:'Ancora {0} · 🍬 {1}/{2}',left1:'Ultimo! · 🍬 {1}/{2}',
-   max:'Prendile tutte in {0} cerchi',out:'Cerchi finiti!',outSub:'Si ricomincia',
+   max:'Prendile tutte in {0} cerchi',out:'Cerchi finiti!',
    win:'Prese tutte!',next:'Avanti',again:'Riprova',last:'Fine',loops:'{0} cerchi',loop1:'1 cerchio',
    big:'Bella presa!',snip:'Zac!',spike:'Bum!',empty:'Mancato',
    dr1:'Segui la corrente',dr2:'Quale vortice?',dr3:'Spine sul fiume',dr4:'Intorno alla spina',dr5:'Tagliatore sul fiume',dr6:'Tutto scorre',
@@ -2977,7 +2991,7 @@ const L={
    notes:'visite {0} · {1} min · stanze completate rigiocate {2} · cerchi {3} (mancati {4}, tagliati {5}, scoppiati {6}) · prese da 5+: {7} · tocco/mouse/penna {8}'},
  'pt-BR':{hintDraw:'Desenhe um círculo em volta das balinhas e solte',room:'Sala {0}/{1}',r1:'Circule!',r2:'Cuidado com o cortador',r3:'Espinhos e linha curta',r4:'Multidão',r5:'Cortador no meio',r6:'Tudo de uma vez',
    status:'{0} círculos · 🍬 {1}/{2}',status1:'1 círculo · 🍬 {1}/{2}',left:'Faltam {0} · 🍬 {1}/{2}',left1:'Último! · 🍬 {1}/{2}',
-   max:'Pegue todas em {0} círculos',out:'Acabaram os círculos!',outSub:'De volta ao começo',
+   max:'Pegue todas em {0} círculos',out:'Acabaram os círculos!',
    win:'Pegou todas!',next:'Próxima',again:'De novo',last:'Terminar',loops:'{0} círculos',loop1:'1 círculo',
    big:'Grande captura!',snip:'Tchac!',spike:'Pof!',empty:'Errou',
    dr1:'Siga a correnteza',dr2:'Qual redemoinho?',dr3:'Espinhos no rio',dr4:'Em volta do espinho',dr5:'Cortador no rio',dr6:'Tudo flui',
@@ -2989,7 +3003,7 @@ const L={
    notes:'visitas {0} · {1} min · salas completas jogadas de novo {2} · círculos {3} (errados {4}, cortados {5}, estourados {6}) · capturas de 5+: {7} · toque/mouse/caneta {8}'},
  ru:{hintDraw:'Обведи мармеладки кругом и отпусти',room:'Комната {0}/{1}',r1:'Обведи!',r2:'Осторожно, стригунок',r3:'Шипы и короткая нить',r4:'Большая толпа',r5:'Стригунок в центре',r6:'Всё сразу',
    status:'Кругов: {0} · 🍬 {1}/{2}',status1:'1 круг · 🍬 {1}/{2}',left:'Ещё {0} · 🍬 {1}/{2}',left1:'Последний! · 🍬 {1}/{2}',
-   max:'Поймай всех: кругов не больше {0}',out:'Круги кончились!',outSub:'Начнём сначала',
+   max:'Поймай всех: кругов не больше {0}',out:'Круги кончились!',
    win:'Все пойманы!',next:'Дальше',again:'Ещё раз',last:'Готово',loops:'Кругов: {0}',loop1:'1 круг',
    big:'Отличный улов!',snip:'Чик!',spike:'Хлоп!',empty:'Мимо',
    dr1:'По течению',dr2:'Какой водоворот?',dr3:'Шипы у реки',dr4:'Вокруг шипа',dr5:'Стригунок у реки',dr6:'Всё плывёт',
@@ -3058,10 +3072,10 @@ function lookAhead(){if(ahead||!def.flow||pushN>0)return ahead;const q=C.cloneSt
   for(let i=1;i<=C.PUSH_N;i++){C.step(q,def);if(i%8===0){q.g.forEach((a,k)=>g[k].push([a.x,a.y]));if(c)c.push([q.cut.x,q.cut.y]);}}
   return ahead={g,c};}
 let wt=0;const holdNow=()=>!!(def&&drawing&&(def.still||def.flow&&line&&pushN===0));   // 鏡子島（0.11.0，still）本來就整間靜止；畫線時一樣算「停住」
-const fit={name:0,field:0,hint:0,hintMax:0,max:0,out:0,outSub:0,float:0};   // 測試用：畫在畫面上的字有多寬
-// 步數上限（0.3.0）：第 N 圈放手後還沒抓完 → 「沒有次數了」→ 1.3 秒後整間重來（沒有命、不扣星）。
+const fit={name:0,field:0,hint:0,hintMax:0,max:0,float:0};   // 測試用：畫在畫面上的字有多寬
+// 步數上限（0.3.0）：第 N 圈放手後還沒抓完＝這一次失敗（沒有命、不扣星）→ 0.21.0 起 0.8 秒後 flow＝'lost'、hub 的失敗面板（重新開始／回地圖），不自己重來。
 // 0.5.0 三顆星才過關：N＝三星門檻（每一間都有；超過就不可能三星）
-const LIM=()=>def?def.stars[0]:0,OUT_T=1.3;
+const LIM=()=>def?def.stars[0]:0,OUT_T=0.8;
 function checkOut(){if(LIM()&&loops>=LIM()&&st.left>0&&outT<0&&winT<0){outT=0;banner=0;AU.sfx('out');hud();}}
 // 鏡子島（0.11.0）：這條線在鏡子裡的雙胞胎（沒有鏡子＝空陣列）；雙胞胎線的顏色：粉紅果凍＋深莓色外框（跟自己的薄荷綠線分得開，不是虛線＝一樣是真的圈）
 const twinsOf=P=>line&&line.mir?C.twinsOf(line.mir,P):[],TWIN_COL='#ff8fcb',TWIN_EDGE='#8a2462';
@@ -3079,9 +3093,9 @@ function loadRoom(i,isReplay){
   ri=i;def=roomDef(isle,i);st=C.newState(def);acc=0;loops=0;banner=1.6;wt=0;line=null;drawing=null;preview=null;anims=[];parts=[];winT=-1;outT=-1;pushN=0;ahead=null;
   AU.shakerEnd();
   const R=ST.rooms[i];R.tries++;if(isReplay)R.replays++;saveST();
-  $('sheet').classList.add('hide');hud();
+  $('sheet').classList.add('hide');JI.failHide();hud();
 }
-function resetRoom(){loadRoom(ri,false);}
+function resetRoom(){flow='play';loadRoom(ri,false);}
 // 漂漂島（0.9.1）：軟糖被漩渦吸到中間停好（離漩渦中心不到半徑的一半＝測試裡「停好」的同一條線）→「咕嚕」一聲。
 //   每隻軟糖每一次進房間最多一聲（重來＝新的一間，會再咕嚕；暫停回地圖再回來不會重複，因為記在那一間的狀態上）；
 //   同時到的、太密的，由聲音引擎合併成一聲／放小聲（loop-audio.js.part 的 gulp）。圈圈島沒有漩渦，不會叫
@@ -3190,7 +3204,7 @@ function nearestIdx(P,x,y){let b=0,bd=1e9;P.forEach((p,i)=>{const d=Math.hypot(p
 
 // ---- 鍵盤：R 重來、Esc 取消這一筆 ----
 addEventListener('keydown',e=>{
-  if(!active||flow!=='play'||!st)return;
+  if(!active||flow!=='play'&&flow!=='lost'||!st)return;
   if(e.key==='r'||e.key==='R'){resetRoom();e.preventDefault();}
   else if(e.key==='Escape'&&drawing){finish(true);e.preventDefault();}
 });
@@ -3198,7 +3212,8 @@ addEventListener('keydown',e=>{
 // ---- 按鈕（hub 綁在共用的按鈕上，只呼叫目前這座島的）----
 function next(){if(flow!=='won')return;AU.sfx('ui');if(ri<SETS[isle].length-1){flow='play';loadRoom(ri+1,false);}else window.JI.islandDone(isle);}
 function again(){if(flow!=='won')return;AU.sfx('ui');flow='play';loadRoom(ri,true);}
-function restart(){if(flow==='play'){AU.sfx('ui');resetRoom();}}
+function restart(){if(flow==='play'||flow==='lost'){AU.sfx('ui');resetRoom();}}
+function lose(){flow='lost';JI.fail(T('out'),T('max',LIM()));}
 
 function showWin(){
   flow='won';const R=ST.rooms[ri],stars=C.starsFor(def,loops);
@@ -3541,7 +3556,7 @@ function frame(now){   // hub 的主迴圈只呼叫目前這座島的 frame
   const j0=performance.now();
   let dt=Math.min(0.1,Math.max(0,(now-last)/1000));last=now;const t=now/1000;
   if(DEV){fpsA.push(dt);if(fpsA.length>60)fpsA.shift();worst=Math.max(worst*0.98,dt*1000);}
-  if(flow==='play'||flow==='won'){
+  if(flow==='play'||flow==='won'||flow==='lost'){
     ST.sec+=dt;banner=Math.max(0,banner-dt);
     const s0=performance.now();
     const hold=holdNow();
@@ -3555,7 +3570,7 @@ function frame(now){   // hub 的主迴圈只呼叫目前這座島的 frame
     if(flow==='play'&&winT<0)parkSounds();
     simMs=performance.now()-s0;
     if(winT>=0){winT+=dt;if(winT>0.95&&flow==='play')showWin();}
-    if(outT>=0){outT+=dt;if(outT>OUT_T&&flow==='play')resetRoom();}
+    if(outT>=0){outT+=dt;if(outT>OUT_T&&flow==='play')lose();}
   }
   for(const p of parts){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=0.96;p.vy*=0.96;}parts=parts.filter(p=>p.life>0);
   AU.frame(now-lastInput>6000);
@@ -3586,9 +3601,6 @@ function draw(t,dt){
     const s=T(def.key);fit.name=fitText(s,900,26*SC,fw);fit.field=C.W0*SC;cx.strokeText(s,wx(C.W0/2),y);cx.fillStyle='#fff8fc';cx.fillText(s,wx(C.W0/2),y);
     if(LIM()){const m=T('max',LIM()),y2=wy(72);fit.max=fitText(m,800,16*SC,fw);cx.lineWidth=5*SC;cx.strokeText(m,wx(C.W0/2),y2);cx.fillStyle='#ffe066';cx.fillText(m,wx(C.W0/2),y2);}
     cx.globalAlpha=1;}
-  if(outT>=0&&flow==='play'){const a=Math.min(1,outT/0.15),y=wy(C.H0*0.45);cx.globalAlpha=a;cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';cx.strokeStyle='#124257';
-    const fw=(C.W0-16)*SC,s=T('out');fit.out=fitText(s,900,30*SC,fw);cx.lineWidth=7*SC;cx.strokeText(s,wx(C.W0/2),y);cx.fillStyle='#fff8fc';cx.fillText(s,wx(C.W0/2),y);
-    const s2=T('outSub');fit.outSub=fitText(s2,800,17*SC,fw);cx.lineWidth=5*SC;cx.strokeText(s2,wx(C.W0/2),y+34*SC);cx.fillStyle='#ffe066';cx.fillText(s2,wx(C.W0/2),y+34*SC);cx.globalAlpha=1;}
   cx.restore();
   penDraw(t);
   hintText();
@@ -3597,7 +3609,7 @@ function draw(t,dt){
 // ---- 測試用的掛鉤（不影響遊戲）----
 window.GL={
   get flow(){return flow},get room(){return ri},get state(){return st},get def(){return def},get loops(){return loops},
-  get limit(){return LIM()},get out(){return outT>=0},get banner(){return banner},
+  get limit(){return LIM()},get out(){return outT>=0},get lost(){return flow==='lost'?'out':''},get banner(){return banner},
   get preview(){return preview},get lastLoop(){return lastLoop},get hint(){return hintOn()},get drawing(){return !!drawing},get line(){return line},
   get hold(){return holdNow()},get water(){return {t:wt,arrows:waterN,push:pushN,ahead:aheadN}},ahead:()=>{const A=lookAhead();return A&&{g:A.g.map(P=>P[P.length-1]),c:A.c&&A.c[A.c.length-1]};},flush:()=>{if(pushN>0)flushPush();},get fit(){return {...fit}},
   get mirror(){return {...mirN}},twins:()=>line?twinsOf(line.pts):[],   // 測試：鏡子島這一幀畫了什麼（0.11.0）；現在這條線的雙胞胎
@@ -3621,6 +3633,7 @@ function exit(){   // 離開島：正在玩就暫停（再進來接著玩，記�
   if(drawing)finish(true);
   if(flow==='play'&&winT>=0)showWin();
   if(pushN>0)flushPush();   // 漂漂島：水流到一半回地圖 → 先流完，回來時就是停好的樣子
+  if(flow==='lost'||flow==='play'&&outT>=0)resetRoom();   // 失敗（面板開著，或圈數剛用完）就離開：下次進來是全新的這一間（跟彈系一樣）
   if(flow==='play')paused[isle]={ri,def,st,acc,loops,banner,anims,parts,winT,outT};else delete paused[isle];
   flow=flow==='play'?'paused':'idle';active=false;$('sheet').classList.add('hide');
 }
@@ -3668,12 +3681,12 @@ const lsGet=k=>JFSTORE.get(k);   // 0.17.0：存檔都走 store.js.part（網頁
 const lsSet=(k,v)=>JFSTORE.set(k,v);
 
 // ---- 版本號（正式版自己的版本，跟 GOO BLASTER 的 v0.9.xx 分開；顯示在標題畫面）----
-const BUILD='0.20.0';
+const BUILD='0.21.0';
 // ---- 文字（0.16.0 起 11 種語言；預設英文，永遠不看系統語言自動切換——GOO BLASTER 踩過：自動偵測害使用者的手機連開三版中文）----
 //   每種語言的 key 一定跟 en 一樣多（測試 41a 會數）；{0} {1} 是數字或名字，翻譯可以換位置但不能少。俄文避開數字的變格（用「名詞：數字」）
 const L={
  en:{title:'Wobble Isles',sub:'10 islands · 60 rooms',play:'Play',sound:'Best with sound on 🔊',langT:'Language',langBtn:'Language: {0}',sep:', ',colon:': ',
-   map:'Map',restart:'Restart room',music:'Music',sfx:'Sound effects',stars:'★ {0}/{1}',
+   map:'Map',restart:'Restart room',retry:'Try again',toMap:'Back to map',music:'Music',sfx:'Sound effects',stars:'★ {0}/{1}',
    fling:'Fling Island',loop:'Loop Island',wind:'Windmill Island',door:'Candy Door Island',cookie:'Cookie Island',drift:'Drift Island',pipe:'Pipe Island',mirror:'Mirror Island',film:'Jelly Film Island',buddy:'Buddy Island',sFling:'Fling',sLoop:'Loop',sWind:'Windmill',sDoor:'Candy Door',sCookie:'Cookie',sDrift:'Drift',sPipe:'Pipe',sMirror:'Mirror',sFilm:'Jelly Film',sBuddy:'Buddy',
    howFling:'Pull back anywhere, let go — fling the jelly into the jar',howLoop:'Draw a loop around the gummies to catch them',
    howWind:'Fans blow the jelly around — ride the wind into the jar',howDoor:'Stick to a button: the door of the same color opens',
@@ -3701,7 +3714,7 @@ const L={
    // 0.20.0 隱私（設定裡的一頁，給家長看）
    pv:'Privacy',pvTxt:'For parents: this game collects nothing. No account, no ads, no tracking, nothing to buy inside.\nProgress and language are saved only on this device. To delete them, clear the app\'s storage or uninstall it; on the web, clear this site\'s data in the browser.\nIf Android backup is on, the device may keep a copy in your own Google account. We can\'t see it.\nThe web version is hosted on GitHub, which may log technical data such as IP addresses.\nQuestions: DemjaStudio, davidformbz@gmail.com'},
  'zh-Hant':{title:'果凍彈彈',sub:'10 座島 · 60 個房間',play:'開始',sound:'建議打開聲音 🔊',langT:'語言',langBtn:'語言：{0}',sep:'、',colon:'：',
-   map:'地圖',restart:'重來這一間',music:'音樂',sfx:'音效',stars:'★ {0}/{1}',
+   map:'地圖',restart:'重來這一間',retry:'重新開始',toMap:'回地圖',music:'音樂',sfx:'音效',stars:'★ {0}/{1}',
    fling:'彈彈島',loop:'圈圈島',wind:'風車島',door:'糖果門島',cookie:'餅乾島',drift:'漂漂島',pipe:'糖管島',mirror:'鏡子島',film:'果凍膜島',buddy:'手牽手島',sFling:'彈彈',sLoop:'圈圈',sWind:'風車',sDoor:'糖果門',sCookie:'餅乾',sDrift:'漂漂',sPipe:'糖管',sMirror:'鏡子',sFilm:'果凍膜',sBuddy:'手牽手',
    howFling:'在畫面任何地方往後拉、放手，把果凍彈進果醬罐',howLoop:'畫一個圈把軟糖圈起來抓走',
    howWind:'風扇會把果凍吹著走，順著風把果凍送進果醬罐',howDoor:'黏到開關，同色的門就會打開',
@@ -3728,7 +3741,7 @@ const L={
    // 0.20.0 隱私（設定裡的一頁，給家長看）
    pv:'隱私',pvTxt:'給家長：這款遊戲什麼都不蒐集。沒有帳號、廣告、追蹤，遊戲裡也沒有東西要買。\n進度和語言只存在這台裝置。要刪除：清除 App 的儲存空間或解除安裝；網頁版請清除瀏覽器裡這個網站的資料。\n如果開了 Android 備份，裝置可能在您自己的 Google 帳號留一份，我們看不到。\n網頁版放在 GitHub，GitHub 可能記錄 IP 位址等技術資料。\n有問題請寫信：DemjaStudio，davidformbz@gmail.com'},
  'zh-Hans':{title:'果冻弹弹',sub:'10 座岛 · 60 个房间',play:'开始',sound:'建议打开声音 🔊',langT:'语言',langBtn:'语言：{0}',sep:'、',colon:'：',
-   map:'地图',restart:'重来这一间',music:'音乐',sfx:'音效',stars:'★ {0}/{1}',
+   map:'地图',restart:'重来这一间',retry:'重新开始',toMap:'回地图',music:'音乐',sfx:'音效',stars:'★ {0}/{1}',
    fling:'弹弹岛',loop:'圈圈岛',wind:'风车岛',door:'糖果门岛',cookie:'饼干岛',drift:'漂漂岛',pipe:'糖管岛',mirror:'镜子岛',film:'果冻膜岛',buddy:'手牵手岛',sFling:'弹弹',sLoop:'圈圈',sWind:'风车',sDoor:'糖果门',sCookie:'饼干',sDrift:'漂漂',sPipe:'糖管',sMirror:'镜子',sFilm:'果冻膜',sBuddy:'手牵手',
    howFling:'在画面任何地方往后拉、放手，把果冻弹进果酱罐',howLoop:'画一个圈把软糖圈起来抓走',
    howWind:'风扇会把果冻吹着走，顺着风把果冻送进果酱罐',howDoor:'粘到开关，同色的门就会打开',
@@ -3755,7 +3768,7 @@ const L={
    // 0.20.0 隱私（設定裡的一頁，給家長看）
    pv:'隐私',pvTxt:'给家长：这款游戏不收集任何信息。没有账号、广告、追踪，游戏里也没有东西要买。\n进度和语言只保存在这台设备上。要删除：清除 App 的存储空间或卸载；网页版请清除浏览器里这个网站的数据。\n如果开了 Android 备份，设备可能在您自己的 Google 账号里留一份，我们看不到。\n网页版放在 GitHub 上，GitHub 可能记录 IP 地址等技术数据。\n有问题请写信：DemjaStudio，davidformbz@gmail.com'},
  ja:{title:'ウォブルアイルズ',sub:'10の島 · 60の部屋',play:'あそぶ',sound:'音を出してあそぼう 🔊',langT:'言語',langBtn:'言語：{0}',sep:'、',colon:'：',
-   map:'マップ',restart:'この部屋をやりなおす',music:'音楽',sfx:'効果音',stars:'★ {0}/{1}',
+   map:'マップ',restart:'この部屋をやりなおす',retry:'もういちど',toMap:'マップへ',music:'音楽',sfx:'効果音',stars:'★ {0}/{1}',
    fling:'ぽんぽん島',loop:'ぐるぐる島',wind:'ふうしゃ島',door:'おかしのドア島',cookie:'クッキー島',drift:'ぷかぷか島',pipe:'パイプ島',mirror:'かがみ島',film:'ゼリーまく島',buddy:'てつなぎ島',sFling:'ぽんぽん',sLoop:'ぐるぐる',sWind:'ふうしゃ',sDoor:'おかしのドア',sCookie:'クッキー',sDrift:'ぷかぷか',sPipe:'パイプ',sMirror:'かがみ',sFilm:'ゼリーまく',sBuddy:'てつなぎ',
    howFling:'画面のどこでも、うしろに引いてはなすと、ゼリーがとぶよ。びんに入れよう',howLoop:'グミのまわりをぐるっとかこんで、つかまえよう',
    howWind:'せんぷうきの風でゼリーがとばされるよ。風にのってびんに入れよう',howDoor:'スイッチにくっつくと、同じ色のドアがあくよ',
@@ -3782,7 +3795,7 @@ const L={
    // 0.20.0 隱私（設定裡的一頁，給家長看）
    pv:'プライバシー',pvTxt:'保護者の方へ：このゲームは情報を一切集めません。アカウント、広告、追跡、ゲーム内の購入はありません。\n進みぐあいと言語は、この端末にだけ保存されます。消すには、アプリのデータを消去するか、アンインストールしてください。ウェブ版は、ブラウザでこのサイトのデータを消去してください。\nAndroidのバックアップがオンのとき、端末がご自身のGoogleアカウントに写しを残すことがあります。こちらからは見えません。\nウェブ版はGitHubに置かれていて、GitHubがIPアドレスなどの技術情報を記録することがあります。\nお問い合わせ：DemjaStudio、davidformbz@gmail.com'},
  ko:{title:'워블 아일즈',sub:'섬 10개 · 방 60개',play:'시작',sound:'소리를 켜면 더 재미있어요 🔊',langT:'언어',langBtn:'언어: {0}',sep:', ',colon:': ',
-   map:'지도',restart:'이 방 다시 하기',music:'음악',sfx:'효과음',stars:'★ {0}/{1}',
+   map:'지도',restart:'이 방 다시 하기',retry:'다시 하기',toMap:'지도로',music:'음악',sfx:'효과음',stars:'★ {0}/{1}',
    fling:'통통 섬',loop:'동그라미 섬',wind:'풍차 섬',door:'사탕 문 섬',cookie:'쿠키 섬',drift:'둥실 섬',pipe:'파이프 섬',mirror:'거울 섬',film:'젤리 막 섬',buddy:'손잡기 섬',sFling:'통통',sLoop:'동그라미',sWind:'풍차',sDoor:'사탕 문',sCookie:'쿠키',sDrift:'둥실',sPipe:'파이프',sMirror:'거울',sFilm:'젤리 막',sBuddy:'손잡기',
    howFling:'아무 데서나 뒤로 당겼다 놓아서 젤리를 병에 넣어요',howLoop:'구미 둘레에 동그라미를 그려서 잡아요',
    howWind:'선풍기 바람이 젤리를 날려요. 바람을 타고 병에 넣어요',howDoor:'버튼에 붙으면 같은 색 문이 열려요',
@@ -3809,7 +3822,7 @@ const L={
    // 0.20.0 隱私（設定裡的一頁，給家長看）
    pv:'개인정보',pvTxt:'보호자께: 이 게임은 아무 정보도 수집하지 않습니다. 계정, 광고, 추적, 게임 내 구매가 없습니다.\n진행 상황과 언어는 이 기기에만 저장됩니다. 지우려면 앱의 저장 데이터를 지우거나 앱을 삭제하세요. 웹 버전은 브라우저에서 이 사이트의 데이터를 지우세요.\nAndroid 백업이 켜져 있으면 기기가 본인의 Google 계정에 사본을 남길 수 있습니다. 저희는 볼 수 없습니다.\n웹 버전은 GitHub에 있으며, GitHub가 IP 주소 같은 기술 정보를 기록할 수 있습니다.\n문의: DemjaStudio, davidformbz@gmail.com'},
  de:{title:'Wobble Isles',sub:'10 Inseln · 60 Räume',play:'Spielen',sound:'Am besten mit Ton 🔊',langT:'Sprache',langBtn:'Sprache: {0}',sep:', ',colon:': ',
-   map:'Karte',restart:'Raum neu starten',music:'Musik',sfx:'Soundeffekte',stars:'★ {0}/{1}',
+   map:'Karte',restart:'Raum neu starten',retry:'Noch mal',toMap:'Zur Karte',music:'Musik',sfx:'Soundeffekte',stars:'★ {0}/{1}',
    fling:'Schleuder-Insel',loop:'Kringel-Insel',wind:'Windrad-Insel',door:'Bonbontür-Insel',cookie:'Keks-Insel',drift:'Strudel-Insel',pipe:'Röhren-Insel',mirror:'Spiegel-Insel',film:'Geleehaut-Insel',buddy:'Freundes-Insel',sFling:'Schleuder',sLoop:'Kringel',sWind:'Windrad',sDoor:'Bonbontür',sCookie:'Keks',sDrift:'Strudel',sPipe:'Röhre',sMirror:'Spiegel',sFilm:'Geleehaut',sBuddy:'Freunde',
    howFling:'Irgendwo zurückziehen, loslassen – schleudere das Gelee ins Glas',howLoop:'Zieh einen Kreis um die Gummis, um sie zu fangen',
    howWind:'Ventilatoren pusten das Gelee herum – flieg mit dem Wind ins Glas',howDoor:'Kleb an einem Knopf: Die Tür in derselben Farbe geht auf',
@@ -3836,7 +3849,7 @@ const L={
    // 0.20.0 隱私（設定裡的一頁，給家長看）
    pv:'Datenschutz',pvTxt:'Für Eltern: Dieses Spiel sammelt nichts. Kein Konto, keine Werbung, kein Tracking, keine Käufe im Spiel.\nSpielstand und Sprache werden nur auf diesem Gerät gespeichert. Zum Löschen den App-Speicher leeren oder die App deinstallieren; im Web die Daten dieser Website im Browser löschen.\nIst die Android-Sicherung an, kann das Gerät eine Kopie im eigenen Google-Konto ablegen. Wir können sie nicht sehen.\nDie Web-Version liegt bei GitHub. GitHub kann technische Daten wie IP-Adressen speichern.\nFragen: DemjaStudio, davidformbz@gmail.com'},
  fr:{title:'Wobble Isles',sub:'10 îles · 60 salles',play:'Jouer',sound:'C’est mieux avec le son 🔊',langT:'Langue',langBtn:'Langue\u00a0: {0}',sep:', ',colon:'\u00a0: ',
-   map:'Carte',restart:'Recommencer la salle',music:'Musique',sfx:'Effets sonores',stars:'★ {0}/{1}',
+   map:'Carte',restart:'Recommencer la salle',retry:'Réessayer',toMap:'Retour à la carte',music:'Musique',sfx:'Effets sonores',stars:'★ {0}/{1}',
    fling:'Île Catapulte',loop:'Île Lasso',wind:'Île Moulin',door:'Île des Portes',cookie:'Île Biscuit',drift:'Île Courant',pipe:'Île Tuyau',mirror:'Île Miroir',film:'Île Gelée',buddy:'Île des Copains',sFling:'Catapulte',sLoop:'Lasso',sWind:'Moulin',sDoor:'Portes',sCookie:'Biscuit',sDrift:'Courant',sPipe:'Tuyau',sMirror:'Miroir',sFilm:'Gelée',sBuddy:'Copains',
    howFling:'Tire en arrière n’importe où et lâche\u00a0: lance la gelée dans le pot',howLoop:'Dessine une boucle autour des bonbons pour les attraper',
    howWind:'Les ventilateurs poussent la gelée\u00a0: vole avec le vent jusqu’au pot',howDoor:'Colle-toi à un bouton\u00a0: la porte de la même couleur s’ouvre',
@@ -3863,7 +3876,7 @@ const L={
    // 0.20.0 隱私（設定裡的一頁，給家長看）
    pv:'Confidentialité',pvTxt:'Pour les parents : ce jeu ne collecte rien. Pas de compte, pas de publicité, pas de suivi, rien à acheter dans le jeu.\nLa progression et la langue sont enregistrées seulement sur cet appareil. Pour les effacer, videz le stockage de l’appli ou désinstallez-la ; sur le web, effacez les données de ce site dans le navigateur.\nSi la sauvegarde Android est activée, l’appareil peut garder une copie dans votre propre compte Google. Nous ne pouvons pas la voir.\nLa version web est hébergée par GitHub, qui peut enregistrer des données techniques comme l’adresse IP.\nQuestions : DemjaStudio, davidformbz@gmail.com'},
  es:{title:'Wobble Isles',sub:'10 islas · 60 salas',play:'Jugar',sound:'Mejor con sonido 🔊',langT:'Idioma',langBtn:'Idioma: {0}',sep:', ',colon:': ',
-   map:'Mapa',restart:'Reiniciar la sala',music:'Música',sfx:'Efectos de sonido',stars:'★ {0}/{1}',
+   map:'Mapa',restart:'Reiniciar la sala',retry:'Otra vez',toMap:'Ir al mapa',music:'Música',sfx:'Efectos de sonido',stars:'★ {0}/{1}',
    fling:'Isla Catapulta',loop:'Isla Lazo',wind:'Isla Molino',door:'Isla Puertas',cookie:'Isla Galleta',drift:'Isla Corriente',pipe:'Isla Tubo',mirror:'Isla Espejo',film:'Isla Gelatina',buddy:'Isla Amigos',sFling:'Catapulta',sLoop:'Lazo',sWind:'Molino',sDoor:'Puertas',sCookie:'Galleta',sDrift:'Corriente',sPipe:'Tubo',sMirror:'Espejo',sFilm:'Gelatina',sBuddy:'Amigos',
    howFling:'Tira hacia atrás donde quieras y suelta: lanza la gelatina al frasco',howLoop:'Dibuja un lazo alrededor de las gomitas para atraparlas',
    howWind:'Los ventiladores soplan la gelatina: vuela con el viento hasta el frasco',howDoor:'Pégate a un botón: se abre la puerta del mismo color',
@@ -3890,7 +3903,7 @@ const L={
    // 0.20.0 隱私（設定裡的一頁，給家長看）
    pv:'Privacidad',pvTxt:'Para madres y padres: este juego no recopila nada. Sin cuentas, sin anuncios, sin rastreo y sin compras dentro del juego.\nEl progreso y el idioma se guardan solo en este dispositivo. Para borrarlos, borra el almacenamiento de la app o desinstálala; en la web, borra los datos de este sitio en el navegador.\nSi la copia de seguridad de Android está activada, el dispositivo puede guardar una copia en tu propia cuenta de Google. Nosotros no podemos verla.\nLa versión web está alojada en GitHub, que puede registrar datos técnicos como la dirección IP.\nPreguntas: DemjaStudio, davidformbz@gmail.com'},
  it:{title:'Wobble Isles',sub:'10 isole · 60 stanze',play:'Gioca',sound:'Meglio con l’audio 🔊',langT:'Lingua',langBtn:'Lingua: {0}',sep:', ',colon:': ',
-   map:'Mappa',restart:'Ricomincia la stanza',music:'Musica',sfx:'Effetti sonori',stars:'★ {0}/{1}',
+   map:'Mappa',restart:'Ricomincia la stanza',retry:'Riprova',toMap:'Alla mappa',music:'Musica',sfx:'Effetti sonori',stars:'★ {0}/{1}',
    fling:'Isola Fionda',loop:'Isola Cerchio',wind:'Isola Mulino',door:'Isola delle Porte',cookie:'Isola Biscotto',drift:'Isola Corrente',pipe:'Isola Tubo',mirror:'Isola Specchio',film:'Isola Gelatina',buddy:'Isola Amici',sFling:'Fionda',sLoop:'Cerchio',sWind:'Mulino',sDoor:'Porte',sCookie:'Biscotto',sDrift:'Corrente',sPipe:'Tubo',sMirror:'Specchio',sFilm:'Gelatina',sBuddy:'Amici',
    howFling:'Tira indietro dove vuoi e lascia: lancia la gelatina nel barattolo',howLoop:'Disegna un cerchio intorno alle caramelle per prenderle',
    howWind:'I ventilatori soffiano la gelatina: vola col vento fino al barattolo',howDoor:'Attaccati a un pulsante: si apre la porta dello stesso colore',
@@ -3917,7 +3930,7 @@ const L={
    // 0.20.0 隱私（設定裡的一頁，給家長看）
    pv:'Privacy',pvTxt:'Per i genitori: questo gioco non raccoglie nulla. Nessun account, nessuna pubblicità, nessun tracciamento, niente da comprare nel gioco.\nI progressi e la lingua sono salvati solo su questo dispositivo. Per eliminarli, cancella i dati dell’app o disinstallala; sul web, cancella i dati di questo sito nel browser.\nSe il backup di Android è attivo, il dispositivo può salvarne una copia nel tuo account Google. Noi non possiamo vederla.\nLa versione web è ospitata da GitHub, che può registrare dati tecnici come l’indirizzo IP.\nDomande: DemjaStudio, davidformbz@gmail.com'},
  'pt-BR':{title:'Wobble Isles',sub:'10 ilhas · 60 salas',play:'Jogar',sound:'Melhor com som 🔊',langT:'Idioma',langBtn:'Idioma: {0}',sep:', ',colon:': ',
-   map:'Mapa',restart:'Recomeçar a sala',music:'Música',sfx:'Efeitos sonoros',stars:'★ {0}/{1}',
+   map:'Mapa',restart:'Recomeçar a sala',retry:'Tentar de novo',toMap:'Ir para o mapa',music:'Música',sfx:'Efeitos sonoros',stars:'★ {0}/{1}',
    fling:'Ilha Estilingue',loop:'Ilha Laço',wind:'Ilha Moinho',door:'Ilha das Portas',cookie:'Ilha Biscoito',drift:'Ilha Correnteza',pipe:'Ilha Tubo',mirror:'Ilha Espelho',film:'Ilha Gelatina',buddy:'Ilha Amigos',sFling:'Estilingue',sLoop:'Laço',sWind:'Moinho',sDoor:'Portas',sCookie:'Biscoito',sDrift:'Correnteza',sPipe:'Tubo',sMirror:'Espelho',sFilm:'Gelatina',sBuddy:'Amigos',
    howFling:'Puxe para trás em qualquer lugar e solte: jogue a gelatina no pote',howLoop:'Desenhe um círculo em volta das balinhas para pegá-las',
    howWind:'Os ventiladores sopram a gelatina: voe com o vento até o pote',howDoor:'Grude num botão: a porta da mesma cor se abre',
@@ -3944,7 +3957,7 @@ const L={
    // 0.20.0 隱私（設定裡的一頁，給家長看）
    pv:'Privacidade',pvTxt:'Para os pais: este jogo não coleta nada. Sem conta, sem anúncios, sem rastreamento e sem compras dentro do jogo.\nO progresso e o idioma ficam salvos só neste aparelho. Para apagar, limpe o armazenamento do app ou desinstale; na web, apague os dados deste site no navegador.\nSe o backup do Android estiver ativado, o aparelho pode guardar uma cópia na sua própria conta do Google. Nós não conseguimos ver.\nA versão web fica no GitHub, que pode registrar dados técnicos, como o endereço IP.\nDúvidas: DemjaStudio, davidformbz@gmail.com'},
  ru:{title:'Wobble Isles',sub:'10 островов · 60 комнат',play:'Играть',sound:'Лучше со звуком 🔊',langT:'Язык',langBtn:'Язык: {0}',sep:', ',colon:': ',
-   map:'Карта',restart:'Начать комнату заново',music:'Музыка',sfx:'Звуковые эффекты',stars:'★ {0}/{1}',
+   map:'Карта',restart:'Начать комнату заново',retry:'Ещё раз',toMap:'На карту',music:'Музыка',sfx:'Звуковые эффекты',stars:'★ {0}/{1}',
    fling:'Остров Рогатка',loop:'Остров Кружок',wind:'Остров Мельница',door:'Остров Двери',cookie:'Остров Печенье',drift:'Остров Течение',pipe:'Остров Трубы',mirror:'Остров Зеркало',film:'Остров Желе',buddy:'Остров Друзья',sFling:'Рогатка',sLoop:'Кружок',sWind:'Мельница',sDoor:'Двери',sCookie:'Печенье',sDrift:'Течение',sPipe:'Трубы',sMirror:'Зеркало',sFilm:'Желе',sBuddy:'Друзья',
    howFling:'Потяни назад где угодно и отпусти — забрось желе в банку',howLoop:'Обведи мармеладки кругом, чтобы поймать их',
    howWind:'Вентиляторы сдувают желе — лети по ветру в банку',howDoor:'Прилипни к кнопке — откроется дверь того же цвета',
@@ -4417,7 +4430,7 @@ function notesText(){
 function setBody(m,isl){const c=document.body.classList;c.remove('title','map','isle');c.add(m);document.body.dataset.isl=isl;}
 function showMap(){
   flow='map';cur=null;preT=0;setBody('map','sea');   // preT：0.16.1 閒置先建引擎，從回到地圖這一刻重新算
-  $('isles').classList.remove('hide');$('card').classList.remove('hide');$('sheet').classList.add('hide');
+  $('isles').classList.remove('hide');$('card').classList.remove('hide');$('sheet').classList.add('hide');failHide();
   checkUnlocks();if(H.mapN!==ORDER.length){H.mapN=ORDER.length;saveH();}   // 0.9.0：記下這份紀錄看過幾座島（之後新加的島才補慶祝）
   pills();hudMap();card();gearRow();camSnap();   // 打開地圖：英雄所在的島放在可視區中間（0.8.0）；0.15.0 齒輪放哪一排（可能動到可視區）
   if(started[at])IS[at].AU.mood('calm');
@@ -4466,6 +4479,16 @@ function hopTo(id){
   hop={from,to:id,t:0,c0:camY};free=false;kbdFocus=null;camV=0;drag=null;flow='hop';busy(true);pills();card();hudMap();   // 鏡頭從現在的位置跟著英雄移到目的地（0.8.0）
 }
 
+// ---- 失敗面板（0.21.0）：引擎說原因，選項在這裡 ----
+//   剛跳出來的 FAIL_GUARD 毫秒按鈕先不能按：手指本來就在點／拖，不可以一跳出來就誤按到「重新開始」（那就跟以前自己重來一樣了）
+const FAIL_GUARD=300;let failT=0;
+function fail(title,info){
+  $('fTitle').textContent=title;$('fInfo').textContent=info;$('fAgain').textContent=T('retry');$('fMapT').textContent=T('toMap');
+  $('fAgain').disabled=$('fMap').disabled=true;$('fail').classList.remove('hide');clearTimeout(failT);
+  failT=setTimeout(()=>{$('fAgain').disabled=$('fMap').disabled=false;$('fAgain').focus({preventScroll:true});},FAIL_GUARD);
+}
+function failHide(){clearTimeout(failT);$('fail').classList.add('hide');}
+
 // ---- 按鈕 ----
 $('bPlay').onclick=()=>{H.opened++;saveH();sound(at);IS[at].AU.sfx('ui');$('ovStart').classList.add('hide');showMap();};
 $('bLangT').onclick=openLang;$('bLang').onclick=openLang;   // 0.16.0：打開語言選單（以前是英文⇄中文切換）
@@ -4480,6 +4503,7 @@ $('kYes').onclick=confirmRestore;$('kNo').onclick=cancelRestore;
 $('bRestart').onclick=()=>{if(flow==='isle')IS[cur].restart();};
 $('bNext').onclick=()=>{if(flow==='isle')IS[cur].next();};
 $('bAgain').onclick=()=>{if(flow==='isle')IS[cur].again();};
+$('fAgain').onclick=()=>{if(flow==='isle')IS[cur].restart();};$('fMap').onclick=toMap;
 $('bMusic').onclick=()=>{const on=$('bMusic').getAttribute('aria-pressed')!=='true';$('bMusic').setAttribute('aria-pressed',on);for(const A of engines())A.setMusic(on);};
 $('bSfx').onclick=()=>{const on=$('bSfx').getAttribute('aria-pressed')!=='true';$('bSfx').setAttribute('aria-pressed',on);for(const A of engines())A.setSfx(on);};
 addEventListener('keydown',e=>{if(flow==='isle'&&(e.key==='m'||e.key==='M')){toMap();e.preventDefault();}else if(e.key==='Escape'&&roadOpen()){closeRoad();e.preventDefault();}else if(e.key==='Escape'&&setOpen()){closeSet();e.preventDefault();}else if(e.key==='Escape'&&langOpen()){closeLang();e.preventDefault();}});
@@ -4800,7 +4824,7 @@ window.JI={
   stats:()=>JSON.parse(JSON.stringify(H)),stars:id=>starsOf(id),
   audio:()=>Object.fromEntries(ORDER.map(k=>[k,{started:started[k],held:IS[k].AU.held,state:IS[k].AU.stats()?IS[k].AU.stats().state:null}])),
   enter:(id,i)=>{if(flow==='title'){H.opened++;saveH();}if(flow==='hop'){hop=null;flow='map';busy(false);}if(flow==='map'||flow==='title'||flow==='isle')enter(id,i,false);},
-  islandDone,toMap,goBack,hopTo,sheetNote,openRoad,closeRoad,get hat(){return H.hat},get road(){return roadOpen()},
+  islandDone,toMap,goBack,hopTo,sheetNote,fail,failHide,openRoad,closeRoad,get hat(){return H.hat},get road(){return roadOpen()},
   looks:()=>LOOKS.map(([k,n])=>({k,n,got:!!H.got[k],seen:!!H.seen[k]})),
   // 0.15.0 存檔備份碼（測試用）：make＝現在的碼（跟按「複製」拿到的同一個）；read＝讀一段字（不寫進任何東西）；progress＝碼裡／現在的 ★ 與開島數
   backup:{make:()=>makeCode(),read:t=>{const r=readCode(t);return r.ok?{ok:true,b:r.b,keys:Object.keys(r.m).sort(),m:r.m,progress:progressOf(r.m)}:r;},now:()=>nowProgress(),

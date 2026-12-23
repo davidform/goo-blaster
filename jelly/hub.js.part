@@ -20,12 +20,12 @@ const lsGet=k=>JFSTORE.get(k);   // 0.17.0：存檔都走 store.js.part（網頁
 const lsSet=(k,v)=>JFSTORE.set(k,v);
 
 // ---- 版本號（正式版自己的版本，跟 GOO BLASTER 的 v0.9.xx 分開；顯示在標題畫面）----
-const BUILD='0.20.0';
+const BUILD='0.21.0';
 // ---- 文字（0.16.0 起 11 種語言；預設英文，永遠不看系統語言自動切換——GOO BLASTER 踩過：自動偵測害使用者的手機連開三版中文）----
 //   每種語言的 key 一定跟 en 一樣多（測試 41a 會數）；{0} {1} 是數字或名字，翻譯可以換位置但不能少。俄文避開數字的變格（用「名詞：數字」）
 const L={
  en:{title:'Wobble Isles',sub:'10 islands · 60 rooms',play:'Play',sound:'Best with sound on 🔊',langT:'Language',langBtn:'Language: {0}',sep:', ',colon:': ',
-   map:'Map',restart:'Restart room',music:'Music',sfx:'Sound effects',stars:'★ {0}/{1}',
+   map:'Map',restart:'Restart room',retry:'Try again',toMap:'Back to map',music:'Music',sfx:'Sound effects',stars:'★ {0}/{1}',
    fling:'Fling Island',loop:'Loop Island',wind:'Windmill Island',door:'Candy Door Island',cookie:'Cookie Island',drift:'Drift Island',pipe:'Pipe Island',mirror:'Mirror Island',film:'Jelly Film Island',buddy:'Buddy Island',sFling:'Fling',sLoop:'Loop',sWind:'Windmill',sDoor:'Candy Door',sCookie:'Cookie',sDrift:'Drift',sPipe:'Pipe',sMirror:'Mirror',sFilm:'Jelly Film',sBuddy:'Buddy',
    howFling:'Pull back anywhere, let go — fling the jelly into the jar',howLoop:'Draw a loop around the gummies to catch them',
    howWind:'Fans blow the jelly around — ride the wind into the jar',howDoor:'Stick to a button: the door of the same color opens',
@@ -53,7 +53,7 @@ const L={
    // 0.20.0 隱私（設定裡的一頁，給家長看）
    pv:'Privacy',pvTxt:'For parents: this game collects nothing. No account, no ads, no tracking, nothing to buy inside.\nProgress and language are saved only on this device. To delete them, clear the app\'s storage or uninstall it; on the web, clear this site\'s data in the browser.\nIf Android backup is on, the device may keep a copy in your own Google account. We can\'t see it.\nThe web version is hosted on GitHub, which may log technical data such as IP addresses.\nQuestions: DemjaStudio, davidformbz@gmail.com'},
  'zh-Hant':{title:'果凍彈彈',sub:'10 座島 · 60 個房間',play:'開始',sound:'建議打開聲音 🔊',langT:'語言',langBtn:'語言：{0}',sep:'、',colon:'：',
-   map:'地圖',restart:'重來這一間',music:'音樂',sfx:'音效',stars:'★ {0}/{1}',
+   map:'地圖',restart:'重來這一間',retry:'重新開始',toMap:'回地圖',music:'音樂',sfx:'音效',stars:'★ {0}/{1}',
    fling:'彈彈島',loop:'圈圈島',wind:'風車島',door:'糖果門島',cookie:'餅乾島',drift:'漂漂島',pipe:'糖管島',mirror:'鏡子島',film:'果凍膜島',buddy:'手牽手島',sFling:'彈彈',sLoop:'圈圈',sWind:'風車',sDoor:'糖果門',sCookie:'餅乾',sDrift:'漂漂',sPipe:'糖管',sMirror:'鏡子',sFilm:'果凍膜',sBuddy:'手牽手',
    howFling:'在畫面任何地方往後拉、放手，把果凍彈進果醬罐',howLoop:'畫一個圈把軟糖圈起來抓走',
    howWind:'風扇會把果凍吹著走，順著風把果凍送進果醬罐',howDoor:'黏到開關，同色的門就會打開',
@@ -80,7 +80,7 @@ const L={
    // 0.20.0 隱私（設定裡的一頁，給家長看）
    pv:'隱私',pvTxt:'給家長：這款遊戲什麼都不蒐集。沒有帳號、廣告、追蹤，遊戲裡也沒有東西要買。\n進度和語言只存在這台裝置。要刪除：清除 App 的儲存空間或解除安裝；網頁版請清除瀏覽器裡這個網站的資料。\n如果開了 Android 備份，裝置可能在您自己的 Google 帳號留一份，我們看不到。\n網頁版放在 GitHub，GitHub 可能記錄 IP 位址等技術資料。\n有問題請寫信：DemjaStudio，davidformbz@gmail.com'},
  'zh-Hans':{title:'果冻弹弹',sub:'10 座岛 · 60 个房间',play:'开始',sound:'建议打开声音 🔊',langT:'语言',langBtn:'语言：{0}',sep:'、',colon:'：',
-   map:'地图',restart:'重来这一间',music:'音乐',sfx:'音效',stars:'★ {0}/{1}',
+   map:'地图',restart:'重来这一间',retry:'重新开始',toMap:'回地图',music:'音乐',sfx:'音效',stars:'★ {0}/{1}',
    fling:'弹弹岛',loop:'圈圈岛',wind:'风车岛',door:'糖果门岛',cookie:'饼干岛',drift:'漂漂岛',pipe:'糖管岛',mirror:'镜子岛',film:'果冻膜岛',buddy:'手牵手岛',sFling:'弹弹',sLoop:'圈圈',sWind:'风车',sDoor:'糖果门',sCookie:'饼干',sDrift:'漂漂',sPipe:'糖管',sMirror:'镜子',sFilm:'果冻膜',sBuddy:'手牵手',
    howFling:'在画面任何地方往后拉、放手，把果冻弹进果酱罐',howLoop:'画一个圈把软糖圈起来抓走',
    howWind:'风扇会把果冻吹着走，顺着风把果冻送进果酱罐',howDoor:'粘到开关，同色的门就会打开',
@@ -107,7 +107,7 @@ const L={
    // 0.20.0 隱私（設定裡的一頁，給家長看）
    pv:'隐私',pvTxt:'给家长：这款游戏不收集任何信息。没有账号、广告、追踪，游戏里也没有东西要买。\n进度和语言只保存在这台设备上。要删除：清除 App 的存储空间或卸载；网页版请清除浏览器里这个网站的数据。\n如果开了 Android 备份，设备可能在您自己的 Google 账号里留一份，我们看不到。\n网页版放在 GitHub 上，GitHub 可能记录 IP 地址等技术数据。\n有问题请写信：DemjaStudio，davidformbz@gmail.com'},
  ja:{title:'ウォブルアイルズ',sub:'10の島 · 60の部屋',play:'あそぶ',sound:'音を出してあそぼう 🔊',langT:'言語',langBtn:'言語：{0}',sep:'、',colon:'：',
-   map:'マップ',restart:'この部屋をやりなおす',music:'音楽',sfx:'効果音',stars:'★ {0}/{1}',
+   map:'マップ',restart:'この部屋をやりなおす',retry:'もういちど',toMap:'マップへ',music:'音楽',sfx:'効果音',stars:'★ {0}/{1}',
    fling:'ぽんぽん島',loop:'ぐるぐる島',wind:'ふうしゃ島',door:'おかしのドア島',cookie:'クッキー島',drift:'ぷかぷか島',pipe:'パイプ島',mirror:'かがみ島',film:'ゼリーまく島',buddy:'てつなぎ島',sFling:'ぽんぽん',sLoop:'ぐるぐる',sWind:'ふうしゃ',sDoor:'おかしのドア',sCookie:'クッキー',sDrift:'ぷかぷか',sPipe:'パイプ',sMirror:'かがみ',sFilm:'ゼリーまく',sBuddy:'てつなぎ',
    howFling:'画面のどこでも、うしろに引いてはなすと、ゼリーがとぶよ。びんに入れよう',howLoop:'グミのまわりをぐるっとかこんで、つかまえよう',
    howWind:'せんぷうきの風でゼリーがとばされるよ。風にのってびんに入れよう',howDoor:'スイッチにくっつくと、同じ色のドアがあくよ',
@@ -134,7 +134,7 @@ const L={
    // 0.20.0 隱私（設定裡的一頁，給家長看）
    pv:'プライバシー',pvTxt:'保護者の方へ：このゲームは情報を一切集めません。アカウント、広告、追跡、ゲーム内の購入はありません。\n進みぐあいと言語は、この端末にだけ保存されます。消すには、アプリのデータを消去するか、アンインストールしてください。ウェブ版は、ブラウザでこのサイトのデータを消去してください。\nAndroidのバックアップがオンのとき、端末がご自身のGoogleアカウントに写しを残すことがあります。こちらからは見えません。\nウェブ版はGitHubに置かれていて、GitHubがIPアドレスなどの技術情報を記録することがあります。\nお問い合わせ：DemjaStudio、davidformbz@gmail.com'},
  ko:{title:'워블 아일즈',sub:'섬 10개 · 방 60개',play:'시작',sound:'소리를 켜면 더 재미있어요 🔊',langT:'언어',langBtn:'언어: {0}',sep:', ',colon:': ',
-   map:'지도',restart:'이 방 다시 하기',music:'음악',sfx:'효과음',stars:'★ {0}/{1}',
+   map:'지도',restart:'이 방 다시 하기',retry:'다시 하기',toMap:'지도로',music:'음악',sfx:'효과음',stars:'★ {0}/{1}',
    fling:'통통 섬',loop:'동그라미 섬',wind:'풍차 섬',door:'사탕 문 섬',cookie:'쿠키 섬',drift:'둥실 섬',pipe:'파이프 섬',mirror:'거울 섬',film:'젤리 막 섬',buddy:'손잡기 섬',sFling:'통통',sLoop:'동그라미',sWind:'풍차',sDoor:'사탕 문',sCookie:'쿠키',sDrift:'둥실',sPipe:'파이프',sMirror:'거울',sFilm:'젤리 막',sBuddy:'손잡기',
    howFling:'아무 데서나 뒤로 당겼다 놓아서 젤리를 병에 넣어요',howLoop:'구미 둘레에 동그라미를 그려서 잡아요',
    howWind:'선풍기 바람이 젤리를 날려요. 바람을 타고 병에 넣어요',howDoor:'버튼에 붙으면 같은 색 문이 열려요',
@@ -161,7 +161,7 @@ const L={
    // 0.20.0 隱私（設定裡的一頁，給家長看）
    pv:'개인정보',pvTxt:'보호자께: 이 게임은 아무 정보도 수집하지 않습니다. 계정, 광고, 추적, 게임 내 구매가 없습니다.\n진행 상황과 언어는 이 기기에만 저장됩니다. 지우려면 앱의 저장 데이터를 지우거나 앱을 삭제하세요. 웹 버전은 브라우저에서 이 사이트의 데이터를 지우세요.\nAndroid 백업이 켜져 있으면 기기가 본인의 Google 계정에 사본을 남길 수 있습니다. 저희는 볼 수 없습니다.\n웹 버전은 GitHub에 있으며, GitHub가 IP 주소 같은 기술 정보를 기록할 수 있습니다.\n문의: DemjaStudio, davidformbz@gmail.com'},
  de:{title:'Wobble Isles',sub:'10 Inseln · 60 Räume',play:'Spielen',sound:'Am besten mit Ton 🔊',langT:'Sprache',langBtn:'Sprache: {0}',sep:', ',colon:': ',
-   map:'Karte',restart:'Raum neu starten',music:'Musik',sfx:'Soundeffekte',stars:'★ {0}/{1}',
+   map:'Karte',restart:'Raum neu starten',retry:'Noch mal',toMap:'Zur Karte',music:'Musik',sfx:'Soundeffekte',stars:'★ {0}/{1}',
    fling:'Schleuder-Insel',loop:'Kringel-Insel',wind:'Windrad-Insel',door:'Bonbontür-Insel',cookie:'Keks-Insel',drift:'Strudel-Insel',pipe:'Röhren-Insel',mirror:'Spiegel-Insel',film:'Geleehaut-Insel',buddy:'Freundes-Insel',sFling:'Schleuder',sLoop:'Kringel',sWind:'Windrad',sDoor:'Bonbontür',sCookie:'Keks',sDrift:'Strudel',sPipe:'Röhre',sMirror:'Spiegel',sFilm:'Geleehaut',sBuddy:'Freunde',
    howFling:'Irgendwo zurückziehen, loslassen – schleudere das Gelee ins Glas',howLoop:'Zieh einen Kreis um die Gummis, um sie zu fangen',
    howWind:'Ventilatoren pusten das Gelee herum – flieg mit dem Wind ins Glas',howDoor:'Kleb an einem Knopf: Die Tür in derselben Farbe geht auf',
@@ -188,7 +188,7 @@ const L={
    // 0.20.0 隱私（設定裡的一頁，給家長看）
    pv:'Datenschutz',pvTxt:'Für Eltern: Dieses Spiel sammelt nichts. Kein Konto, keine Werbung, kein Tracking, keine Käufe im Spiel.\nSpielstand und Sprache werden nur auf diesem Gerät gespeichert. Zum Löschen den App-Speicher leeren oder die App deinstallieren; im Web die Daten dieser Website im Browser löschen.\nIst die Android-Sicherung an, kann das Gerät eine Kopie im eigenen Google-Konto ablegen. Wir können sie nicht sehen.\nDie Web-Version liegt bei GitHub. GitHub kann technische Daten wie IP-Adressen speichern.\nFragen: DemjaStudio, davidformbz@gmail.com'},
  fr:{title:'Wobble Isles',sub:'10 îles · 60 salles',play:'Jouer',sound:'C’est mieux avec le son 🔊',langT:'Langue',langBtn:'Langue\u00a0: {0}',sep:', ',colon:'\u00a0: ',
-   map:'Carte',restart:'Recommencer la salle',music:'Musique',sfx:'Effets sonores',stars:'★ {0}/{1}',
+   map:'Carte',restart:'Recommencer la salle',retry:'Réessayer',toMap:'Retour à la carte',music:'Musique',sfx:'Effets sonores',stars:'★ {0}/{1}',
    fling:'Île Catapulte',loop:'Île Lasso',wind:'Île Moulin',door:'Île des Portes',cookie:'Île Biscuit',drift:'Île Courant',pipe:'Île Tuyau',mirror:'Île Miroir',film:'Île Gelée',buddy:'Île des Copains',sFling:'Catapulte',sLoop:'Lasso',sWind:'Moulin',sDoor:'Portes',sCookie:'Biscuit',sDrift:'Courant',sPipe:'Tuyau',sMirror:'Miroir',sFilm:'Gelée',sBuddy:'Copains',
    howFling:'Tire en arrière n’importe où et lâche\u00a0: lance la gelée dans le pot',howLoop:'Dessine une boucle autour des bonbons pour les attraper',
    howWind:'Les ventilateurs poussent la gelée\u00a0: vole avec le vent jusqu’au pot',howDoor:'Colle-toi à un bouton\u00a0: la porte de la même couleur s’ouvre',
@@ -215,7 +215,7 @@ const L={
    // 0.20.0 隱私（設定裡的一頁，給家長看）
    pv:'Confidentialité',pvTxt:'Pour les parents : ce jeu ne collecte rien. Pas de compte, pas de publicité, pas de suivi, rien à acheter dans le jeu.\nLa progression et la langue sont enregistrées seulement sur cet appareil. Pour les effacer, videz le stockage de l’appli ou désinstallez-la ; sur le web, effacez les données de ce site dans le navigateur.\nSi la sauvegarde Android est activée, l’appareil peut garder une copie dans votre propre compte Google. Nous ne pouvons pas la voir.\nLa version web est hébergée par GitHub, qui peut enregistrer des données techniques comme l’adresse IP.\nQuestions : DemjaStudio, davidformbz@gmail.com'},
  es:{title:'Wobble Isles',sub:'10 islas · 60 salas',play:'Jugar',sound:'Mejor con sonido 🔊',langT:'Idioma',langBtn:'Idioma: {0}',sep:', ',colon:': ',
-   map:'Mapa',restart:'Reiniciar la sala',music:'Música',sfx:'Efectos de sonido',stars:'★ {0}/{1}',
+   map:'Mapa',restart:'Reiniciar la sala',retry:'Otra vez',toMap:'Ir al mapa',music:'Música',sfx:'Efectos de sonido',stars:'★ {0}/{1}',
    fling:'Isla Catapulta',loop:'Isla Lazo',wind:'Isla Molino',door:'Isla Puertas',cookie:'Isla Galleta',drift:'Isla Corriente',pipe:'Isla Tubo',mirror:'Isla Espejo',film:'Isla Gelatina',buddy:'Isla Amigos',sFling:'Catapulta',sLoop:'Lazo',sWind:'Molino',sDoor:'Puertas',sCookie:'Galleta',sDrift:'Corriente',sPipe:'Tubo',sMirror:'Espejo',sFilm:'Gelatina',sBuddy:'Amigos',
    howFling:'Tira hacia atrás donde quieras y suelta: lanza la gelatina al frasco',howLoop:'Dibuja un lazo alrededor de las gomitas para atraparlas',
    howWind:'Los ventiladores soplan la gelatina: vuela con el viento hasta el frasco',howDoor:'Pégate a un botón: se abre la puerta del mismo color',
@@ -242,7 +242,7 @@ const L={
    // 0.20.0 隱私（設定裡的一頁，給家長看）
    pv:'Privacidad',pvTxt:'Para madres y padres: este juego no recopila nada. Sin cuentas, sin anuncios, sin rastreo y sin compras dentro del juego.\nEl progreso y el idioma se guardan solo en este dispositivo. Para borrarlos, borra el almacenamiento de la app o desinstálala; en la web, borra los datos de este sitio en el navegador.\nSi la copia de seguridad de Android está activada, el dispositivo puede guardar una copia en tu propia cuenta de Google. Nosotros no podemos verla.\nLa versión web está alojada en GitHub, que puede registrar datos técnicos como la dirección IP.\nPreguntas: DemjaStudio, davidformbz@gmail.com'},
  it:{title:'Wobble Isles',sub:'10 isole · 60 stanze',play:'Gioca',sound:'Meglio con l’audio 🔊',langT:'Lingua',langBtn:'Lingua: {0}',sep:', ',colon:': ',
-   map:'Mappa',restart:'Ricomincia la stanza',music:'Musica',sfx:'Effetti sonori',stars:'★ {0}/{1}',
+   map:'Mappa',restart:'Ricomincia la stanza',retry:'Riprova',toMap:'Alla mappa',music:'Musica',sfx:'Effetti sonori',stars:'★ {0}/{1}',
    fling:'Isola Fionda',loop:'Isola Cerchio',wind:'Isola Mulino',door:'Isola delle Porte',cookie:'Isola Biscotto',drift:'Isola Corrente',pipe:'Isola Tubo',mirror:'Isola Specchio',film:'Isola Gelatina',buddy:'Isola Amici',sFling:'Fionda',sLoop:'Cerchio',sWind:'Mulino',sDoor:'Porte',sCookie:'Biscotto',sDrift:'Corrente',sPipe:'Tubo',sMirror:'Specchio',sFilm:'Gelatina',sBuddy:'Amici',
    howFling:'Tira indietro dove vuoi e lascia: lancia la gelatina nel barattolo',howLoop:'Disegna un cerchio intorno alle caramelle per prenderle',
    howWind:'I ventilatori soffiano la gelatina: vola col vento fino al barattolo',howDoor:'Attaccati a un pulsante: si apre la porta dello stesso colore',
@@ -269,7 +269,7 @@ const L={
    // 0.20.0 隱私（設定裡的一頁，給家長看）
    pv:'Privacy',pvTxt:'Per i genitori: questo gioco non raccoglie nulla. Nessun account, nessuna pubblicità, nessun tracciamento, niente da comprare nel gioco.\nI progressi e la lingua sono salvati solo su questo dispositivo. Per eliminarli, cancella i dati dell’app o disinstallala; sul web, cancella i dati di questo sito nel browser.\nSe il backup di Android è attivo, il dispositivo può salvarne una copia nel tuo account Google. Noi non possiamo vederla.\nLa versione web è ospitata da GitHub, che può registrare dati tecnici come l’indirizzo IP.\nDomande: DemjaStudio, davidformbz@gmail.com'},
  'pt-BR':{title:'Wobble Isles',sub:'10 ilhas · 60 salas',play:'Jogar',sound:'Melhor com som 🔊',langT:'Idioma',langBtn:'Idioma: {0}',sep:', ',colon:': ',
-   map:'Mapa',restart:'Recomeçar a sala',music:'Música',sfx:'Efeitos sonoros',stars:'★ {0}/{1}',
+   map:'Mapa',restart:'Recomeçar a sala',retry:'Tentar de novo',toMap:'Ir para o mapa',music:'Música',sfx:'Efeitos sonoros',stars:'★ {0}/{1}',
    fling:'Ilha Estilingue',loop:'Ilha Laço',wind:'Ilha Moinho',door:'Ilha das Portas',cookie:'Ilha Biscoito',drift:'Ilha Correnteza',pipe:'Ilha Tubo',mirror:'Ilha Espelho',film:'Ilha Gelatina',buddy:'Ilha Amigos',sFling:'Estilingue',sLoop:'Laço',sWind:'Moinho',sDoor:'Portas',sCookie:'Biscoito',sDrift:'Correnteza',sPipe:'Tubo',sMirror:'Espelho',sFilm:'Gelatina',sBuddy:'Amigos',
    howFling:'Puxe para trás em qualquer lugar e solte: jogue a gelatina no pote',howLoop:'Desenhe um círculo em volta das balinhas para pegá-las',
    howWind:'Os ventiladores sopram a gelatina: voe com o vento até o pote',howDoor:'Grude num botão: a porta da mesma cor se abre',
@@ -296,7 +296,7 @@ const L={
    // 0.20.0 隱私（設定裡的一頁，給家長看）
    pv:'Privacidade',pvTxt:'Para os pais: este jogo não coleta nada. Sem conta, sem anúncios, sem rastreamento e sem compras dentro do jogo.\nO progresso e o idioma ficam salvos só neste aparelho. Para apagar, limpe o armazenamento do app ou desinstale; na web, apague os dados deste site no navegador.\nSe o backup do Android estiver ativado, o aparelho pode guardar uma cópia na sua própria conta do Google. Nós não conseguimos ver.\nA versão web fica no GitHub, que pode registrar dados técnicos, como o endereço IP.\nDúvidas: DemjaStudio, davidformbz@gmail.com'},
  ru:{title:'Wobble Isles',sub:'10 островов · 60 комнат',play:'Играть',sound:'Лучше со звуком 🔊',langT:'Язык',langBtn:'Язык: {0}',sep:', ',colon:': ',
-   map:'Карта',restart:'Начать комнату заново',music:'Музыка',sfx:'Звуковые эффекты',stars:'★ {0}/{1}',
+   map:'Карта',restart:'Начать комнату заново',retry:'Ещё раз',toMap:'На карту',music:'Музыка',sfx:'Звуковые эффекты',stars:'★ {0}/{1}',
    fling:'Остров Рогатка',loop:'Остров Кружок',wind:'Остров Мельница',door:'Остров Двери',cookie:'Остров Печенье',drift:'Остров Течение',pipe:'Остров Трубы',mirror:'Остров Зеркало',film:'Остров Желе',buddy:'Остров Друзья',sFling:'Рогатка',sLoop:'Кружок',sWind:'Мельница',sDoor:'Двери',sCookie:'Печенье',sDrift:'Течение',sPipe:'Трубы',sMirror:'Зеркало',sFilm:'Желе',sBuddy:'Друзья',
    howFling:'Потяни назад где угодно и отпусти — забрось желе в банку',howLoop:'Обведи мармеладки кругом, чтобы поймать их',
    howWind:'Вентиляторы сдувают желе — лети по ветру в банку',howDoor:'Прилипни к кнопке — откроется дверь того же цвета',
@@ -769,7 +769,7 @@ function notesText(){
 function setBody(m,isl){const c=document.body.classList;c.remove('title','map','isle');c.add(m);document.body.dataset.isl=isl;}
 function showMap(){
   flow='map';cur=null;preT=0;setBody('map','sea');   // preT：0.16.1 閒置先建引擎，從回到地圖這一刻重新算
-  $('isles').classList.remove('hide');$('card').classList.remove('hide');$('sheet').classList.add('hide');
+  $('isles').classList.remove('hide');$('card').classList.remove('hide');$('sheet').classList.add('hide');failHide();
   checkUnlocks();if(H.mapN!==ORDER.length){H.mapN=ORDER.length;saveH();}   // 0.9.0：記下這份紀錄看過幾座島（之後新加的島才補慶祝）
   pills();hudMap();card();gearRow();camSnap();   // 打開地圖：英雄所在的島放在可視區中間（0.8.0）；0.15.0 齒輪放哪一排（可能動到可視區）
   if(started[at])IS[at].AU.mood('calm');
@@ -818,6 +818,16 @@ function hopTo(id){
   hop={from,to:id,t:0,c0:camY};free=false;kbdFocus=null;camV=0;drag=null;flow='hop';busy(true);pills();card();hudMap();   // 鏡頭從現在的位置跟著英雄移到目的地（0.8.0）
 }
 
+// ---- 失敗面板（0.21.0）：引擎說原因，選項在這裡 ----
+//   剛跳出來的 FAIL_GUARD 毫秒按鈕先不能按：手指本來就在點／拖，不可以一跳出來就誤按到「重新開始」（那就跟以前自己重來一樣了）
+const FAIL_GUARD=300;let failT=0;
+function fail(title,info){
+  $('fTitle').textContent=title;$('fInfo').textContent=info;$('fAgain').textContent=T('retry');$('fMapT').textContent=T('toMap');
+  $('fAgain').disabled=$('fMap').disabled=true;$('fail').classList.remove('hide');clearTimeout(failT);
+  failT=setTimeout(()=>{$('fAgain').disabled=$('fMap').disabled=false;$('fAgain').focus({preventScroll:true});},FAIL_GUARD);
+}
+function failHide(){clearTimeout(failT);$('fail').classList.add('hide');}
+
 // ---- 按鈕 ----
 $('bPlay').onclick=()=>{H.opened++;saveH();sound(at);IS[at].AU.sfx('ui');$('ovStart').classList.add('hide');showMap();};
 $('bLangT').onclick=openLang;$('bLang').onclick=openLang;   // 0.16.0：打開語言選單（以前是英文⇄中文切換）
@@ -832,6 +842,7 @@ $('kYes').onclick=confirmRestore;$('kNo').onclick=cancelRestore;
 $('bRestart').onclick=()=>{if(flow==='isle')IS[cur].restart();};
 $('bNext').onclick=()=>{if(flow==='isle')IS[cur].next();};
 $('bAgain').onclick=()=>{if(flow==='isle')IS[cur].again();};
+$('fAgain').onclick=()=>{if(flow==='isle')IS[cur].restart();};$('fMap').onclick=toMap;
 $('bMusic').onclick=()=>{const on=$('bMusic').getAttribute('aria-pressed')!=='true';$('bMusic').setAttribute('aria-pressed',on);for(const A of engines())A.setMusic(on);};
 $('bSfx').onclick=()=>{const on=$('bSfx').getAttribute('aria-pressed')!=='true';$('bSfx').setAttribute('aria-pressed',on);for(const A of engines())A.setSfx(on);};
 addEventListener('keydown',e=>{if(flow==='isle'&&(e.key==='m'||e.key==='M')){toMap();e.preventDefault();}else if(e.key==='Escape'&&roadOpen()){closeRoad();e.preventDefault();}else if(e.key==='Escape'&&setOpen()){closeSet();e.preventDefault();}else if(e.key==='Escape'&&langOpen()){closeLang();e.preventDefault();}});
@@ -1152,7 +1163,7 @@ window.JI={
   stats:()=>JSON.parse(JSON.stringify(H)),stars:id=>starsOf(id),
   audio:()=>Object.fromEntries(ORDER.map(k=>[k,{started:started[k],held:IS[k].AU.held,state:IS[k].AU.stats()?IS[k].AU.stats().state:null}])),
   enter:(id,i)=>{if(flow==='title'){H.opened++;saveH();}if(flow==='hop'){hop=null;flow='map';busy(false);}if(flow==='map'||flow==='title'||flow==='isle')enter(id,i,false);},
-  islandDone,toMap,goBack,hopTo,sheetNote,openRoad,closeRoad,get hat(){return H.hat},get road(){return roadOpen()},
+  islandDone,toMap,goBack,hopTo,sheetNote,fail,failHide,openRoad,closeRoad,get hat(){return H.hat},get road(){return roadOpen()},
   looks:()=>LOOKS.map(([k,n])=>({k,n,got:!!H.got[k],seen:!!H.seen[k]})),
   // 0.15.0 存檔備份碼（測試用）：make＝現在的碼（跟按「複製」拿到的同一個）；read＝讀一段字（不寫進任何東西）；progress＝碼裡／現在的 ★ 與開島數
   backup:{make:()=>makeCode(),read:t=>{const r=readCode(t);return r.ok?{ok:true,b:r.b,keys:Object.keys(r.m).sort(),m:r.m,progress:progressOf(r.m)}:r;},now:()=>nowProgress(),

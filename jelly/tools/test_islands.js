@@ -55,6 +55,9 @@ async function toggleLang(p,from){const cur=await p.evaluate(()=>document.docume
 async function hop(p,id){if(await p.evaluate(()=>JI.at)===id)return true;
   await p.evaluate(([id,IV])=>{if(!new Function('id','return ('+IV+')(id)')(id))JI.camTo(id);},[id,INVIEW.toString()]);
   await p.click(BTN[id]);return poll(p,id=>JI.flow==='map'&&JI.at===id,id,4000);}
+// 0.21.0 失敗面板（碰到刺、次數用完、星星沒拿齊）：不會自己重來。failed＝等它跳出來、按鈕能按了，回傳標題／提示／原因；retry＝再按「重新開始」
+const failed=(p,ms)=>poll(p,()=>{const g=i=>document.getElementById(i),f=g('fail');return !f.classList.contains('hide')&&!g('fAgain').disabled&&{t:g('fTitle').textContent,i:g('fInfo').textContent,why:JF.lost||GL.lost};},null,ms||8000);
+const retry=async(p,ms)=>{const r=await failed(p,ms);if(r){await p.click('#fAgain');await poll(p,()=>document.getElementById('fail').classList.contains('hide'));}return r;};
 const waitRest=p=>poll(p,()=>JF.state.mode!=='fly',null,12000);
 async function route(p,key){for(const [a,pw] of ROUTES[key]){await poll(p,()=>JF.state.mode==='stuck');if(!await p.evaluate(([a,pw])=>JF.shoot(a,pw),[a,pw]))return false;await waitRest(p);}
   return poll(p,()=>JF.flow==='won'&&!document.getElementById('sheet').classList.contains('hide'),null,4000);}
@@ -651,11 +654,11 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
     const during=await p.evaluate(()=>({again:JF.shoot(270,0.5),launches:JF.state.launches,flow:JF.flow,banner:JF.banner}));await p.keyboard.press('ArrowUp');await p.keyboard.press('Space');
     const during2=await p.evaluate(()=>JF.state.launches),hsOut=await hs(),o1=await cnt();
     await p.screenshot({path:`${OUT}/limit-out.png`});
-    const back=await poll(p,()=>!JF.out&&JF.state.launches===0&&JF.state.mode==='stuck',null,6000);
+    const why=await retry(p),back=await poll(p,()=>!JF.out&&JF.state.launches===0&&JF.state.mode==='stuck',null,6000);
     const after=await p.evaluate(()=>({tries:JF.stats().rooms.r4.tries,best:JF.stats().rooms.r4.best,flow:JF.flow,x:Math.round(JF.state.x),y:Math.round(JF.state.y)})),hsBack=await hs();
     ok(seen.map(x=>x.t).join('|')==='4 flings left|3 flings left|2 flings left|Last fling!'&&!seen[2].last&&seen[3].last&&!!out&&!during.again&&during.banner===0&&during.launches===4&&during2===4&&hsOut.t==='0 flings left'
-      &&o1===o0+1&&!!back&&after.tries===tries0+1&&after.best===0&&after.flow==='play'&&after.x===318&&after.y===454&&hsBack.t==='4 flings left'&&!hsBack.last&&p._errs.length===0,
-      'out of flings: counter, last fling in yellow, no more flings, sound, then the room starts over',JSON.stringify({seen,during,during2,hsOut,out:[o0,o1],after,hsBack}));
+      &&o1===o0+1&&!!why&&why.t==='Out of flings!'&&why.i==='All 3 ★ · up to 4 flings'&&why.why==='out'&&!!back&&after.tries===tries0+1&&after.best===0&&after.flow==='play'&&after.x===318&&after.y===454&&hsBack.t==='4 flings left'&&!hsBack.last&&p._errs.length===0,
+      'out of flings: counter, last fling in yellow, no more flings, sound, the panel says why, "Try again" starts the room over',JSON.stringify({why,seen,during,during2,hsOut,out:[o0,o1],after,hsBack}));
     // c. 先原地小跳 2 下、再照三星路線彈 2 下＝第 4 下進罐子 → 過關、三星
     await tiny();await tiny();
     let won=null;for(const [a,pw] of ROUTES.r4){await poll(p,()=>JF.state.mode==='stuck');await p.evaluate(([a,pw])=>JF.shoot(a,pw),[a,pw]);await waitRest(p);}
@@ -723,13 +726,13 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
     E.push(await empty());const out=await poll(p,()=>GL.out,null,3000);
     const during=await p.evaluate(()=>({banner:GL.banner,loops:GL.loops}));const hsOut=await H(),o1=await outs();
     const e2=await p.evaluate(EMPTY);await mouseCircle(p,e2.x,e2.y,e2.R);const blocked=await p.evaluate(()=>({loops:GL.loops,drawing:GL.drawing,line:!!GL.line,out:GL.out}));
-    await step(3);await p.screenshot({path:`${OUT}/loop-limit-out.png`});await release();   // 走 3 幀（≤0.3 秒）讓「沒有次數了」畫出來再截圖
-    const back=await poll(p,()=>!GL.out&&GL.loops===0&&GL.state.left===12,null,20000);
+    await step(3);await p.screenshot({path:`${OUT}/loop-limit-out.png`});await release();   // 走 3 幀（≤0.3 秒）再截圖
+    const why=await retry(p,20000),back=await poll(p,()=>!GL.out&&GL.loops===0&&GL.state.left===12,null,20000);
     const after=await p.evaluate(()=>({tries:GL.stats().rooms[3].tries,best:GL.stats().rooms[3].best,flow:GL.flow})),hsBack=await H();
     ok(E.every(e=>e.why==='empty'&&e.n1===e.n0+1&&e.m>4)&&seen.map(x=>x.t).join('|')==='2 loops left · 🍬 0/12|Last loop! · 🍬 0/12'
       &&!seen[0].last&&seen[1].last&&!!held&&!!out&&during.banner===0&&during.loops===2&&hsOut.t==='0 loops left · 🍬 0/12'&&o1===o0+1&&blocked.out&&blocked.loops===2&&!blocked.drawing&&!blocked.line
-      &&!!back&&after.tries===tries0+1&&after.best===0&&after.flow==='play'&&hsBack.t==='2 loops left · 🍬 0/12'&&!hsBack.last&&p._errs.length===0,
-      'out of loops: counter, last loop in yellow, no new line, sound, then the room starts over',JSON.stringify({E,seen,during,hsOut,outs:[o0,o1],blocked,after,hsBack}));
+      &&!!why&&why.t==='Out of loops!'&&why.i==='Catch all in 2 loops'&&why.why==='out'&&!!back&&after.tries===tries0+1&&after.best===0&&after.flow==='play'&&hsBack.t==='2 loops left · 🍬 0/12'&&!hsBack.last&&p._errs.length===0,
+      'out of loops: counter, last loop in yellow, no new line, sound, the panel says why, "Try again" starts the room over',JSON.stringify({why,E,seen,during,hsOut,outs:[o0,o1],blocked,after,hsBack}));
     // c. 空圈 1 次，再等 12 隻全部聚在一起、第 2 圈（最後一圈）一次抓完 → 過關（三星），不是用完
     for(let i=0;i<1;i++)await empty();
     const all=await p.evaluate(B=>{for(let i=0;i<300;i++){const b=eval(B);if(b&&b.ids.length===GL.state.left)return b;GL.advance(0.1);}return null;},BEST);
@@ -743,7 +746,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
     await enter(0);const u0=await H();await empty();await hold();await empty();const uo=await poll(p,()=>GL.out,null,3000);   // 同 b：用完之後讀狀態時時鐘停著
     const u=await p.evaluate(()=>({limit:GL.limit,loops:GL.loops,out:GL.out}));await release();
     ok(u.limit===2&&u.loops===2&&!!uo&&u0.t==='2 loops left · 🍬 0/6','room 1 has a limit too (2 loops)',JSON.stringify({u0,u}));
-    await poll(p,()=>!GL.out&&GL.loops===0,null,20000);
+    await retry(p,20000);await poll(p,()=>!GL.out&&GL.loops===0,null,20000);
     // e. 用完的那一刻回地圖、再進來（圈圈島是整個暫停，不是快照）
     //   以前 CPU 忙時「用完」可能在按地圖之前就結束了（就不是「用完的那一刻」離開，這項會白白通過）→ 同 b 時鐘停著按地圖，並記下按的那一刻還在「用完」
     await p.click('#bMap');await toMapReady(p);await enter(3);await empty();await hold();await empty();await poll(p,()=>GL.out,null,3000);
@@ -824,19 +827,19 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
     await p.evaluate(()=>JF.go(0,'fling'));await poll(p,()=>JF.key==='r1'&&JF.state.mode==='stuck');
     const g1=await p.evaluate(()=>JF.goalText);
     // b. 0 顆星進罐子
-    const r0=await R('r1'),o0=await outs();await shots([[279,0.8]]);const m0=await poll(p,()=>JF.out&&JF.outWhy==='stars'&&{msg:JF.outMsg,got:JF.state.got,mode:JF.state.mode,flow:JF.flow,banner:JF.banner},null,3000);
+    const r0=await R('r1'),o0=await outs();await shots([[279,0.8]]);const m0=await poll(p,()=>JF.out&&JF.outWhy==='stars'&&{got:JF.state.got,mode:JF.state.mode,flow:JF.flow,banner:JF.banner},null,3000);
     const blk=await p.evaluate(()=>({shot:JF.shoot(270,0.5),launches:JF.state.launches}));await p.keyboard.press('ArrowUp');await p.keyboard.press('Space');
     const blk2=await p.evaluate(()=>({launches:JF.state.launches,sheet:!document.getElementById('sheet').classList.contains('hide')})),o1=await outs(),rIn=await R('r1');
     await p.waitForTimeout(400);await p.screenshot({path:`${OUT}/stars-miss.png`});
-    const back=await poll(p,()=>!JF.out&&JF.state.mode==='stuck'&&JF.state.launches===0&&JF.state.got===0,null,6000);const r1=await R('r1');
-    ok(g1==='All 3 ★ · up to 4 flings'&&!!m0&&m0.msg==='Missing 3 ★!'&&m0.got===0&&m0.mode==='won'&&m0.flow==='play'&&m0.banner===0&&!blk.shot&&blk.launches===1&&blk2.launches===1&&!blk2.sheet
+    const w0=await retry(p),back=await poll(p,()=>!JF.out&&JF.state.mode==='stuck'&&JF.state.launches===0&&JF.state.got===0,null,6000);const r1=await R('r1');
+    ok(g1==='All 3 ★ · up to 4 flings'&&!!m0&&!!w0&&w0.t==='Missing 3 ★!'&&w0.i==='Grab all 3 ★, then the jar'&&w0.why==='stars'&&m0.got===0&&m0.mode==='won'&&(m0.flow==='play'||m0.flow==='lost')&&m0.banner===0&&!blk.shot&&blk.launches===1&&blk2.launches===1&&!blk2.sheet
       &&o1===o0+1&&rIn.wins===0&&!!back&&r1.tries===r0.tries+1&&r1.wins===0&&r1.best===0&&p._errs.length===0,
-      'jar without stars: not a win, "Missing 3 ★", no flinging meanwhile, then the room starts over',JSON.stringify({g1,m0,blk,blk2,outs:[o0,o1],r0,r1}));
+      'jar without stars: not a win, "Missing 3 ★", no flinging meanwhile, "Try again" starts the room over',JSON.stringify({g1,w0,m0,blk,blk2,outs:[o0,o1],r0,r1}));
     // c. 1 顆、2 顆
-    await shots([[279,0.84]]);const m1=await poll(p,()=>JF.out&&{msg:JF.outMsg,got:JF.state.got},null,3000);await poll(p,()=>!JF.out&&JF.state.launches===0,null,6000);
-    await shots([[273,0.8],[276,0.76]]);const m2=await poll(p,()=>JF.out&&{msg:JF.outMsg,got:JF.state.got},null,3000);await poll(p,()=>!JF.out&&JF.state.launches===0,null,6000);
+    await shots([[279,0.84]]);const m1=await poll(p,()=>JF.out&&{got:JF.state.got},null,3000),t1=await retry(p);await poll(p,()=>!JF.out&&JF.state.launches===0,null,6000);
+    await shots([[273,0.8],[276,0.76]]);const m2=await poll(p,()=>JF.out&&{got:JF.state.got},null,3000),t2=await retry(p);await poll(p,()=>!JF.out&&JF.state.launches===0,null,6000);
     const bits=g=>(g&1)+(g>>1&1)+(g>>2&1);
-    ok(!!m1&&bits(m1.got)===1&&m1.msg==='Missing 2 ★!'&&!!m2&&bits(m2.got)===2&&m2.msg==='Missing 1 ★!'&&(await R('r1')).wins===0,'jar with 1 or 2 stars: "Missing 2 ★" / "Missing 1 ★", still not a win',JSON.stringify({m1,m2}));
+    ok(!!m1&&bits(m1.got)===1&&!!t1&&t1.t==='Missing 2 ★!'&&!!m2&&bits(m2.got)===2&&!!t2&&t2.t==='Missing 1 ★!'&&(await R('r1')).wins===0,'jar with 1 or 2 stars: "Missing 2 ★" / "Missing 1 ★", still not a win',JSON.stringify({m1,t1,m2,t2}));
     // e. 三顆星進罐子＝過關
     await shots(ROUTES.r1);const w1=await poll(p,()=>JF.flow==='won'&&!document.getElementById('sheet').classList.contains('hide'),null,5000);
     const ww=await p.evaluate(()=>({stars:document.querySelectorAll('#sStars i.on').length,R:JF.stats().rooms.r1,out:JF.out}));
@@ -844,11 +847,11 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
     await p.click('#bMap');await toMapReady(p);
     // d. 有上限的房間（r4，N＝4）：2 顆 ★ 第 2 下進罐子 → 還差 1 顆
     await p.evaluate(()=>JF.go(3,'fling'));await poll(p,()=>JF.key==='r4'&&JF.state.mode==='stuck');const g4=await p.evaluate(()=>JF.goalText);
-    await shots([[264,0.92],[249,0.72]]);const m4=await poll(p,()=>JF.out&&{why:JF.outWhy,msg:JF.outMsg,l:JF.state.launches},null,3000);
+    await shots([[264,0.92],[249,0.72]]);const m4=await poll(p,()=>JF.out&&{why:JF.outWhy,l:JF.state.launches,got:JF.state.got},null,3000);
     // f. 進罐子（沒拿齊）的那一刻回地圖、再進來
     await p.click('#bMap');await toMapReady(p);await p.click('#cGo');await poll(p,()=>JI.cur==='fling'&&JF.flow==='play');
     const f1=await poll(p,()=>!JF.out&&JF.state.mode==='stuck'&&JF.state.launches===0,null,6000);const f2=await p.evaluate(()=>({key:JF.key,shot:JF.shoot(270,0.12),wins:JF.stats().rooms.r4.wins}));
-    ok(g4==='All 3 ★ · up to 4 flings'&&!!m4&&m4.why==='stars'&&m4.msg==='Missing 1 ★!'&&m4.l===2&&!!f1&&f2.key==='r4'&&f2.shot&&f2.wins===0&&p._errs.length===0,
+    ok(g4==='All 3 ★ · up to 4 flings'&&!!m4&&m4.why==='stars'&&bits(m4.got)===2&&m4.l===2&&!!f1&&f2.key==='r4'&&f2.shot&&f2.wins===0&&p._errs.length===0,
       'limited room: same rule; leaving during the miss comes back to a fresh room',JSON.stringify({g4,m4,f2}));
     await p.context().close();
     // g. 舊紀錄：一顆星過關的房間照樣算過關
@@ -1375,7 +1378,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
           if(moving){const w=await p.evaluate(()=>GL.ahead()||{g:GL.state.g.map(()=>[999,999]),c:[999,999]});await frames(p,2);const n=await p.evaluate(()=>GL.water.ahead),lastOne=S.loops===S.limit-1;await mouseRing(p,driftEmpty(S.def,S.st));log.push('wait');
             if(!lastOne){await driftRest(p);const off=await p.evaluate(w=>Math.max(...GL.state.g.map((a,i)=>Math.hypot(a.x-w.g[i][0],a.y-w.g[i][1]))),w);pre.push({k:S.key,n,off:+off.toFixed(3),ok:n>0&&off<0.01});}else pre.push({k:S.key,n,last:1,ok:n===0});}
           else{const T=DS.sets(S.def,S.st)[0];await mouseRing(p,T.P);log.push(T.ids.length);}}
-        res.push({k:'dr'+(i+1),...r,log:log.join()});await poll(p,()=>!GL.out,null,8000);}
+        res.push({k:'dr'+(i+1),...r,log:log.join()});await retry(p);await poll(p,()=>!GL.out,null,8000);}
       ok(res.length===6&&res.every(x=>x.out&&x.left>0&&x.loops===driftDef(x.k).stars[0]),'the trick "wait until every gummy is in a whirlpool, then loop" runs out of loops in all six drift rooms',JSON.stringify(res));
       ok(pre.length>=8&&pre.every(x=>x.ok),'the bubbles show exactly where every gummy stops next; before the last loop there are no bubbles (the water will not move again)',JSON.stringify(pre));
       ok(p._errs.length===0,'no errors losing on the drift island',JSON.stringify(p._errs));await p.context().close();}
@@ -1901,9 +1904,9 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       ok(en.join('|')==='Into the pipe|Fast in, fast out|Pipe and boing|Out into the wind|Secret pipe|Two pipes'&&zh.join('|')==='鑽進管子|快進快出|出管子彈彈|一出來就有風|祕密管道|兩根管子'&&en.every(x=>!cjk.test(x))&&zh.every(x=>cjk.test(x))&&wEn<=336&&wZh<=336,
         'pipe room names in en and zh-Hant (no CJK in English); the room title fits inside the walls (≤ 336 of 360 at the banner size)',JSON.stringify({en,zh,wEn,wZh}));
       await toggleLang(p);await poll(p,()=>document.documentElement.lang==='en');
-      // 提示圈：同一間彈 5 次（第 1 間最多 4 下 → 用完自動重來，第 5 下照算）
+      // 提示圈：同一間彈 5 次（第 1 間最多 4 下 → 用完按「重新開始」，第 5 下照算）
       await toRoom(p,0,'p1');const h0=await p.evaluate(()=>JF.hint);let n=0;
-      for(let k=0;k<5;k++){await poll(p,()=>JF.state.mode==='stuck'&&!JF.out&&JF.flow==='play',null,10000);if(await p.evaluate(()=>JF.shoot(0,0.3)))n++;await waitRest(p);}
+      for(let k=0;k<5;k++){if(k===4)await retry(p);await poll(p,()=>JF.state.mode==='stuck'&&!JF.out&&JF.flow==='play',null,10000);if(await p.evaluate(()=>JF.shoot(0,0.3)))n++;await waitRest(p);}
       const h1=await poll(p,()=>JF.hint,null,4000);await p.screenshot({path:`${OUT}/pipe-p1-hint.png`});
       ok(!h0&&n===5&&!!h1&&p._errs.length===0,'pipe room 1: the hint ring comes after 5 flings in the same room',JSON.stringify({h0,n,h1,errs:p._errs}));});
 
@@ -2695,9 +2698,9 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       ok(en.join('|')==='Up through|Sticky side|In and out|Ride the wind up|Button room|All the way round'&&zh.join('|')==='往上穿過去|黏黏的那一面|進去再出來|坐風上樓|開關小房間|繞一大圈'&&en.every(x=>!cjk.test(x))&&zh.every(x=>cjk.test(x))&&wEn<=336&&wZh<=336,
         'jelly film room names in en and zh-Hant (no CJK in English); the room title fits inside the walls (≤ 336 of 360 at the banner size)',JSON.stringify({en,zh,wEn,wZh}));
       await toggleLang(p);await poll(p,()=>document.documentElement.lang==='en');
-      // 提示圈：同一間彈 5 次（第 1 間最多 4 下 → 用完自動重來，第 5 下照算）；每一下往上小跳、落回地板
+      // 提示圈：同一間彈 5 次（第 1 間最多 4 下 → 用完按「重新開始」，第 5 下照算）；每一下往上小跳、落回地板
       await toRoom(p,0,'f1');const h0=await p.evaluate(()=>JF.hint);let n=0;
-      for(let k=0;k<5;k++){await poll(p,()=>JF.state.mode==='stuck'&&!JF.out&&JF.flow==='play',null,10000);if(await p.evaluate(()=>JF.shoot(270,0.2)))n++;await waitRest(p);}
+      for(let k=0;k<5;k++){if(k===4)await retry(p);await poll(p,()=>JF.state.mode==='stuck'&&!JF.out&&JF.flow==='play',null,10000);if(await p.evaluate(()=>JF.shoot(270,0.2)))n++;await waitRest(p);}
       const h1=await poll(p,()=>JF.hint,null,4000);await p.screenshot({path:`${OUT}/film-f1-hint.png`});
       ok(!h0&&n===5&&!!h1&&p._errs.length===0,'jelly film room 1: the hint ring comes after 5 flings in the same room',JSON.stringify({h0,n,h1,errs:p._errs}));});
   }
@@ -4180,9 +4183,9 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
         const info=document.getElementById('hInfo').getBoundingClientRect();for(const [id,r] of R)if(info.left<r.right-1&&r.left<info.right-1)bad.push('info under '+id);
         const st=document.getElementById('hStars').getBoundingClientRect();if(info.right>st.left+1)bad.push('info under stars');}
       return {bad,ids:bs.map(e=>e.id).join(),hud2:JI.layout.hud2};};
-    // 畫布上的字放得進房間：房間名／目標／次數用完（房間寬扣兩邊 8 單位）、說明字（自己的寬度上限）、飄起來的字
+    // 畫布上的字放得進房間：房間名／目標（房間寬扣兩邊 8 單位）、說明字（自己的寬度上限）、飄起來的字
     const FITCHK=g=>{const E=g==='GL'?GL:JF,F=E.fit,fw=(360-16)*E.layout.SC+0.5,bad=[];
-      for(const k of ['name','goal','max','out','outSub'])if(F[k]>fw)bad.push(k+' '+Math.round(F[k])+'>'+Math.round(fw));if(F.hintMax&&F.hint>F.hintMax+0.5)bad.push('hint '+Math.round(F.hint)+'>'+Math.round(F.hintMax));return {bad,F};};
+      for(const k of ['name','goal','max'])if(F[k]>fw)bad.push(k+' '+Math.round(F[k])+'>'+Math.round(fw));if(F.hintMax&&F.hint>F.hintMax+0.5)bad.push('hint '+Math.round(F.hint)+'>'+Math.round(F.hintMax));return {bad,F};};
     const R41={};   // 'lang|vp|stars' → 結果
     const code0=await (async()=>{const p=await open(b,{width:412,height:915},'');const c=await p.evaluate(()=>JI.backup.make());await p.context().close();return c.ok?c.code:null;})();
     const VPS=[['w280',280,653],['pixel7',412,915],['land',844,390]];
@@ -4207,6 +4210,9 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       await p.click('#bMap');await toMapReady(p);
       await p.evaluate(()=>GL.go(0,'loop'));await poll(p,()=>JI.cur==='loop'&&GL.flow==='play');await p.evaluate(()=>GL.freeze(true));await frames(p,3);
       B('isleHud loop',await p.evaluate(HUD41));B('canvas loop',await p.evaluate(FITCHK,'GL'));await T();
+      for(const [w,g] of [['pop','JF'],['stars','JF'],['out','JF'],['out','GL']]){   // 0.21.0 失敗面板四種說法（真的失敗的流程在第 45 節；這裡直接叫同一個面板量版面）
+        await p.evaluate(([w,g])=>{const D=(g==='JF'?JF:GL).L10N[document.documentElement.lang],t=(k,n)=>D[k].replace('{0}',n);JI.fail(...(w==='pop'?[t('pop'),t('popSub')]:w==='stars'?[t('miss',3),t('missSub')]:g==='JF'?[t('out'),t('goalMax',13)]:[t('out'),t('max',12)]));},[w,g]);
+        await poll(p,()=>!document.getElementById('fAgain').disabled);await frames(p,2);B('fail '+w+' '+g,await p.evaluate(BOXCHK,['#fail']));await T();await p.evaluate(()=>JI.failHide());}
       await p.click('#bMap');await toMapReady(p);await frames(p,2);
       // 設定面板每一步
       const S=[];const pan=async k=>{const r=await p.evaluate(BOXCHK,['#set .box']);S.push(k);if(r.bad.length)R.bad['set '+k]=r.bad;await T();};
@@ -4226,7 +4232,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       for(const lang of LANGS)for(const vp of VPS){const r0=R41[`${lang}|${vp[0]}|0`],r1=R41[`${lang}|${vp[0]}|180`];
         const okk=r=>!!r&&!Object.keys(r.bad).length&&!r.errs.length&&/^main priv copy:bkManual paste:bk\w+ ask(\+less)? done$/.test(r.steps);
         ok(okk(r0)&&okk(r1)&&/\+less/.test(r1.steps),   // 兩份都打過第 1 間才進設定：碼（全新的）比較少 → 確認畫面有黃色提醒（最長的那一步）
-          `41c ${lang} ${vp[1]}x${vp[2]} ★0/★180: title (one line), map top bar, island card, map pills, language menu, Star Road, the island top bar and the room's canvas text (fling and loop), the clear sheet and all 6 settings steps fit: nothing cut, off screen, overlapping or under 44 px`,
+          `41c ${lang} ${vp[1]}x${vp[2]} ★0/★180: title (one line), map top bar, island card, map pills, language menu, Star Road, the island top bar and the room's canvas text (fling and loop), the clear sheet, the fail panel (4 reasons) and all 6 settings steps fit: nothing cut, off screen, overlapping or under 44 px`,
           J1({'★0':r0&&{bad:r0.bad,steps:r0.steps,errs:r0.errs},'★180':r1&&{bad:r1.bad,steps:r1.steps,errs:r1.errs}}).slice(0,900));}
     });
     await safe('41b scripts on screen',async()=>{
@@ -4436,6 +4442,47 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
     const c1=await p.evaluate(()=>{for(let i=0;i<6;i++)__back();return {flow:JI.flow,min:__min};});await gap();const c2=await back();
     ok(c1.flow==='map'&&c1.min===2&&c2.min===3&&p._errs.length===0,'44c mashing back six times in a room only goes to the map; the next press after a pause leaves the app',JSON.stringify({c1,c2,errs:p._errs}));
     await ctx.close();
+  }
+
+  // 45) 失敗面板（jelly 0.21.0；負責人 12/23：「果凍死掉不要立即重來，應該出現選項」）：
+  //     a. 四種失敗（碰到刺、次數用完、星星沒拿齊、圈圈系圈數用完）：面板說為什麼、選項是「回地圖」「重新開始」；等 3 秒不會自己重來、這段時間彈不出去／畫不出線；
+  //        跳出來的那一刻兩顆按鈕都還不能按（手指本來就在點，不可以誤按）；「重新開始」＝全新的這一間、嘗試 +1
+  //     b. 「回地圖」→ 地圖，卡片「繼續第 N 間」進去是全新的這一間；c. 面板開著時：頂端的重來、鍵盤 R、頂端的地圖、鍵盤 M、App 返回鍵都照樣有用，面板都會收掉
+  //     d. 過關不會跳失敗面板；最後一下剛好過關也不會
+  {
+    const NOW=()=>({open:!document.getElementById('fail').classList.contains('hide'),t:document.getElementById('fTitle').textContent,i:document.getElementById('fInfo').textContent,b:[...document.querySelectorAll('#fail button')].map(e=>e.textContent).join('|'),
+      lost:JF.lost||GL.lost,flow:JI.flow,sheet:!document.getElementById('sheet').classList.contains('hide'),r:[...document.querySelectorAll('#fail button')].every(e=>{const q=e.getBoundingClientRect();return q.width>=44&&q.height>=44&&q.left>=0&&q.right<=innerWidth&&q.bottom<=innerHeight;}),focus:document.activeElement&&document.activeElement.id});
+    // 面板一出現就記下按鈕能不能按（MutationObserver：同一個工作結束時就看，不靠輪詢）
+    const WATCH=()=>{window.__f=[];new MutationObserver(()=>{const f=document.getElementById('fail');if(!f.classList.contains('hide'))window.__f.push(document.getElementById('fAgain').disabled&&document.getElementById('fMap').disabled);}).observe(document.getElementById('fail'),{attributes:true,attributeFilter:['class']});};
+    const p=await open(b,{width:390,height:844},'',{unlock:true});await p.evaluate(WATCH);await p.click('#bPlay');await toMapReady(p);
+    const JG=async i=>{await p.evaluate(i=>JF.go(i,'fling'),i);await poll(p,()=>JI.cur==='fling'&&JF.flow==='play'&&JF.state.mode==='stuck'&&JF.state.launches===0);};
+    const shot=async(a,w)=>{await poll(p,()=>JF.state.mode==='stuck');await p.evaluate(([a,w])=>JF.shoot(a,w),[a,w]);await waitRest(p);};
+    const lose={pop:async()=>{await JG(3);await shot(180,0.7);},out:async()=>{await JG(3);for(let i=0;i<4;i++)await shot(270,0.12);},stars:async()=>{await JG(0);await shot(279,0.8);},
+      loop:async()=>{await p.evaluate(()=>GL.go(0));await poll(p,()=>JI.cur==='loop'&&GL.flow==='play');await p.evaluate(()=>GL.freeze(true));for(let i=0;i<2;i++){await mouseCircle(p,60,60,24);await poll(p,()=>!GL.drawing);}}};
+    const WANT={pop:['Pop!','Spikes pop the jelly. Steer around them!'],out:['Out of flings!','All 3 ★ · up to 4 flings'],stars:['Missing 3 ★!','Grab all 3 ★, then the jar'],loop:['Out of loops!','Catch all in 2 loops']},R={};
+    const tries=k=>p.evaluate(k=>k==='loop'?GL.stats().rooms[0].tries:JF.stats().rooms[k==='stars'?'r1':'r4'].tries,k);
+    for(const k of Object.keys(WANT)){await lose[k]();const o={up:!!await failed(p)};o.t0=await tries(k);o.a=await p.evaluate(NOW);
+      await p.waitForTimeout(3000);if(k==='loop')await mouseCircle(p,200,60,24);o.shot=await p.evaluate(k=>k==='loop'?GL.loops>2||!!GL.line:JF.shoot(270,0.5),k);o.b=await p.evaluate(NOW);o.t1=await tries(k);
+      if(k==='pop')await p.screenshot({path:`${OUT}/fail-pop.png`});
+      await retry(p);o.fresh=!!await poll(p,k=>k==='loop'?GL.flow==='play'&&GL.loops===0&&!GL.out:JF.flow==='play'&&JF.state.mode==='stuck'&&JF.state.launches===0&&JF.state.got===0,k,3000);o.t2=await tries(k);o.shut=await p.evaluate(NOW);R[k]=o;}
+    const guard=await p.evaluate(()=>window.__f.slice());
+    ok(Object.keys(WANT).every(k=>{const o=R[k];return o.up&&o.a.t===WANT[k][0]&&o.a.i===WANT[k][1]&&o.a.b==='Back to map|Try again'&&o.a.r&&!o.a.sheet&&o.a.focus==='fAgain'&&o.a.lost===(k==='loop'?'out':k)
+      &&!o.shot&&o.b.open&&JSON.stringify({...o.a,focus:0})===JSON.stringify({...o.b,focus:0})&&o.t1===o.t0&&o.fresh&&o.t2===o.t0+1&&!o.shut.open&&o.shut.flow==='isle';})&&p._errs.length===0,
+      '45a fail panel: spikes, out of flings, missing stars and out of loops each say why and offer "Back to map" / "Try again"; nothing restarts by itself (3 s), no fling or line meanwhile; "Try again" = a fresh room, one more try',JSON.stringify(R));
+    ok(guard.length===4&&guard.every(Boolean),'45a the buttons cannot be hit in the moment the panel pops up',JSON.stringify(guard));
+    // b. 回地圖
+    await lose.pop();await failed(p);await p.click('#fMap');await toMapReady(p);const m1=await p.evaluate(()=>({open:!document.getElementById('fail').classList.contains('hide'),go:document.getElementById('cGo').textContent}));
+    await p.click('#cGo');const m2=await poll(p,()=>JI.cur==='fling'&&JF.key==='r4'&&JF.flow==='play'&&JF.state.mode==='stuck'&&JF.state.launches===0);await p.waitForTimeout(1200);const m3=await p.evaluate(NOW);
+    ok(!m1.open&&m1.go==='Continue room 4'&&!!m2&&!m3.open&&p._errs.length===0,'45b "Back to map": the panel is gone, the card continues the same room as a fresh one, the panel does not come back',JSON.stringify({m1,m2,m3}));
+    // c. 面板開著時的其他出口
+    const C={};for(const [n,act,want] of [['restart',()=>p.click('#bRestart'),'isle'],['R',()=>p.keyboard.press('r'),'isle'],['map',()=>p.click('#bMap'),'map'],['M',()=>p.keyboard.press('m'),'map'],['back',()=>p.evaluate(()=>JI.goBack()),'map']]){
+      await lose.pop();await failed(p);await act();const s=await poll(p,w=>JI.flow===w&&document.getElementById('fail').classList.contains('hide')&&(w==='map'||JF.flow==='play'&&JF.state.mode==='stuck'),want,3000);C[n]=!!s;if(want==='isle'){await p.click('#bMap');await toMapReady(p);}}
+    ok(Object.values(C).every(Boolean)&&p._errs.length===0,'45c with the panel open the top-bar restart, R, the map button, M and the Android back button still work and close it',JSON.stringify(C));
+    // d. 最後一下過關（r4：先小跳 2 下，再照三星路線 2 下＝第 4 下）
+    const n0=await p.evaluate(()=>window.__f.length);await JG(3);await shot(270,0.12);await shot(270,0.12);for(const [a,w] of ROUTES.r4)await shot(a,w);
+    const won=await poll(p,()=>JF.flow==='won'&&!document.getElementById('sheet').classList.contains('hide'),null,5000);await p.waitForTimeout(1200);const d=await p.evaluate(NOW);
+    ok(!!won&&!d.open&&d.sheet&&await p.evaluate(()=>window.__f.length)===n0&&p._errs.length===0,'45d winning on the last fling shows the clear sheet, never the fail panel',JSON.stringify(d));
+    await p.context().close();
   }
 
   // 10) 效能（CPU 節流 4 倍、dsf 1）：地圖上（浪花＋英雄在六座島之間跳（0.9.0 起含漂漂島；地圖會捲，目的地不在畫面裡就先 JI.camTo 過去），戴著會轉的螺旋槳帽）；兩種島各畫一次最重的情況

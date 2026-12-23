@@ -137,14 +137,19 @@ body.wide #card{left:auto;top:calc(env(safe-area-inset-top) + 56px);width:min(46
 /* 試玩紀錄：0.14.0 起只有開發模式（?dev=1）才由 hub.js 放進卡片最下面；一般玩家的卡片上沒有這個元素 */
 #notes{font-size:12px;line-height:1.5;color:var(--note);max-width:32em;background:#00000026;border-radius:12px;padding:8px 12px}
 
-/* ---- 過關面板（兩座島共用）---- */
-#sheet{position:fixed;left:0;right:0;bottom:0;z-index:4;display:flex;flex-direction:column;align-items:center;gap:8px;
+/* ---- 過關面板、失敗面板（0.21.0）：所有的島共用 ---- */
+#sheet,#fail{position:fixed;left:0;right:0;bottom:0;z-index:4;display:flex;flex-direction:column;align-items:center;gap:8px;
   padding:14px 16px calc(env(safe-area-inset-bottom) + 14px);box-sizing:border-box;color:#fff;
   background:linear-gradient(var(--sh1),var(--sh2));border-top:3px solid #ffffff40;border-radius:22px 22px 0 0}
-#sheet h2{margin:0;font-size:28px;font-weight:900;font-style:italic;color:#fff8fc;-webkit-text-stroke:2px var(--stk);paint-order:stroke fill}
+#sheet h2,#fail h2{margin:0;font-size:28px;text-align:center;font-weight:900;font-style:italic;color:#fff8fc;-webkit-text-stroke:2px var(--stk);paint-order:stroke fill}
 #sStars{font-size:38px;letter-spacing:4px;line-height:1}
 #sStars i{font-style:normal;color:var(--soff)}#sStars i.on{color:#ffd23f;text-shadow:0 3px #8a5500}
 #sInfo{font-size:15px;color:var(--txt)}
+#fInfo{margin:0;font-size:15px;line-height:1.35;color:var(--txt);text-align:center;max-width:30em}
+#sheet .row,#fail .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#fMap svg{width:22px;height:22px;stroke:var(--ink);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-5px;margin-right:6px}
+@keyframes jfUp{from{transform:translateY(60%);opacity:0}}
+#fail{animation:jfUp .18s ease-out}@media (prefers-reduced-motion:reduce){#fail{animation:none}}
 #sRoad{font-size:14px;font-weight:800;color:#ffe066;text-align:center}#sRoad:empty{display:none}
 /* ---- 星星路：總星數的進度條（每個造型一個里程碑點）＋造型磚；還沒走到的灰灰的、看得到要幾顆星 ---- */
 #road{position:fixed;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:rgba(8,28,48,.62);
@@ -246,7 +251,13 @@ body.wide #lgm .box{width:min(640px,100%)}body.wide #lgList{grid-template-column
   <div id="sStars" aria-hidden="true"><i>★</i><i>★</i><i>★</i></div>
   <div id="sInfo"></div>
   <div id="sRoad"></div>
-  <div class="row" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button id="bAgain"></button><button id="bNext" class="primary big"></button></div>
+  <div class="row"><button id="bAgain"></button><button id="bNext" class="primary big"></button></div>
+</div>
+<!-- 0.21.0 失敗面板：碰到刺、次數用完、星星沒拿齊 → 說為什麼＋選「重新開始／回地圖」（以前是自己整間重來）-->
+<div id="fail" class="hide" role="dialog" aria-labelledby="fTitle" aria-describedby="fInfo">
+  <h2 id="fTitle"></h2>
+  <p id="fInfo"></p>
+  <div class="row"><button id="fMap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14"/><path d="M15 6v14"/></svg><span id="fMapT"></span></button><button id="fAgain" class="primary big"></button></div>
 </div>
 <div id="road" class="hide" role="dialog" aria-modal="true" aria-labelledby="rTitle">
   <div class="box">

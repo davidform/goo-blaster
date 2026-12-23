@@ -13,7 +13,7 @@ const PEN_UP=36;   // 觸控時筆尖在手指上方幾 px：手指不會擋住�
 const L={
  en:{hintDraw:'Draw a loop around the gummies, then let go',room:'Room {0}/{1}',r1:'Loop them!',r2:'Mind the snipper',r3:'Spikes & short goo',r4:'Big crowd',r5:'Snipper in the middle',r6:'Everything at once',
    status:'{0} loops · 🍬 {1}/{2}',status1:'1 loop · 🍬 {1}/{2}',left:'{0} loops left · 🍬 {1}/{2}',left1:'Last loop! · 🍬 {1}/{2}',
-   max:'Catch all in {0} loops',out:'Out of loops!',outSub:'Back to the start',
+   max:'Catch all in {0} loops',out:'Out of loops!',
    win:'All caught!',next:'Next',again:'Try again',last:'Finish',loops:'{0} loops',loop1:'1 loop',
    big:'Big catch!',snip:'Snip!',spike:'Pop!',empty:'Missed',
    dr1:'Go with the flow',dr2:'Which whirlpool?',dr3:'Spikes by the river',dr4:'Round the spike',dr5:'Snipper by the river',dr6:'Everything flows',
@@ -25,7 +25,7 @@ const L={
    notes:'visits {0} · {1} min · replays of cleared rooms {2} · loops {3} (missed {4}, snipped {5}, popped {6}) · catches of 5+: {7} · touch/mouse/pen {8}'},
  'zh-Hant':{hintDraw:'在畫面上畫一個圈把軟糖圈起來，放手就收口',room:'第 {0}/{1} 間',r1:'圈起來！',r2:'小心剪剪蟲',r3:'尖刺＋短短的線',r4:'一大群',r5:'剪剪蟲走中間',r6:'全部一起來',
    status:'圈了 {0} 次 · 🍬 {1}/{2}',status1:'圈了 1 次 · 🍬 {1}/{2}',left:'還能圈 {0} 次 · 🍬 {1}/{2}',left1:'最後一圈！ · 🍬 {1}/{2}',
-   max:'{0} 圈內全部抓完',out:'沒有次數了！',outSub:'從頭再來一次',
+   max:'{0} 圈內全部抓完',out:'沒有次數了！',
    win:'全部抓到！',next:'下一間',again:'再玩一次',last:'完成',loops:'圈了 {0} 次',loop1:'圈了 1 次',
    big:'大豐收！',snip:'喀擦！',spike:'啵！',empty:'沒圈到',
    dr1:'順著水流',dr2:'去哪個漩渦？',dr3:'河邊的尖刺',dr4:'繞著尖刺轉',dr5:'河邊的剪剪蟲',dr6:'全部一起漂',
@@ -37,7 +37,7 @@ const L={
    notes:'進島 {0} 次 · {1} 分鐘 · 過關後重玩 {2} 次 · 畫了 {3} 圈（沒圈到 {4}、被剪斷 {5}、碰到尖刺 {6}）· 一次圈 5 隻以上 {7} 次 · 觸控／滑鼠／觸控筆 {8}'},
  'zh-Hans':{hintDraw:'在画面上画一个圈把软糖圈起来，放手就收口',room:'第 {0}/{1} 间',r1:'圈起来！',r2:'小心剪剪虫',r3:'尖刺＋短短的线',r4:'一大群',r5:'剪剪虫走中间',r6:'全部一起来',
    status:'圈了 {0} 次 · 🍬 {1}/{2}',status1:'圈了 1 次 · 🍬 {1}/{2}',left:'还能圈 {0} 次 · 🍬 {1}/{2}',left1:'最后一圈！ · 🍬 {1}/{2}',
-   max:'{0} 圈内全部抓完',out:'没有次数了！',outSub:'从头再来一次',
+   max:'{0} 圈内全部抓完',out:'没有次数了！',
    win:'全部抓到！',next:'下一间',again:'再玩一次',last:'完成',loops:'圈了 {0} 次',loop1:'圈了 1 次',
    big:'大丰收！',snip:'咔嚓！',spike:'啵！',empty:'没圈到',
    dr1:'顺着水流',dr2:'去哪个漩涡？',dr3:'河边的尖刺',dr4:'绕着尖刺转',dr5:'河边的剪剪虫',dr6:'全部一起漂',
@@ -49,7 +49,7 @@ const L={
    notes:'进岛 {0} 次 · {1} 分钟 · 过关后重玩 {2} 次 · 画了 {3} 圈（没圈到 {4}、被剪断 {5}、碰到尖刺 {6}）· 一次圈 5 只以上 {7} 次 · 触控／鼠标／触控笔 {8}'},
  ja:{hintDraw:'グミのまわりをぐるっとかこんで、はなしてね',room:'部屋 {0}/{1}',r1:'かこもう！',r2:'チョキチョキ虫に注意',r3:'トゲとみじかいせん',r4:'大ぜい',r5:'まん中のチョキチョキ虫',r6:'ぜんぶいっしょ',
    status:'{0}回 · 🍬 {1}/{2}',status1:'1回 · 🍬 {1}/{2}',left:'あと{0}回 · 🍬 {1}/{2}',left1:'ラスト1回！ · 🍬 {1}/{2}',
-   max:'{0}回いないでぜんぶつかまえよう',out:'もう回数がないよ！',outSub:'さいしょからやりなおし',
+   max:'{0}回いないでぜんぶつかまえよう',out:'もう回数がないよ！',
    win:'ぜんぶつかまえた！',next:'つぎへ',again:'もういちど',last:'おわり',loops:'{0}回かこんだ',loop1:'1回かこんだ',
    big:'大りょう！',snip:'チョキン！',spike:'パン！',empty:'からぶり',
    dr1:'流れにのって',dr2:'どのうずまき？',dr3:'川べのトゲ',dr4:'トゲのまわり',dr5:'川べのチョキチョキ虫',dr6:'ぜんぶ流れる',
@@ -61,7 +61,7 @@ const L={
    notes:'島に入った回数 {0} · {1} 分 · クリア後のやりなおし {2} · かこんだ回数 {3}（からぶり {4}、切られた {5}、トゲ {6}）· 5こ以上いっぺんに {7} · タッチ/マウス/ペン {8}'},
  ko:{hintDraw:'구미 둘레에 동그라미를 그리고 손을 떼요',room:'{0}/{1}번 방',r1:'동그라미!',r2:'싹둑벌레 조심',r3:'가시와 짧은 줄',r4:'큰 무리',r5:'가운데 싹둑벌레',r6:'모두 한꺼번에',
    status:'{0}번 그림 · 🍬 {1}/{2}',status1:'1번 그림 · 🍬 {1}/{2}',left:'{0}번 남음 · 🍬 {1}/{2}',left1:'마지막 한 번! · 🍬 {1}/{2}',
-   max:'{0}번 안에 모두 잡아요',out:'횟수를 다 썼어요!',outSub:'처음부터 다시',
+   max:'{0}번 안에 모두 잡아요',out:'횟수를 다 썼어요!',
    win:'다 잡았어요!',next:'다음',again:'다시 하기',last:'끝내기',loops:'{0}번 그림',loop1:'1번 그림',
    big:'대박!',snip:'싹둑!',spike:'펑!',empty:'놓쳤어요',
    dr1:'물결 따라',dr2:'어느 소용돌이?',dr3:'강가의 가시',dr4:'가시 둘레',dr5:'강가의 싹둑벌레',dr6:'모두 흘러가요',
@@ -73,7 +73,7 @@ const L={
    notes:'방문 {0}회 · {1}분 · 깬 방 다시 하기 {2}회 · 그린 동그라미 {3}개(놓침 {4}, 잘림 {5}, 가시 {6}) · 한 번에 5개 이상 {7}회 · 터치/마우스/펜 {8}'},
  de:{hintDraw:'Zieh einen Kreis um die Gummis und lass los',room:'Raum {0}/{1}',r1:'Einkreisen!',r2:'Achtung, Schnippler!',r3:'Stacheln & kurze Schnur',r4:'Große Menge',r5:'Schnippler in der Mitte',r6:'Alles auf einmal',
    status:'{0} Kreise · 🍬 {1}/{2}',status1:'1 Kreis · 🍬 {1}/{2}',left:'Noch {0} · 🍬 {1}/{2}',left1:'Letzter! · 🍬 {1}/{2}',
-   max:'Fang alle mit {0} Kreisen',out:'Keine Kreise mehr!',outSub:'Zurück zum Anfang',
+   max:'Fang alle mit {0} Kreisen',out:'Keine Kreise mehr!',
    win:'Alle gefangen!',next:'Weiter',again:'Noch mal',last:'Fertig',loops:'{0} Kreise',loop1:'1 Kreis',
    big:'Großer Fang!',snip:'Schnipp!',spike:'Peng!',empty:'Daneben',
    dr1:'Mit dem Strom',dr2:'Welcher Strudel?',dr3:'Stacheln am Fluss',dr4:'Um den Stachel',dr5:'Schnippler am Fluss',dr6:'Alles fließt',
@@ -85,7 +85,7 @@ const L={
    notes:'Besuche {0} · {1} Min. · Wiederholungen geschaffter Räume {2} · Kreise {3} (daneben {4}, durchgeschnitten {5}, geplatzt {6}) · Fänge ab 5: {7} · Touch/Maus/Stift {8}'},
  fr:{hintDraw:'Dessine une boucle autour des bonbons, puis lâche',room:'Salle {0}/{1}',r1:'Encercle-les\u00a0!',r2:'Attention au coupeur',r3:'Pics et fil court',r4:'Grande foule',r5:'Coupeur au milieu',r6:'Tout à la fois',
    status:'{0} boucles · 🍬 {1}/{2}',status1:'1 boucle · 🍬 {1}/{2}',left:'Encore {0} · 🍬 {1}/{2}',left1:'Dernière\u00a0! · 🍬 {1}/{2}',
-   max:'Attrape-les tous en {0} boucles',out:'Plus de boucles\u00a0!',outSub:'Retour au départ',
+   max:'Attrape-les tous en {0} boucles',out:'Plus de boucles\u00a0!',
    win:'Tous attrapés\u00a0!',next:'Suivante',again:'Rejouer',last:'Terminer',loops:'{0} boucles',loop1:'1 boucle',
    big:'Belle prise\u00a0!',snip:'Clac\u00a0!',spike:'Paf\u00a0!',empty:'Raté',
    dr1:'Suis le courant',dr2:'Quel tourbillon\u00a0?',dr3:'Pics au bord de l’eau',dr4:'Autour du pic',dr5:'Coupeur au bord de l’eau',dr6:'Tout coule',
@@ -97,7 +97,7 @@ const L={
    notes:'visites {0} · {1} min · salles finies rejouées {2} · boucles {3} (ratées {4}, coupées {5}, éclatées {6}) · prises de 5+\u00a0: {7} · tactile/souris/stylet {8}'},
  es:{hintDraw:'Dibuja un lazo alrededor de las gomitas y suelta',room:'Sala {0}/{1}',r1:'¡Rodéalas!',r2:'Cuidado con el cortador',r3:'Pinchos y cuerda corta',r4:'Gran multitud',r5:'Cortador en el medio',r6:'Todo a la vez',
    status:'{0} lazos · 🍬 {1}/{2}',status1:'1 lazo · 🍬 {1}/{2}',left:'{0} lazos más · 🍬 {1}/{2}',left1:'¡Último lazo! · 🍬 {1}/{2}',
-   max:'Atrápalas todas en {0} lazos',out:'¡Sin lazos!',outSub:'Vuelta al principio',
+   max:'Atrápalas todas en {0} lazos',out:'¡Sin lazos!',
    win:'¡Todas atrapadas!',next:'Siguiente',again:'Otra vez',last:'Terminar',loops:'{0} lazos',loop1:'1 lazo',
    big:'¡Gran captura!',snip:'¡Chas!',spike:'¡Pum!',empty:'Fallo',
    dr1:'Sigue la corriente',dr2:'¿Qué remolino?',dr3:'Pinchos junto al río',dr4:'Alrededor del pincho',dr5:'Cortador junto al río',dr6:'Todo fluye',
@@ -109,7 +109,7 @@ const L={
    notes:'visitas {0} · {1} min · salas superadas repetidas {2} · lazos {3} (fallidos {4}, cortados {5}, pinchados {6}) · capturas de 5+: {7} · táctil/ratón/lápiz {8}'},
  it:{hintDraw:'Disegna un cerchio intorno alle caramelle, poi lascia',room:'Stanza {0}/{1}',r1:'Cerchiale!',r2:'Occhio al tagliatore',r3:'Spine e filo corto',r4:'Che folla',r5:'Tagliatore in mezzo',r6:'Tutto insieme',
    status:'{0} cerchi · 🍬 {1}/{2}',status1:'1 cerchio · 🍬 {1}/{2}',left:'Ancora {0} · 🍬 {1}/{2}',left1:'Ultimo! · 🍬 {1}/{2}',
-   max:'Prendile tutte in {0} cerchi',out:'Cerchi finiti!',outSub:'Si ricomincia',
+   max:'Prendile tutte in {0} cerchi',out:'Cerchi finiti!',
    win:'Prese tutte!',next:'Avanti',again:'Riprova',last:'Fine',loops:'{0} cerchi',loop1:'1 cerchio',
    big:'Bella presa!',snip:'Zac!',spike:'Bum!',empty:'Mancato',
    dr1:'Segui la corrente',dr2:'Quale vortice?',dr3:'Spine sul fiume',dr4:'Intorno alla spina',dr5:'Tagliatore sul fiume',dr6:'Tutto scorre',
@@ -121,7 +121,7 @@ const L={
    notes:'visite {0} · {1} min · stanze completate rigiocate {2} · cerchi {3} (mancati {4}, tagliati {5}, scoppiati {6}) · prese da 5+: {7} · tocco/mouse/penna {8}'},
  'pt-BR':{hintDraw:'Desenhe um círculo em volta das balinhas e solte',room:'Sala {0}/{1}',r1:'Circule!',r2:'Cuidado com o cortador',r3:'Espinhos e linha curta',r4:'Multidão',r5:'Cortador no meio',r6:'Tudo de uma vez',
    status:'{0} círculos · 🍬 {1}/{2}',status1:'1 círculo · 🍬 {1}/{2}',left:'Faltam {0} · 🍬 {1}/{2}',left1:'Último! · 🍬 {1}/{2}',
-   max:'Pegue todas em {0} círculos',out:'Acabaram os círculos!',outSub:'De volta ao começo',
+   max:'Pegue todas em {0} círculos',out:'Acabaram os círculos!',
    win:'Pegou todas!',next:'Próxima',again:'De novo',last:'Terminar',loops:'{0} círculos',loop1:'1 círculo',
    big:'Grande captura!',snip:'Tchac!',spike:'Pof!',empty:'Errou',
    dr1:'Siga a correnteza',dr2:'Qual redemoinho?',dr3:'Espinhos no rio',dr4:'Em volta do espinho',dr5:'Cortador no rio',dr6:'Tudo flui',
@@ -133,7 +133,7 @@ const L={
    notes:'visitas {0} · {1} min · salas completas jogadas de novo {2} · círculos {3} (errados {4}, cortados {5}, estourados {6}) · capturas de 5+: {7} · toque/mouse/caneta {8}'},
  ru:{hintDraw:'Обведи мармеладки кругом и отпусти',room:'Комната {0}/{1}',r1:'Обведи!',r2:'Осторожно, стригунок',r3:'Шипы и короткая нить',r4:'Большая толпа',r5:'Стригунок в центре',r6:'Всё сразу',
    status:'Кругов: {0} · 🍬 {1}/{2}',status1:'1 круг · 🍬 {1}/{2}',left:'Ещё {0} · 🍬 {1}/{2}',left1:'Последний! · 🍬 {1}/{2}',
-   max:'Поймай всех: кругов не больше {0}',out:'Круги кончились!',outSub:'Начнём сначала',
+   max:'Поймай всех: кругов не больше {0}',out:'Круги кончились!',
    win:'Все пойманы!',next:'Дальше',again:'Ещё раз',last:'Готово',loops:'Кругов: {0}',loop1:'1 круг',
    big:'Отличный улов!',snip:'Чик!',spike:'Хлоп!',empty:'Мимо',
    dr1:'По течению',dr2:'Какой водоворот?',dr3:'Шипы у реки',dr4:'Вокруг шипа',dr5:'Стригунок у реки',dr6:'Всё плывёт',
@@ -202,10 +202,10 @@ function lookAhead(){if(ahead||!def.flow||pushN>0)return ahead;const q=C.cloneSt
   for(let i=1;i<=C.PUSH_N;i++){C.step(q,def);if(i%8===0){q.g.forEach((a,k)=>g[k].push([a.x,a.y]));if(c)c.push([q.cut.x,q.cut.y]);}}
   return ahead={g,c};}
 let wt=0;const holdNow=()=>!!(def&&drawing&&(def.still||def.flow&&line&&pushN===0));   // 鏡子島（0.11.0，still）本來就整間靜止；畫線時一樣算「停住」
-const fit={name:0,field:0,hint:0,hintMax:0,max:0,out:0,outSub:0,float:0};   // 測試用：畫在畫面上的字有多寬
-// 步數上限（0.3.0）：第 N 圈放手後還沒抓完 → 「沒有次數了」→ 1.3 秒後整間重來（沒有命、不扣星）。
+const fit={name:0,field:0,hint:0,hintMax:0,max:0,float:0};   // 測試用：畫在畫面上的字有多寬
+// 步數上限（0.3.0）：第 N 圈放手後還沒抓完＝這一次失敗（沒有命、不扣星）→ 0.21.0 起 0.8 秒後 flow＝'lost'、hub 的失敗面板（重新開始／回地圖），不自己重來。
 // 0.5.0 三顆星才過關：N＝三星門檻（每一間都有；超過就不可能三星）
-const LIM=()=>def?def.stars[0]:0,OUT_T=1.3;
+const LIM=()=>def?def.stars[0]:0,OUT_T=0.8;
 function checkOut(){if(LIM()&&loops>=LIM()&&st.left>0&&outT<0&&winT<0){outT=0;banner=0;AU.sfx('out');hud();}}
 // 鏡子島（0.11.0）：這條線在鏡子裡的雙胞胎（沒有鏡子＝空陣列）；雙胞胎線的顏色：粉紅果凍＋深莓色外框（跟自己的薄荷綠線分得開，不是虛線＝一樣是真的圈）
 const twinsOf=P=>line&&line.mir?C.twinsOf(line.mir,P):[],TWIN_COL='#ff8fcb',TWIN_EDGE='#8a2462';
@@ -223,9 +223,9 @@ function loadRoom(i,isReplay){
   ri=i;def=roomDef(isle,i);st=C.newState(def);acc=0;loops=0;banner=1.6;wt=0;line=null;drawing=null;preview=null;anims=[];parts=[];winT=-1;outT=-1;pushN=0;ahead=null;
   AU.shakerEnd();
   const R=ST.rooms[i];R.tries++;if(isReplay)R.replays++;saveST();
-  $('sheet').classList.add('hide');hud();
+  $('sheet').classList.add('hide');JI.failHide();hud();
 }
-function resetRoom(){loadRoom(ri,false);}
+function resetRoom(){flow='play';loadRoom(ri,false);}
 // 漂漂島（0.9.1）：軟糖被漩渦吸到中間停好（離漩渦中心不到半徑的一半＝測試裡「停好」的同一條線）→「咕嚕」一聲。
 //   每隻軟糖每一次進房間最多一聲（重來＝新的一間，會再咕嚕；暫停回地圖再回來不會重複，因為記在那一間的狀態上）；
 //   同時到的、太密的，由聲音引擎合併成一聲／放小聲（loop-audio.js.part 的 gulp）。圈圈島沒有漩渦，不會叫
@@ -334,7 +334,7 @@ function nearestIdx(P,x,y){let b=0,bd=1e9;P.forEach((p,i)=>{const d=Math.hypot(p
 
 // ---- 鍵盤：R 重來、Esc 取消這一筆 ----
 addEventListener('keydown',e=>{
-  if(!active||flow!=='play'||!st)return;
+  if(!active||flow!=='play'&&flow!=='lost'||!st)return;
   if(e.key==='r'||e.key==='R'){resetRoom();e.preventDefault();}
   else if(e.key==='Escape'&&drawing){finish(true);e.preventDefault();}
 });
@@ -342,7 +342,8 @@ addEventListener('keydown',e=>{
 // ---- 按鈕（hub 綁在共用的按鈕上，只呼叫目前這座島的）----
 function next(){if(flow!=='won')return;AU.sfx('ui');if(ri<SETS[isle].length-1){flow='play';loadRoom(ri+1,false);}else window.JI.islandDone(isle);}
 function again(){if(flow!=='won')return;AU.sfx('ui');flow='play';loadRoom(ri,true);}
-function restart(){if(flow==='play'){AU.sfx('ui');resetRoom();}}
+function restart(){if(flow==='play'||flow==='lost'){AU.sfx('ui');resetRoom();}}
+function lose(){flow='lost';JI.fail(T('out'),T('max',LIM()));}
 
 function showWin(){
   flow='won';const R=ST.rooms[ri],stars=C.starsFor(def,loops);
@@ -685,7 +686,7 @@ function frame(now){   // hub 的主迴圈只呼叫目前這座島的 frame
   const j0=performance.now();
   let dt=Math.min(0.1,Math.max(0,(now-last)/1000));last=now;const t=now/1000;
   if(DEV){fpsA.push(dt);if(fpsA.length>60)fpsA.shift();worst=Math.max(worst*0.98,dt*1000);}
-  if(flow==='play'||flow==='won'){
+  if(flow==='play'||flow==='won'||flow==='lost'){
     ST.sec+=dt;banner=Math.max(0,banner-dt);
     const s0=performance.now();
     const hold=holdNow();
@@ -699,7 +700,7 @@ function frame(now){   // hub 的主迴圈只呼叫目前這座島的 frame
     if(flow==='play'&&winT<0)parkSounds();
     simMs=performance.now()-s0;
     if(winT>=0){winT+=dt;if(winT>0.95&&flow==='play')showWin();}
-    if(outT>=0){outT+=dt;if(outT>OUT_T&&flow==='play')resetRoom();}
+    if(outT>=0){outT+=dt;if(outT>OUT_T&&flow==='play')lose();}
   }
   for(const p of parts){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=0.96;p.vy*=0.96;}parts=parts.filter(p=>p.life>0);
   AU.frame(now-lastInput>6000);
@@ -730,9 +731,6 @@ function draw(t,dt){
     const s=T(def.key);fit.name=fitText(s,900,26*SC,fw);fit.field=C.W0*SC;cx.strokeText(s,wx(C.W0/2),y);cx.fillStyle='#fff8fc';cx.fillText(s,wx(C.W0/2),y);
     if(LIM()){const m=T('max',LIM()),y2=wy(72);fit.max=fitText(m,800,16*SC,fw);cx.lineWidth=5*SC;cx.strokeText(m,wx(C.W0/2),y2);cx.fillStyle='#ffe066';cx.fillText(m,wx(C.W0/2),y2);}
     cx.globalAlpha=1;}
-  if(outT>=0&&flow==='play'){const a=Math.min(1,outT/0.15),y=wy(C.H0*0.45);cx.globalAlpha=a;cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';cx.strokeStyle='#124257';
-    const fw=(C.W0-16)*SC,s=T('out');fit.out=fitText(s,900,30*SC,fw);cx.lineWidth=7*SC;cx.strokeText(s,wx(C.W0/2),y);cx.fillStyle='#fff8fc';cx.fillText(s,wx(C.W0/2),y);
-    const s2=T('outSub');fit.outSub=fitText(s2,800,17*SC,fw);cx.lineWidth=5*SC;cx.strokeText(s2,wx(C.W0/2),y+34*SC);cx.fillStyle='#ffe066';cx.fillText(s2,wx(C.W0/2),y+34*SC);cx.globalAlpha=1;}
   cx.restore();
   penDraw(t);
   hintText();
@@ -741,7 +739,7 @@ function draw(t,dt){
 // ---- 測試用的掛鉤（不影響遊戲）----
 window.GL={
   get flow(){return flow},get room(){return ri},get state(){return st},get def(){return def},get loops(){return loops},
-  get limit(){return LIM()},get out(){return outT>=0},get banner(){return banner},
+  get limit(){return LIM()},get out(){return outT>=0},get lost(){return flow==='lost'?'out':''},get banner(){return banner},
   get preview(){return preview},get lastLoop(){return lastLoop},get hint(){return hintOn()},get drawing(){return !!drawing},get line(){return line},
   get hold(){return holdNow()},get water(){return {t:wt,arrows:waterN,push:pushN,ahead:aheadN}},ahead:()=>{const A=lookAhead();return A&&{g:A.g.map(P=>P[P.length-1]),c:A.c&&A.c[A.c.length-1]};},flush:()=>{if(pushN>0)flushPush();},get fit(){return {...fit}},
   get mirror(){return {...mirN}},twins:()=>line?twinsOf(line.pts):[],   // 測試：鏡子島這一幀畫了什麼（0.11.0）；現在這條線的雙胞胎
@@ -765,6 +763,7 @@ function exit(){   // 離開島：正在玩就暫停（再進來接著玩，記�
   if(drawing)finish(true);
   if(flow==='play'&&winT>=0)showWin();
   if(pushN>0)flushPush();   // 漂漂島：水流到一半回地圖 → 先流完，回來時就是停好的樣子
+  if(flow==='lost'||flow==='play'&&outT>=0)resetRoom();   // 失敗（面板開著，或圈數剛用完）就離開：下次進來是全新的這一間（跟彈系一樣）
   if(flow==='play')paused[isle]={ri,def,st,acc,loops,banner,anims,parts,winT,outT};else delete paused[isle];
   flow=flow==='play'?'paused':'idle';active=false;$('sheet').classList.add('hide');
 }
