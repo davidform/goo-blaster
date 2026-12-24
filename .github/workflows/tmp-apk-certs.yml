@@ -1,0 +1,21 @@
+# 臨時（查完就刪）：比對 0.20.0 和 0.24.0 兩份測試安裝檔的簽名憑證（只印公開的憑證指紋）
+name: tmp compare test apk certificates
+on:
+  push:
+    branches: ['claude/serene-curie-nrabez']
+    paths: ['.github/workflows/tmp-apk-certs.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  certs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env: { GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - run: |
+          for r in 51213394996 51371349530; do
+            gh run download $r -R "$GITHUB_REPOSITORY" -n wobble-isles-debug-apk -D "a$r"
+            t=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+            echo "CERT $(basename a$r/*.apk) $("$t/apksigner" verify --print-certs a$r/*.apk | grep -i 'SHA-256' | head -1)"
+          done
