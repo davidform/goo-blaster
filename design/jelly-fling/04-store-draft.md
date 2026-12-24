@@ -21,7 +21,7 @@
 >
 > • 10 islands, 60 hand-made rooms: windmills, candy doors, crumbly cookies, sugar pipes and more
 > • Draw loops around gummies on the loop islands
-> • Collect stars to open new islands and earn hats
+> • Clear 4 rooms to open the next island, collect stars to earn new looks
 > • No timers. Try again as often as you like
 >
 > Made for kids, and for parents who read the small print:
@@ -35,7 +35,7 @@
 >
 > • 10 座島、60 間手工關卡：風扇、糖果門、一踩就碎的餅乾、糖果水管……
 > • 圈圈島用手指畫圈，把軟糖圈起來
-> • 收集星星，打開新的島、換新帽子
+> • 過 4 間就打開下一座島，收集星星換新造型
 > • 沒有倒數計時，想試幾次都可以
 >
 > 給孩子玩，也給會看細節的爸媽：

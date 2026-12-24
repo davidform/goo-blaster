@@ -6,7 +6,7 @@ const SETS={fling:['r1','r2','r3','r4','b1','b2'],wind:['r5','r6','r7','w2','w1'
 // 彈彈、風車、糖果門、餅乾四座島共用 jfgame.fling；糖管島以後各有自己的鍵
 const save=(id,n)=>JSON.stringify({v:3,plays:40,sec:3600,rooms:Object.fromEntries((id==='fling'?[...SETS.fling,...SETS.wind,...SETS.door,...SETS.cookie]:SETS[id].slice(0,n)).map(k=>[k,{tries:2,wins:1,best:3,fewest:2,replays:0,pops:0}])),input:{screen:30,jelly:2,key:0}});
 const seed=lang=>({'jfgame.lang':lang,'jfgame.fling':save('fling',6),'jfgame.pipe':save('pipe',3),
-  'jfgame.hub':JSON.stringify({v:1,at:'fling',opened:9,pick:[],hops:9,mapN:10,cleared:{fling:1,wind:1,door:1,cookie:1},unlocked:{wind:1,door:1,cookie:1,drift:1,pipe:1,mirror:1,film:1,buddy:1},got:{bow:1,leaf:1,party:1,flower:1,prop:1,crown:1,gold:1},seen:{bow:1,leaf:1,party:1,flower:1,prop:1,crown:1,gold:1},hat:'crown'})});
+  'jfgame.hub':JSON.stringify({v:1,at:'fling',opened:9,pick:[],hops:9,mapN:10,g:1,cleared:{fling:1,wind:1,door:1,cookie:1},unlocked:{loop:1,wind:1,door:1,cookie:1,drift:1,pipe:1,mirror:1,film:1,buddy:1},got:{bow:1,leaf:1,party:1,flower:1,prop:1,crown:1,gold:1},seen:{bow:1,leaf:1,party:1,flower:1,prop:1,crown:1,gold:1},hat:'crown'})});
 const poll=async(p,f,a,ms)=>{const t=Date.now();for(;;){const v=await p.evaluate(f,a).catch(()=>null);if(v)return v;if(Date.now()-t>(ms||9000))throw new Error('timeout '+f);await p.waitForTimeout(40);}};
 (async()=>{const b=await chromium.launch();
   const PHONE=[['',360,640,3]],BIG=[['tablet-portrait-',800,1280,2],['tablet-landscape-',1280,800,2],['fold-open-',702,702,3],['fold-wide-',896,672,3],['fold-closed-',420,672,3]];
