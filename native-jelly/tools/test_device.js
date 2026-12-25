@@ -147,10 +147,15 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
   fs.writeFileSync(path.join(OUT,'result.json'),JSON.stringify({BUILD,sha:sha(html),fail,...info},null,1));console.log(JSON.stringify(info));
   console.log(fail?fail+' failed':'all passed'+(known?' (known, not fixed: 9d)':''));process.exit(fail?1:0);
 })().catch(e=>{console.error(e);
-  // 測試工具自己斷線（2026-12-25 Android 14 剛開機時兩次），App 是好的 → 整支重跑一次。條件要硬：App 的程序還在、系統一次都沒有關過它、沒有當掉或沒有回應；不然就是真的失敗
-  const q=c=>{try{return execFileSync('adb',['shell',c],{timeout:30000}).toString().trim();}catch(x){return 'adb: '+String(x.message).slice(0,120);}};
-  const d={pid:q(`pidof ${APP} || true`),kills:q(`logcat -d -b events | grep -E "am_kill|am_anr|am_crash|am_proc_died" | grep ",${APP}," | grep -v "due to from pid" | cut -c1-260 | tail -5 || true`)};
+  // 中斷了不一定是 App 的錯。只有兩種情況可以整支重跑，條件要硬，其他都是真的失敗：
+  //   a. 測試工具自己斷線（2026-12-25 Android 14 剛開機時）：App 的程序還在、系統一次都沒有關過它、沒有當掉或沒有回應
+  //   b. 已知問題（第 9d 項）：WebView 109／113 上，Google Play 服務剛好自己重啟，把 App 一起帶走，而且這是唯一的關閉原因
+  const q=c=>{try{return execFileSync('adb',['shell',c],{timeout:30000}).toString().trim();}catch(x){return 'adb: '+String(x.message).slice(0,120);}},n=+(process.env.AGAIN||0);
+  const d={pid:q(`pidof ${APP} || true`),kills:q(`logcat -d -b events | grep -E "am_kill|am_anr|am_crash" | grep "[,:]${APP}," | grep -vE "due to from pid|deletePackageX" | cut -c1-260 | tail -5 || true`),wv:+(/[( ,](\d{2,3})\.\d+\.\d+\.\d+/.exec(q('dumpsys webviewupdate | grep -i "current webview package"'))||[])[1]};
   console.log('   stopped early: '+JSON.stringify(d));
-  if(/has been closed|has been disconnected|Target closed/.test(String(e&&e.message))&&/^\d+$/.test(d.pid)&&!d.kills&&!process.env.AGAIN){console.log('   the app is alive, only the tool lost its connection: starting over once');
-    const r=require('child_process').spawnSync(process.execPath,process.argv.slice(1),{stdio:'inherit',env:{...process.env,AGAIN:'1'}});process.exit(r.status===null?2:r.status);}
+  const K=d.kills.split('\n').filter(Boolean),tool=/has been closed|has been disconnected|Target closed/.test(String(e&&e.message))&&/^\d+$/.test(d.pid)&&!K.length;
+  const known=(d.wv===109||d.wv===113)&&K.length>0&&K.every(l=>/am_kill/.test(l)&&/depends on provider com\.google\.android\.gms\/\.fonts/.test(l));
+  if((tool||known)&&n<2){console.log(tool?'   the app is alive, only the tool lost its connection: starting over':'KNOWN 9d (not fixed) Google Play services restarted by themselves and this WebView took the app down: starting over');
+    try{execFileSync('adb',['logcat','-b','events','-c'],{timeout:20000});}catch(x){}   // 已經印出來、判斷過了；不清掉的話，重跑時第 10 項會把這一次再算一遍
+    const r=require('child_process').spawnSync(process.execPath,process.argv.slice(1),{stdio:'inherit',env:{...process.env,AGAIN:String(n+1)}});process.exit(r.status===null?2:r.status);}
   process.exit(2);});
