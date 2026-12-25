@@ -3557,7 +3557,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
         from=t.ct0+t.a0/1000,x=w.st.length?w.st.reduce((m,y)=>y.w<m.w?y:m):null,
           first=x?Math.round((x.w-from)*1e4)/10:null,clamped=!!x&&x.w-x.ct<=0.001;   // 第一個音離原本的起點幾 ms；clamped＝叫 start 時已經過了（第一格的音開機時還沒算好、當場算／記著等算完才放，時間就是當下）
         F={behind,onTime,late:S.late,shift:S.shift,firstNoteMs:first,clamped,
-          pass:S.late===0&&first!==null&&(onTime?(Math.abs(first)<=1||clamped)&&(!S.shift||S.shift.n===0&&S.shift.at===S.shift.from):first<=behind+300)};}   // 機器很忙、第一次 tick 自己晚了：第一個音在 tick 之後 0.3 秒內（沒有跳小節）
+          pass:S.late===0&&first!==null&&(onTime?(Math.abs(first)<=3.5||clamped)&&(!S.shift||S.shift.n===0&&S.shift.at===S.shift.from):first<=behind+300)};}   // 3.5：ct0 和 a0 是分兩次讀音樂時鐘，中間可能跳一格（128 個取樣＝2.9 ms；12/25 滿載時量到 -3）。真的挪起點至少 30 ms，下面 shift 那條也會抓。機器很忙、第一次 tick 自己晚了：第一個音在 tick 之後 0.3 秒內（沒有跳小節）
       ok(!!F&&F.pass,`37g (${ET}) when the first tick is on time (≤29 ms behind, rounded) nothing changes: the start point does not move (a busy machine whose first tick is late takes the 37a path)`,JSON.stringify(F));
       ok(p._errs.length===0,`37g (${ET}) no errors`,JSON.stringify(p._errs));
       await p.context().close();
