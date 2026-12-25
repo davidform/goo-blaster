@@ -9,5 +9,7 @@ ja:'Playストアで「Android System WebView」を更新してから、もう�
 fr:'Mets à jour « Android System WebView » dans le Play Store, puis rouvre le jeu.',es:'Actualiza «Android System WebView» en Play Store y vuelve a abrir el juego.',it:'Aggiorna "Android System WebView" nel Play Store, poi riapri il gioco.',
 pt:'Atualize o "Android System WebView" na Play Store e abra o jogo de novo.',ru:'Обновите «Android System WebView» в Play Маркете и снова откройте игру.'};
 var n=(navigator.language||'en'),k=/^zh/i.test(n)?(/hant|tw|hk|mo/i.test(n)?'zh-Hant':'zh-Hans'):n.slice(0,2).toLowerCase();if(!L[k])k='en';
-document.documentElement.lang=k;document.getElementById('t').appendChild(document.createTextNode(L[k]));
+// Android 7～9 的網頁核心是 Chrome 提供的，更新「Android System WebView」沒有用（2026-12-25 在 Android 8 模擬器上看到）
+var a=/Android (\d+)/.exec(navigator.userAgent||''),s=a&&+a[1]<10?L[k].replace('Android System WebView','Google Chrome'):L[k];
+document.documentElement.lang=k;document.getElementById('t').appendChild(document.createTextNode(s));
 </script></body></html>

@@ -44,10 +44,17 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
   const wvs=await sh('dumpsys webviewupdate 2>/dev/null | grep -i "current webview package"'),wv=+(/[( ,](\d{2,3})\.\d+\.\d+\.\d+/.exec(wvs)||/versionName=(\d+)/.exec(await sh('dumpsys package com.google.android.webview | grep versionName | head -1'))||[0,0])[1];console.log('   '+wvs);   // Android 8～9 的 WebView 可能由 Chrome 提供 → 問系統現在用哪一個
   console.log('Android',await sh('getprop ro.build.version.release'),'WebView',wv);
   if(wv&&wv<87){   // 核心太舊：要看到「請更新」，不是壞掉的畫面
-    await sh(`am start -W -n ${APP}/.MainActivity`);const q=await (await dev.webView({pkg:APP})).page(),t=await wait(q,()=>document.getElementById('t')&&document.getElementById('t').textContent);await sleep(1000);await shot('1-too-old');
-    ok(!!t&&/Android System WebView/.test(t)&&!await q.evaluate(()=>!!window.JI),'3 WebView older than 87: the app asks to update it instead of showing a broken game',{wv,t});
+    await sh(`am start -W -n ${APP}/.MainActivity`);let t=null,game=false,via='page';
+    const sdk=+await sh('getprop ro.build.version.sdk'),name=sdk<29?'Google Chrome':'Android System WebView',NM=new RegExp(name);   // Android 9 以前的核心是 Chrome 提供的：要叫人更新 Chrome
+    try{if(wv<70)throw new Error('too old for the tool');const q=await (await lim(dev.webView({pkg:APP}),30000,'dev.webView')).page();t=await wait(q,()=>document.getElementById('t')&&document.getElementById('t').textContent);game=await q.evaluate(()=>!!window.JI);}
+    catch(e){via='screen text';for(let k=0;k<20&&!NM.test(t||'');k++){await sleep(1500);t=await sh('rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml >/dev/null 2>&1; cat /sdcard/u.xml 2>/dev/null');}   // Android 8 的核心（58～69）連測試工具都接不上 → 直接讀螢幕上的字
+      game=/60 (rooms|間)|>Play</.test(t);t=(new RegExp('[^"]*'+name+'[^"]*').exec(t)||[t.slice(0,300)])[0];}
+    await sleep(1000);await shot('1-too-old');console.log('   read from: '+via);
+    ok(!!t&&NM.test(t)&&!game,'3 WebView older than 87: the app asks to update the right thing (Chrome up to Android 9, Android System WebView after that) instead of showing a broken game',{wv,sdk,t});
     await dev.close();console.log(fail?fail+' failed':'all passed');process.exit(fail?1:0);}
-  let p=await start();const s0=await state(p);await sleep(1500);await shot('1-title');
+  // 系統把「目前視窗」給誰、有幾個螢幕（2026-12-25：Android 14 模擬器有一次焦點一直在手機桌面，返回鍵全送到桌面去；App 的畫面是好的）→ 每次都印出來，紅的時候才知道是誰的問題
+  const focus=async()=>(await sh('dumpsys window displays | grep -E "Display: mDisplayId|mCurrentFocus|mFocusedApp|mTopFocusedDisplay"; dumpsys window | grep -E "mTopFocusedDisplayId|mCurrentFocus=.*(ANR|Not Responding)"; dumpsys input | grep -E "FocusedDisplayId|FocusedApplications|FocusedWindows" -A2')).split('\n').map(x=>x.trim()).filter(Boolean);
+  let p=await start();const s0=await state(p);await sleep(1500);await shot('1-title');console.log('   focus: '+JSON.stringify(await focus()));
   ok(s0.native&&s0.ready==='push'&&s0.stars===0&&s0.lang==='en','3 first start: the real Preferences plugin is found and answered',s0);
   await tap(p,'#bPlay');const m0=await wait(p,()=>JI.flow==='map',null,8000);await sleep(1500);await shot('2-map');
   const au=await p.evaluate(()=>JI.audio().fling);ok(!!m0&&au.state==='running','4 a real finger tap on Start opens the map and the audio engine runs',m0?{m0,au}:{m0,au,lastTap});
