@@ -413,7 +413,7 @@ function prebuildIdle(dt){
 // ---- 版面 ----
 const cv=$('cv'),cx=cv.getContext('2d'),stc=document.createElement('canvas'),bgc=document.createElement('canvas');let staticKey='';
 // 0.27.0：底圖（只畫一次、之後每幀整張貼上）用 CPU 畫，不用顯示卡。十座島約 540 條描邊以前塞在同一格給顯示卡畫，Android 模擬器上那一格 4～6 秒，這時點「開始」會被系統當成沒有回應。
-//   只有 Chrome 系核心這樣做（Android App、Chrome、Edge）：iPhone 的 Safari 沒辦法在這裡驗。彈系、圈系房間的底圖一樣。量法：tools/gpu_first.js
+//   只有 Chrome 系核心這樣做（Android App、Chrome、Edge）：iPhone 的 Safari 沒辦法在這裡驗。房間的底圖不要這樣做：東西少，顯示卡 0.2 秒就畫好；CPU 畫會卡住主執行緒，Android 14～16 模擬器上進房間那一格變成 0.7～0.9 秒（執行 51759560227）。量法：tools/gpu_first.js
 const SOFT={willReadFrequently:/Chrome\//.test(navigator.userAgent)};stc.getContext('2d',SOFT);bgc.getContext('2d',SOFT);
 let VW=0,VH=0,DPR=1,wide=false,IR=60;const POS={};ORDER.forEach(k=>{POS[k]={x:0,y:0};});
 // 0.8.0 地圖可以捲動：島的位置是資料（SLOTS，最多 10 格）——一條左右交錯、往下走的蜿蜒小路。ORDER 裡有幾座島就只用前幾格、只畫那幾座

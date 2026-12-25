@@ -2222,7 +2222,7 @@ let isle='fling';const paused={};   // 每座島離開時正在玩的那一間�
 
 // ---- 版面 ----
 const cv=$('cv'),MAIN=cv.getContext('2d');let cx=MAIN;
-const stc=document.createElement('canvas');stc.getContext('2d',{willReadFrequently:/Chrome\//.test(navigator.userAgent)});let staticKey='';   // 不會動的背景先畫好存起來，每幀只貼一次
+const stc=document.createElement('canvas');let staticKey='';   // 不會動的背景先畫好存起來，每幀只貼一次
 let VW=0,VH=0,DPR=1,SC=1,RX=0,RY=0;
 function insets(){const s=getComputedStyle($('sa')),f=v=>parseFloat(v)||0;return {t:f(s.paddingTop),b:f(s.paddingBottom),l:f(s.paddingLeft),r:f(s.paddingRight)};}
 function layout(){
@@ -2875,7 +2875,7 @@ function draw(t){
 
 // ---- 測試用的掛鉤（不影響遊戲）----
 window.JF={
-  get soft(){return !!stc.getContext('2d').getContextAttributes().willReadFrequently},   // 測試用：底圖是 CPU 畫的（0.27.0）
+  get soft(){return !!stc.getContext('2d').getContextAttributes().willReadFrequently},   // 測試用：底圖是不是 CPU 畫的（房間不是，只有地圖是）
   get flow(){return flow},get hint(){return roomFlings>=HINT_AFTER},get limit(){return LIM()},get out(){return outT>=0},get outWhy(){return outT>=0?outWhy:''},get lost(){return flow==='lost'?lostWhy():''},get goalText(){return LIM()?T('goalMax',LIM()):T('goal')},get fit(){return {...fit}},get banner(){return banner},get perf(){return {js:jsAvg,jsMax}},
   perfReset:()=>{PF.js.length=PF.prev.length=PF.dt.length=0;},
   perfWindow:()=>{const q=(a,f)=>{const b=[...a].sort((x,y)=>x-y);return b[Math.min(b.length-1,Math.floor(b.length*f))]||0;},m=a=>a.reduce((x,y)=>x+y,0)/(a.length||1);
@@ -3095,7 +3095,7 @@ const saveST=()=>JFSTORE.set(SKEY(isle),JSON.stringify(ST));
 
 // ---- 版面：房間放到最大，整個畫面都可以開始畫（跟《果凍彈彈》第二版一樣）----
 const cv=$('cv');const MAIN=cv.getContext('2d');let cx=MAIN;
-const stc=document.createElement('canvas');stc.getContext('2d',{willReadFrequently:/Chrome\//.test(navigator.userAgent)});let staticKey='';
+const stc=document.createElement('canvas');let staticKey='';
 let VW=0,VH=0,DPR=1,SC=1,RX=0,RY=0;
 function insets(){const s=getComputedStyle($('sa')),f=v=>parseFloat(v)||0;return {t:f(s.paddingTop),b:f(s.paddingBottom),l:f(s.paddingLeft),r:f(s.paddingRight)};}
 function layout(){
@@ -3659,7 +3659,7 @@ function draw(t,dt){
 
 // ---- 測試用的掛鉤（不影響遊戲）----
 window.GL={
-  get soft(){return !!stc.getContext('2d').getContextAttributes().willReadFrequently},   // 測試用：底圖是 CPU 畫的（0.27.0）
+  get soft(){return !!stc.getContext('2d').getContextAttributes().willReadFrequently},   // 測試用：底圖是不是 CPU 畫的（房間不是，只有地圖是）
   get flow(){return flow},get room(){return ri},get state(){return st},get def(){return def},get loops(){return loops},
   get limit(){return LIM()},get out(){return outT>=0},get lost(){return flow==='lost'?'out':''},get banner(){return banner},
   get preview(){return preview},get lastLoop(){return lastLoop},get hint(){return hintOn()},get drawing(){return !!drawing},get line(){return line},
@@ -4126,7 +4126,7 @@ function prebuildIdle(dt){
 // ---- 版面 ----
 const cv=$('cv'),cx=cv.getContext('2d'),stc=document.createElement('canvas'),bgc=document.createElement('canvas');let staticKey='';
 // 0.27.0：底圖（只畫一次、之後每幀整張貼上）用 CPU 畫，不用顯示卡。十座島約 540 條描邊以前塞在同一格給顯示卡畫，Android 模擬器上那一格 4～6 秒，這時點「開始」會被系統當成沒有回應。
-//   只有 Chrome 系核心這樣做（Android App、Chrome、Edge）：iPhone 的 Safari 沒辦法在這裡驗。彈系、圈系房間的底圖一樣。量法：tools/gpu_first.js
+//   只有 Chrome 系核心這樣做（Android App、Chrome、Edge）：iPhone 的 Safari 沒辦法在這裡驗。房間的底圖不要這樣做：東西少，顯示卡 0.2 秒就畫好；CPU 畫會卡住主執行緒，Android 14～16 模擬器上進房間那一格變成 0.7～0.9 秒（執行 51759560227）。量法：tools/gpu_first.js
 const SOFT={willReadFrequently:/Chrome\//.test(navigator.userAgent)};stc.getContext('2d',SOFT);bgc.getContext('2d',SOFT);
 let VW=0,VH=0,DPR=1,wide=false,IR=60;const POS={};ORDER.forEach(k=>{POS[k]={x:0,y:0};});
 // 0.8.0 地圖可以捲動：島的位置是資料（SLOTS，最多 10 格）——一條左右交錯、往下走的蜿蜒小路。ORDER 裡有幾座島就只用前幾格、只畫那幾座

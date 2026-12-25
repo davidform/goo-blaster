@@ -2548,8 +2548,8 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
       await p.context().close();}
   }
 
-  // 40) 底圖用 CPU 畫（0.27.0）：十座島的底圖以前塞在同一格給顯示卡畫，Android 模擬器上卡 4～6 秒。這裡沒有顯示卡，量不到時間（量法在 tools/gpu_first.js）→ 釘住原因：
-  //     a. Chrome 系核心（Android App 就是）：地圖、彈系、圈系的底圖都是 CPU 畫的，畫完、換大小、換橫向之後還是
+  // 40) 地圖的底圖用 CPU 畫、房間的用顯示卡畫（0.27.0）：十座島的底圖以前塞在同一格給顯示卡畫，Android 模擬器上卡 4～6 秒。這裡沒有顯示卡，量不到時間（量法在 tools/gpu_first.js）→ 釘住原因：
+  //     a. Chrome 系核心（Android App 就是）：地圖、海是 CPU 畫的，畫完、換大小、換橫向之後還是；房間的底圖不是（東西少，CPU 畫會卡住主執行緒：Android 14～16 模擬器進房間那一格 0.2 → 0.8 秒）
   //     b. 不是 Chrome 系（iPhone 的 Safari）：維持原本的畫法
   //     c. 地圖平常不重畫底圖：捲動、放著都不會多畫
   {
@@ -2558,7 +2558,7 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
       await p.evaluate(()=>JI.camTo(1e4));await frames(p,20);await p.evaluate(()=>JI.camTo(0));await frames(p,20);const b1=(await p.evaluate(()=>JI.cam)).builds;
       await p.setViewportSize({width:863,height:412});await poll(p,()=>innerWidth===863);await frames(p,3);const s1=await soft(p),b2=(await p.evaluate(()=>JI.cam)).builds;
       await p.evaluate(()=>JI.devEnter('fling',0));await frames(p,5);const s2=await soft(p);await p.evaluate(()=>JI.toMap());await toMapReady(p);await p.evaluate(()=>JI.devEnter('loop',0));await frames(p,5);const s3=await soft(p);
-      ok([s0,s1,s2,s3].every(s=>s.length===4&&s.every(Boolean))&&p._errs.length===0,'40a Chrome engine: the painted-once layers (map, sea, fling rooms, loop rooms) stay on the CPU, also after turning the phone and inside rooms',JSON.stringify({s0,s1,s2,s3,errs:p._errs}));
+      ok([s0,s1,s2,s3].every(s=>s.join()==='true,true,false,false')&&p._errs.length===0,'40a Chrome engine: the map and sea layers are painted by the CPU, also after turning the phone and visiting rooms; room backgrounds are not (that made entering a room slower)',JSON.stringify({s0,s1,s2,s3,errs:p._errs}));
       ok(b1===b0&&b2>b0,'40c scrolling the map does not repaint them; a new screen size does',JSON.stringify({b0,b1,b2}));await p.context().close();}
     {const c=await b.newContext({viewport:{width:412,height:863},userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'}),p=await c.newPage(),er=[];p.on('pageerror',e=>er.push(String(e)));
       await p.goto(HTML);await poll(p,()=>!!window.JI&&!!window.JF&&!!window.GL);await frames(p,3);const s=await soft(p);

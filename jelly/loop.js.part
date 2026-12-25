@@ -174,7 +174,7 @@ const saveST=()=>JFSTORE.set(SKEY(isle),JSON.stringify(ST));
 
 // ---- 版面：房間放到最大，整個畫面都可以開始畫（跟《果凍彈彈》第二版一樣）----
 const cv=$('cv');const MAIN=cv.getContext('2d');let cx=MAIN;
-const stc=document.createElement('canvas');stc.getContext('2d',{willReadFrequently:/Chrome\//.test(navigator.userAgent)});let staticKey='';
+const stc=document.createElement('canvas');let staticKey='';
 let VW=0,VH=0,DPR=1,SC=1,RX=0,RY=0;
 function insets(){const s=getComputedStyle($('sa')),f=v=>parseFloat(v)||0;return {t:f(s.paddingTop),b:f(s.paddingBottom),l:f(s.paddingLeft),r:f(s.paddingRight)};}
 function layout(){
@@ -738,7 +738,7 @@ function draw(t,dt){
 
 // ---- 測試用的掛鉤（不影響遊戲）----
 window.GL={
-  get soft(){return !!stc.getContext('2d').getContextAttributes().willReadFrequently},   // 測試用：底圖是 CPU 畫的（0.27.0）
+  get soft(){return !!stc.getContext('2d').getContextAttributes().willReadFrequently},   // 測試用：底圖是不是 CPU 畫的（房間不是，只有地圖是）
   get flow(){return flow},get room(){return ri},get state(){return st},get def(){return def},get loops(){return loops},
   get limit(){return LIM()},get out(){return outT>=0},get lost(){return flow==='lost'?'out':''},get banner(){return banner},
   get preview(){return preview},get lastLoop(){return lastLoop},get hint(){return hintOn()},get drawing(){return !!drawing},get line(){return line},
