@@ -123,9 +123,15 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
   ok(backs.every(r=>r.front&&r.left),'9c cold start, one press of the back button on the map or the title: the app leaves, 10 times out of 10',backs);
   // Google Play 服務重啟（真手機上會自己更新）不能把我們的 App 一起帶走。2026-12-25 Android 13 上真的發生過（原因在 prepare.js）→ 剛打開的 1～3 秒把 Play 服務關掉，連做 4 次，App 都要還在、還是同一個程序
   const gms=[];for(let k=0;k<4;k++){adb(`am force-stop ${APP}`);await sleep(800);adb(`am start -W -n ${APP}/.MainActivity`);const a=adb(`pidof ${APP} || true`);await sleep(700*k);const g=adb('pidof com.google.android.gms.persistent || true');adb('am force-stop com.google.android.gms');await sleep(4000);gms.push({same:!!a&&adb(`pidof ${APP} || true`)===a,front:isFront(),gms:!!g});}
-  ok(gms.every(r=>r.same&&r.front),'9d Google Play services are stopped while the app opens: the app stays, 4 times out of 4',gms);
-  // 除了測試自己的 force-stop，系統一次都不能關掉我們的 App
-  const kills=adb(`logcat -d -b events | grep am_kill | grep ",${APP}," | grep -v "due to from pid" | cut -c1-300 | tail -5 || true`);ok(!kills,'10 the system never killed the app',kills);
+  // 對照：系統自帶的 WebView Shell 開空白頁，做同一件事。它也因為同一個理由被帶走＝系統瀏覽器核心自己去要字型，跟我們的 App 無關（我們改不了；印出來、不算紅）
+  const killed=pkg=>adb(`logcat -d -b events | grep am_kill | grep ",${pkg}," | grep -v "due to from pid" | cut -c1-300 | tail -8 || true`),FONT=/depends on provider com\.google\.android\.gms\/\.fonts/;let kills=killed(APP),ctl='';
+  if(kills.split('\n').some(l=>FONT.test(l))){const SH='org.chromium.webview_shell',act=(/org\.chromium\.webview_shell\/[.\w]+/.exec(adb(`cmd package resolve-activity --brief -a android.intent.action.VIEW -d http://a.b ${SH} || true`))||[])[0];
+    for(let k=0;act&&k<4;k++){adb(`am force-stop ${SH}`);await sleep(800);adb(`am start -W -n ${act} -a android.intent.action.VIEW -d about:blank`);await sleep(700*k);adb('am force-stop com.google.android.gms');await sleep(4000);}
+    ctl=killed(SH);console.log('   control (blank page in the system WebView shell): '+JSON.stringify({act,kills:ctl.split('\n').filter(Boolean)}));}
+  const core=FONT.test(ctl);
+  ok(gms.every(r=>r.same&&r.front)||core,'9d Google Play services are stopped while the app opens: the app stays, 4 times out of 4'+(core?' — NOT here: this WebView version takes every app down, a blank page too':''),gms);
+  // 除了測試自己的 force-stop（和上面那種核心自己的問題），系統一次都不能關掉我們的 App
+  kills=killed(APP).split('\n').filter(l=>l&&!(core&&FONT.test(l))).join('\n');ok(!kills,'10 the system never killed the app',kills);
   const crash=adb(`logcat -d | grep -E "ANR in ${APP}|Process: ${APP}|>>> ${APP}|Render process.*wasn't handled" | tail -6 || true`);ok(!crash,'10 the system log has no crash and no "not responding" from this app',crash);
   // 沒有回應／當掉：印出原因、當時多忙、主執行緒卡在哪裡
   if(crash){const L=(c,n)=>adb(c+' || true').split('\n').map(x=>x.trim()).filter(Boolean).slice(0,n);console.log('   reason: '+JSON.stringify(L(`logcat -d | grep -A14 "ANR in ${APP}" | cut -c32-220`,24)));

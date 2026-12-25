@@ -20,8 +20,9 @@ edit('app/build.gradle',[[/versionCode \d+/,`versionCode ${code}`],[/versionName
 edit('app/src/main/AndroidManifest.xml',[[/\n *<!-- Permissions -->\s*<uses-permission android:name="android\.permission\.INTERNET" \/>/,''],
   // 摺疊機打開／合起來、系統字體改大小時，Android 預設會把整個畫面重開（玩到一半回到標題）→ 告訴它我們自己處理
   [/(android:configChanges="[^"]*\|navigation)"/,'$1|density|fontScale"'],
-  // androidx 會自己向 Google Play 服務要一份表情符號字型（EmojiCompat）。遊戲用不到（字都在 WebView 裡），而且 Play 服務剛好在這時候重啟或更新的話，
-  // Android 會把我們的 App 一起關掉，玩到一半跳回桌面（2026-12-25 Android 13 模擬器：am_kill「depends on provider …FontsProvider in dying proc」）→ 不要去要
+  // androidx 會自己向 Google Play 服務要一份表情符號字型（EmojiCompat）。遊戲的字都在 WebView 裡，用不到 → 不要去要，App 少一個跟 Play 服務的牽連。
+  // ⚠ 這不是 2026-12-25 Android 13 模擬器上「Play 服務重啟，App 被一起關掉」的原因：拿掉之後照樣發生（同一條 am_kill「depends on provider …FontsProvider」）。
+  //   懷疑是那一版系統 WebView（109）自己去要字型；對照實驗在 test_device.js 第 9d 項
   [/<manifest xmlns:android="http:\/\/schemas\.android\.com\/apk\/res\/android"/,'$& xmlns:tools="http://schemas.android.com/tools"'],
   [/\n *<\/application>/,`
         <provider
