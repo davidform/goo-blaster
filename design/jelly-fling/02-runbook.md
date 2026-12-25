@@ -45,6 +45,7 @@
 - 每次呼叫自動追加 `jelly/tools/ops/astra_ledger.txt`（估算）；核准上限 US$4，超過要先問負責人。用完記得把帳檔一起 commit。
 
 ## Android（`native-jelly/`，0.18.0 起）
-- 推到 `claude/**` 而且動到 `native-jelly/` 或那個 workflow → GitHub Actions 自動建 debug 安裝檔＋Android 16、12、11 模擬器測試（約 6 分鐘）。只改 `jelly/` 不會自動跑：到 Actions 頁手動按，或順手動一下 `native-jelly/`。
+- 推到 `claude/**` 而且動到 `native-jelly/` 或那個 workflow → GitHub Actions 自動建 debug 安裝檔＋Android 16、15、14、13、12、11、8 模擬器測試（約 10 分鐘）。只改 `jelly/` 不會自動跑：到 Actions 頁手動按，或順手動一下 `native-jelly/`。
 - 雲端容器連不到 Android SDK（dl.google.com）和 Artifacts 的下載主機，所以結果看執行紀錄：`gh api repos/davidform/goo-blaster/actions/jobs/<job id>/logs`；截圖拼圖以 base64 印在裡面（`B64:` 開頭的行，接起來解碼就是 JPG）。
+- 模擬器紅了先讀紀錄和截圖，**不要當成「模擬器不穩」重跑了事**：2026-12-25 的返回鍵失靈就是 Android 14、13 輪流紅一次，查下去是真的 bug。
 - 背景／前景行為不要用連著 Playwright 的頁面量（永遠當作在前景），用 `dumpsys audio`。

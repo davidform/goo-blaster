@@ -52,7 +52,8 @@
 | **收費方式** | US$2.99 付費下載 | 不用接內購、不用家長關卡。代價是下載量會比免費版少（推測） |
 | **App 的永久代號** | `com.demjastudio.wobbleisles` | 上架後永遠不能改 |
 | **第一版語言** | 只上英文＋繁體中文的商店頁 | 另外 9 種語言沒有母語者看過。遊戲裡的 11 種語言可以留著 |
-| **目標年齡** | 小孩試玩後再決定要不要勾「5 歲以下」 | 遊戲做給小孩玩，要照實選 13 歲以下的年齡層，並遵守兒童類規定 |
+| **目標年齡** | 勾 6–8 歲、9–12 歲；「5 歲以下」等小孩試玩後再說 | 遊戲做給小孩玩，要照實選 13 歲以下的年齡層，並遵守兒童類規定。官方建議 5 歲以下少用文字、避免懲罰，我們有「沒過關要重來」（⚠ 摘要） |
+| **網頁版要不要縮短** | 上架前改成只能玩前 1～2 座島 | 現在網頁上可以**免費玩完整的 60 間**，任何人找到就不用買 |
 
 ## 3. 開帳號（約 30 分鐘，另外等 Google 審核身分）
 1. 到 <https://play.google.com/console> 用你要長期使用的 Google 帳號登入。**先開兩步驟驗證。**
@@ -72,7 +73,7 @@
 3. 在那個資料夾空白處按右鍵 →「在終端機中開啟」，貼上（檔名照你看到的改）：
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\sign-release.ps1 -Aab .\wobble-isles-0.20.0-unsigned.aab
+powershell -ExecutionPolicy Bypass -File .\sign-release.ps1 -Aab .\wobble-isles-0.26.0-unsigned.aab
 ```
 
 4. 第一次會請你想一個密碼，並在 `C:\Users\你的名字\wobble-isles-key` 做出金鑰。**馬上把這個資料夾備份到兩個地方，密碼另外記。** 之後每次更新都用同一把。
@@ -85,9 +86,9 @@ powershell -ExecutionPolicy Bypass -File .\sign-release.ps1 -Aab .\wobble-isles-
 3. 加自己的 email 當測試者，用連結裝到手機，再玩一次第 1 間。
 
 ## 5. 填資料、封閉測試、送審
-1. 問卷和商店文字照 [`04-store-draft.md`](04-store-draft.md) 填；圖在 [`store/`](store/)。隱私權政策網址填 `https://davidform.github.io/goo-blaster/jelly/privacy.html`（12/23 已公開）。
+1. 商店文字照 [`04-store-draft.md`](04-store-draft.md)，問卷逐題照 [`06-submission-pack.md`](06-submission-pack.md) 填；圖在 [`store/`](store/)。隱私權政策網址填 `https://davidform.github.io/goo-blaster/jelly/privacy.html`（12/23 已公開）。
 2. 定價 US$2.99，選要賣的國家。
-3. **個人帳號才要**：封閉測試，至少 12 人加入並連續待滿 14 天（⚠ 摘要，[官方頁](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en)）。建議找 15 人，中途有人退出也還夠。
+3. **個人帳號才要**：封閉測試，至少 12 人加入並連續待滿 14 天（⚠ 摘要，[官方頁](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en)）。建議找 15 人，中途有人退出也還夠。邀請信、8 個回饋問題、記錄表都寫好了：[`06-submission-pack.md`](06-submission-pack.md) 第 4 節。
    - 付費 App 的封閉測試者**要先購買**。可以在 Play Console 產生促銷代碼送他們免費拿（一季最多 500 組，[官方頁](https://support.google.com/googleplay/android-developer/answer/6321495?hl=en)）。
    - ⚠ 官方頁沒寫清楚代碼能不能用在封閉測試，只有論壇回答說可以。**先發一組給一個人試，成功再發其他人。**
 4. 滿 14 天 → 申請正式發布 → 送審。

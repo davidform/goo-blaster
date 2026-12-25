@@ -7,9 +7,9 @@ const HTML='file://'+path.resolve(__dirname,'..','index.html');
 const OUT=process.argv[2]||'/tmp/ji-test';fs.mkdirSync(OUT,{recursive:true});fs.writeFileSync(path.join(OUT,'blank.html'),'<!DOCTYPE html><title>blank</title>');
 // 彈系三座島的三星路線（角度°、力道），用房間的 key 存——r1～r4 跟 proto/jelly-fling/tools/test_proto.js 同一組；
 // r5～r12（試玩版④）、b1／b2／w1／w2／w3／d1（試玩版⑤）來自 tools/design.js solve 的 exampleAll
-const ROUTES={r1:[[272,0.9],[280,0.72]],r2:[[296,0.78],[248,0.66]],r3:[[284,0.72],[252,0.54],[312,0.54]],r4:[[272,0.78],[240,0.66]],
+const ROUTES={r1:[[272,0.9],[280,0.72]],r2:[[296,0.78],[248,0.66]],r3:[[297,0.48],[279,0.48]],r4:[[272,0.78],[240,0.66]],
   r5:[[285,0.64],[48,0.48]],r6:[[0,1],[87,0.96]],r7:[[288,0.96],[114,0.88],[276,0.64]],r8:[[267,0.84],[294,0.56]],r9:[[273,0.8],[285,0.88],[198,0.96],[54,0.64]],
-  r10:[[255,0.96],[141,0.4],[306,0.88],[258,0.52]],r11:[[0,0.12],[282,0.92],[231,0.72],[39,0.32]],r12:[[300,0.68],[237,0.96],[258,0.72]],
+  r10:[[255,0.96],[141,0.4],[306,0.72]],r11:[[0,0.12],[282,0.92],[231,0.72],[39,0.32]],r12:[[300,0.68],[237,0.96],[258,0.72]],
   b1:[[0,0.24],[285,0.8],[183,0.96],[273,0.96]],b2:[[219,0.96],[252,0.44]],w1:[[270,0.68],[21,0.68],[312,0.6]],w2:[[330,0.8],[171,0.36],[300,0.76]],
   w3:[[177,0.12],[108,0.64],[300,0.96]],d1:[[0,0.24],[267,0.72],[300,0.64],[195,0.32]],
   // 餅乾島（0.7.0，關卡設計組 isle5-routes.json：tools/design.js solve 的 exampleAll，DEPTH=6）
@@ -660,7 +660,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
   //     c. 剛好用第 N 下過關＝過關（不是用完）；d. 不限的房間（0.5.3 起沒有房間用，引擎還支援：測試把 r1 暫時改成不限）照舊「彈了 N 次」、彈幾次都不會重來
   //     e. 用完的那一刻回地圖、再進來：一樣會重來，不會卡在「不能彈」；f. 中文字、320 寬頂端不被切
   {
-    const LIM={r1:4,r2:6,r3:13,r4:4,b1:7,b2:8,r5:4,r6:4,r7:5,w2:5,w1:5,w3:12,r8:5,r9:10,d1:6,r10:8,r11:8,r12:5,c1:6,c2:5,c3:5,c4:6,c5:6,c6:7,p1:4,p2:4,p3:5,p4:5,p5:6,p6:5,f1:4,f2:5,f3:5,f4:4,f5:6,f6:5};   // 0.10.0 糖管島（history.md 的表）；0.12.0 果凍膜島（history.md 的表）   // 0.5.0 三顆星才過關：用會撿星星的 bot 重新量過；0.5.1 w1 12→5；0.5.3 前 2 間也有上限；0.7.0 餅乾島（關卡設計組量的，history.md）
+    const LIM={r1:4,r2:6,r3:4,r4:4,b1:7,b2:8,r5:4,r6:4,r7:5,w2:5,w1:5,w3:12,r8:5,r9:10,d1:6,r10:8,r11:8,r12:5,c1:6,c2:5,c3:5,c4:6,c5:6,c6:7,p1:4,p2:4,p3:5,p4:5,p5:6,p6:5,f1:4,f2:5,f3:5,f4:4,f5:6,f6:5};   // 0.10.0 糖管島（history.md 的表）；0.12.0 果凍膜島（history.md 的表）   // 0.5.0 三顆星才過關：用會撿星星的 bot 重新量過；0.5.1 w1 12→5；0.5.3 前 2 間也有上限；0.7.0 餅乾島（關卡設計組量的，history.md）
     const p=await open(b,{width:390,height:844},'',{unlock:true});await p.click('#bPlay');await toMapReady(p);
     const d=await p.evaluate(()=>{const o={};for(const r of JFCORE.ROOMS)o[r.key]=r.limit||0;return {lim:o,sets:JF.sets};});
     const bad=[];for(const id of ['fling','wind','door','cookie','pipe','film'])d.sets[id].forEach((k,i)=>{const n=d.lim[k];
@@ -894,6 +894,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       c.stdout.on('data',d=>o+=d);c.on('close',()=>res(o.trim().split('\n').filter(l=>l.startsWith('{')).map(l=>JSON.parse(l))));});
     //   0.7.0：餅乾島接在 d1 後面＝第 19～24 間（bot 的種子是 999＋房間號，所以位置不能換），教學房間 c1、c2
     //   0.10.0：糖管島接在 c6 後面＝第 25～30 間，教學房間 p1、p2
+    const filmQ=run([31,32,33,34]);   // 0.26.0：下面「前 4 間」要用（果凍膜島其他的規則在它自己那一節）
     const parts=await Promise.all([[1,2,3,4,5,6],[7,8,9,10,11,12],[13,14,15,16,17,18],[19,20,21,22,23,24],[25,26,27,28,29,30]].map(run));const all=parts.flat();
     const TEACH0=['r1','r2','r5','r6','r8','r9','c1','c2','p1','p2'],lim=all.filter(r=>r.limit>0),bad=lim.filter(r=>!(r.three[r.limit]>=(TEACH0.includes(r.key)?25:10)));
     ok(all.length===30&&lim.length===30&&bad.length===0,'design rule: in every room a careful novice gets 3 stars within N at least 10% of the time (teaching rooms 25%)',
@@ -902,6 +903,15 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
     //   全部房間每顆星 ≥35% 的回合拿得到；每座島前 2 間（教學房間）≥50%。
     const TEACH=['r1','r2','r5','r6','r8','r9','c1','c2','p1','p2'],hid=all.filter(r=>Math.min(...r.star)<(TEACH.includes(r.key)?50:35));
     ok(hid.length===0,'no hidden star: every star in at least 35% of the novice rounds (teaching rooms 50%)',JSON.stringify({low:hid.map(r=>r.key+':'+r.star.join('/')),r6:(all.find(r=>r.key==='r6')||{}).star}));
+    // 0.26.0：過 4 間才開下一座島，房間又要一間一間開 → 前 4 間卡住＝後面全部開不了，門檻拉高到 15%（0.25.0 的 r3 9.7%、r10 11%）
+    const G18=[...all,...await filmQ],gate=Object.values(SETS).filter(v=>v.length===6&&G18.some(r=>r.key===v[0])).flatMap(v=>v.slice(0,4)).map(k=>G18.find(r=>r.key===k)),low=gate.filter(r=>!r||!(r.three[r.limit]>=15));
+    ok(gate.length===24&&low.length===0,'0.26.0: rooms 1 to 4 of an island are the gate to the next one: a careful novice clears each of them in at least 15% of the rounds',JSON.stringify({rooms:gate.length,low:low.map(r=>r&&r.key+'='+r.three[r.limit]+'%'),r3:gate.filter(r=>r&&['r3','r10'].includes(r.key)).map(r=>r.key+':'+r.limit+'='+r.three[r.limit]+'%')}));
+    // 0.26.0：卡關光圈（同一間彈 5 次）圈的是「該去的地方」→ 照三星路線彈，果凍一定要碰得到光圈（邊緣差不到一顆果凍）。挪星星、改路線忘了一起挪光圈就會紅
+    const core18={};new Function('globalThis','window',fs.readFileSync(path.join(__dirname,'..','fling-core.js.part'),'utf8').replace("typeof window!=='undefined'?window:globalThis",'globalThis'))(core18,undefined);
+    const C18=core18.JFCORE,H18=new Function('return '+/const HINT=(\{[\s\S]*?\}\}),HINT_AFTER/.exec(fs.readFileSync(path.join(__dirname,'..','fling.js.part'),'utf8'))[1])(),far=[];let hinted=0,r3in=null;
+    for(const d of C18.ROOMS){const h=H18[d.key],room=C18.buildRoom(d),s=C18.newState(room);let gap=1e9;if(h)for(const [a,pw] of ROUTES[d.key]){C18.launch(s,Math.cos(a*Math.PI/180),Math.sin(a*Math.PI/180),pw);while(s.mode==='fly'){C18.step(s,room,null);gap=Math.min(gap,Math.hypot(s.x-h.x,s.y-h.y)-h.r);}if(d.key==='r3'&&r3in===null)r3in=Math.round(Math.hypot(s.x-h.x,s.y-h.y)-h.r);}hinted++;if(!(gap<=C18.R+4)||s.mode!=='won'||s.got!==7)far.push(d.key+':'+Math.round(gap));}
+    // r3 多查一條：第一下就要停在光圈裡。圈粉紅牆也「在路上」，但直接去那裡會少一顆星就掉進罐子（0.25.0 以前就是這樣）
+    ok(hinted===36&&far.length===0&&r3in!==null&&r3in<=0,'0.26.0: the "stuck here" ring of every room lies on the way of a 3-star route; in fling room 3 the first shot lands inside it',JSON.stringify({rooms:hinted,far,r3in}));
     const w=all.find(r=>r.key==='w1');
     ok(!!w&&w.limit===5&&w.three[5]>=10&&Math.min(...w.star)>=50,'wind room 5 (w1): every star is reachable for the novice (each star in at least half of the rounds)',JSON.stringify(w&&{limit:w.limit,n5:w.three[5],star:w.star}));
   }

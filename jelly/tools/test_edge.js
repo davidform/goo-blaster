@@ -5,9 +5,9 @@ const fs=require('fs'),path=require('path'),DS=require('./drift_solve.js');   //
 const BUILD=fs.readFileSync(path.join(__dirname,'..','hub.js.part'),'utf8').match(/const BUILD='([^']+)'/)[1];
 const HTML='file://'+path.resolve(__dirname,'..','index.html');
 const OUT=process.argv[2]||'/tmp/ji-edge';fs.mkdirSync(OUT,{recursive:true});fs.writeFileSync(path.join(OUT,'blank.html'),'<!DOCTYPE html><title>blank</title>');
-const ROUTES={r1:[[272,0.9],[280,0.72]],r2:[[296,0.78],[248,0.66]],r3:[[284,0.72],[252,0.54],[312,0.54]],r4:[[272,0.78],[240,0.66]],
+const ROUTES={r1:[[272,0.9],[280,0.72]],r2:[[296,0.78],[248,0.66]],r3:[[297,0.48],[279,0.48]],r4:[[272,0.78],[240,0.66]],
   r5:[[285,0.64],[48,0.48]],r6:[[0,1],[87,0.96]],r7:[[288,0.96],[114,0.88],[276,0.64]],r8:[[267,0.84],[294,0.56]],r9:[[273,0.8],[285,0.88],[198,0.96],[54,0.64]],
-  r10:[[255,0.96],[141,0.4],[306,0.88],[258,0.52]],r11:[[0,0.12],[282,0.92],[231,0.72],[39,0.32]],r12:[[300,0.68],[237,0.96],[258,0.72]],
+  r10:[[255,0.96],[141,0.4],[306,0.72]],r11:[[0,0.12],[282,0.92],[231,0.72],[39,0.32]],r12:[[300,0.68],[237,0.96],[258,0.72]],
   b1:[[0,0.24],[285,0.8],[183,0.96],[273,0.96]],b2:[[219,0.96],[252,0.44]],w1:[[270,0.68],[21,0.68],[312,0.6]],w2:[[330,0.8],[171,0.36],[300,0.76]],
   w3:[[177,0.12],[108,0.64],[300,0.96]],d1:[[0,0.24],[267,0.72],[300,0.64],[195,0.32]],
   // 餅乾島（0.7.0，關卡設計組 isle5-routes.json）
@@ -1358,6 +1358,8 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
     // 0.11.1（基準）用同一支算法算出來的舊房間指紋（tools 外的 isle9-proof/oldfp.js；改一個數字就會變——0.12.0 整合時驗過）：
     //   rooms＝前 30 間的資料（JSON）；runs＝每間 24 個方向 × 3 種力道單發跑到停的狀態（node 的 fling-core.js.part；方向先四捨五入到 12 位，頁面跟 node 的 cos 差最後一位也一樣）
     const OLD0111={n:30,rooms:'fe93c5db',runs:'4b7fc0cb'};
+    // 0.26.0：r3（第 3 顆星、上限）和 r10（第 3 顆星）重擺了。把這三個值換回舊的，30 間必須跟 0.11.1 一模一樣＝別的什麼都沒動
+    const BACK26=`(rs=>rs.map(r=>r.key==='r3'?{...r,limit:13,stars:[r.stars[0],r.stars[1],[236,160]]}:r.key==='r10'?{...r,stars:[r.stars[0],r.stars[1],[316,60]]}:r))`;
     const fnvS=`s=>{let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}return h.toString(16);}`;
 
     // a. 核心
@@ -1367,11 +1369,11 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
         const fly=(st,o)=>Object.assign(st,{mode:'fly',fly:0,...o});
         const run=(room,st,max)=>{const ev=[],seen=[];let n=0,maxStep=0;for(;n<(max||240*12)&&st.mode==='fly';n++){const x0=st.x,y0=st.y;ev.length=0;C.step(st,room,ev);seen.push(...ev);maxStep=Math.max(maxStep,Math.hypot(st.x-x0,st.y-y0));}return {ev:seen,n,maxStep};};
         // 1. 舊房間
-        const old=C.ROOMS.filter(r=>!/^f\d$/.test(r.key)),keys0='x,y,vx,vy,mode,nx,ny,fly,launches,got,bounces,open,fan,crumb,on';
+        const old=eval(A.back)(C.ROOMS.filter(r=>!/^f\d$/.test(r.key))),keys0='x,y,vx,vy,mode,nx,ny,fly,launches,got,bounces,open,fan,crumb,on';
         const fr=C.ROOMS.filter(r=>/^f\d$/.test(r.key));
         ok(old.length===30&&fnv(JSON.stringify(old))===A.rooms&&!old.some(d=>C.buildRoom(d).solid.some(q=>q.t==='m'))&&C.ROOMS.length===36&&fr.map(r=>r.key).join()==='f1,f2,f3,f4,f5,f6'
           &&fr.every(d=>Object.keys(C.newState(C.buildRoom(d))).join()===keys0)&&JSON.stringify(C.film(1,2,3,4,'u'))==='{"x":1,"y":2,"w":3,"h":4,"t":"m","dir":"u"}',
-          'the 30 old rooms hash the same as 0.11.1 and have no film; the 6 film rooms come last, and a film room\'s state has exactly the old fields (a film keeps no state)',{n:old.length,h:fnv(JSON.stringify(old)),want:A.rooms});
+          'the 30 old rooms hash the same as 0.11.1 (r3 and r10 with their stars put back: 0.26.0 moved nothing else) and have no film; the 6 film rooms come last, and a film room\'s state has exactly the old fields (a film keeps no state)',{n:old.length,h:fnv(JSON.stringify(old)),want:A.rooms});
         // 2. 四個方向：膜放在房間中間（直的 175～185、橫的 235～245）。順著箭頭＝穿過去；反方向＝黏在出口那一面
         const bad=[],stick=[];
         for(const d of 'udlr'){const v=C.DIRV[d],vert=!!v[0],f=vert?C.film(175,100,10,280,d):C.film(60,235,240,10,d),rm=J({blocks:[f]}),fx=v[0]>0?185:v[0]<0?175:180,fy=v[1]>0?245:v[1]<0?235:240;
@@ -1404,10 +1406,10 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
         // 8. 在膜裡按重來：新的狀態跟一開始一樣
         const md=C.newState(U);fly(md,{x:180,y:250,vx:0,vy:-300});C.step(md,U,null);const fresh=C.newState(U);
         ok(md.mode==='fly'&&md.y<250&&fresh.mode==='stuck'&&fresh.x===60&&fresh.y===454&&JSON.stringify(fresh)===JSON.stringify(C.newState(U)),'restart while inside a film gives the same clean start state',{fresh:[fresh.x,fresh.y,fresh.mode]});
-        return out;},{...OLD0111,F:fnvS});
+        return out;},{...OLD0111,F:fnvS,back:BACK26});
       // 舊房間在 node 跑（數字跟 0.11.1 比）
       const vm=require('vm'),cx={};vm.createContext(cx);vm.runInContext(fs.readFileSync(path.join(__dirname,'..','fling-core.js.part'),'utf8'),cx);const NC=cx.JFCORE,fnv=eval(fnvS);
-      const old=NC.ROOMS.filter(r=>!/^f\d$/.test(r.key));
+      const old=eval(BACK26)(NC.ROOMS.filter(r=>!/^f\d$/.test(r.key)));
       const runs=fnv(old.map(d=>{const room=NC.buildRoom(d),o=[];for(let a=0;a<24;a++)for(const pw of [0.3,0.65,1]){const st=NC.newState(room),r=a*15*Math.PI/180;
         if(!NC.launch(st,+Math.cos(r).toFixed(12),+Math.sin(r).toFixed(12),pw)){o.push('x');continue;}let n=0;while(st.mode==='fly'&&n<240*12){NC.step(st,room,null);n++;}o.push(JSON.stringify(st));}return o.join(';');}).join('|'));
       for(const [c,n,i] of R)ok(c,'film core: '+n,i);
