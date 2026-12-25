@@ -54,6 +54,13 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
     await dev.close();console.log(fail?fail+' failed':'all passed');process.exit(fail?1:0);}
   // 系統把「目前視窗」給誰、有幾個螢幕（2026-12-25：Android 14 模擬器有一次焦點一直在手機桌面，返回鍵全送到桌面去；App 的畫面是好的）→ 每次都印出來，紅的時候才知道是誰的問題
   const focus=async()=>(await sh('dumpsys window displays | grep -E "Display: mDisplayId|mCurrentFocus|mFocusedApp|mTopFocusedDisplay"; dumpsys window | grep -E "mTopFocusedDisplayId|mCurrentFocus=.*(ANR|Not Responding)"; dumpsys input | grep -E "FocusedDisplayId|FocusedApplications|FocusedWindows" -A2')).split('\n').map(x=>x.trim()).filter(Boolean);
+  // 返回鍵沒反應時：畫面上有哪些視窗、誰收得到按鍵、紀錄裡寫什麼；再拿系統的「設定」當對照（連它都退不出去＝這台模擬器的按鍵壞了，不是我們的 App）
+  let whyN=0;const why=async tag=>{if(whyN++>=2)return;const L=async(c,n)=>(await sh(c+' || true')).split('\n').map(x=>x.trim()).filter(Boolean).slice(0,n||12);
+    console.log('   why '+tag+': '+JSON.stringify({top:await L('dumpsys activity activities | grep -E "ResumedActivity"'),visible:await L('dumpsys window visible | grep -E "Window #"',14),focus:await L('dumpsys window displays | grep -E "mCurrentFocus|mFocusedApp"'),
+      input:await L('dumpsys input | grep -E -A3 "FocusedWindows|FocusRequests|PendingEvent|InboundQueue|RecentQueue"',40),ui:await L('rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml 2>&1 | tail -1; grep -oE "package=\"[^\"]*\"" /sdcard/u.xml | sort | uniq -c'),
+      log:await L('logcat -d | grep -iE "InputDispatcher|backButton|Capacitor|moveTaskToBack|OnBackInvoked|BackNavigation|CoreBackPreview|chromium|not responding" | tail -30',30)}));
+    await sh('am start -W -a android.settings.SETTINGS');await sleep(3000);const a=await L('dumpsys activity activities | grep -E "ResumedActivity"',2);await sh('input keyevent 4');await sleep(3000);const z=await L('dumpsys activity activities | grep -E "ResumedActivity"',2);
+    console.log('   why '+tag+', control (system Settings, one back press): '+JSON.stringify({before:a,after:z,left:!z.join().includes('settings')}));await sh(`am start -W -n ${APP}/.MainActivity`);await sleep(2500);};
   let p=await start();const s0=await state(p);await sleep(1500);await shot('1-title');console.log('   focus: '+JSON.stringify(await focus()));
   ok(s0.native&&s0.ready==='push'&&s0.stars===0&&s0.lang==='en','3 first start: the real Preferences plugin is found and answered',s0);
   await tap(p,'#bPlay');const m0=await wait(p,()=>JI.flow==='map',null,8000);await sleep(1500);await shot('2-map');
@@ -64,8 +71,8 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
   const won=await wait(p,()=>JF.flow==='won'&&!document.getElementById('sheet').classList.contains('hide'));await sleep(1200);await shot('4-won');
   const xml=await sh(`run-as ${APP} cat shared_prefs/CapacitorStorage.xml`);
   ok(!!in1&&!!won&&xml.includes('jfgame')&&/best(\\*&quot;|\\*"):3/.test(xml),'5 room 1 finished: the stars are in the app\'s own Preferences file',{len:xml.length});
-  await sh('input keyevent 4');const b1=await wait(p,()=>JI.flow==='map');ok(!!b1&&await front(),'6 the real back button: finished room -> map, the app stays open');
-  await sleep(1000);await p.evaluate(()=>JI.enter('fling',1));await wait(p,()=>JI.flow==='isle');await sh('input keyevent 4');ok(!!await wait(p,()=>JI.flow==='map')&&await front(),'6 the real back button: playing -> map, the app stays open');
+  await sh('input keyevent 4');const b1=await wait(p,()=>JI.flow==='map');ok(!!b1&&await front(),'6 the real back button: finished room -> map, the app stays open')||await why('finished room');
+  await sleep(1000);await p.evaluate(()=>JI.enter('fling',1));await wait(p,()=>JI.flow==='isle');await sh('input keyevent 4');ok(!!await wait(p,()=>JI.flow==='map')&&await front(),'6 the real back button: playing -> map, the app stays open')||await why('playing');
   // 邊緣滑手勢（Android 的「返回」手勢）：孩子在邊緣拉彈弓，第一下只會叫出導覽列、不會離開房間；馬上再滑一次才是返回
   //   導覽列只露出約 2 秒：模擬器慢的時候第二下可能太晚到、變成「又叫出導覽列」。所以一組＝快速連滑兩下、輪詢 3 秒；沒回去就等導覽列藏好再來一組，最多 3 組，記下第幾組、等了多久
   //   （2026-12-22：原本固定等 0.6 秒就檢查，同一份遊戲一次過一次紅；量到要 0.86～2 秒）。「只滑一下不會離開」每一次都要成立，不重試
@@ -102,6 +109,15 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
   adb(`am start -W -n ${APP}/.MainActivity`);const a4=await until(v=>v.on>0,10000);await sleep(1000);adb('input keyevent 3');const a5=await until(v=>v.on===0,15000);
   ok(a0.on===0&&a1.on>0&&a2.on===0&&a3.on===0&&a3.pid===a1.pid,'9b no tool attached: music plays on the map and stops after leaving with the back button',{a0,a1,a2,a3});
   ok(a4.on>0&&a4.pid===a1.pid&&a5.on===0,'9b opened again: the music comes back; leaving with the home button stops it too',{a4,a5});
+  // 返回鍵漏接（2026-12-25：Android 13 有一次按了返回鍵、15 秒後 App 還停在地圖上；同一版前一次是過的）→ 冷開機、點開始、等 2 秒、按一次返回鍵，連做 5 次，一次都不能漏。
+  //   漏了就印出焦點、輸入系統和外掛的紀錄，再按第二次看有沒有用（只是給線索，不會把紅的變綠）
+  const isFront=()=>adb('dumpsys activity activities | grep -E "ResumedActivity" || true').includes(APP+'/'),backs=[];
+  for(let k=0;k<5;k++){adb(`am force-stop ${APP}`);await sleep(800);adb(`am start -W -n ${APP}/.MainActivity`);await sleep(4000);adb(`input tap ${Math.round(go.x+o9.x)} ${Math.round(go.y+o9.y)}`);
+    const on=await until(v=>v.on>0,8000);await sleep(2000);adb('logcat -c');const t=Date.now();adb('input keyevent 4');while(isFront()&&Date.now()-t<6000)await sleep(200);const left=!isFront(),r={music:on.on>0,left,ms:Date.now()-t};backs.push(r);
+    if(!left){console.log('   back key missed, round '+(k+1)+': '+JSON.stringify({win:adb('dumpsys window displays | grep -E "mCurrentFocus|mFocusedApp" || true').split('\n').map(x=>x.trim()),input:adb('dumpsys input | grep -A3 -E "FocusedWindows|FocusRequests" || true').split('\n').map(x=>x.trim()).slice(0,8),
+        log:adb('logcat -d | grep -iE "InputDispatcher|InputReader|backButton|Capacitor|moveTaskToBack|OnBackInvoked|ActivityTaskManager|WindowManager|chromium" | tail -25 || true').split('\n')}));
+      adb('input keyevent 4');await sleep(4000);r.second=!isFront();}}
+  ok(backs.every(r=>r.left),'9c cold start, Start, one press of the back button: the app leaves, 5 times out of 5',backs);
   const crash=adb(`logcat -d | grep -E "ANR in ${APP}|Process: ${APP}" | tail -6 || true`);ok(!crash,'10 the system log has no crash and no "not responding" from this app',crash);
   ok(errs.length===0&&ext.length===0,'10 no page errors, no request leaves the device',{errs,ext});
   fs.writeFileSync(path.join(OUT,'result.json'),JSON.stringify({BUILD,sha:sha(html),fail,...info},null,1));console.log(JSON.stringify(info));
