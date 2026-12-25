@@ -34,6 +34,8 @@ let fail=0;const ok=(c,n,i)=>{console.log(c?'PASS':'FAIL',n,JSON.stringify(i));i
     console.log('   system: '+JSON.stringify(L(`logcat -d | grep -E "Davey|Skipped [0-9]+ frames|am_anr|am_kill|Force stopping|not responding|is not responding|Input dispatching" | grep -iE "${APP}|Davey|Skipped|dispatching" | tail -14 | cut -c1-230`,14)));
     console.log('   main thread: '+JSON.stringify(L(`dumpsys dropbox --print data_app_anr | grep -A30 '"main" prio'`,34)));};
   const front=()=>sh('dumpsys activity activities | grep -E "ResumedActivity" || true').includes(APP+'/');
+  // 模擬器剛開機時整台都很忙（2026-12-25 負載 36，手機桌面自己也卡 2.7 秒），App 的第一格會超過系統的 5 秒界線 → 等它忙完再開始，最多 4 分鐘
+  const t0=Date.now(),load=()=>parseFloat(sh('cat /proc/loadavg'))||0,l0=load();while(load()>4&&Date.now()-t0<240000)await sleep(5000);console.log(`   (load ${l0} -> ${load()}, waited ${Math.round((Date.now()-t0)/1000)} s)`);
   sh(`am start -W -n ${APP}/.MainActivity`);const play=await see(/^Play$/,60000);await sleep(1000);shot('r1-title');ok(!!play,'release app opens: the title screen has a Play button',play||ui().slice(0,8));if(!play)throw new Error('no Play button; uiautomator said: '+why);
   tap(play);const go=await see(/^Play room 1$/);await sleep(1500);const snd=playing();shot('r2-map');ok(!!go&&snd>0,'a real tap on Play opens the map, music is playing',{go:go&&go.t,snd});if(!go)throw new Error('no map');
   tap(go);const room=await see(/^Room 1\/6$/);await sleep(2500);shot('r3-room');ok(!!room,'a real tap opens room 1',room);
