@@ -83,7 +83,15 @@ jobs:
         with: { name: wobble-isles-screens, path: screens, retention-days: 30 }
       - if: always()
         run: |
-          mkdir -p shots; timeout 20 "$ANDROID_HOME/platform-tools/adb" logcat -d > shots/logcat.txt || true; tail -50 emulator.log > shots/emulator.txt || true
+          mkdir -p shots; timeout 20 "$ANDROID_HOME/platform-tools/adb" logcat -d -b main,system,crash,events > shots/logcat.txt || true; tail -50 emulator.log > shots/emulator.txt || true
+      - name: 紅了：系統對我們的 App 做了什麼（關掉、當掉、沒有回應、誰卡住）
+        if: failure()
+        run: |
+          A=com.demjastudio.wobbleisles
+          echo '== killed, crashed, not responding'; grep -E "am_kill|am_proc_died|am_proc_start|am_anr|am_crash|am_wtf|Killing|has died|Force stopping|Force finishing|ANR in|FATAL|Fatal signal|Render process|lowmemorykiller|lmkd|watchdog" shots/logcat.txt | grep -iE "$A|webview|Render|memory|lmkd|FATAL|Fatal" | cut -c1-300 | tail -60 || true
+          echo '== reason'; grep -A14 "ANR in $A" shots/logcat.txt | cut -c1-220 | head -40 || true
+          echo '== main thread'; timeout 30 "$ANDROID_HOME/platform-tools/adb" shell dumpsys dropbox --print data_app_anr 2>/dev/null | grep -A45 '"main" prio' | cut -c1-200 | head -60 || true
+          echo '== native crash'; grep -E " F (DEBUG|libc|crash_dump|chromium|art)" shots/logcat.txt | cut -c1-240 | head -60 || true
       - name: 截圖拼成一張小圖，也印在紀錄裡（base64）
         if: always()
         run: |
