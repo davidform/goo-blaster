@@ -1,0 +1,35 @@
+# 臨時實驗（用完就移除）：正式版在 Android 16 上「打開設定時整個沒反應」，是 0.27.0 才有，還是 0.26.0 也會？兩版各 9 台模擬器、每台重複 5 輪。
+name: Wobble Isles experiment
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/jelly-exp.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        try: [1, 2, 3, 4, 5, 6, 7, 8, 9]
+        game: [{ v: '26', run: 51744920735 }, { v: '27', run: 51753117868 }]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: actions/download-artifact@v4
+        with: { name: wobble-isles-unsigned-aab, path: aab, run-id: '${{ matrix.game.run }}', github-token: '${{ github.token }}' }
+      - uses: ./.github/actions/emulator
+        timeout-minutes: 12
+        with: { api: '36', image: google_apis_playstore }
+      - name: play it five times
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          curl -fsSL -o bundletool.jar https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar && sha256sum bundletool.jar
+          unzip -p aab/*.aab base/assets/public/index.html > jelly/index.html; grep -o "const BUILD='[^']*'" jelly/index.html
+          bad=0; for i in 1 2 3 4 5; do echo "ROUND ${{ matrix.game.v }} try ${{ matrix.try }} round $i $(date +%T)"; timeout 420 node native-jelly/tools/test_release.js aab/*.aab bundletool.jar shots$i || { bad=1; echo "ROUND RED ${{ matrix.game.v }} ${{ matrix.try }} $i"; }; done; exit $bad
