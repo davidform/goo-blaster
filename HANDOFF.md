@@ -1,5 +1,5 @@
 # GOO BLASTER — 目前交接
-更新：2026-12-25（0.27.0 已上線）；本檔只保留現況，不複製完整對話。詳細歷史在 docs-14-history.md（果凍彈彈在 design/jelly-fling/history.md）。
+更新：2026-12-25（0.27.0 已上線；0.28.0 結尾在工作分支）；本檔只保留現況，不複製完整對話。詳細歷史在 docs-14-history.md（果凍彈彈在 design/jelly-fling/history.md）。
 
 ## 接手方式
 - 先完整讀 AGENTS.md 與本檔，再核對 git status、git log、BUILD 與本次任務。
@@ -30,7 +30,7 @@
 - **2026-12-17 負責人要整款遊戲推倒重來** → 試玩版選出「果凍群島」＝正式方向。過程與試玩版網址：`design/redesign-2026-12/`（`proto/` 凍結當參考）。
 
 ## 正式版《果凍彈彈》（英文名 Wobble Isles，舊名 Jelly Fling）
-- `jelly/`（.part → `python3 jelly/build.py`）；`const BUILD`（標題畫面顯示）＝**0.27.0**；存檔 `jfgame.*`；https://davidform.github.io/goo-blaster/jelly/
+- `jelly/`（.part → `python3 jelly/build.py`）；`const BUILD`（標題畫面顯示）＝**0.28.0**（線上是 0.27.0）；存檔 `jfgame.*`；https://davidform.github.io/goo-blaster/jelly/
 - 10 座島 × 6 間＝60 間，11 種語言，過關要三顆星，每間有步數上限；前一座島過 4 間才開下一座。
 - 計畫 `design/jelly-fling/00-production-plan.md`、待辦與規則 `01-team.md`、做法 `02-runbook.md`、逐版紀錄 `history.md`。
 - 還沒有人聽過或玩過、等負責人的：各島的歌、教學房間小孩會不會玩。
@@ -56,7 +56,8 @@
   ⚠ 長請求要用 `"background": true` 再輪詢：代理 5 分鐘會切斷連線（502）。
   金鑰只存在雲端環境 goo-blaster 的設定，不在 repo；流程文件只在舊分支 native/ITCH-PUBLISHING.md。Pixel 10 Pro 卡頓仍未定位（docs-15）；隱私政策 /privacy.html。
 ## 換對話接手（2026-12-25）← 新對話先看這節
-- 現況：線上（`main` 49b16de）＝果凍彈彈 **0.27.0**（含 0.26.0；負責人 12/25 說好；線上檔案和測過的逐位元組相同，Pages 執行 51790244502）。工作分支 `claude/serene-curie-nrabez` 之後只有文件。推 `main` 每一版都要負責人另外說好。安裝檔：Android 執行 51772064139（2027-01-24 到期）。
+- 現況：線上（`main` 49b16de）＝果凍彈彈 **0.27.0**（Pages 執行 51790244502，安裝檔 Android 執行 51772064139，2027-01-24 到期）。工作分支 `claude/serene-curie-nrabez`＝**0.28.0**（7cb489e），還沒上線：推 `main` 每一版都要負責人另外說好。
+- **0.28.0 結尾**（負責人 12/25：「180 顆星全拿到了，好像沒有過關的結尾」＝真的漏了）：果凍大遊行 → 彩虹舞台派對 → 新造型「彩虹果凍」（★180）；星星路可以重看；舊的全破紀錄打開地圖就播。（三輪測試進行中，結果看 history.md。）
 - **負責人 12/25 指定的下一件：Chrome 分頁上的 Play Console 上架設定。** 雲端對話連不到負責人的 Chrome（沒有工具，電腦 DEMJA 的資料夾也不開放）
   → 要在負責人電腦上的 Claude 桌面版做；可以直接貼的指示在 `06-submission-pack.md` 第 0 節。定價、金鑰、同意條款、送審一律先問。
 - 負責人 12/22：「做到什麼程度可以上架賺錢？可以就停下來告訴我，不行就繼續運作」→ 還不行，只差「人」和「手續」：`design/jelly-fling/03-launch-readiness.md`。
