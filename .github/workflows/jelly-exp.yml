@@ -1,35 +1,50 @@
-# 臨時實驗（用完就移除）：正式版在 Android 16 上「打開設定時整個沒反應」，是 0.27.0 才有，還是 0.26.0 也會？兩版各 9 台模擬器、每台重複 5 輪。
+# 臨時實驗（用完就移除）：0.27.0 打開之後平常每一格有沒有變慢？同一台模擬器上三種畫底圖的方法交替量每秒幾格，再量剛打開最長的一格。
 name: Wobble Isles experiment
 on:
   push:
     branches: ['claude/**']
-    paths: ['.github/workflows/jelly-exp.yml']
+    paths: ['.github/workflows/jelly-exp.yml', '.github/exp/**']
 permissions:
   contents: read
-  actions: read
 jobs:
-  release:
+  apks:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
-    strategy:
-      fail-fast: false
-      matrix:
-        try: [1, 2, 3, 4, 5, 6, 7, 8, 9]
-        game: [{ v: '26', run: 51744920735 }, { v: '27', run: 51753117868 }]
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
+      - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-36' 'build-tools;36.0.0' >/dev/null
+      - working-directory: native-jelly
+        run: npm ci && node prepare.js
+      - run: mkdir -p v && python3 .github/exp/variants.py v
+      - working-directory: native-jelly/android
+        run: |
+          set -e; mkdir -p ../../out
+          for k in 26 27 28; do cp ../../v/$k.html app/src/main/assets/public/index.html; ./gradlew --no-daemon -q assembleDebug; cp app/build/outputs/apk/debug/app-debug.apk ../../out/$k.apk; unzip -p ../../out/$k.apk assets/public/index.html | sha256sum; sha256sum ../../v/$k.html; done
+      - uses: actions/upload-artifact@v4
+        with: { name: experiment-apks, path: out, retention-days: 7 }
+  run:
+    needs: apks
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: { api: [31, 33, 34, 35, 36], try: [1, 2, 3] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
       - uses: actions/download-artifact@v4
-        with: { name: wobble-isles-unsigned-aab, path: aab, run-id: '${{ matrix.game.run }}', github-token: '${{ github.token }}' }
+        with: { name: experiment-apks, path: out }
       - uses: ./.github/actions/emulator
         timeout-minutes: 12
-        with: { api: '36', image: google_apis_playstore }
-      - name: play it five times
-        run: |
+        with: { api: '${{ matrix.api }}' }
+      - run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
-          curl -fsSL -o bundletool.jar https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar && sha256sum bundletool.jar
-          unzip -p aab/*.aab base/assets/public/index.html > jelly/index.html; grep -o "const BUILD='[^']*'" jelly/index.html
-          bad=0; for i in 1 2 3 4 5; do echo "ROUND ${{ matrix.game.v }} try ${{ matrix.try }} round $i $(date +%T)"; timeout 420 node native-jelly/tools/test_release.js aab/*.aab bundletool.jar shots$i || { bad=1; echo "ROUND RED ${{ matrix.game.v }} ${{ matrix.try }} $i"; }; done; exit $bad
+          (cd .github/exp && npm init -y >/dev/null && npm i playwright-core@1.56.0 >/dev/null)
+          timeout 1300 node .github/exp/fps.js 2 out/26.apk out/27.apk out/28.apk
+          for k in 26 27 28; do adb install -r -d out/$k.apk | tail -1; echo "START $k"; node native-jelly/tools/diag_start.js; done
