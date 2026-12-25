@@ -33,7 +33,9 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
   // WebView 在螢幕上的左上角（避開瀏海時不是 0,0）
   // 別的 App（多半是模擬器的手機桌面）「沒有回應」的訊息會蓋在畫面中間、把點擊吃掉（2026-12-23 截圖抓到）→ 按「Wait」關掉、印出來。我們自己的不關：第 10 項會紅
   const inset=async()=>{let x='';for(let i=0;i<5;i++){x=await sh(`rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml >/dev/null 2>&1; cat /sdcard/u.xml 2>/dev/null`);const q=/text="([^"]*isn.{1,6}t responding)"/.exec(x),w=/text="Wait"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]/.exec(x);
-      if(!q||!w||q[1].includes(cfg.appName))break;console.log('   (closed a message from another app: '+q[1]+')');await sh(`input tap ${(+w[1]+ +w[3])>>1} ${(+w[2]+ +w[4])>>1}`);await sleep(1500);}const m=/class="android\.webkit\.WebView"[^>]*bounds="\[(\d+),(\d+)\]/.exec(x);return m?{x:+m[1],y:+m[2]}:{x:0,y:0};};
+      if(!q||!w||q[1].includes(cfg.appName))break;console.log('   (closed a message from another app: '+q[1]+')');await sh(`input tap ${(+w[1]+ +w[3])>>1} ${(+w[2]+ +w[4])>>1}`);await sleep(1500);}const m=/class="android\.webkit\.WebView"[^>]*bounds="\[(\d+),(\d+)\]/.exec(x);if(m)return {x:+m[1],y:+m[2]};
+    // 2026-12-25：Android 14 的 uiautomator 常常看不到 WebView，以前就當成 0,0 → 每一下都點高了 135 像素。改用「螢幕高度 − 網頁高度」（遊戲一定貼齊螢幕底部；上面這一支量得到的時候，兩個數字差 1 像素以內）
+    const sz=/(\d+)x(\d+)\s*$/.exec(await sh('wm size')),h=await p.evaluate(()=>innerHeight*devicePixelRatio);return {x:0,y:Math.max(0,Math.round(+sz[2]-h)),from:'screen size'};};
   await sh('settings put secure immersive_mode_confirmations confirmed');   // 系統第一次進全螢幕會蓋一張「怎麼離開全螢幕」的說明（每支手機一次），會把第一下點擊吃掉
   await sh('cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural');await sleep(6000);   // 手勢導覽要在開 App 之前切：Android 12 中途切換會把整個畫面重建
   await sh('logcat -c');await sh(`pm uninstall ${APP}`);execFileSync('adb',['install','-r',APK],{stdio:'inherit'});
@@ -101,8 +103,8 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
   await sleep(8000);await sh(`am force-stop ${APP}`);p=await start();const s3=await state(p);ok(s3.ready==='same'&&s3.stars===3,'9 plain cold restart: both copies agree',s3);
   // 背景要安靜。⚠ 不能用上面那條連線量：Playwright 連著的時候頁面永遠當作在前景（focus emulation），document.hidden 不會變、音樂也不會停。
   //   所以拔掉所有連線，用 adb 點、直接問 Android 這個 App 有沒有在出聲（dumpsys audio 裡 state:started 的播放器）
-  const go=await p.evaluate(()=>{const b=document.getElementById('bPlay').getBoundingClientRect();return {x:(b.left+b.width/2)*devicePixelRatio,y:(b.top+b.height/2)*devicePixelRatio};}),u9=await inset(),pg=await p.evaluate(()=>innerHeight*devicePixelRatio),sz=/(\d+)x(\d+)\s*$/.exec(await sh('wm size'))||[0,0,0],o9=u9.y?u9:{x:0,y:Math.max(0,Math.round(+sz[2]-pg)),from:'screen size'},info={android:await sh('getprop ro.build.version.release'),sdk:await sh('getprop ro.build.version.sdk'),webview:(/versionName=\S+/.exec(await sh('dumpsys package com.google.android.webview'))||[])[0]};
-  console.log('   tap offset: '+JSON.stringify({o9,sz:sz[0]}));await sh(`am force-stop ${APP}`);await dev.close();const adb=c=>execFileSync('adb',['shell',c]).toString().trim();
+  const go=await p.evaluate(()=>{const b=document.getElementById('bPlay').getBoundingClientRect();return {x:(b.left+b.width/2)*devicePixelRatio,y:(b.top+b.height/2)*devicePixelRatio};}),o9=await inset(),info={android:await sh('getprop ro.build.version.release'),sdk:await sh('getprop ro.build.version.sdk'),webview:(/versionName=\S+/.exec(await sh('dumpsys package com.google.android.webview'))||[])[0]};
+  console.log('   tap offset: '+JSON.stringify(o9));await sh(`am force-stop ${APP}`);await dev.close();const adb=c=>execFileSync('adb',['shell',c]).toString().trim();
   const playing=()=>{const pid=adb(`pidof ${APP} || true`).split(' ')[0];return {pid,on:pid?adb('dumpsys audio').split('\n').filter(l=>/AudioPlaybackConfiguration/.test(l)&&l.includes('/'+pid+' ')&&/state:started/.test(l)).length:0};};
   const until=async(f,ms)=>{const t=Date.now();for(;;){const v=playing();if(f(v)||Date.now()-t>ms)return {...v,ms:Date.now()-t};await sleep(500);}};
   adb(`am start -W -n ${APP}/.MainActivity`);await sleep(6000);const a0=playing();adb(`input tap ${Math.round(go.x+o9.x)} ${Math.round(go.y+o9.y)}`);
@@ -116,10 +118,14 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
   //   冷開機 → 點開始 → 等 2 秒 → 按一次，連做 10 次（第 5、10 次停在標題），一次都不能漏。在房間裡按返回鍵是第 6 項
   const isFront=()=>adb('dumpsys activity activities | grep -E "ResumedActivity" || true').includes(APP+'/'),leave=async ms=>{const t=Date.now();while(isFront()&&Date.now()-t<ms)await sleep(200);return {left:!isFront(),ms:Date.now()-t};},backs=[];
   for(let k=0;k<10;k++){adb(`am force-stop ${APP}`);await sleep(800);adb(`am start -W -n ${APP}/.MainActivity`);await sleep(k<5?4000:2000);if(k%5!==4)adb(`input tap ${Math.round(go.x+o9.x)} ${Math.round(go.y+o9.y)}`);   // 第 5、10 次停在標題就按
-    await sleep(2000);const from=adb("date +'%m-%d %H:%M:%S.000'");adb('input keyevent 4');const r=await leave(6000);backs.push(r);
+    await sleep(2000);const from=adb("date +'%m-%d %H:%M:%S.000'"),front=isFront();adb('input keyevent 4');const r={front,...await leave(6000)};backs.push(r);   // front：按之前 App 真的在前面（不在的話，「離開了」就不算數）
     if(!r.left)console.log('   back key missed, round '+(k+1)+': '+JSON.stringify({win:adb('dumpsys window displays | grep -E "mCurrentFocus|mFocusedApp" || true').split('\n').map(x=>x.trim()),log:adb(`logcat -d -T '${from}' | grep -iE "Capacitor|chromium|OnBackInvoked|ActivityTaskManager" | tail -12 || true`).split('\n')}));}
-  ok(backs.every(r=>r.left),'9c cold start, one press of the back button on the map or the title: the app leaves, 10 times out of 10',backs);
+  ok(backs.every(r=>r.front&&r.left),'9c cold start, one press of the back button on the map or the title: the app leaves, 10 times out of 10',backs);
   const crash=adb(`logcat -d | grep -E "ANR in ${APP}|Process: ${APP}|>>> ${APP}|Render process.*wasn't handled" | tail -6 || true`);ok(!crash,'10 the system log has no crash and no "not responding" from this app',crash);
+  // 沒有回應／當掉：印出原因、當時多忙、主執行緒卡在哪裡
+  if(crash){const L=(c,n)=>adb(c+' || true').split('\n').map(x=>x.trim()).filter(Boolean).slice(0,n);console.log('   reason: '+JSON.stringify(L(`logcat -d | grep -A14 "ANR in ${APP}" | cut -c32-220`,24)));
+    console.log('   around: '+JSON.stringify(L(`logcat -d | grep -E "ActivityManager|ActivityTaskManager|Choreographer|InputDispatcher" | grep -iE "${APP}|webview|Skipped" | tail -30 | cut -c7-240`,30)));
+    console.log('   main thread: '+JSON.stringify(L(`dumpsys dropbox --print data_app_anr | grep -A45 '"main" prio'`,60)));}
   ok(errs.length===0&&ext.length===0,'10 no page errors, no request leaves the device',{errs,ext});
   fs.writeFileSync(path.join(OUT,'result.json'),JSON.stringify({BUILD,sha:sha(html),fail,...info},null,1));console.log(JSON.stringify(info));
   console.log(fail?fail+' failed':'all passed');process.exit(fail?1:0);
