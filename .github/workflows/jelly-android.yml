@@ -125,6 +125,9 @@ jobs:
     needs: apk
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: { try: [1, 2, 3] }   # 2026-12-25：三次裡紅了一次（打開設定時整個沒反應）→ 同時跑三份，量得出是不是偶發
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -143,7 +146,17 @@ jobs:
           timeout 900 node native-jelly/tools/test_release.js aab/*.aab bundletool.jar shots
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: wobble-isles-release-test, path: shots, retention-days: 30 }
+        with: { name: 'wobble-isles-release-test-${{ matrix.try }}', path: shots, retention-days: 30 }
+      - if: failure()
+        run: |
+          python3 -m pip install -q --break-system-packages pillow
+          python3 -c "
+          import glob,base64
+          from PIL import Image
+          fs=sorted(glob.glob('shots/*.png'));ims=[Image.open(f).convert('RGB') for f in fs];h=560;ims=[i.resize((round(i.width*h/i.height),h)) for i in ims];W=Image.new('RGB',(sum(i.width+8 for i in ims),h));x=0
+          for i in ims:W.paste(i,(x,0));x+=i.width+8
+          W.save('s.jpg',quality=72);b=base64.b64encode(open('s.jpg','rb').read()).decode();print('SHEET',len(b),fs)
+          for k in range(0,len(b),4000):print('B64SHEET:'+b[k:k+4000])"
   sign:
     needs: apk
     runs-on: windows-latest
