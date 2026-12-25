@@ -21,7 +21,7 @@ const lsGet=k=>JFSTORE.get(k);   // 0.17.0：存檔都走 store.js.part（網頁
 const lsSet=(k,v)=>JFSTORE.set(k,v);
 
 // ---- 版本號（正式版自己的版本，跟 GOO BLASTER 的 v0.9.xx 分開；顯示在標題畫面）----
-const BUILD='0.26.0';
+const BUILD='0.27.0';
 // ---- 文字（0.16.0 起 11 種語言；預設英文，永遠不看系統語言自動切換——GOO BLASTER 踩過：自動偵測害使用者的手機連開三版中文）----
 //   每種語言的 key 一定跟 en 一樣多（測試 41a 會數）；{0} {1} 是數字或名字，翻譯可以換位置但不能少。俄文避開數字的變格（用「名詞：數字」）
 const L={
@@ -412,6 +412,9 @@ function prebuildIdle(dt){
 
 // ---- 版面 ----
 const cv=$('cv'),cx=cv.getContext('2d'),stc=document.createElement('canvas'),bgc=document.createElement('canvas');let staticKey='';
+// 0.27.0：底圖（只畫一次、之後每幀整張貼上）用 CPU 畫，不用顯示卡。十座島約 540 條描邊以前塞在同一格給顯示卡畫，Android 模擬器上那一格 4～6 秒，這時點「開始」會被系統當成沒有回應。
+//   只有 Chrome 系核心這樣做（Android App、Chrome、Edge）：iPhone 的 Safari 沒辦法在這裡驗。彈系、圈系房間的底圖一樣。量法：tools/gpu_first.js
+const SOFT={willReadFrequently:/Chrome\//.test(navigator.userAgent)};stc.getContext('2d',SOFT);bgc.getContext('2d',SOFT);
 let VW=0,VH=0,DPR=1,wide=false,IR=60;const POS={};ORDER.forEach(k=>{POS[k]={x:0,y:0};});
 // 0.8.0 地圖可以捲動：島的位置是資料（SLOTS，最多 10 格）——一條左右交錯、往下走的蜿蜒小路。ORDER 裡有幾座島就只用前幾格、只畫那幾座
 //   （還沒做的島不畫、不留空位：不對孩子承諾還沒有的東西）。
@@ -1203,7 +1206,7 @@ window.JI={
   get layout(){const pos={};for(const id of MAP)pos[id]={x:POS[id].x,y:POS[id].y-camR};return {VW,VH,IR,wide,pos,ids:MAP.slice(),dy:DY,view:{...VIEW},hud2}},
   get cam(){return {y:camY,r:camR,max:camMax,free,drag:!!(drag&&drag.on),worldH,top:VIEW.t,bottom:VIEW.b,focus:kbdFocus,builds}},
   camTo:v=>{camY=clampC(typeof v==='string'?camFor(v):+v||0);camV=0;free=true;setDomCam();return camR;},   // 測試用：直接捲到某座島（置中）或某個捲動量
-  get perf(){return {js:jsAvg,jsMax}},
+  get perf(){return {js:jsAvg,jsMax}},get soft(){return [stc,bgc].map(c=>!!c.getContext('2d').getContextAttributes().willReadFrequently)},   // 測試用：底圖真的是 CPU 畫的
   perfReset:()=>{PF.js.length=PF.dt.length=0;},
   perfWindow:()=>{const q=(a,f)=>{const b=[...a].sort((x,y)=>x-y);return b[Math.min(b.length-1,Math.floor(b.length*f))]||0;},m=a=>a.reduce((x,y)=>x+y,0)/(a.length||1);
     return {frames:PF.js.length,fps:1/m(PF.dt),jsMean:m(PF.js),jsP95:q(PF.js,0.95),dtP95:q(PF.dt,0.95)*1000};},
