@@ -41,7 +41,8 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
   ok(pk.includes('versionName='+BUILD)&&/targetSdk=36/.test(pk),'2 installed: version name is the game version, target API 36',{v:/versionName=\S+/.exec(pk),c:/versionCode=\S+ .*targetSdk=\d+/.exec(pk)});
   const perm=[...new Set((/requested permissions:([\s\S]*?)(?:install permissions|User 0)/.exec(pk)||['',''])[1].match(/[\w.]+\.[A-Z_]+/g)||[])];
   ok(!perm.some(x=>x.startsWith('android.permission.')),'2 the app asks for no Android permission at all, not even the network',perm);
-  const wv=+(/versionName=(\d+)/.exec(await sh('dumpsys package com.google.android.webview | grep versionName | head -1'))||[0,0])[1];console.log('Android',await sh('getprop ro.build.version.release'),'WebView',wv);
+  const wvs=await sh('dumpsys webviewupdate 2>/dev/null | grep -i "current webview package"'),wv=+(/[( ,](\d{2,3})\.\d+\.\d+\.\d+/.exec(wvs)||/versionName=(\d+)/.exec(await sh('dumpsys package com.google.android.webview | grep versionName | head -1'))||[0,0])[1];console.log('   '+wvs);   // Android 8～9 的 WebView 可能由 Chrome 提供 → 問系統現在用哪一個
+  console.log('Android',await sh('getprop ro.build.version.release'),'WebView',wv);
   if(wv&&wv<87){   // 核心太舊：要看到「請更新」，不是壞掉的畫面
     await sh(`am start -W -n ${APP}/.MainActivity`);const q=await (await dev.webView({pkg:APP})).page(),t=await wait(q,()=>document.getElementById('t')&&document.getElementById('t').textContent);await sleep(1000);await shot('1-too-old');
     ok(!!t&&/Android System WebView/.test(t)&&!await q.evaluate(()=>!!window.JI),'3 WebView older than 87: the app asks to update it instead of showing a broken game',{wv,t});

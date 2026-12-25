@@ -56,8 +56,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 36＝Android 16（目標版本）；31＝Android 12（出廠核心 91，要正常）；30＝Android 11（出廠核心 83，要看到「請更新」）
-        api: [36, 31, 30]
+        # 36＝Android 16（目標版本）；35、34、33＝Android 15、14、13；31＝Android 12（出廠核心 91，要正常）；30＝Android 11（出廠核心 83，要看到「請更新」）；26＝Android 8（最低支援，出廠核心更舊：裝得起來、看到「請更新」）
+        api: [36, 35, 34, 33, 31, 30, 26]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
