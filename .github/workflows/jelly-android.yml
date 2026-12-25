@@ -40,6 +40,8 @@ jobs:
           cp native-jelly/android/app/build/outputs/apk/debug/app-debug.apk "out/wobble-isles-$v-debug.apk"
           (cd out && sha256sum *.apk | tee sha256.txt)
           "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging out/*.apk | grep -E "^package|targetSdk|^uses-permission|application-label:|launchable" | tee out/badging.txt
+          "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump xmltree --file AndroidManifest.xml out/*.apk > man.txt; grep -o "androidx[.a-zA-Z0-9]*Initializ[a-z]*" man.txt | sort -u
+          grep -q InitializationProvider man.txt && ! grep -q EmojiCompatInitializer man.txt   # 不向 Google Play 服務要表情符號字型（原因在 prepare.js）
       - uses: actions/upload-artifact@v4
         with: { name: wobble-isles-debug-apk, path: out, retention-days: 30 }
       - name: 收好沒簽名的 AAB

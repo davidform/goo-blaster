@@ -12,6 +12,7 @@ let fail=0;const ok=(c,n,i)=>{console.log(c?'PASS':'FAIL',n,JSON.stringify(i));i
   ok(sha(run('unzip',['-p',AAB,'base/assets/public/index.html']))===sha(html),'the game inside the AAB is byte for byte jelly/index.html',BUILD);
   ok(at('versionName')===BUILD&&at('targetSdkVersion')==='36'&&/package="([^"]*)"/.exec(man)[1]===APP&&at('debuggable')!=='true','AAB: version, package and target API are right; it is a release build, not a debug one',{v:at('versionName'),code:at('versionCode'),target:at('targetSdkVersion'),min:at('minSdkVersion'),debuggable:at('debuggable')||null});
   ok(!perms.some(x=>x.startsWith('android.permission.')),'AAB: asks for no Android permission',perms);
+  ok(/InitializationProvider/.test(man)&&!/EmojiCompatInitializer/.test(man),'AAB: does not ask Google Play services for an emoji font (the app would be killed when they restart)',(man.match(/[\w.]+Initializer/g)||[]));
   ok(!files.some(f=>/\.so$/.test(f)),'AAB: no native libraries (nothing to do for 16 KB pages)',files.filter(f=>/\.so$/.test(f)));
   ok(!files.some(f=>/^META-INF\/.*\.(RSA|DSA|EC)$/.test(f)),'AAB: not signed yet — only the owner signs it',null);
   const T=fs.mkdtempSync(path.join(os.tmpdir(),'wi-')),K=path.join(T,'throwaway.jks'),pw=crypto.randomBytes(12).toString('hex');

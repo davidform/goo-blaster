@@ -117,7 +117,7 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
   // 返回鍵漏接（2026-12-25）：Android 13 冷開機後按返回鍵，5 次有 4 次整場沒反應（Capacitor 把遊戲登記的 backButton 清掉了，見 MainActivity.java）。
   //   冷開機 → 點開始 → 等 2 秒 → 按一次，連做 10 次（第 5、10 次停在標題），一次都不能漏。在房間裡按返回鍵是第 6 項
   const isFront=()=>adb('dumpsys activity activities | grep -E "ResumedActivity" || true').includes(APP+'/'),leave=async ms=>{const t=Date.now();while(isFront()&&Date.now()-t<ms)await sleep(200);return {left:!isFront(),ms:Date.now()-t};},backs=[];
-  for(let k=0;k<10;k++){adb(`am force-stop ${APP}`);await sleep(800);adb(`am start -W -n ${APP}/.MainActivity`);await sleep(k<5?4000:2000);if(k%5!==4)adb(`input tap ${Math.round(go.x+o9.x)} ${Math.round(go.y+o9.y)}`);   // 第 5、10 次停在標題就按
+  for(let k=0;k<10;k++){adb(`am force-stop ${APP}`);await sleep(800);adb(`am start -W -n ${APP}/.MainActivity`);await sleep(4000);if(k%5!==4)adb(`input tap ${Math.round(go.x+o9.x)} ${Math.round(go.y+o9.y)}`);   // 第 5、10 次停在標題就按
     await sleep(2000);const from=adb("date +'%m-%d %H:%M:%S.000'"),front=isFront();adb('input keyevent 4');const r={front,...await leave(6000)};backs.push(r);   // front：按之前 App 真的在前面（不在的話，「離開了」就不算數）
     if(!r.left)console.log('   back key missed, round '+(k+1)+': '+JSON.stringify({win:adb('dumpsys window displays | grep -E "mCurrentFocus|mFocusedApp" || true').split('\n').map(x=>x.trim()),log:adb(`logcat -d -T '${from}' | grep -iE "Capacitor|chromium|OnBackInvoked|ActivityTaskManager" | tail -12 || true`).split('\n')}));}
   ok(backs.every(r=>r.front&&r.left),'9c cold start, one press of the back button on the map or the title: the app leaves, 10 times out of 10',backs);
@@ -132,6 +132,20 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
     console.log('   around: '+JSON.stringify(L(`logcat -d | grep -E "ActivityManager|ActivityTaskManager|Choreographer|InputDispatcher" | grep -iE "${APP}|webview|Skipped" | tail -30 | cut -c7-240`,30)));
     console.log('   main thread: '+JSON.stringify(L(`dumpsys dropbox --print data_app_anr | grep -A45 '"main" prio'`,60)));}
   ok(errs.length===0&&ext.length===0,'10 no page errors, no request leaves the device',{errs,ext});
+  // 一打開就點「Play」（畫面出來 1 秒就點）：量多久才有反應，**只印數字、不判過不過**——模擬器用 CPU 畫圖，第一次畫比真手機慢很多。
+  //   2026-12-25：Android 14～16 的模擬器常常卡超過 5 秒（主執行緒在等繪圖執行緒），被系統當成「沒有回應」關掉；等 4 秒再點就沒事。真手機要負責人試
+  const quick=[];for(let k=0;k<4;k++){adb(`am force-stop ${APP}`);await sleep(1500);adb(`am start -W -n ${APP}/.MainActivity`);await sleep(1000);const a=adb(`pidof ${APP} || true`);adb(`input tap ${Math.round(go.x+o9.x)} ${Math.round(go.y+o9.y)}`);
+    const v=await until(v=>v.on>0||v.pid!==a,20000);quick.push({music:v.on>0,ms:v.ms,closed:v.pid!==a});}
+  console.log('   tapping Play one second after the title appears: '+JSON.stringify(quick));
+  if(quick.some(q=>q.closed)){try{execFileSync('adb',['root'],{timeout:20000});await sleep(4000);}catch(e){}
+    for(const t of ['main','RenderThread','VizWebView','Chrome_InProcGp','GPU completion','hwuiTask0'])console.log('   stack '+t+': '+JSON.stringify(adb(`cat $(ls -t /data/anr/anr_* | head -1) 2>/dev/null | grep -A34 '^"${t}"' | grep -E '^"|state=|native:|  at ' | cut -c1-190 | head -30 || true`).split('\n')));}
   fs.writeFileSync(path.join(OUT,'result.json'),JSON.stringify({BUILD,sha:sha(html),fail,...info},null,1));console.log(JSON.stringify(info));
   console.log(fail?fail+' failed':'all passed');process.exit(fail?1:0);
-})().catch(e=>{console.error(e);process.exit(2);});
+})().catch(e=>{console.error(e);
+  // 測試工具自己斷線（2026-12-25 Android 14 剛開機時兩次），App 是好的 → 整支重跑一次。條件要硬：App 的程序還在、系統一次都沒有關過它、沒有當掉或沒有回應；不然就是真的失敗
+  const q=c=>{try{return execFileSync('adb',['shell',c],{timeout:30000}).toString().trim();}catch(x){return 'adb: '+String(x.message).slice(0,120);}};
+  const d={pid:q(`pidof ${APP} || true`),kills:q(`logcat -d -b events | grep -E "am_kill|am_anr|am_crash|am_proc_died" | grep ",${APP}," | grep -v "due to from pid" | cut -c1-260 | tail -5 || true`)};
+  console.log('   stopped early: '+JSON.stringify(d));
+  if(/has been closed|has been disconnected|Target closed/.test(String(e&&e.message))&&/^\d+$/.test(d.pid)&&!d.kills&&!process.env.AGAIN){console.log('   the app is alive, only the tool lost its connection: starting over once');
+    const r=require('child_process').spawnSync(process.execPath,process.argv.slice(1),{stdio:'inherit',env:{...process.env,AGAIN:'1'}});process.exit(r.status===null?2:r.status);}
+  process.exit(2);});
