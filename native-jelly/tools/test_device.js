@@ -140,7 +140,10 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
   // 一打開就點「Play」（畫面出來 1 秒就點）：量多久才有反應，**只印數字、不判過不過**——模擬器用 CPU 畫圖，第一次畫比真手機慢很多。
   //   2026-12-25：Android 14～16 的模擬器常常卡超過 5 秒（主執行緒在等繪圖執行緒），被系統當成「沒有回應」關掉；等 4 秒再點就沒事。真手機要負責人試
   const quick=[];for(let k=0;k<4;k++){adb(`am force-stop ${APP}`);await sleep(1500);adb(`am start -W -n ${APP}/.MainActivity`);await sleep(1000);const a=adb(`pidof ${APP} || true`),t=Date.now();adb(`input tap ${Math.round(go.x+o9.x)} ${Math.round(go.y+o9.y)}`);const held=Date.now()-t;   // input tap 會等到 App 處理完這一下才回來 → held＝卡住多久，要算進去
-    const v=await until(v=>v.on>0||v.pid!==a,20000);quick.push({music:v.on>0,ms:held+v.ms,held,closed:v.pid!==a});}
+    const v=await until(v=>v.on>0||v.pid!==a,20000);quick.push({music:v.on>0,ms:held+v.ms,held,closed:v.pid!==a});
+    // 點了 20 秒都沒有音樂：留在標題＝那一下不見了（畫面還沒畫好就點）；已經在地圖＝進去了卻沒聲音，是真的毛病。拍下來看，再點一次看會不會好
+    if(!(v.on>0)&&v.pid===a){try{fs.writeFileSync(path.join(OUT,'zz-no-music-'+k+'.png'),execFileSync('adb',['exec-out','screencap','-p'],{timeout:20000,maxBuffer:1<<26}));}catch(e){}
+      adb(`input tap ${Math.round(go.x+o9.x)} ${Math.round(go.y+o9.y)}`);const w=await until(w=>w.on>0||w.pid!==a,8000);quick[quick.length-1].again={music:w.on>0,ms:w.ms};}}
   console.log('   tapping Play one second after the title appears: '+JSON.stringify(quick));
   if(quick.some(q=>q.closed)){try{execFileSync('adb',['root'],{timeout:20000});await sleep(4000);}catch(e){}
     for(const t of ['main','RenderThread','VizWebView','Chrome_InProcGp','GPU completion','hwuiTask0'])console.log('   stack '+t+': '+JSON.stringify(adb(`cat $(ls -t /data/anr/anr_* | head -1) 2>/dev/null | grep -A34 '^"${t}"' | grep -E '^"|state=|native:|  at ' | cut -c1-190 | head -30 || true`).split('\n')));}
