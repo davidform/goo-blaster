@@ -22,7 +22,7 @@ edit('app/src/main/AndroidManifest.xml',[[/\n *<!-- Permissions -->\s*<uses-perm
   [/(android:configChanges="[^"]*\|navigation)"/,'$1|density|fontScale"'],
   // androidx 會自己向 Google Play 服務要一份表情符號字型（EmojiCompat）。遊戲的字都在 WebView 裡，用不到 → 不要去要，App 少一個跟 Play 服務的牽連。
   // ⚠ 這不是 2026-12-25 Android 13 模擬器上「Play 服務重啟，App 被一起關掉」的原因：拿掉之後照樣發生（同一條 am_kill「depends on provider …FontsProvider」）。
-  //   Android 14（WebView 113）也一樣，12、15、16 不會。懷疑是那兩版系統 WebView 為了畫表情符號自己去要字型；實驗在 tools/exp_fonts.js
+  //   Android 14（WebView 113）也一樣，12、15、16 不會。連空白頁都會被帶走，跟遊戲內容無關（執行 51743023726）
   [/<manifest xmlns:android="http:\/\/schemas\.android\.com\/apk\/res\/android"/,'$& xmlns:tools="http://schemas.android.com/tools"'],
   [/\n *<\/application>/,`
         <provider

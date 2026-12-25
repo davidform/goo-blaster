@@ -75,8 +75,8 @@ jobs:
           mkdir -p t && (cd t && npm init -y >/dev/null && npm i playwright-core@1.56.0 >/dev/null)
           adb shell settings put global window_animation_scale 0
           NODE_PATH="$PWD/t/node_modules" timeout 900 node native-jelly/tools/test_device.js out/*.apk shots
-      - name: 剛打開的 10 秒誰在忙（只印，不判）
-        if: always()
+      - name: 剛打開的 10 秒，最長的幾格花在哪（只印，不判）
+        if: always() && matrix.api >= 33
         continue-on-error: true
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
