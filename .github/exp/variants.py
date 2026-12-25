@@ -1,8 +1,9 @@
-# 臨時實驗：26＝0.26.0（地圖用顯示卡一次畫完）；29＝現在（地圖用 CPU 畫）；30＝29＋標題畫面上每格讓顯示卡畫一座島（看不見的小畫布），把「第一次用到的畫法」分散編好
+# 臨時實驗：29＝只有地圖 CPU 畫（796e658，沒有分散準備）；30＝第 4 格起每格一座島（bc 版＝這個分支現在）；32＝第 13 格起、隔一格一座島
 import subprocess,sys
 g=lambda c:subprocess.run(['git','show',c+':jelly/index.html'],capture_output=True,check=True,text=True,encoding='utf8').stdout
-new=open('jelly/index.html',encoding='utf8').read();a="if(camMax>0){cx.drawImage(bgc,0,0);cx.drawImage(stc,0,cr,";assert new.count(a)==1
-b="function buildStatic(){builds++;\n";assert new.count(b)==1
-W="let wmN=-3,wmC=null;function warmGPU(){if(!SOFT.willReadFrequently||wmN>=MAP.length)return;if(wmN>=0){if(!wmC){wmC=document.createElement('canvas');wmC.width=wmC.height=Math.ceil(IR*DPR*2.8);}const g=wmC.getContext('2d');g.setTransform(DPR,0,0,DPR,0,0);g.clearRect(0,0,IR*3,IR*3);island(g,MAP[wmN],IR*1.4,IR*1.4,IR);cx.drawImage(wmC,0,0,1,1);}wmN++;window.__wm=wmN;}\n"
-s=new.replace(a,"warmGPU();"+a).replace(b,W+b)
-for n,t in(('26',g('c45f5cb')),('29',new),('30',s)):open(f'{sys.argv[1]}/{n}.html','w',encoding='utf8').write(t);print(n,len(t))
+new=open('jelly/index.html',encoding='utf8').read();s=new
+def r(a,b):
+    global s
+    assert s.count(a)==1,(a,s.count(a));s=s.replace(a,b)
+r("const WARM={n:-3,c:null};","const WARM={n:0,c:null,f:0};");r("function warmGPU(){if(!SOFT.willReadFrequently||WARM.n>=MAP.length)return;","function warmGPU(){if(!SOFT.willReadFrequently||WARM.n>=MAP.length||++WARM.f<13||WARM.f%2===0)return;")
+for n,t in(('29',g('796e658')),('30',new),('32',s)):open(f'{sys.argv[1]}/{n}.html','w',encoding='utf8').write(t);print(n,len(t))

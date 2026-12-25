@@ -1,4 +1,4 @@
-# 臨時實驗（用完就移除）：進房間慢是不是「第一次用到的畫法要編譯」（同一間進兩次）？把編譯分散在標題畫面有沒有用？同一台模擬器，三版交替。
+# 臨時實驗（用完就移除）：分散準備從第幾格開始、隔幾格一座，打開時最長的一格才不會變長？同一台模擬器，三版交替各開 6 次。
 name: Wobble Isles experiment
 on:
   push:
@@ -24,7 +24,7 @@ jobs:
       - working-directory: native-jelly/android
         run: |
           set -e; mkdir -p ../../out
-          for k in 26 29 30; do cp ../../v/$k.html app/src/main/assets/public/index.html; ./gradlew --no-daemon -q assembleDebug; cp app/build/outputs/apk/debug/app-debug.apk ../../out/$k.apk; unzip -p ../../out/$k.apk assets/public/index.html | sha256sum; sha256sum ../../v/$k.html; done
+          for k in 29 30 32; do cp ../../v/$k.html app/src/main/assets/public/index.html; ./gradlew --no-daemon -q assembleDebug; cp app/build/outputs/apk/debug/app-debug.apk ../../out/$k.apk; unzip -p ../../out/$k.apk assets/public/index.html | sha256sum; sha256sum ../../v/$k.html; done
       - uses: actions/upload-artifact@v4
         with: { name: experiment-apks, path: out, retention-days: 7 }
   run:
@@ -33,7 +33,7 @@ jobs:
     timeout-minutes: 50
     strategy:
       fail-fast: false
-      matrix: { api: [31, 34, 35, 36], try: [1, 2, 3] }
+      matrix: { api: [34, 35, 36], try: [1, 2, 3, 4] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -46,5 +46,5 @@ jobs:
       - run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           (cd .github/exp && npm init -y >/dev/null && npm i playwright-core@1.56.0 >/dev/null)
-          timeout 1900 node .github/exp/enter.js out/26.apk out/29.apk out/30.apk
-          for k in 26 29 30; do adb install -r -d out/$k.apk | tail -1; echo "START $k"; node native-jelly/tools/diag_start.js; done
+          timeout 1900 node .github/exp/enter.js out/29.apk out/30.apk out/32.apk
+          for k in 29 30 32 32 30 29 30 32 29; do adb install -r -d out/$k.apk | tail -1; echo "START $k"; node native-jelly/tools/diag_start.js; done
