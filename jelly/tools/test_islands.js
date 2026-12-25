@@ -2874,8 +2874,11 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
     let F=null;
     if(w){const T=w.T,sr=(w.st[0]||[0,0,44100])[2],X=w.st.filter(x=>x[0]>=T-0.001&&x[0]<=T+0.02).map(x=>({dt:Math.round((x[0]-T)*1e4)/10,n:x[1],early:+((x[0]-x[3])*1000).toFixed(1)})).sort((a,b)=>a.dt-b.dt||a.n-b.n);
       const want=[{dt:0,n:Math.floor(sr*0.95)},{dt:0,n:Math.floor(sr*1.1)},{dt:5,n:Math.floor(sr*1.1)},{dt:10,n:Math.floor(sr*1.1)}].sort((a,b)=>a.dt-b.dt||a.n-b.n);
-      F={sr,got:X,want,same:X.length===4&&X.every((x,i)=>x.dt===want[i].dt&&x.n===want[i].n),onTime:X.every(x=>x.early>=0)};}
-    ok(!!F&&F.same&&(F.onTime||cpu.busy),'the first beat after the switch is the same four notes at the same times as before (bass at T, electric piano at T, T+5 ms, T+10 ms), each started before its time (CPU not full)',JSON.stringify({F,cpu}));
+      F={sr,got:X,want,same:X.length===4&&X.every((x,i)=>x.dt===want[i].dt&&x.n===want[i].n),onTime:X.every(x=>x.early>=0)};
+      // 整台 CPU 滿了：來不及的音晚一點放（引擎的保險，lateN 有記；12/25 閒置 0% 時晚了 47 ms），不會落在 T～T+20 ms 裡 → 少的那幾個要真的在 1 秒內晚放出來（start 的時間＝當下的音訊時鐘），長度也要對；不見了照樣是紅的
+      const miss=want.slice(),over=X.filter(x=>{const i=miss.findIndex(m=>m.dt===x.dt&&m.n===x.n);if(i>=0)miss.splice(i,1);return i<0;}).map(x=>x.n);
+      over.push(...w.st.filter(x=>x[0]>T+0.02&&x[0]<T+1&&x[0]-x[3]<0.003).map(x=>x[1]));F.lateOk=miss.length>0&&miss.every(m=>{const i=over.indexOf(m.n);if(i>=0)over.splice(i,1);return i>=0;});}
+    ok(!!F&&(F.same&&F.onTime||cpu.busy&&(F.same||F.lateOk)),'the first beat after the switch is the same four notes at the same times as before (bass at T, electric piano at T, T+5 ms, T+10 ms), each started before its time (CPU not full)',JSON.stringify({F,cpu}));
     //     f.（製作人整合 0.11.2 時補）記著等過的音，照原本的時間放：第 2 小節第一格（h67 h70，b 的情況下一定是記著等、急件算好才放）跟離線算圖（render：不經過 tick、不會等）
     //        的同一格一模一樣（離小節線的位移到 0.1 ms、取樣數）。叫 start 時已經晚了的音（start 的時間＝當下的音訊時鐘）只數個數、不比時間——CPU 沒滿時不能有。
     //        為什麼要這一項：c 只看換歌那一拍，急件常常在換歌前就算好，那幾個音根本沒經過「記著等」。整合時把「等過的音晚 30 ms 放」弄壞，c 兩次只抓到一次。
