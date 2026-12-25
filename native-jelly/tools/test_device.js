@@ -121,6 +121,11 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
     await sleep(2000);const from=adb("date +'%m-%d %H:%M:%S.000'"),front=isFront();adb('input keyevent 4');const r={front,...await leave(6000)};backs.push(r);   // front：按之前 App 真的在前面（不在的話，「離開了」就不算數）
     if(!r.left)console.log('   back key missed, round '+(k+1)+': '+JSON.stringify({win:adb('dumpsys window displays | grep -E "mCurrentFocus|mFocusedApp" || true').split('\n').map(x=>x.trim()),log:adb(`logcat -d -T '${from}' | grep -iE "Capacitor|chromium|OnBackInvoked|ActivityTaskManager" | tail -12 || true`).split('\n')}));}
   ok(backs.every(r=>r.front&&r.left),'9c cold start, one press of the back button on the map or the title: the app leaves, 10 times out of 10',backs);
+  // Google Play 服務重啟（真手機上會自己更新）不能把我們的 App 一起帶走。2026-12-25 Android 13 上真的發生過（原因在 prepare.js）→ 剛打開的 1～3 秒把 Play 服務關掉，連做 4 次，App 都要還在、還是同一個程序
+  const gms=[];for(let k=0;k<4;k++){adb(`am force-stop ${APP}`);await sleep(800);adb(`am start -W -n ${APP}/.MainActivity`);const a=adb(`pidof ${APP} || true`);await sleep(700*k);const g=adb('pidof com.google.android.gms.persistent || true');adb('am force-stop com.google.android.gms');await sleep(4000);gms.push({same:!!a&&adb(`pidof ${APP} || true`)===a,front:isFront(),gms:!!g});}
+  ok(gms.every(r=>r.same&&r.front),'9d Google Play services are stopped while the app opens: the app stays, 4 times out of 4',gms);
+  // 除了測試自己的 force-stop，系統一次都不能關掉我們的 App
+  const kills=adb(`logcat -d -b events | grep am_kill | grep ",${APP}," | grep -v "due to from pid" | cut -c1-300 | tail -5 || true`);ok(!kills,'10 the system never killed the app',kills);
   const crash=adb(`logcat -d | grep -E "ANR in ${APP}|Process: ${APP}|>>> ${APP}|Render process.*wasn't handled" | tail -6 || true`);ok(!crash,'10 the system log has no crash and no "not responding" from this app',crash);
   // 沒有回應／當掉：印出原因、當時多忙、主執行緒卡在哪裡
   if(crash){const L=(c,n)=>adb(c+' || true').split('\n').map(x=>x.trim()).filter(Boolean).slice(0,n);console.log('   reason: '+JSON.stringify(L(`logcat -d | grep -A14 "ANR in ${APP}" | cut -c32-220`,24)));
