@@ -4345,8 +4345,8 @@ function hudMap(){
 // ---- 星星路（地圖左上的按鈕打開）：進度條＋造型磚。點走到的造型就戴上；「原本的樣子」永遠可以選 ----
 const roadOpen=()=>!$('road').classList.contains('hide');
 function road(){
-  const n=total(),M=totalMax(),bar=$('rBar');bar.textContent='';const fill=document.createElement('i');fill.style.width=Math.min(100,n/M*100)+'%';bar.append(fill);
-  for(const [k,need] of LOOKS){const m=document.createElement('b');m.style.left=need/M*100+'%';if(n>=need)m.className='on';bar.append(m);}
+  const n=total(),M=totalMax(),bar=$('rBar');bar.textContent='';const fill=document.createElement('i');const pos=v=>`calc(8px + (100% - 16px)*${Math.min(1,v/M)})`;fill.style.width=n?pos(n):'0';bar.append(fill);   // 兩頭各留半顆圓點（8px）：0.28.0 起最後一格就在終點
+  for(const [k,need] of LOOKS){const m=document.createElement('b');m.style.left=pos(need);if(n>=need)m.className='on';bar.append(m);}
   const nx=LOOKS.find(([,need])=>n<need);$('rNext').textContent=nx?T('roadNext',nx[1],nx[1]-n):T('roadAll');
   const box=$('rLooks');box.textContent='';
   for(const [k,need] of [['',0],...LOOKS]){const got=!k||!!H.got[k],on=H.hat===k,btn=document.createElement('button');
