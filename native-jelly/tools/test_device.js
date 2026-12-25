@@ -51,6 +51,7 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
       game=/60 (rooms|間)|>Play</.test(t);t=(new RegExp('[^"]*'+name+'[^"]*').exec(t)||[t.slice(0,300)])[0];}
     await sleep(1000);await shot('1-too-old');console.log('   read from: '+via);
     ok(!!t&&NM.test(t)&&!game,'3 WebView older than 87: the app asks to update the right thing (Chrome up to Android 9, Android System WebView after that) instead of showing a broken game',{wv,sdk,t});
+    await sh('input keyevent 4');await sleep(3000);const still=(await sh('dumpsys activity activities | grep -E "ResumedActivity"')).includes(APP+'/');ok(!still,'3 the "please update" page: the back button leaves the app');
     await dev.close();console.log(fail?fail+' failed':'all passed');process.exit(fail?1:0);}
   // 系統把「目前視窗」給誰、有幾個螢幕（2026-12-25：Android 14 模擬器有一次焦點一直在手機桌面，返回鍵全送到桌面去；App 的畫面是好的）→ 每次都印出來，紅的時候才知道是誰的問題
   const focus=async()=>(await sh('dumpsys window displays | grep -E "Display: mDisplayId|mCurrentFocus|mFocusedApp|mTopFocusedDisplay"; dumpsys window | grep -E "mTopFocusedDisplayId|mCurrentFocus=.*(ANR|Not Responding)"; dumpsys input | grep -E "FocusedDisplayId|FocusedApplications|FocusedWindows" -A2')).split('\n').map(x=>x.trim()).filter(Boolean);
@@ -100,25 +101,25 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
   await sleep(8000);await sh(`am force-stop ${APP}`);p=await start();const s3=await state(p);ok(s3.ready==='same'&&s3.stars===3,'9 plain cold restart: both copies agree',s3);
   // 背景要安靜。⚠ 不能用上面那條連線量：Playwright 連著的時候頁面永遠當作在前景（focus emulation），document.hidden 不會變、音樂也不會停。
   //   所以拔掉所有連線，用 adb 點、直接問 Android 這個 App 有沒有在出聲（dumpsys audio 裡 state:started 的播放器）
-  const go=await p.evaluate(()=>{const b=document.getElementById('bPlay').getBoundingClientRect();return {x:(b.left+b.width/2)*devicePixelRatio,y:(b.top+b.height/2)*devicePixelRatio};}),o9=await inset(),info={android:await sh('getprop ro.build.version.release'),sdk:await sh('getprop ro.build.version.sdk'),webview:(/versionName=\S+/.exec(await sh('dumpsys package com.google.android.webview'))||[])[0]};
-  await sh(`am force-stop ${APP}`);await dev.close();const adb=c=>execFileSync('adb',['shell',c]).toString().trim();
+  const go=await p.evaluate(()=>{const b=document.getElementById('bPlay').getBoundingClientRect();return {x:(b.left+b.width/2)*devicePixelRatio,y:(b.top+b.height/2)*devicePixelRatio};}),u9=await inset(),pg=await p.evaluate(()=>innerHeight*devicePixelRatio),sz=/(\d+)x(\d+)\s*$/.exec(await sh('wm size'))||[0,0,0],o9=u9.y?u9:{x:0,y:Math.max(0,Math.round(+sz[2]-pg)),from:'screen size'},info={android:await sh('getprop ro.build.version.release'),sdk:await sh('getprop ro.build.version.sdk'),webview:(/versionName=\S+/.exec(await sh('dumpsys package com.google.android.webview'))||[])[0]};
+  console.log('   tap offset: '+JSON.stringify({o9,sz:sz[0]}));await sh(`am force-stop ${APP}`);await dev.close();const adb=c=>execFileSync('adb',['shell',c]).toString().trim();
   const playing=()=>{const pid=adb(`pidof ${APP} || true`).split(' ')[0];return {pid,on:pid?adb('dumpsys audio').split('\n').filter(l=>/AudioPlaybackConfiguration/.test(l)&&l.includes('/'+pid+' ')&&/state:started/.test(l)).length:0};};
   const until=async(f,ms)=>{const t=Date.now();for(;;){const v=playing();if(f(v)||Date.now()-t>ms)return {...v,ms:Date.now()-t};await sleep(500);}};
   adb(`am start -W -n ${APP}/.MainActivity`);await sleep(6000);const a0=playing();adb(`input tap ${Math.round(go.x+o9.x)} ${Math.round(go.y+o9.y)}`);
   const a1=await until(v=>v.on>0,10000);await sleep(2000);adb('input keyevent 4');const a2=await until(v=>v.on===0,15000);await sleep(3000);const a3=playing();fs.writeFileSync(path.join(OUT,'5-home.png'),execFileSync('adb',['exec-out','screencap','-p'],{maxBuffer:1<<26}));
   adb(`am start -W -n ${APP}/.MainActivity`);const a4=await until(v=>v.on>0,10000);await sleep(1000);adb('input keyevent 3');const a5=await until(v=>v.on===0,15000);
+  // App 的程序悄悄不見（2026-12-25 Android 14 有一次）：印出系統說是誰、為什麼把它關掉的
+  if(new Set([a0,a1,a2,a3,a4,a5].map(v=>v.pid)).size>1)console.log('   the app process changed: '+JSON.stringify(adb(`logcat -d | grep -E "ActivityManager|chromium|Zygote|lowmemorykiller|DEBUG" | grep -iE "${APP}|webview|Render process" | tail -20 || true`).split('\n')));
   ok(a0.on===0&&a1.on>0&&a2.on===0&&a3.on===0&&a3.pid===a1.pid,'9b no tool attached: music plays on the map and stops after leaving with the back button',{a0,a1,a2,a3});
   ok(a4.on>0&&a4.pid===a1.pid&&a5.on===0,'9b opened again: the music comes back; leaving with the home button stops it too',{a4,a5});
-  // 返回鍵漏接（2026-12-25：Android 13 有一次按了返回鍵、15 秒後 App 還停在地圖上；同一版前一次是過的）→ 冷開機、點開始、等 2 秒、按一次返回鍵，連做 5 次，一次都不能漏。
-  //   漏了就印出焦點、輸入系統和外掛的紀錄，再按第二次看有沒有用（只是給線索，不會把紅的變綠）
-  const isFront=()=>adb('dumpsys activity activities | grep -E "ResumedActivity" || true').includes(APP+'/'),backs=[];
-  for(let k=0;k<5;k++){adb(`am force-stop ${APP}`);await sleep(800);adb(`am start -W -n ${APP}/.MainActivity`);await sleep(4000);adb(`input tap ${Math.round(go.x+o9.x)} ${Math.round(go.y+o9.y)}`);
-    const on=await until(v=>v.on>0,8000);await sleep(2000);adb('logcat -c');const t=Date.now();adb('input keyevent 4');while(isFront()&&Date.now()-t<6000)await sleep(200);const left=!isFront(),r={music:on.on>0,left,ms:Date.now()-t};backs.push(r);
-    if(!left){console.log('   back key missed, round '+(k+1)+': '+JSON.stringify({win:adb('dumpsys window displays | grep -E "mCurrentFocus|mFocusedApp" || true').split('\n').map(x=>x.trim()),input:adb('dumpsys input | grep -A3 -E "FocusedWindows|FocusRequests" || true').split('\n').map(x=>x.trim()).slice(0,8),
-        log:adb('logcat -d | grep -iE "InputDispatcher|InputReader|backButton|Capacitor|moveTaskToBack|OnBackInvoked|ActivityTaskManager|WindowManager|chromium" | tail -25 || true').split('\n')}));
-      adb('input keyevent 4');await sleep(4000);r.second=!isFront();}}
-  ok(backs.every(r=>r.left),'9c cold start, Start, one press of the back button: the app leaves, 5 times out of 5',backs);
-  const crash=adb(`logcat -d | grep -E "ANR in ${APP}|Process: ${APP}" | tail -6 || true`);ok(!crash,'10 the system log has no crash and no "not responding" from this app',crash);
+  // 返回鍵漏接（2026-12-25）：Android 13 冷開機後按返回鍵，5 次有 4 次整場沒反應（Capacitor 把遊戲登記的 backButton 清掉了，見 MainActivity.java）。
+  //   冷開機 → 點開始 → 等 2 秒 → 按一次，連做 10 次（第 5、10 次停在標題），一次都不能漏。在房間裡按返回鍵是第 6 項
+  const isFront=()=>adb('dumpsys activity activities | grep -E "ResumedActivity" || true').includes(APP+'/'),leave=async ms=>{const t=Date.now();while(isFront()&&Date.now()-t<ms)await sleep(200);return {left:!isFront(),ms:Date.now()-t};},backs=[];
+  for(let k=0;k<10;k++){adb(`am force-stop ${APP}`);await sleep(800);adb(`am start -W -n ${APP}/.MainActivity`);await sleep(k<5?4000:2000);if(k%5!==4)adb(`input tap ${Math.round(go.x+o9.x)} ${Math.round(go.y+o9.y)}`);   // 第 5、10 次停在標題就按
+    await sleep(2000);const from=adb("date +'%m-%d %H:%M:%S.000'");adb('input keyevent 4');const r=await leave(6000);backs.push(r);
+    if(!r.left)console.log('   back key missed, round '+(k+1)+': '+JSON.stringify({win:adb('dumpsys window displays | grep -E "mCurrentFocus|mFocusedApp" || true').split('\n').map(x=>x.trim()),log:adb(`logcat -d -T '${from}' | grep -iE "Capacitor|chromium|OnBackInvoked|ActivityTaskManager" | tail -12 || true`).split('\n')}));}
+  ok(backs.every(r=>r.left),'9c cold start, one press of the back button on the map or the title: the app leaves, 10 times out of 10',backs);
+  const crash=adb(`logcat -d | grep -E "ANR in ${APP}|Process: ${APP}|>>> ${APP}|Render process.*wasn't handled" | tail -6 || true`);ok(!crash,'10 the system log has no crash and no "not responding" from this app',crash);
   ok(errs.length===0&&ext.length===0,'10 no page errors, no request leaves the device',{errs,ext});
   fs.writeFileSync(path.join(OUT,'result.json'),JSON.stringify({BUILD,sha:sha(html),fail,...info},null,1));console.log(JSON.stringify(info));
   console.log(fail?fail+' failed':'all passed');process.exit(fail?1:0);

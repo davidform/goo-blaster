@@ -4,6 +4,7 @@ import android.content.res.Configuration;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
+import androidx.activity.OnBackPressedCallback;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
@@ -26,6 +27,18 @@ public class MainActivity extends BridgeActivity {
         getBridge().getWebView().getSettings().setTextZoom(100);
         density = getResources().getConfiguration().densityDpi;
         hideBars();
+        // 返回鍵：直接問遊戲「還有東西可以退嗎」（hub.js.part 的 goBack：退了一層＝true；沒得退＝false）→ 沒得退才縮到背景。
+        // 為什麼不用 @capacitor/app 的 backButton：遊戲一打開就去登記，但 Capacitor 收到「網頁開始載入」會把所有登記清掉（Bridge.reset），
+        //   那個通知比登記晚到的話，整場返回鍵都沒反應、連離開都離開不了（2026-12-25：Android 13 模擬器冷開機 5 次有 4 次）。
+        // 遊戲還沒載入好、或停在「請更新」那一頁 → 沒有 goBack 可以問，直接縮到背景。
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                getBridge().getWebView().evaluateJavascript("!!(window.JI&&JI.goBack&&JI.goBack())", r -> {
+                    if (!"true".equals(r)) moveTaskToBack(true);
+                });
+            }
+        });
     }
 
     // 摺疊機打開／合起來：螢幕密度可能跟著變。我們不讓 Android 重開畫面（玩到一半會回到標題，見 prepare.js），
