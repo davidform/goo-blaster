@@ -54,7 +54,7 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
     await sleep(1000);await shot('1-too-old');console.log('   read from: '+via);
     ok(!!t&&NM.test(t)&&!game,'3 WebView older than 87: the app asks to update the right thing (Chrome up to Android 9, Android System WebView after that) instead of showing a broken game',{wv,sdk,t});
     await sh('input keyevent 4');await sleep(3000);const still=(await sh('dumpsys activity activities | grep -E "ResumedActivity"')).includes(APP+'/');ok(!still,'3 the "please update" page: the back button leaves the app');
-    await dev.close();console.log(fail?fail+' failed':'all passed'+(known?' (known, not fixed: 9d)':''));process.exit(fail?1:0);}
+    await dev.close();console.log(fail?fail+' failed':'all passed');process.exit(fail?1:0);}
   // 系統把「目前視窗」給誰、有幾個螢幕（2026-12-25：Android 14 模擬器有一次焦點一直在手機桌面，返回鍵全送到桌面去；App 的畫面是好的）→ 每次都印出來，紅的時候才知道是誰的問題
   const focus=async()=>(await sh('dumpsys window displays | grep -E "Display: mDisplayId|mCurrentFocus|mFocusedApp|mTopFocusedDisplay"; dumpsys window | grep -E "mTopFocusedDisplayId|mCurrentFocus=.*(ANR|Not Responding)"; dumpsys input | grep -E "FocusedDisplayId|FocusedApplications|FocusedWindows" -A2')).split('\n').map(x=>x.trim()).filter(Boolean);
   // 返回鍵沒反應時：畫面上有哪些視窗、誰收得到按鍵、紀錄裡寫什麼；再拿系統的「設定」當對照（連它都退不出去＝這台模擬器的按鍵壞了，不是我們的 App）
