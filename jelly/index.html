@@ -4782,11 +4782,12 @@ function stones(i){const a=POS[MAP[i]],b=POS[MAP[i+1]];let nx=-(b.y-a.y),ny=b.x-
   return P;}
 let builds=0;   // 世界圖層重畫了幾次（測試用：捲動時不可以每幀重畫）
 // 0.27.0：顯示卡第一次用到某種畫法要先編譯。以前地圖一次編完（所以卡 5 秒）；地圖改用 CPU 畫之後，變成第一次進房間才編，那一格多等 0.4～0.6 秒（Android 14～16 模擬器）。
-//   所以地圖或標題畫面在的時候，每一格讓顯示卡畫一座島（畫在小畫布、壓在底圖下面看不見），十格編完就收掉。最前面 3 格不做：先讓標題出來
-const WARM={n:-3,c:null};
-function warmGPU(){if(!SOFT.willReadFrequently||WARM.n>=MAP.length)return;
-  if(WARM.n>=0){const w=WARM.c||(WARM.c=document.createElement('canvas'));if(!WARM.n)w.width=w.height=Math.ceil(IR*DPR*2.8);const g=w.getContext('2d');
-    g.setTransform(DPR,0,0,DPR,0,0);g.clearRect(0,0,IR*3,IR*3);island(g,MAP[WARM.n],IR*1.4,IR*1.4,IR);cx.drawImage(w,0,0,1,1);}
+//   所以地圖或標題畫面在的時候，隔一格讓顯示卡畫一座島（畫在小畫布、壓在底圖下面看不見），十座編完就收掉。
+//   第 13 格才開始：第 4 格就開始、每格一座的話，會疊在標題的第一格上，Android 16 打開 24 次有 5 次停超過 4 秒（執行 51769284193；現在 0 次）
+const WARM={n:0,f:0,c:null};
+function warmGPU(){if(!SOFT.willReadFrequently||WARM.n>=MAP.length||++WARM.f<13||WARM.f%2===0)return;
+  const w=WARM.c||(WARM.c=document.createElement('canvas'));if(!WARM.n)w.width=w.height=Math.ceil(IR*DPR*2.8);const g=w.getContext('2d');
+  g.setTransform(DPR,0,0,DPR,0,0);g.clearRect(0,0,IR*3,IR*3);island(g,MAP[WARM.n],IR*1.4,IR*1.4,IR);cx.drawImage(w,0,0,1,1);
   if(++WARM.n>=MAP.length)WARM.c=null;}
 function buildStatic(){builds++;
   // 世界圖層（stc）＝畫面高＋最多捲多少：浪紋、跳石路、島（捲動時整張一起移）。可以捲的時候海的漸層另外放一張畫面大小的（bgc），不跟著捲
@@ -4927,7 +4928,7 @@ window.JI={
   get layout(){const pos={};for(const id of MAP)pos[id]={x:POS[id].x,y:POS[id].y-camR};return {VW,VH,IR,wide,pos,ids:MAP.slice(),dy:DY,view:{...VIEW},hud2}},
   get cam(){return {y:camY,r:camR,max:camMax,free,drag:!!(drag&&drag.on),worldH,top:VIEW.t,bottom:VIEW.b,focus:kbdFocus,builds}},
   camTo:v=>{camY=clampC(typeof v==='string'?camFor(v):+v||0);camV=0;free=true;setDomCam();return camR;},   // 測試用：直接捲到某座島（置中）或某個捲動量
-  get perf(){return {js:jsAvg,jsMax}},get warm(){return {n:WARM.n,left:!!WARM.c}},get soft(){return [stc,bgc].map(c=>!!c.getContext('2d').getContextAttributes().willReadFrequently)},   // 測試用：底圖真的是 CPU 畫的
+  get perf(){return {js:jsAvg,jsMax}},get warm(){return {n:WARM.n,f:WARM.f,left:!!WARM.c}},get soft(){return [stc,bgc].map(c=>!!c.getContext('2d').getContextAttributes().willReadFrequently)},   // 測試用：底圖真的是 CPU 畫的
   perfReset:()=>{PF.js.length=PF.dt.length=0;},
   perfWindow:()=>{const q=(a,f)=>{const b=[...a].sort((x,y)=>x-y);return b[Math.min(b.length-1,Math.floor(b.length*f))]||0;},m=a=>a.reduce((x,y)=>x+y,0)/(a.length||1);
     return {frames:PF.js.length,fps:1/m(PF.dt),jsMean:m(PF.js),jsP95:q(PF.js,0.95),dtP95:q(PF.dt,0.95)*1000};},

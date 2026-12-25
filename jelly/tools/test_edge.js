@@ -2552,7 +2552,7 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
   //     a. Chrome 系核心（Android App 就是）：地圖、海是 CPU 畫的，畫完、換大小、換橫向之後還是；房間的底圖不是（換成 CPU 沒有比較快）
   //     b. 不是 Chrome 系（iPhone 的 Safari）：維持原本的畫法
   //     c. 地圖平常不重畫底圖：捲動、放著都不會多畫
-  //     d. 顯示卡第一次用到的畫法要編譯：標題畫面上每一格最多替它暖一座島、十座島都暖過就收掉、畫面左上角（小畫布疊的地方）看不出來。不是 Chrome 系的不做
+  //     d. 顯示卡第一次用到的畫法要編譯：標題畫面上從第 13 格起、隔一格替它暖一座島（太早或太密會疊在標題的第一格上，打開變慢）、十座島都暖過就收掉、畫面左上角（小畫布疊的地方）看不出來。不是 Chrome 系的不做
   {
     const soft=p=>p.evaluate(()=>[...JI.soft,JF.soft,GL.soft]);
     {const p=await open(b,{width:412,height:863},'?dev=1');await p.click('#bPlay');await toMapReady(p);const s0=await soft(p),b0=(await p.evaluate(()=>JI.cam)).builds;
@@ -2562,13 +2562,13 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
       ok([s0,s1,s2,s3].every(s=>s.join()==='true,true,false,false')&&p._errs.length===0,'40a Chrome engine: the map and sea layers are painted by the CPU, also after turning the phone and visiting rooms; room backgrounds are not',JSON.stringify({s0,s1,s2,s3,errs:p._errs}));
       ok(b1===b0&&b2>b0,'40c scrolling the map does not repaint them; a new screen size does',JSON.stringify({b0,b1,b2}));await p.context().close();}
     {const c=await b.newContext({viewport:{width:412,height:863}}),p=await c.newPage(),er=[];p.on('pageerror',e=>er.push(String(e)));
-      await p.addInitScript(()=>{const W=window.__w=[];(function f(){if(window.JI){const d=document.getElementById('cv').getContext('2d').getImageData(0,0,2,2).data;W.push([JI.warm.n,d.join()]);}if(W.length<40)requestAnimationFrame(f);})();});
-      await p.goto(HTML);const W=await poll(p,()=>window.__w.length>=40&&window.__w,null,30000),end=await p.evaluate(()=>JI.warm);
-      const seq=(W||[]).map(x=>x[0]),step=Math.max(...seq.slice(1).map((v,i)=>v-seq[i])),mid=new Set((W||[]).filter(x=>x[0]>=0&&/255$/.test(x[1])).map(x=>x[1]));
-      ok(!!W&&seq[0]<=0&&seq[seq.length-1]===10&&step===1&&!end.left&&mid.size===1&&!er.length,'40d the graphics chip meets one island per frame while the title is up (first use has to be compiled), all ten, then the small canvas is gone; nothing of it shows in the corner',JSON.stringify({seq:seq.slice(0,20),step,end,corner:[...mid],er}));await c.close();}
+      await p.addInitScript(()=>{const W=window.__w=[];(function f(){if(window.JI){const d=document.getElementById('cv').getContext('2d').getImageData(0,0,2,2).data;W.push([JI.warm.n,d.join(),JI.warm.f]);}if(W.length<60)requestAnimationFrame(f);})();});
+      await p.goto(HTML);const W=await poll(p,()=>window.__w.length>=60&&window.__w,null,30000),end=await p.evaluate(()=>JI.warm);
+      const seq=(W||[]).map(x=>x[0]),step=Math.max(...seq.slice(1).map((v,i)=>v-seq[i])),two=Math.max(...seq.slice(2).map((v,i)=>v-seq[i])),at=((W||[]).find(x=>x[0]>0)||[])[2],mid=new Set((W||[]).filter(x=>/255$/.test(x[1])).map(x=>x[1]));
+      ok(!!W&&seq[0]===0&&seq[seq.length-1]===10&&step===1&&two===1&&at>=13&&!end.left&&mid.size===1&&!er.length,'40d the graphics chip meets one island every second frame, from the 13th frame on (first use has to be compiled; earlier or faster makes opening slower), all ten, then the small canvas is gone; nothing of it shows in the corner',JSON.stringify({seq:seq.slice(0,40).join(''),step,two,at,end,corner:[...mid],er}));await c.close();}
     {const c=await b.newContext({viewport:{width:412,height:863},userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'}),p=await c.newPage(),er=[];p.on('pageerror',e=>er.push(String(e)));
-      await p.goto(HTML);await poll(p,()=>!!window.JI&&!!window.JF&&!!window.GL);await frames(p,3);await frames(p,20);const s=await soft(p),wm=await p.evaluate(()=>JI.warm.n);
-      ok(s.length===4&&!s.some(Boolean)&&wm===-3&&!er.length,'40b not a Chrome engine (iPhone Safari): painted the way it was before',JSON.stringify({s,wm,er}));await c.close();}
+      await p.goto(HTML);await poll(p,()=>!!window.JI&&!!window.JF&&!!window.GL);await frames(p,3);await frames(p,40);const s=await soft(p),wm=await p.evaluate(()=>JI.warm.n);
+      ok(s.length===4&&!s.some(Boolean)&&wm===0&&!er.length,'40b not a Chrome engine (iPhone Safari): painted the way it was before',JSON.stringify({s,wm,er}));await c.close();}
   }
 
   await b.close();
