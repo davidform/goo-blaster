@@ -21,7 +21,7 @@ const lsGet=k=>JFSTORE.get(k);   // 0.17.0：存檔都走 store.js.part（網頁
 const lsSet=(k,v)=>JFSTORE.set(k,v);
 
 // ---- 版本號（正式版自己的版本，跟 GOO BLASTER 的 v0.9.xx 分開；顯示在標題畫面）----
-const BUILD='0.27.0';
+const BUILD='0.28.0';
 // ---- 文字（0.16.0 起 11 種語言；預設英文，永遠不看系統語言自動切換——GOO BLASTER 踩過：自動偵測害使用者的手機連開三版中文）----
 //   每種語言的 key 一定跟 en 一樣多（測試 41a 會數）；{0} {1} 是數字或名字，翻譯可以換位置但不能少。俄文避開數字的變格（用「名詞：數字」）
 const L={
@@ -40,7 +40,8 @@ const L={
    road:'Star Road',roadSub:'Every ★ moves you along the road. Looks you reach are yours to keep.',roadNext:'Next look at ★ {0} — {1} more ★',roadAll:'You reached the end of the Star Road!',
    roadBtn:'Star Road, {0} of {1} stars',roadNew:'new look',close:'OK',wearing:'Wearing',tapWear:'Tap to wear',need:'★ {0}',
    newLook:'New look: {0}!',sheetNext:'Star Road: next look in {0} ★',sheetAll:'Star Road: all looks reached',
-   plain:'Plain',bow:'Bow',leaf:'Sprout',party:'Party hat',flower:'Flower',prop:'Propeller cap',crown:'Crown',gold:'Golden jelly',
+   plain:'Plain',bow:'Bow',leaf:'Sprout',party:'Party hat',flower:'Flower',prop:'Propeller cap',crown:'Crown',gold:'Golden jelly',rainbow:'Rainbow jelly',
+   finT:'You did it!',finS:'{0} islands, {1} rooms, {2} stars. All yours!',finTx:'Thanks for playing with the jellies!',finGo:'Keep playing',finAgain:'Watch the ending',
    // 0.15.0 設定（齒輪）＋存檔備份碼
    set:'Settings',bkTitle:'Backup code',bkWhy:'Your progress is saved only in this browser, and the browser can clear it. Keep a backup code somewhere safe, like a note or a message to yourself. Make a new one after you play more.',bkWhyApp:'Your progress is saved on this device. If the app is removed or the device is lost, it can be gone. Keep a backup code somewhere safe, like a note or a message to yourself. Make a new one after you play more.',
    bkCopy:'Copy my backup code',bkRestore:'Get progress back from a code',bkPaste:'Paste your backup code here',bkCheck:'Check the code',bkBack:'Back',
@@ -68,7 +69,8 @@ const L={
    road:'星星路',roadSub:'每拿一顆 ★ 就往前走一步。走到的造型永遠是你的。',roadNext:'下一個造型在 ★ {0}，還差 {1} 顆',roadAll:'你走到星星路的終點了！',
    roadBtn:'星星路，{0}／{1} 顆星',roadNew:'有新造型',close:'好',wearing:'戴著',tapWear:'點一下戴上',need:'★ {0}',
    newLook:'新造型：{0}！',sheetNext:'星星路：再 {0} 顆 ★ 就有新造型',sheetAll:'星星路：造型全拿到了',
-   plain:'原本的樣子',bow:'蝴蝶結',leaf:'小嫩芽',party:'派對帽',flower:'小花',prop:'螺旋槳帽',crown:'皇冠',gold:'金色果凍',
+   plain:'原本的樣子',bow:'蝴蝶結',leaf:'小嫩芽',party:'派對帽',flower:'小花',prop:'螺旋槳帽',crown:'皇冠',gold:'金色果凍',rainbow:'彩虹果凍',
+   finT:'全部過關！',finS:'{0} 座島、{1} 間、{2} 顆星，全都是你的！',finTx:'謝謝你陪果凍玩到最後！',finGo:'繼續玩',finAgain:'再看一次結尾',
    set:'設定',bkTitle:'備份碼',bkWhy:'進度只存在這個瀏覽器裡，有可能被瀏覽器清掉。把備份碼放在安全的地方，例如記事本，或傳訊息給自己。玩了更多之後，記得再做一個新的。',bkWhyApp:'進度存在這台裝置裡，移除 App 或裝置不見了，進度也可能不見。把備份碼放在安全的地方，例如記事本，或傳訊息給自己。玩了更多之後，記得再做一個新的。',
    bkCopy:'複製我的備份碼',bkRestore:'用備份碼救回進度',bkPaste:'把備份碼貼在這裡',bkCheck:'檢查備份碼',bkBack:'返回',
    bkCopied:'複製好了！貼到記事本，或傳訊息給自己。',bkManual:'沒辦法自動複製。下面的備份碼已經選好了：長按它，或按 Ctrl+C（Mac 按 ⌘C）來複製。',
@@ -95,7 +97,8 @@ const L={
    road:'星星路',roadSub:'每拿一颗 ★ 就往前走一步。走到的造型永远是你的。',roadNext:'下一个造型在 ★ {0}，还差 {1} 颗',roadAll:'你走到星星路的终点了！',
    roadBtn:'星星路，{0}／{1} 颗星',roadNew:'有新造型',close:'好',wearing:'戴着',tapWear:'点一下戴上',need:'★ {0}',
    newLook:'新造型：{0}！',sheetNext:'星星路：再 {0} 颗 ★ 就有新造型',sheetAll:'星星路：造型全拿到了',
-   plain:'原本的样子',bow:'蝴蝶结',leaf:'小嫩芽',party:'派对帽',flower:'小花',prop:'螺旋桨帽',crown:'皇冠',gold:'金色果冻',
+   plain:'原本的样子',bow:'蝴蝶结',leaf:'小嫩芽',party:'派对帽',flower:'小花',prop:'螺旋桨帽',crown:'皇冠',gold:'金色果冻',rainbow:'彩虹果冻',
+   finT:'全部过关！',finS:'{0} 座岛、{1} 间、{2} 颗星，全都是你的！',finTx:'谢谢你陪果冻玩到最后！',finGo:'继续玩',finAgain:'再看一次结尾',
    set:'设置',bkTitle:'备份码',bkWhy:'进度只存在这个浏览器里，有可能被浏览器清掉。把备份码放在安全的地方，例如记事本，或发消息给自己。玩了更多之后，记得再做一个新的。',bkWhyApp:'进度存在这台设备里，删除 App 或设备丢了，进度也可能丢失。把备份码放在安全的地方，例如记事本，或发消息给自己。玩了更多之后，记得再做一个新的。',
    bkCopy:'复制我的备份码',bkRestore:'用备份码找回进度',bkPaste:'把备份码粘贴在这里',bkCheck:'检查备份码',bkBack:'返回',
    bkCopied:'复制好了！粘贴到记事本，或发消息给自己。',bkManual:'没办法自动复制。下面的备份码已经选好了：长按它，或按 Ctrl+C（Mac 按 ⌘C）来复制。',
@@ -122,7 +125,8 @@ const L={
    road:'ほしのみち',roadSub:'★をとるたびに、みちを1歩すすむよ。とどいたきせかえは、ずっとつかえるよ。',roadNext:'つぎのきせかえは ★{0}。あと{1}こ',roadAll:'ほしのみちのゴールについたよ！',
    roadBtn:'ほしのみち、★{0}/{1}',roadNew:'新しいきせかえ',close:'とじる',wearing:'つけてる',tapWear:'タップでつける',need:'★ {0}',
    newLook:'新しいきせかえ：{0}！',sheetNext:'ほしのみち：あと ★{0} でつぎのきせかえ',sheetAll:'ほしのみち：きせかえをぜんぶゲット',
-   plain:'いつものすがた',bow:'リボン',leaf:'ふたば',party:'パーティーぼうし',flower:'お花',prop:'プロペラぼうし',crown:'おうかん',gold:'金色ゼリー',
+   plain:'いつものすがた',bow:'リボン',leaf:'ふたば',party:'パーティーぼうし',flower:'お花',prop:'プロペラぼうし',crown:'おうかん',gold:'金色ゼリー',rainbow:'虹色ゼリー',
+   finT:'ぜんぶクリア！',finS:'{0}の島、{1}の部屋、{2}この星、ぜんぶあつめたね！',finTx:'さいごまであそんでくれてありがとう！',finGo:'もっとあそぶ',finAgain:'エンディングを見る',
    set:'設定',bkTitle:'バックアップコード',bkWhy:'進みぐあいはこのブラウザにだけ保存されていて、ブラウザが消してしまうことがあります。バックアップコードを、メモや自分あてのメッセージなど、安全な場所にとっておきましょう。たくさんあそんだら、新しいコードを作りなおしてね。',bkWhyApp:'進みぐあいはこの端末に保存されています。アプリを消したり端末をなくしたりすると、消えてしまうことがあります。バックアップコードを、メモや自分あてのメッセージなど、安全な場所にとっておきましょう。たくさんあそんだら、新しいコードを作りなおしてね。',
    bkCopy:'バックアップコードをコピー',bkRestore:'コードで進みぐあいをもどす',bkPaste:'ここにバックアップコードをはりつけてね',bkCheck:'コードをチェック',bkBack:'もどる',
    bkCopied:'コピーしたよ！メモや自分あてのメッセージにはりつけてね。',bkManual:'自動ではコピーできませんでした。下のコードはえらんであります。長おしするか、Ctrl+C（Mac は ⌘C）でコピーしてね。',
@@ -149,7 +153,8 @@ const L={
    road:'별의 길',roadSub:'★을 얻을 때마다 길을 한 칸씩 가요. 도착한 꾸미기는 계속 내 거예요.',roadNext:'다음 꾸미기는 ★ {0}. {1}개 남았어요',roadAll:'별의 길 끝까지 왔어요!',
    roadBtn:'별의 길, 별 {1}개 중 {0}개',roadNew:'새 꾸미기',close:'확인',wearing:'착용 중',tapWear:'눌러서 착용',need:'★ {0}',
    newLook:'새 꾸미기: {0}!',sheetNext:'별의 길: ★ {0}개 더 모으면 새 꾸미기',sheetAll:'별의 길: 꾸미기를 다 모았어요',
-   plain:'기본',bow:'리본',leaf:'새싹',party:'파티 모자',flower:'꽃',prop:'프로펠러 모자',crown:'왕관',gold:'황금 젤리',
+   plain:'기본',bow:'리본',leaf:'새싹',party:'파티 모자',flower:'꽃',prop:'프로펠러 모자',crown:'왕관',gold:'황금 젤리',rainbow:'무지개 젤리',
+   finT:'모두 깼어요!',finS:'섬 {0}개, 방 {1}개, 별 {2}개를 전부 모았어요!',finTx:'끝까지 함께해 줘서 고마워요!',finGo:'계속 놀기',finAgain:'엔딩 다시 보기',
    set:'설정',bkTitle:'백업 코드',bkWhy:'진행 상황은 이 브라우저에만 저장되고, 브라우저가 지울 수도 있어요. 백업 코드를 메모나 나에게 보내는 메시지처럼 안전한 곳에 보관하세요. 더 많이 플레이한 뒤에는 새 코드를 만들어 주세요.',bkWhyApp:'진행 상황은 이 기기에 저장돼요. 앱을 지우거나 기기를 잃어버리면 사라질 수 있어요. 백업 코드를 메모나 나에게 보내는 메시지처럼 안전한 곳에 보관하세요. 더 많이 플레이한 뒤에는 새 코드를 만들어 주세요.',
    bkCopy:'내 백업 코드 복사하기',bkRestore:'코드로 진행 상황 되찾기',bkPaste:'여기에 백업 코드를 붙여 넣으세요',bkCheck:'코드 확인하기',bkBack:'뒤로',
    bkCopied:'복사했어요! 메모나 나에게 보내는 메시지에 붙여 넣으세요.',bkManual:'자동으로 복사하지 못했어요. 아래 코드가 선택되어 있어요. 길게 누르거나 Ctrl+C(Mac은 ⌘C)를 눌러 복사하세요.',
@@ -176,7 +181,8 @@ const L={
    road:'Sternenweg',roadSub:'Mit jedem ★ kommst du ein Stück weiter. Erreichte Looks gehören für immer dir.',roadNext:'Nächster Look bei ★ {0} – noch {1} ★',roadAll:'Du bist am Ende des Sternenwegs!',
    roadBtn:'Sternenweg, {0} von {1} Sternen',roadNew:'neuer Look',close:'OK',wearing:'Ausgewählt',tapWear:'Tippen zum Anziehen',need:'★ {0}',
    newLook:'Neuer Look: {0}!',sheetNext:'Sternenweg: nächster Look in {0} ★',sheetAll:'Sternenweg: alle Looks erreicht',
-   plain:'Normal',bow:'Schleife',leaf:'Spross',party:'Partyhut',flower:'Blume',prop:'Propeller',crown:'Krone',gold:'Goldgelee',
+   plain:'Normal',bow:'Schleife',leaf:'Spross',party:'Partyhut',flower:'Blume',prop:'Propeller',crown:'Krone',gold:'Goldgelee',rainbow:'Regenbogengelee',
+   finT:'Geschafft!',finS:'{0} Inseln, {1} Räume, {2} Sterne – alles deins!',finTx:'Danke, dass du mit den Gelees gespielt hast!',finGo:'Weiterspielen',finAgain:'Ende ansehen',
    set:'Einstellungen',bkTitle:'Sicherungscode',bkWhy:'Dein Spielstand ist nur in diesem Browser gespeichert, und der Browser kann ihn löschen. Bewahre einen Sicherungscode gut auf, zum Beispiel in einer Notiz oder einer Nachricht an dich selbst. Mach einen neuen, wenn du weitergespielt hast.',bkWhyApp:'Dein Spielstand ist auf diesem Gerät gespeichert. Wird die App gelöscht oder geht das Gerät verloren, kann er weg sein. Bewahre einen Sicherungscode gut auf, zum Beispiel in einer Notiz oder einer Nachricht an dich selbst. Mach einen neuen, wenn du weitergespielt hast.',
    bkCopy:'Meinen Sicherungscode kopieren',bkRestore:'Spielstand aus einem Code holen',bkPaste:'Füge deinen Sicherungscode hier ein',bkCheck:'Code prüfen',bkBack:'Zurück',
    bkCopied:'Kopiert! Füge ihn in eine Notiz oder eine Nachricht an dich selbst ein.',bkManual:'Automatisches Kopieren hat nicht geklappt. Der Code unten ist markiert: Halte ihn gedrückt oder drück Strg+C (⌘C auf dem Mac), um ihn zu kopieren.',
@@ -203,7 +209,8 @@ const L={
    road:'Route des étoiles',roadSub:'Chaque ★ te fait avancer. Les looks atteints sont à toi pour toujours.',roadNext:'Prochain look à ★ {0} — encore {1} ★',roadAll:'Tu es au bout de la route des étoiles\u00a0!',
    roadBtn:'Route des étoiles, {0} étoiles sur {1}',roadNew:'nouveau look',close:'OK',wearing:'Porté',tapWear:'Touche pour le porter',need:'★ {0}',
    newLook:'Nouveau look\u00a0: {0}\u00a0!',sheetNext:'Route des étoiles\u00a0: prochain look dans {0} ★',sheetAll:'Route des étoiles\u00a0: tous les looks obtenus',
-   plain:'Normal',bow:'Nœud',leaf:'Pousse',party:'Chapeau de fête',flower:'Fleur',prop:'Casquette à hélice',crown:'Couronne',gold:'Gelée dorée',
+   plain:'Normal',bow:'Nœud',leaf:'Pousse',party:'Chapeau de fête',flower:'Fleur',prop:'Casquette à hélice',crown:'Couronne',gold:'Gelée dorée',rainbow:'Gelée arc-en-ciel',
+   finT:'Tu as réussi !',finS:'{0} îles, {1} salles, {2} étoiles : tout est à toi !',finTx:'Merci d’avoir joué avec les gelées !',finGo:'Continuer à jouer',finAgain:'Revoir la fin',
    set:'Réglages',bkTitle:'Code de sauvegarde',bkWhy:'Ta progression est enregistrée seulement dans ce navigateur, et il peut l’effacer. Garde un code de sauvegarde en lieu sûr, par exemple dans une note ou un message à toi-même. Refais-en un quand tu as joué plus.',bkWhyApp:'Ta progression est enregistrée sur cet appareil. Si l’appli est supprimée ou l’appareil perdu, elle peut disparaître. Garde un code de sauvegarde en lieu sûr, par exemple dans une note ou un message à toi-même. Refais-en un quand tu as joué plus.',
    bkCopy:'Copier mon code de sauvegarde',bkRestore:'Récupérer ma progression avec un code',bkPaste:'Colle ton code de sauvegarde ici',bkCheck:'Vérifier le code',bkBack:'Retour',
    bkCopied:'Copié\u00a0! Colle-le dans une note ou un message à toi-même.',bkManual:'Impossible de copier tout seul. Le code ci-dessous est sélectionné\u00a0: appuie longuement dessus, ou fais Ctrl+C (⌘C sur Mac), pour le copier.',
@@ -230,7 +237,8 @@ const L={
    road:'Camino de estrellas',roadSub:'Cada ★ te hace avanzar. Los estilos que alcances son tuyos para siempre.',roadNext:'Próximo estilo en ★ {0}: faltan {1} ★',roadAll:'¡Llegaste al final del camino de estrellas!',
    roadBtn:'Camino de estrellas, {0} de {1} estrellas',roadNew:'estilo nuevo',close:'Listo',wearing:'Puesto',tapWear:'Toca para ponértelo',need:'★ {0}',
    newLook:'¡Estilo nuevo: {0}!',sheetNext:'Camino de estrellas: próximo estilo en {0} ★',sheetAll:'Camino de estrellas: tienes todos los estilos',
-   plain:'Normal',bow:'Lazo',leaf:'Brote',party:'Gorro de fiesta',flower:'Flor',prop:'Gorra con hélice',crown:'Corona',gold:'Gelatina dorada',
+   plain:'Normal',bow:'Lazo',leaf:'Brote',party:'Gorro de fiesta',flower:'Flor',prop:'Gorra con hélice',crown:'Corona',gold:'Gelatina dorada',rainbow:'Gelatina arcoíris',
+   finT:'¡Lo lograste!',finS:'{0} islas, {1} salas y {2} estrellas: ¡todo es tuyo!',finTx:'¡Gracias por jugar con las gelatinas!',finGo:'Seguir jugando',finAgain:'Ver el final',
    set:'Ajustes',bkTitle:'Código de respaldo',bkWhy:'Tu progreso solo se guarda en este navegador, y el navegador puede borrarlo. Guarda un código de respaldo en un lugar seguro, como una nota o un mensaje para ti. Haz uno nuevo cuando hayas jugado más.',bkWhyApp:'Tu progreso se guarda en este dispositivo. Si se borra la app o se pierde el dispositivo, puede desaparecer. Guarda un código de respaldo en un lugar seguro, como una nota o un mensaje para ti. Haz uno nuevo cuando hayas jugado más.',
    bkCopy:'Copiar mi código de respaldo',bkRestore:'Recuperar el progreso con un código',bkPaste:'Pega aquí tu código de respaldo',bkCheck:'Comprobar el código',bkBack:'Volver',
    bkCopied:'¡Copiado! Pégalo en una nota o en un mensaje para ti.',bkManual:'No se pudo copiar solo. El código de abajo está seleccionado: mantenlo pulsado o pulsa Ctrl+C (⌘C en Mac) para copiarlo.',
@@ -257,7 +265,8 @@ const L={
    road:'Strada delle stelle',roadSub:'Ogni ★ ti fa avanzare. I look che raggiungi restano tuoi per sempre.',roadNext:'Prossimo look a ★ {0}: ancora {1} ★',roadAll:'Hai raggiunto la fine della strada delle stelle!',
    roadBtn:'Strada delle stelle, {0} stelle su {1}',roadNew:'nuovo look',close:'OK',wearing:'Indossato',tapWear:'Tocca per indossarlo',need:'★ {0}',
    newLook:'Nuovo look: {0}!',sheetNext:'Strada delle stelle: prossimo look tra {0} ★',sheetAll:'Strada delle stelle: tutti i look ottenuti',
-   plain:'Normale',bow:'Fiocco',leaf:'Germoglio',party:'Cappello da festa',flower:'Fiore',prop:'Berretto a elica',crown:'Corona',gold:'Gelatina d’oro',
+   plain:'Normale',bow:'Fiocco',leaf:'Germoglio',party:'Cappello da festa',flower:'Fiore',prop:'Berretto a elica',crown:'Corona',gold:'Gelatina d’oro',rainbow:'Gelatina arcobaleno',
+   finT:'Ce l’hai fatta!',finS:'{0} isole, {1} stanze, {2} stelle: tutto tuo!',finTx:'Grazie per aver giocato con le gelatine!',finGo:'Continua a giocare',finAgain:'Rivedi il finale',
    set:'Impostazioni',bkTitle:'Codice di backup',bkWhy:'I tuoi progressi sono salvati solo in questo browser, che può cancellarli. Tieni un codice di backup in un posto sicuro, come una nota o un messaggio per te. Creane uno nuovo dopo aver giocato ancora.',bkWhyApp:'I tuoi progressi sono salvati su questo dispositivo. Se l’app viene rimossa o il dispositivo si perde, possono sparire. Tieni un codice di backup in un posto sicuro, come una nota o un messaggio per te. Creane uno nuovo dopo aver giocato ancora.',
    bkCopy:'Copia il mio codice di backup',bkRestore:'Recupera i progressi da un codice',bkPaste:'Incolla qui il tuo codice di backup',bkCheck:'Controlla il codice',bkBack:'Indietro',
    bkCopied:'Copiato! Incollalo in una nota o in un messaggio per te.',bkManual:'Non è stato possibile copiarlo da solo. Il codice qui sotto è selezionato: tienilo premuto o premi Ctrl+C (⌘C su Mac) per copiarlo.',
@@ -284,7 +293,8 @@ const L={
    road:'Caminho das estrelas',roadSub:'Cada ★ faz você avançar. Os visuais que você alcançar são seus para sempre.',roadNext:'Próximo visual em ★ {0}: faltam {1} ★',roadAll:'Você chegou ao fim do caminho das estrelas!',
    roadBtn:'Caminho das estrelas, {0} de {1} estrelas',roadNew:'visual novo',close:'OK',wearing:'Usando',tapWear:'Toque para usar',need:'★ {0}',
    newLook:'Visual novo: {0}!',sheetNext:'Caminho das estrelas: próximo visual em {0} ★',sheetAll:'Caminho das estrelas: todos os visuais',
-   plain:'Normal',bow:'Laço',leaf:'Broto',party:'Chapéu de festa',flower:'Flor',prop:'Boné de hélice',crown:'Coroa',gold:'Gelatina dourada',
+   plain:'Normal',bow:'Laço',leaf:'Broto',party:'Chapéu de festa',flower:'Flor',prop:'Boné de hélice',crown:'Coroa',gold:'Gelatina dourada',rainbow:'Gelatina arco-íris',
+   finT:'Você conseguiu!',finS:'{0} ilhas, {1} salas, {2} estrelas: tudo seu!',finTx:'Valeu por brincar com as gelatinas!',finGo:'Continuar jogando',finAgain:'Ver o final',
    set:'Configurações',bkTitle:'Código de backup',bkWhy:'Seu progresso fica salvo só neste navegador, e o navegador pode apagá-lo. Guarde um código de backup num lugar seguro, como uma nota ou uma mensagem para você. Faça um novo depois de jogar mais.',bkWhyApp:'Seu progresso fica salvo neste aparelho. Se o app for removido ou o aparelho for perdido, ele pode sumir. Guarde um código de backup num lugar seguro, como uma nota ou uma mensagem para você. Faça um novo depois de jogar mais.',
    bkCopy:'Copiar meu código de backup',bkRestore:'Recuperar o progresso com um código',bkPaste:'Cole seu código de backup aqui',bkCheck:'Verificar o código',bkBack:'Voltar',
    bkCopied:'Copiado! Cole numa nota ou numa mensagem para você.',bkManual:'Não deu para copiar sozinho. O código abaixo está selecionado: toque e segure nele, ou aperte Ctrl+C (⌘C no Mac), para copiar.',
@@ -311,7 +321,8 @@ const L={
    road:'Звёздная дорога',roadSub:'Каждая ★ продвигает тебя вперёд. Полученные наряды остаются у тебя навсегда.',roadNext:'Следующий наряд на ★ {0} — ещё {1} ★',roadAll:'Звёздная дорога пройдена до конца!',
    roadBtn:'Звёздная дорога, звёзд: {0} из {1}',roadNew:'новый наряд',close:'Готово',wearing:'Надето',tapWear:'Нажми, чтобы надеть',need:'★ {0}',
    newLook:'Новый наряд: {0}!',sheetNext:'Звёздная дорога: до наряда ещё {0} ★',sheetAll:'Звёздная дорога: все наряды получены',
-   plain:'Обычный',bow:'Бантик',leaf:'Росток',party:'Колпак',flower:'Цветок',prop:'Вертушка',crown:'Корона',gold:'Золотое желе',
+   plain:'Обычный',bow:'Бантик',leaf:'Росток',party:'Колпак',flower:'Цветок',prop:'Вертушка',crown:'Корона',gold:'Золотое желе',rainbow:'Радужное желе',
+   finT:'Всё пройдено!',finS:'Острова: {0}, комнаты: {1}, звёзды: {2}. Всё твоё!',finTx:'Спасибо, что играешь с желе!',finGo:'Играть дальше',finAgain:'Смотреть финал',
    set:'Настройки',bkTitle:'Код сохранения',bkWhy:'Прогресс хранится только в этом браузере, и браузер может его стереть. Сохрани код в надёжном месте — например, в заметке или в сообщении себе. Поиграв ещё, сделай новый код.',bkWhyApp:'Прогресс хранится на этом устройстве. Если удалить приложение или потерять устройство, он может пропасть. Сохрани код в надёжном месте — например, в заметке или в сообщении себе. Поиграв ещё, сделай новый код.',
    bkCopy:'Скопировать мой код',bkRestore:'Вернуть прогресс по коду',bkPaste:'Вставь сюда свой код',bkCheck:'Проверить код',bkBack:'Назад',
    bkCopied:'Скопировано! Вставь его в заметку или в сообщение себе.',bkManual:'Не получилось скопировать само. Код ниже выделен: нажми и подержи его или нажми Ctrl+C (⌘C на Mac), чтобы скопировать.',
@@ -339,7 +350,8 @@ const T=(k,...a)=>(L[LANG][k]||L.en[k]||k).replace(/\{(\d)\}/g,(m,i)=>a[i]);
 const HKEY='jfgame.hub';   // 正式版自己的存檔位置（試玩版③～⑤是 jellyislands.*，不搬：試玩紀錄不帶進正式版）
 const isObj=o=>o&&typeof o==='object'&&!Array.isArray(o);
 // 星星路：固定的里程碑，一開始就全部看得到（不是抽獎、不用錢、不會過期）；走到就永遠是你的
-const LOOKS=[['bow',5],['leaf',12],['party',20],['flower',30],['prop',42],['crown',56],['gold',72]],NEED=Object.fromEntries(LOOKS);
+//   0.28.0：最後一個（彩虹果凍）＝全部的星星，跟結尾一起給。以後加島、總星數變了，這個 180 要跟著改（islands 第 50 節比對 totalMax）
+const LOOKS=[['bow',5],['leaf',12],['party',20],['flower',30],['prop',42],['crown',56],['gold',72],['rainbow',180]],NEED=Object.fromEntries(LOOKS);
 // 0.15.0 存檔備份碼：把群島紀錄的字變成紀錄的步驟包成 parseH（開機、救回進度之後、備份碼確認畫面算「碼裡開了幾座島」都用同一套）。步驟跟 0.14.0 開機那幾行一樣
 function parseH(raw){let H;try{H=JSON.parse(raw)}catch(e){}
 if(!H||H.v!==1||!Array.isArray(H.pick)||typeof H.cleared!=='object'||!H.cleared)H={v:1,at:'fling',opened:0,pick:[],hops:0,cleared:{},mapN:ORDER.length,g:1};
@@ -481,6 +493,7 @@ function camSnap(){free=false;kbdFocus=null;camV=0;camY=hop?camY:camFor(at);setD
 // 每幀：拖曳中＝跟著手指（在事件裡就改了）；跳島中＝跟英雄同一條緩動曲線移到目的地；放手後的慣性；其他時候慢慢回到「英雄所在的島」
 //   開新島之類的慶祝：那座島不在畫面裡就先移過去給孩子看，慶祝完再回英雄那裡
 function camStep(dt){
+  if(fin){const mx=Math.min(camMax,Math.max(0,Math.max(...MAP.map(k=>POS[k].y))+IR*1.5-VH));camY+=(Math.max(0,Math.min(mx,finCam()-VH/2))-camY)*(1-Math.exp(-dt*7));setDomCam();return;}   // 結尾：跟著帶頭的果凍；沒有卡片擋著，捲到看得見最下面那座島就好（不然下半部是一片空海）
   if(drag&&drag.on)return;
   if(hop){const u=Math.min(1,hop.t/HOP_T),e=u<0.5?2*u*u:1-Math.pow(-2*u+2,2)/2;camY=clampC(hop.c0+(camFor(hop.to)-hop.c0)*e);}   // clamp：跳到一半轉向，範圍可能變小
   else if(free){if(camV){camY=clampC(camY+camV*dt);camV*=Math.exp(-dt*4);if(Math.abs(camV)<15||camY<=0||camY>=camMax)camV=0;}}
@@ -513,7 +526,7 @@ function texts(){
   langUI();
   $('bMap').setAttribute('aria-label',T('map'));$('bRestart').setAttribute('aria-label',T('restart'));
   sndUI();
-  $('rTitle').textContent=T('road');$('rSub').textContent=T('roadSub');$('rClose').textContent=T('close');if(roadOpen())road();
+  $('rTitle').textContent=T('road');$('rSub').textContent=T('roadSub');$('rClose').textContent=T('close');$('rFin').textContent=T('finAgain');if(roadOpen())road();
   $('bSet').setAttribute('aria-label',T('set'));kRender();   // 0.15.0 齒輪＋設定面板（開著就跟著換語言）
   document.title=T('title');$('tVer').textContent='v'+BUILD;
   for(const k of ORDER)IS[k].setLang(LANG);
@@ -615,8 +628,9 @@ function road(){
 function openRoad(){
   if(flow!=='map'||panel())return;cele=null;   // 打開面板：慶祝字收掉（不要疊在面板後面、也不要關掉面板才接著播）
   for(const [k] of LOOKS)if(H.got[k])H.seen[k]=1;saveH();
-  if(started[at])IS[at].AU.sfx('ui');$('road').classList.remove('hide');road();hudMap();$('rClose').focus({preventScroll:true});
+  if(started[at])IS[at].AU.sfx('ui');$('road').classList.remove('hide');$('rFin').classList.toggle('hide',!H.fin);road();hudMap();$('rClose').focus({preventScroll:true});
 }
+$('rFin').onclick=()=>{if(!roadOpen()||!H.fin)return;$('road').classList.add('hide');finStart(true);};
 function closeRoad(){if(!roadOpen())return;$('road').classList.add('hide');if(started[at])IS[at].AU.sfx('ui');$('bRoad').focus({preventScroll:true});}
 // ---- 設定（地圖頂端的齒輪，0.15.0）：面板裡現在只有「存檔備份碼」——複製我的備份碼、用備份碼救回進度 ----
 //   為什麼：網頁版的進度只存在 localStorage，瀏覽器可能清掉（GOO BLASTER 的 itch.io 玩家回報過，CLAUDE.md 第 5 節）。讓家長把進度變成一段字存起來，之後貼回來救回。
@@ -736,6 +750,7 @@ function openSet(){
   $('kCopy').focus({preventScroll:true});
 }
 function closeSet(quiet){if(!setOpen())return;kTok++;kRead=null;$('set').classList.add('hide');for(const id of ['hud','isles','card'])$(id).inert=false;
+  if(!quiet&&flow==='map'&&finDue()){showMap();return;}   // 0.28.0：剛用備份碼救回一份全破、還沒看過結尾的紀錄 → 關掉面板才播
   if(!quiet){if(started[at])IS[at].AU.sfx('ui');$('bSet').focus({preventScroll:true});}}
 // 複製：先用 navigator.clipboard；沒有（舊瀏覽器、不安全的網址）就用選取＋execCommand('copy')；都不行（被拒絕、iframe 不准、1.5 秒沒回應）→ 文字框裡的碼選好，請人自己複製
 function copyCode(){
@@ -762,7 +777,7 @@ function sheetNote(){const n=total(),got=award(n),nx=LOOKS.find(([,need])=>n<nee
     const c=v.getContext('2d');c.setTransform(d,0,0,d,0,0);if(a.kind==='hat')hero(c,24,29,15,0,0,0.3,a.arg,0.4);else island(c,a.id,24,24,19);
     const t=document.createElement('span');if(a.kind==='hat')t.textContent=T('newLook',T(a.arg));else{const b=document.createElement('b');b.textContent=T(a.id);t.append(T('opened'),document.createElement('br'),b);}
     e.append(v,t);return e;}));
-  $('sRoad').textContent=nx?T('sheetNext',nx[1]-n):T('sheetAll');}
+  $('sRoad').textContent=nx?T('sheetNext',nx[1]-n):T('sheetAll');return finDue();}   // 0.28.0：回傳「這就是最後一顆星」→ 引擎把按鈕寫成「完成」
 // 前一座過了 4 間 → 開島（每座只一次）、走到新造型 → 直接戴上。回傳這次給了什麼
 function award(n){const got=[];
   for(const id of ORDER)if(locked(id)&&opens(id,H,wonN,n)){H.unlocked[id]=1;H.nw[id]=1;got.push({kind:'open',id});}
@@ -820,7 +835,8 @@ function showMap(clear){   // clear：剛全破的島
   flow='map';cur=null;preT=0;setBody('map','sea');   // preT：0.16.1 閒置先建引擎，從回到地圖這一刻重新算
   $('isles').classList.remove('hide');$('card').classList.remove('hide');$('sheet').classList.add('hide');failHide();
   // 地圖上只慶祝一件事：全破 > 新的島 > 新造型。新的島通常在過關面板上已經說過；這裡只剩「面板還沒看到就回地圖」和舊紀錄多了新島（mapN）兩種
-  news.push(...award(total()));const one=clear?{kind:'clear',id:clear}:news.find(a=>a.kind==='open')||news[news.length-1];news=[];cele=null;if(one)celebrate(one.kind==='hat'?at:one.id,one.kind,one.arg);
+  news.push(...award(total()));if(finDue()&&!panel()){finStart();return;}   // 0.28.0：全部的星星都拿到了 → 結尾（只自動播一次；播完再回到這裡）
+  const one=clear?{kind:'clear',id:clear}:news.find(a=>a.kind==='open')||news[news.length-1];news=[];cele=null;if(one)celebrate(one.kind==='hat'?at:one.id,one.kind,one.arg);
   if(H.nw[at]){delete H.nw[at];saveH();}   // 英雄已經站在這座島上：不用再叫他去看
   if(H.mapN!==ORDER.length||!H.g){H.mapN=ORDER.length;H.g=1;saveH();}   // 0.9.0：記下這份紀錄看過幾座島（之後新加的島才補慶祝）；0.25.0：g＝已經換成新的開島規則（舊規則開著的上面都記進 unlocked 了）
   pills();hudMap();card();gearRow();camSnap();   // 打開地圖：英雄所在的島放在可視區中間（0.8.0）；0.15.0 齒輪放哪一排（可能動到可視區）
@@ -888,7 +904,7 @@ $('kPriv').onclick=()=>{kTok++;kGo('priv');$('set').querySelector('.box').scroll
 $('kCode').addEventListener('click',kSelAll);$('kCode').addEventListener('focus',kSelAll);
 $('kYes').onclick=confirmRestore;$('kNo').onclick=cancelRestore;
 $('bRestart').onclick=()=>{if(flow==='isle')IS[cur].restart();};
-$('bNext').onclick=()=>{if(flow==='isle')IS[cur].next();};
+$('bNext').onclick=()=>{if(flow!=='isle')return;if(finDue()&&!$('sheet').classList.contains('hide')){IS[cur].AU.sfx('ui');islandDone(cur);}else IS[cur].next();};   // 0.28.0：最後一顆星常常是回頭補三星補到的（中間的房間）→ 直接去看結尾，不用先玩下一間
 $('bAgain').onclick=()=>{if(flow==='isle')IS[cur].again();};
 $('fAgain').onclick=()=>{if(flow==='isle')IS[cur].restart();};$('fMap').onclick=toMap;
 $('bSnd').onclick=openSnd;$('vClose').onclick=()=>closeSnd();$('snd').onclick=e=>{if(e.target===$('snd'))closeSnd();};
@@ -908,6 +924,7 @@ function goBack(){   // true＝遊戲裡還有東西可以退（已經退了）�
   if(roadOpen())closeRoad();else if(langOpen())closeLang();else if(sndOpen())closeSnd();
   else if(setOpen()){if(kStep==='ask')cancelRestore();else if(kStep==='paste'||kStep==='priv')$('kBack').onclick();else closeSet();}
   else if(flow==='isle')toMap();
+  else if(flow==='fin')finTap();   // 結尾：遊行中＝跳到最後的派對；派對＝回地圖
   else if(flow!=='hop'&&!soon)return false;
   backAt=t;return true;
 }
@@ -1090,9 +1107,13 @@ function buildStatic(){builds++;
 const SPOT={fling:[0,-0.12],loop:[-0.56,-0.24],wind:[-0.46,-0.2],door:[0,-0.15],cookie:[-0.08,-0.24],drift:[-0.42,-0.3],pipe:[-0.3,-0.3],mirror:[-0.42,-0.3],film:[-0.44,-0.34],buddy:[-0.46,-0.3]};   // 英雄站的位置：避開島上的裝飾
 function heroAt(id){return {x:POS[id].x+IR*SPOT[id][0],y:POS[id].y+IR*SPOT[id][1]};}
 // ---- 造型：帽子畫在頭頂（跟著臉、不跟著身體變形）；金色果凍換身體的顏色。彈彈島上的果凍也用這一套 ----
-const BODY={'':['#9ff5e8','#3fd6c2','#22b3a0','#0d5c56'],gold:['#fff7c9','#ffd23f','#e9a800','#7a5200']};
+const BODY={'':['#9ff5e8','#3fd6c2','#22b3a0','#0d5c56'],gold:['#fff7c9','#ffd23f','#e9a800','#7a5200'],rainbow:['#fff','#ff9ad5','#8f7bff','#5a3a8c']};
+const RB=['#ff6f7d','#ffb347','#ffe45c','#7fe08a','#5cc6ff','#b58cff'];   // 彩虹果凍（0.28.0）：六條色帶斜著走。ang＝身體轉了幾度（房間裡的果凍會轉），反著轉回來，色帶才不會跟著跳
+function paint(c,r,ang,look,B){let g;B=B||BODY[look]||BODY[''];
+  if(look==='rainbow'){const a=0.9-(ang||0),x=Math.cos(a)*r,y=Math.sin(a)*r;g=c.createLinearGradient(-x,-y,x,y);RB.forEach((k,i)=>g.addColorStop(i/(RB.length-1),k));}
+  else{g=c.createRadialGradient(-r*0.35,-r*0.4,r*0.1,0,0,r);g.addColorStop(0,B[0]);g.addColorStop(0.55,B[1]);g.addColorStop(1,B[2]);}return g;}
 function drawHat(c,k,x,top,r,t){   // top＝頭頂的 y
-  if(!k||k==='gold'){if(k==='gold'){c.fillStyle='#fff59d';c.strokeStyle='#c98a00';c.lineWidth=Math.max(1,r*0.05);for(const [ox,oy,ph] of [[0.78,0.2,0],[-0.82,0.55,2.1]]){const s=r*0.16*(0.6+0.4*Math.abs(Math.sin(t*2.2+ph))),px=x+r*ox,py=top+r*oy;
+  if(!k||k==='gold'||k==='rainbow'){if(k){c.fillStyle=k==='gold'?'#fff59d':'#fff';c.strokeStyle=k==='gold'?'#c98a00':'#7a5ac0';c.lineWidth=Math.max(1,r*0.05);for(const [ox,oy,ph] of [[0.78,0.2,0],[-0.82,0.55,2.1]]){const s=r*0.16*(0.6+0.4*Math.abs(Math.sin(t*2.2+ph))),px=x+r*ox,py=top+r*oy;
       c.beginPath();c.moveTo(px,py-s);c.lineTo(px+s*0.3,py-s*0.3);c.lineTo(px+s,py);c.lineTo(px+s*0.3,py+s*0.3);c.lineTo(px,py+s);c.lineTo(px-s*0.3,py+s*0.3);c.lineTo(px-s,py);c.lineTo(px-s*0.3,py-s*0.3);c.closePath();c.fill();c.stroke();}}return;}
   const lw=Math.max(1,r*0.07);c.lineWidth=lw;c.lineJoin='round';
   if(k==='bow'){const s=r*0.3;c.save();c.translate(x+r*0.42,top+r*0.24);c.rotate(0.35);c.fillStyle='#ff6fa8';c.strokeStyle='#a3245c';
@@ -1117,13 +1138,12 @@ function drawHat(c,k,x,top,r,t){   // top＝頭頂的 y
     c.lineTo(x,b-h);c.lineTo(x+w*0.5,b-h*0.25);c.lineTo(x+w,b-h*0.6);c.lineTo(x+w,b);c.closePath();c.fill();c.stroke();
     c.fillStyle='#ff4f7a';c.beginPath();c.arc(x,b-h*0.32,r*0.08,0,7);c.fill();c.fillStyle='#4fc3f7';for(const d of [-1,1]){c.beginPath();c.arc(x+d*w*0.62,b-h*0.2,r*0.055,0,7);c.fill();}}
 }
-window.JILOOK={get hat(){return H.hat},body:()=>BODY[H.hat==='gold'?'gold':''],drawHat};
-function hero(c,x,y,r,sq,lx,ly,look,t){
-  const B=BODY[look==='gold'?'gold':''];
+window.JILOOK={get hat(){return H.hat},body:()=>BODY[H.hat]||BODY[''],paint:(c,r,ang)=>paint(c,r,ang,H.hat),drawHat};
+function hero(c,x,y,r,sq,lx,ly,look,t,body){   // body：結尾裡的朋友用自己的顏色
+  const B=body||BODY[look]||BODY[''];
   c.fillStyle='rgba(20,60,60,.22)';c.beginPath();c.ellipse(x,y+r*0.95,r*0.9,r*0.28,0,0,7);c.fill();
   c.save();c.translate(x,y);c.scale(1+sq,1-sq);
-  const g=c.createRadialGradient(-r*0.35,-r*0.4,r*0.1,0,0,r);g.addColorStop(0,B[0]);g.addColorStop(0.55,B[1]);g.addColorStop(1,B[2]);
-  c.fillStyle=g;c.beginPath();c.arc(0,0,r,0,7);c.fill();c.strokeStyle=B[3];c.lineWidth=Math.max(1.6,r*0.1);c.stroke();c.restore();
+  c.fillStyle=paint(c,r,0,look,body);c.beginPath();c.arc(0,0,r,0,7);c.fill();c.strokeStyle=B[3];c.lineWidth=Math.max(1.6,r*0.1);c.stroke();c.restore();
   c.fillStyle='rgba(255,255,255,.75)';c.beginPath();c.ellipse(x-r*0.38,y-r*0.45,r*0.22,r*0.13,-0.6,0,7);c.fill();
   for(const s of [-1,1]){const ex=x+s*r*0.32+lx*r*0.15,ey=y-r*0.08+ly*r*0.15;
     c.fillStyle='#fff';c.beginPath();c.ellipse(ex,ey,r*0.2,r*0.24,0,0,7);c.fill();
@@ -1133,27 +1153,32 @@ function hero(c,x,y,r,sq,lx,ly,look,t){
   drawHat(c,look,x,y-r*(1-sq),r,t||0);
 }
 const HOP_T=0.75;let celeDraw=null,hudB=56;
+function drawParts(dt){
+  for(const q of parts){q.life-=dt;q.vy+=420*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=0.985;}parts=parts.filter(q=>q.life>0);
+  for(const q of parts){cx.globalAlpha=Math.min(1,q.life/q.max*1.5);cx.fillStyle=q.col;cx.save();cx.translate(q.x,q.y);cx.rotate(q.spin+q.life*8);cx.fillRect(-q.r,-q.r*0.6,q.r*2,q.r*1.2);cx.restore();}cx.globalAlpha=1;
+}
 function drawMap(t,dt){
   if(hop)hop.t+=dt;camStep(dt);   // 先算鏡頭（跳島時鏡頭跟英雄用同一個進度），再畫
   const key=cv.width+'x'+cv.height+':'+IR+':'+camMax+':'+MAP.map(k=>(H.cleared[k]?1:0)+''+(locked(k)?1:0)).join('')+MAP.join();if(key!==staticKey){buildStatic();staticKey=key;}
   const cr=Math.round(camR*DPR);cx.setTransform(1,0,0,1,0,0);
   warmGPU();
+  if(fin&&fin.party&&finKey&&finKey===finBgKey()){cx.drawImage(finBg,0,0);finDraw(t,dt,Math.max(12,Math.min(30,IR*0.26)),true);return;}   // 結尾的派對：背景不會動 → 貼一張就好
   if(camMax>0){cx.drawImage(bgc,0,0);cx.drawImage(stc,0,cr,cv.width,cv.height,0,0,cv.width,cv.height);}else cx.drawImage(stc,0,0);
   cx.setTransform(DPR,0,0,DPR,0,-cr);   // 以下用世界座標畫（跟著捲）
   for(const id of MAP){const p=POS[id];if(p.y-camR>VH+IR*1.5||p.y-camR<-IR*1.5)continue;   // 岸邊一圈慢慢擴散的浪花；英雄所在的島多一圈亮光（畫面外的島不畫）
     for(let k=0;k<2;k++){const u=((t*0.35+k*0.5+(id==='loop'?0.25:0))%1);cx.strokeStyle=`rgba(255,255,255,${0.35*(1-u)})`;cx.lineWidth=2;
       cx.beginPath();cx.ellipse(p.x,p.y+IR*0.04,IR*(1.12+0.22*u),IR*(1.12+0.22*u)*0.86,0,0,7);cx.stroke();}
     
-    if(id===at&&flow!=='hop'){cx.strokeStyle=`rgba(255,226,90,${0.55+0.35*Math.sin(t*3)})`;cx.lineWidth=4;cx.beginPath();cx.ellipse(p.x,p.y+IR*0.04,IR*1.08,IR*0.93,0,0,7);cx.stroke();}}
+    if(id===at&&flow==='map'){cx.strokeStyle=`rgba(255,226,90,${0.55+0.35*Math.sin(t*3)})`;cx.lineWidth=4;cx.beginPath();cx.ellipse(p.x,p.y+IR*0.04,IR*1.08,IR*0.93,0,0,7);cx.stroke();}}
   const r=Math.max(12,Math.min(30,IR*0.26));
+  if(fin){finDraw(t,dt,r);return;}
   if(hop){const u=Math.min(1,hop.t/HOP_T),A=heroAt(hop.from),B=heroAt(hop.to),e=u<0.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
     const x=A.x+(B.x-A.x)*e,y=A.y+(B.y-A.y)*e-Math.sin(Math.PI*u)*Math.max(IR*1.2,Math.hypot(B.x-A.x,B.y-A.y)*0.35);
     const sq=u<0.12?0.25*(u/0.12):u>0.88?-0.25*((u-0.88)/0.12):-0.12;
     hero(cx,x,y,r,sq,Math.sign(B.x-A.x),u<0.5?-1:1,H.hat,t);
     if(u>=1){hop=null;flow='map';busy(false);bump=1;IS[at].AU.sfx(loopy(at)?'touch':'stick',{spd:500});}
   }else{const p=heroAt(at);bump=Math.max(0,bump-dt*3);hero(cx,p.x,p.y-Math.abs(Math.sin(bump*Math.PI))*IR*0.18,r,Math.sin(t*3)*0.04-bump*0.1,0,0.3,H.hat,t);}
-  for(const q of parts){q.life-=dt;q.vy+=420*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=0.985;}parts=parts.filter(q=>q.life>0);
-  for(const q of parts){cx.globalAlpha=Math.min(1,q.life/q.max*1.5);cx.fillStyle=q.col;cx.save();cx.translate(q.x,q.y);cx.rotate(q.spin+q.life*8);cx.fillRect(-q.r,-q.r*0.6,q.r*2,q.r*1.2);cx.restore();}cx.globalAlpha=1;
+  drawParts(dt);
   cx.setTransform(DPR,0,0,DPR,0,0);   // 慶祝字用畫面座標（夾在畫面裡）
   if(cele){cele.t+=dt;const p=POS[cele.id],k=Math.min(1,cele.t/0.3),f=cele.t>2.2?1-(cele.t-2.2)/0.5:1;
     if(f<=0)cele=null;
@@ -1162,6 +1187,75 @@ function drawMap(t,dt){
       const tw=cx.measureText(txt).width/2+8,x=Math.max(tw,Math.min(VW-tw,p.x)),y=Math.max(hudB+fs*0.7,celeSpot(cele,fs,tw,x)+(1-k)*10-camR);celeDraw={txt,fs,left:x-tw+8,right:x+tw-8,top:y-fs*0.6};/* y 不小於 hudB：不鑽到頂端按鈕底下 */cx.globalAlpha=1;celeFx(txt,fs,x,y,f);}}
   if(!cele)celeFx(null);
 }
+// ---- 結尾（0.28.0，負責人 12/25：「已經獲得了所有的星星，但是好像沒有過關的結尾」）----
+//   全部的星星都拿到、回到地圖的那一刻自動播一次（H.fin 記著看過了；舊紀錄已經全破的，下次打開地圖也會播）。之後在星星路面板按「再看一次結尾」。
+//   A 遊行：英雄從現在的島跳回第一座，再沿著石頭路一座一座跳到最後一座；每到一座，那座島的果凍加入隊伍（戴著一路拿到的造型）
+//   B 集合：大家跳上海中央升起來的彩虹舞台  C 派對：面板滑上來，大家一直跳，直到按「繼續玩」
+//   點一下（或返回鍵、Enter）＝直接到派對。系統設了「減少動態效果」＝一開始就是派對。整段只有畫布，不另外載入任何東西
+const finDue=()=>!H.fin&&total()>=totalMax();
+const FIN={rest:0.5,far:1,hop:0.44,gap:0.1,lag:0.13,wait:0.7,gather:0.95,skip:0.6};
+const mix=(h,to,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*(1-k)+to*k).toString(16).padStart(2,'0')).join(''),bodyFrom=h=>[mix(h,255,0.55),h,mix(h,0,0.14),mix(h,0,0.58)];
+const PAL=['#ff8fc0','#3fd6a0','#62c4ff','#ff9a3d','#f2c14a','#7f8df6','#86d95a','#d79be0','#cfdc3c','#ff7a6b'].map(bodyFrom),PHAT=['bow','leaf','party','flower','prop','crown','','','',''];
+let fin=null;
+const clamp01=v=>Math.max(0,Math.min(1,v)),ease=u=>u<0.5?2*u*u:1-Math.pow(-2*u+2,2)/2,backOut=u=>1+2.2*Math.pow(u-1,3)+1.2*Math.pow(u-1,2);
+function finStart(again){
+  const tell=!again&&(!H.seen.rainbow||news.some(a=>a.arg==='rainbow'));   // 過關面板剛說過「新造型：彩虹果凍」就不再說一次（0.23.0 的規矩）；舊紀錄、沒看到面板的才在這裡說
+  flow='fin';cele=null;news=[];parts=[];hop=null;drag=null;bump=0;
+  if(!again){H.got.rainbow=H.seen.rainbow=1;H.hat='rainbow';delete H.nw[at];saveH();}
+  const seq=at===ORDER[0]?ORDER.slice():[at,...ORDER],seg=[],land=[];let t=FIN.rest;
+  if(seq.length===ORDER.length)land.push(0.15);   // 英雄本來就在第一座島
+  for(let i=1;i<seq.length;i++){const d=i===1&&seq.length>ORDER.length?FIN.far:FIN.hop;seg.push({a:seq[i-1],b:seq[i],t,d});t+=d;land.push(t);t+=FIN.gap;}
+  finKey='';fin={T:0,seg,land,n:0,tp:t+FIN.wait,party:false,fire:0};
+  document.body.classList.add('fin');for(const id of ['isles','card'])$(id).classList.add('hide');
+  $('nT').textContent=T('finT');$('nS').textContent=T('finS',ORDER.length,ORDER.reduce((a,k)=>a+IS[k].rooms,0),totalMax());$('nTx').textContent=T('finTx');$('nGo').textContent=T('finGo');
+  $('nLook').textContent=tell?T('newLook',T('rainbow')):'';$('nGo').disabled=true;$('fin').className='wait';
+  if(started[at]){IS[at].AU.sfx('ui');IS[at].AU.mood('play');}
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)finParty();
+}
+// 隊伍在時間 s 的位置（世界座標）
+function finAt(s){const S=fin.seg;let g=S[0];if(!g||s<=g.t){const p=heroAt(g?g.a:ORDER[0]);return {x:p.x,y:p.y,sq:0,dx:0};}
+  for(const q of S)if(s>=q.t)g=q;
+  const u=(s-g.t)/g.d,A=heroAt(g.a),B=heroAt(g.b);if(u>=1){const k=clamp01((s-g.t-g.d)/0.16);return {x:B.x,y:B.y,sq:0.22*(1-k),dx:0};}
+  const e=ease(u);return {x:A.x+(B.x-A.x)*e,y:A.y+(B.y-A.y)*e-Math.sin(Math.PI*u)*Math.max(IR*0.8,Math.hypot(B.x-A.x,B.y-A.y)*0.3),sq:-0.12,dx:Math.sign(B.x-A.x)};}
+const finCam=()=>{const S=fin.seg,s=Math.min(fin.T,fin.tp);let g=S[0];for(const q of S)if(s>=q.t)g=q;const e=ease(clamp01((s-g.t)/g.d));return heroAt(g.a).y*(1-e)+heroAt(g.b).y*e;};   // 看著腳下的路，不跟著跳起來的弧線上下晃
+// 舞台放哪裡：面板以外的地方（直向在上面、橫向在左邊）
+function finStage(){const q=$('fin'),w=wide?VW-q.offsetWidth:VW,h=wide?VH:VH-q.offsetHeight,S=Math.min(w*0.42,h*0.37);return {x:w/2,y:h*0.52+S*0.08,S,w,h};}
+function finParty(){if(!fin||fin.party)return;fin.party=true;fin.n=ORDER.length;fin.T=Math.max(fin.T,fin.tp+FIN.gather);H.fin=1;saveH();cheer();
+  $('fin').className='';setTimeout(()=>{if(fin&&fin.party){$('nGo').disabled=false;$('nGo').focus({preventScroll:true});}},450);}   // 手指還在點＝不會一跳出來就按掉
+function finEnd(){if(!fin||!fin.party)return;fin=null;parts=[];finKey='';finBg.width=finBg.height=0;if(started[at])IS[at].AU.sfx('ui');document.body.classList.remove('fin');$('fin').className='hide';showMap();}
+function finTap(){if(!fin)return;if(fin.party){if(!$('nGo').disabled)finEnd();}else if(fin.T>FIN.skip){fin.T=fin.tp+FIN.gather;fin.n=ORDER.length;finParty();}}
+function finBoom(x,y,n){for(let k=0;k<n&&parts.length<220;k++){const a=-Math.PI/2+(Math.random()-0.5)*2.6,v=120+Math.random()*240;
+  parts.push({x,y:y+camR,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1.5,max:1.5,col:RB[k%6],r:3+Math.random()*3,spin:Math.random()*6});}}
+// 派對的背景（變暗的地圖＋光芒＋彩虹＋舞台）只畫一次、存成一張圖：每格重畫整個畫面，平板大小只剩 16 格（CPU 放慢 4 倍）。轉螢幕、換大小＝重畫；結尾關掉就還記憶體
+const finBg=document.createElement('canvas');let finKey='';
+const finBgKey=()=>{const s=finStage();return [cv.width,cv.height,staticKey,s.w,s.h].join();};
+function finDraw(t,dt,r,ready){
+  const F=fin;F.T+=dt;const T0=F.T,A=started[at]&&IS[at].AU;
+  while(F.n<F.land.length&&T0>=F.land[F.n]){const p=heroAt(ORDER[F.n]);finBoom(p.x,p.y-camR-r,16);if(A){if(loopy(at))A.sfx('catch',{n:1+F.n%4,left:1});else A.sfx('star',{n:1+F.n%3});}F.n++;}
+  const g=clamp01((T0-F.tp)/FIN.gather);if(g>=1&&!F.party)finParty();
+  cx.setTransform(DPR,0,0,DPR,0,0);const st=finStage(),{x:X,y:Y,S}=st;
+  if(T0>F.tp&&!ready){const k=clamp01((T0-F.tp)/0.6),b=Math.max(0,backOut(k));
+    cx.fillStyle=`rgba(8,26,66,${0.55*k})`;cx.fillRect(0,0,VW,VH);
+    cx.save();cx.translate(X,Y);cx.fillStyle=`rgba(255,240,170,${0.1*k})`;const L=Math.hypot(VW,VH);for(let i=0;i<9;i++){const a=t*0.12+i*Math.PI*2/9;cx.beginPath();cx.moveTo(0,0);cx.lineTo(Math.cos(a)*L,Math.sin(a)*L);cx.lineTo(Math.cos(a+0.34)*L,Math.sin(a+0.34)*L);cx.closePath();cx.fill();}cx.restore();
+    const w=S*0.085;cx.lineWidth=w+0.6;for(let i=0;i<6;i++){cx.strokeStyle=RB[i];cx.beginPath();cx.arc(X,Y-S*0.05,S*1.16-i*w,Math.PI,Math.PI*(1+ease(g)));cx.stroke();}
+    cx.fillStyle='#fff';for(const [d,k2] of [[-1,clamp01(g*4)],[1,clamp01(g*4-3)]])for(const [ox,oy,q] of [[-0.17,0.02,0.13],[0,-0.05,0.17],[0.17,0.03,0.12]]){cx.beginPath();cx.arc(X+d*S*0.95+ox*S*k2,Y-S*0.02+oy*S*k2,q*S*k2,0,7);cx.fill();}   // 彩虹兩端的雲
+    cx.fillStyle='rgba(8,40,70,.35)';blob(cx,X,Y+S*0.24,S*1.07*b,0.02,Math.PI);cx.fill();cx.fillStyle='#ffe3bc';blob(cx,X,Y+S*0.14,S*1.04*b,0.02,Math.PI);cx.fill();cx.strokeStyle='#d9a46a';cx.lineWidth=Math.max(2,S*0.02);cx.stroke();
+    cx.fillStyle='#ffd0e5';blob(cx,X,Y+S*0.1,S*0.92*b,0.02,Math.PI);cx.fill();cx.strokeStyle='#d77aa6';cx.stroke();
+    if(F.party){finBg.width=cv.width;finBg.height=cv.height;finBg.getContext('2d').drawImage(cv,0,0);finKey=finBgKey();}}
+  // 大家：遊行時照隊伍，集合時跳到舞台上的位置。先畫後排
+  const N=ORDER.length,W=[];
+  for(let j=-1;j<N;j++){if(j>=F.n)break;const s=j<0?T0:Math.max(F.land[j],T0-FIN.lag*(j+1)),p=finAt(Math.min(s,F.tp+1)),pop=j<0?1:clamp01((T0-F.land[j])/0.22),
+      e=ease(clamp01((T0-F.tp-(j+1)*0.025)/0.65)),a=j<0?0:Math.PI*2*(j+0.5)/N-Math.PI/2,tx=j<0?X:X+Math.cos(a)*S*0.76,ty=(j<0?Y+S*0.12:Y+S*0.14+Math.sin(a)*S*0.54),R=j<0?S*0.24:S*0.135;
+    const dance=F.party?Math.abs(Math.sin(t*3.4+(j<0?0:j*0.63))):0,q={j,x:p.x+(tx-p.x)*e,y:(p.y-camR)+(ty-p.y+camR)*e-Math.sin(Math.PI*e)*S*0.5-dance*R*0.55,r:(r*(j<0?1:0.86)+(R-r*(j<0?1:0.86))*e)*backOut(pop),sq:e>0?(F.party?0.05*(0.5-dance):-0.05):p.sq,dx:e>0?0:p.dx,z:e>0?ty:-j};W.push(q);}
+  W.sort((a,b)=>a.z-b.z);
+  for(const q of W)if(q.r>0.5&&q.y>-60&&q.y<VH+60)hero(cx,q.x,q.y,q.r,q.sq,q.dx||Math.sin(t*1.7+q.j)*0.5,0.1,q.j<0?H.hat:PHAT[q.j],t+q.j,q.j<0?null:PAL[q.j]);
+  if(F.party&&(F.fire-=dt)<=0){F.fire=0.55;finBoom(st.w*(0.12+Math.random()*0.76),st.h*(0.12+Math.random()*0.3),18);}
+  cx.setTransform(DPR,0,0,DPR,0,-Math.round(camR*DPR));drawParts(dt);cx.setTransform(DPR,0,0,DPR,0,0);celeFx(null);
+}
+addEventListener('pointerdown',e=>{if(fin&&!fin.party&&!(e.button>0)){finTap();e.preventDefault();}},true);
+addEventListener('keydown',e=>{if(fin&&(e.key==='Escape'||!fin.party&&(e.key==='Enter'||e.key===' '))){finTap();e.preventDefault();}},true);
+$('nGo').onclick=finEnd;
+
 // 慶祝字放哪裡（0.9.2）：世界座標，照順序試「島的上方（原本的位置）→ 島的上半部 →（英雄在這座島上時）英雄腳下、自己的名牌上面 → 島的下半部」，挑第一個不壓到任何一座島的名牌、
 // 也不蓋到英雄的；都不行就用原本的位置（字在 #fx 上，照樣看得到）。每個慶祝算一次，螢幕或英雄位置變了才重算。
 function celeSpot(c,fs,tw,x){
@@ -1223,6 +1317,7 @@ window.JI={
   audio:()=>Object.fromEntries(ORDER.map(k=>[k,{started:started[k],held:IS[k].AU.held,state:IS[k].AU.stats()?IS[k].AU.stats().state:null}])),
   enter:(id,i)=>{if(flow==='title'){H.opened++;saveH();}if(flow==='hop'){hop=null;flow='map';busy(false);}if(flow==='map'||flow==='title'||flow==='isle')enter(id,i,false);},
   islandDone,toMap,goBack,hopTo,sheetNote,fail,failHide,openRoad,closeRoad,get hat(){return H.hat},get road(){return roadOpen()},
+  get fin(){return fin&&{T:fin.T,n:fin.n,tp:fin.tp,party:fin.party,land:fin.land.slice(),parts:parts.length,stage:finStage()}},finale:()=>{if(flow==='map'&&!panel())finStart(true);},finTap,   // 0.28.0 結尾
   looks:()=>LOOKS.map(([k,n])=>({k,n,got:!!H.got[k],seen:!!H.seen[k]})),
   // 0.15.0 存檔備份碼（測試用）：make＝現在的碼（跟按「複製」拿到的同一個）；read＝讀一段字（不寫進任何東西）；progress＝碼裡／現在的 ★ 與開島數
   backup:{make:()=>makeCode(),read:t=>{const r=readCode(t);return r.ok?{ok:true,b:r.b,keys:Object.keys(r.m).sort(),m:r.m,progress:progressOf(r.m)}:r;},now:()=>nowProgress(),

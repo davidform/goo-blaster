@@ -351,8 +351,8 @@ function showWin(){
   $('sTitle').textContent=T('win');$('bAgain').textContent=T('again');
   [...$('sStars').children].forEach((e,i)=>e.classList.toggle('on',i<stars));
   $('sInfo').textContent=loops===1?T('loop1'):T('loops',loops);
-  if(window.JI&&JI.sheetNote)JI.sheetNote();
-  $('bNext').textContent=ri<SETS[isle].length-1?T('next'):T('last');
+  const end=!!(window.JI&&JI.sheetNote&&JI.sheetNote());
+  $('bNext').textContent=ri<SETS[isle].length-1&&!end?T('next'):T('last');
   $('sheet').classList.remove('hide');$('bNext').focus({preventScroll:true});
 }
 function notes(id){

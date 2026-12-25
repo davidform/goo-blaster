@@ -92,7 +92,7 @@ body.hud2 #hud #bSet{position:absolute;top:calc(env(safe-area-inset-top) + 59px)
 #bRoad .dot{position:absolute;right:-5px;top:-5px;width:16px;height:16px;border-radius:50%;background:#ff4f7a;border:2px solid #fff;display:none;box-sizing:border-box}
 #bRoad.new .dot{display:block}
 body.map #hInfo{visibility:hidden}
-@media (max-width:340px){#hud button#bRoad{padding:0 9px;font-size:15px}#bRoad svg{display:none}#rLooks{grid-template-columns:repeat(3,minmax(0,1fr))!important}}   /* 窄螢幕：星星路按鈕只留星數；造型磚排三欄（英文長名字不會被切）*/
+@media (max-width:340px){#hud button#bRoad{padding:0 9px;font-size:15px}#bRoad svg{display:none}}   /* 窄螢幕：星星路按鈕只留星數 */
 
 /* ---- 標題 ---- */
 .ov{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;
@@ -166,6 +166,18 @@ body.wide #card{left:auto;top:calc(env(safe-area-inset-top) + 56px);width:min(46
 @keyframes jfPop{from{transform:scale(.4);opacity:0}}@media (prefers-reduced-motion:reduce){#sNew>div{animation:none}}
 @media (max-height:400px){#sheet{gap:5px;padding-top:8px}#sNew canvas{width:36px;height:36px}}
 #sRoad{font-size:14px;font-weight:800;color:#ffe066;text-align:center}#sRoad:empty{display:none}
+/* ---- 結尾（0.28.0）：直向在下面、橫向在右邊。wait＝還在遊行（先量高度、不顯示）---- */
+body.fin #hud{display:none}
+#fin{position:fixed;left:0;right:0;bottom:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;box-sizing:border-box;max-height:60%;overflow:auto;
+  padding:16px 16px calc(env(safe-area-inset-bottom) + 18px);color:#fff;text-align:center;background:linear-gradient(var(--sh1),var(--sh2));border-top:3px solid #ffffff40;border-radius:22px 22px 0 0;animation:jfUp .3s ease-out}
+#fin.wait{visibility:hidden;animation:none}
+#fin h2{margin:0;font-size:clamp(28px,9vw,40px);line-height:1.15;font-weight:900;font-style:italic;color:#ffe066;-webkit-text-stroke:3px var(--stk);paint-order:stroke fill;text-wrap:balance}
+#fin p{margin:0;font-size:16px;line-height:1.4;max-width:26em;color:var(--txt);text-wrap:balance}#fin #nS{font-size:18px;font-weight:800;color:#fff}
+#fin #nLook{font-weight:900;color:#4a2a00;background:#ffd84d linear-gradient(#fff3b0,#ffd84d);border:3px solid #7a4a00;border-radius:16px;padding:4px 16px}#nLook:empty{display:none}
+#fin button{flex:none}
+body.wide #fin{left:auto;top:0;width:min(46vw,440px);max-height:none;border-radius:22px 0 0 22px;border-top:0;border-left:3px solid #ffffff40}
+@media (max-height:400px){#fin{gap:6px;padding-top:8px;padding-bottom:8px}#fin h2{font-size:26px}#fin p{font-size:14px}#fin #nS{font-size:15px}}
+@media (prefers-reduced-motion:reduce){#fin{animation:none}}
 /* ---- 星星路：總星數的進度條（每個造型一個里程碑點）＋造型磚；還沒走到的灰灰的、看得到要幾顆星 ---- */
 #road{position:fixed;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:rgba(8,28,48,.62);
   padding:calc(env(safe-area-inset-top) + 10px) 10px calc(env(safe-area-inset-bottom) + 10px);box-sizing:border-box}
@@ -178,7 +190,7 @@ body.wide #card{left:auto;top:calc(env(safe-area-inset-top) + 56px);width:min(46
 #rBar>b{position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#2c4a68;border:2px solid #fff;box-sizing:border-box}
 #rBar>b.on{background:#ffd23f;border-color:#8a5500}
 #rNext{margin:0;font-size:15px;font-weight:800;color:#ffe066;text-align:center}
-#rLooks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%}
+#rLooks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}   /* 0.28.0：九格＝3×3 */
 #rLooks button{min-height:96px;min-width:0;padding:4px 2px 6px;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:12px;line-height:1.15}
 #rLooks canvas{position:static;inset:auto;width:56px;height:56px;flex:none}   /* 全域的 canvas 規則是鋪滿畫面的遊戲畫布，這裡要蓋掉 */
 #rLooks small{font-size:11px;color:#8a5500;font-weight:900}
@@ -186,8 +198,8 @@ body.wide #card{left:auto;top:calc(env(safe-area-inset-top) + 56px);width:min(46
 #rLooks button.lk{background:var(--off);box-shadow:inset 0 2px var(--offi),0 2px var(--sh);color:var(--soff)}
 #rLooks button.lk canvas{filter:grayscale(1);opacity:.4}#rLooks button.lk small{color:var(--soff)}
 #rLooks button.on{border-color:#7a4a00;background:#fff3b0;box-shadow:inset 0 2px #fff,0 3px #8a5500}
-#rClose{flex:none}
-body.wide #road .box{width:min(780px,100%)}body.wide #rLooks{grid-template-columns:repeat(8,minmax(0,1fr))}
+#road .row{flex:none;display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center}#rFin{font-size:15px;padding:0 14px;min-height:52px}
+body.wide #road .box{width:min(780px,100%)}body.wide #rLooks{grid-template-columns:repeat(9,minmax(0,1fr))}
 /* ---- 設定面板（0.15.0，齒輪打開；樣子跟星星路面板同一套）：存檔備份碼。太矮就整個面板捲動 ---- */
 #set{position:fixed;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:rgba(8,28,48,.62);
   padding:calc(env(safe-area-inset-top) + 10px) 10px calc(env(safe-area-inset-bottom) + 10px);box-sizing:border-box}
@@ -294,6 +306,14 @@ body.wide #lgm .box{width:min(640px,100%)}body.wide #lgList{grid-template-column
   <p id="fInfo"></p>
   <div class="row"><button id="fMap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14"/><path d="M15 6v14"/></svg><span id="fMapT"></span></button><button id="fAgain" class="primary big"></button></div>
 </div>
+<!-- 0.28.0 結尾：全部的星星都拿到（大家在畫布上跳舞，這裡是下面那塊面板）-->
+<div id="fin" class="hide" role="dialog" aria-labelledby="nT" aria-describedby="nS">
+  <h2 id="nT"></h2>
+  <p id="nS"></p>
+  <p id="nLook"></p>
+  <p id="nTx"></p>
+  <button id="nGo" class="primary big"></button>
+</div>
 <div id="road" class="hide" role="dialog" aria-modal="true" aria-labelledby="rTitle">
   <div class="box">
     <h2 id="rTitle"></h2>
@@ -301,7 +321,7 @@ body.wide #lgm .box{width:min(640px,100%)}body.wide #lgList{grid-template-column
     <div id="rBar"><i></i></div>
     <p id="rNext"></p>
     <div id="rLooks"></div>
-    <button id="rClose" class="primary big"></button>
+    <div class="row"><button id="rFin"></button><button id="rClose" class="primary big"></button></div>
   </div>
 </div>
 <!-- 0.15.0 設定（地圖頂端的齒輪）：存檔備份碼＋隱私（0.20.0，data-step=priv：只有一頁文字和「返回」）。步驟（data-step）：main 兩顆按鈕 → copy 碼在文字框裡 → paste 貼碼 → ask 確認 → done -->

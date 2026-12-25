@@ -282,7 +282,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
   }
 
   // 2) 全新紀錄，三座彈系島 18 間全部用求解器路線三星通關（每座最後一間「完成」回地圖）：
-  //    0.7.0 餅乾島（第 5 座）六間也照路線三星 → 全破＋皇冠（★56）＋金色果凍（★72，星星路最後一個）
+  //    0.7.0 餅乾島（第 5 座）六間也照路線三星 → 全破＋皇冠（★56）＋金色果凍（★72；0.28.0 起最後一個是 ★180 的彩虹果凍，第 50 節）
   //    造型一走到就戴上；過關面板有「離下一個造型還差幾顆」
   {
     const p=await open(b,{width:412,height:915},'?lang=zh-Hant',{seed:{'jfgame.hub':JSON.stringify({v:1,at:'fling',opened:0,pick:[],hops:0,cleared:{},unlocked:{wind:1,pipe:1,film:1},mapN:10,g:1})}});   // 0.25.0：這一節只玩彈系的六座島，要走得到就先開風車／糖管／果凍膜島；其他島照規則（前一座過 4 間）在路上開
@@ -298,7 +298,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
         await poll(p,([i,key])=>JF.room===i&&JF.key===key&&JF.state.mode==='stuck',[i,key]);
         const won=await route(p,key);total+=3;
         const s=await p.evaluate(()=>({got:JF.state.got,on:document.querySelectorAll('#sStars i.on').length,road:document.getElementById('sRoad').textContent,hud:document.getElementById('hRoom').textContent,hat:JI.hat}));const nw=await gotNew(p);
-        const nx=[5,12,20,30,42,56,72].find(n=>n>total);const opens=i===3?[ISLES[ISLES.indexOf(id)+1]]:[],looks=LK.filter(([,n])=>n<=total&&n>total-3).map(([k])=>k);for(const k of opens)freshW.add(k);if(looks.length)hat0=looks[looks.length-1];
+        const nx=[5,12,20,30,42,56,72,180].find(n=>n>total);const opens=i===3?[ISLES[ISLES.indexOf(id)+1]]:[],looks=LK.filter(([,n])=>n<=total&&n>total-3).map(([k])=>k);for(const k of opens)freshW.add(k);if(looks.length)hat0=looks[looks.length-1];
         const wNew=[...opens.map(k=>Z.opened+':'+Z[k]),...looks.map(k=>Z.newLook.replace('{0}',Z[k]))].join('|');
         const road=nx?'星星路：再 '+(nx-total)+' 顆 ★ 就有新造型':'星星路：造型全拿到了';   // 0.10.0：糖管島在 ★72 之後，星星路已經走完
         ok(won&&s.got===7&&s.on===3&&s.road===road&&nw===wNew&&s.hat===hat0&&s.hud===`第 ${i+1}/6 間`,`${id} room ${i+1} (${key}): 3-star route; new island / new look said and given right on the clear sheet`,JSON.stringify({...s,nw,wNew}));
@@ -580,8 +580,8 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
     await p.click('#rLooks button[data-look=crown]');const h1=await p.evaluate(()=>JI.hat);
     await p.evaluate(()=>JI.hopTo('loop'));const at=await p.evaluate(()=>JI.at);   // 面板開著：地圖不動
     await p.keyboard.press('Escape');const closed=await poll(p,()=>!JI.road);
-    ok(r0.rn==='★ 0/180'&&!r0.nw&&r0.hat===''&&pan.n===8&&pan.lk===7&&pan.on==='plain'&&pan.next==='下一個造型在 ★ 5，還差 5 顆'&&pan.marks===7&&pan.min>=44&&pan.inV
-      &&pan.need==='戴著|★ 5|★ 12|★ 20|★ 30|★ 42|★ 56|★ 72'&&h1===''&&at==='fling'&&closed,'star road: every look and its ★ visible from the start; locked looks cannot be worn',JSON.stringify({r0,pan,h1,at}));
+    ok(r0.rn==='★ 0/180'&&!r0.nw&&r0.hat===''&&pan.n===9&&pan.lk===8&&pan.on==='plain'&&pan.next==='下一個造型在 ★ 5，還差 5 顆'&&pan.marks===8&&pan.min>=44&&pan.inV
+      &&pan.need==='戴著|★ 5|★ 12|★ 20|★ 30|★ 42|★ 56|★ 72|★ 180'&&h1===''&&at==='fling'&&closed,'star road: every look and its ★ visible from the start; locked looks cannot be worn',JSON.stringify({r0,pan,h1,at}));
     await p.context().close();
   }
   {
@@ -599,7 +599,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
     await p.click('#rLooks button[data-look=leaf]');const r2=await p.evaluate(()=>({hat:JI.hat,on:[...document.querySelectorAll('#rLooks button.on')].map(e=>e.dataset.look).join(),small:document.querySelector('#rLooks button[data-look=leaf] small').textContent}));
     await p.screenshot({path:`${OUT}/road-wear-leaf.png`});
     await p.click('#rClose');await poll(p,()=>!JI.road);await p.waitForTimeout(150);const a3=await still(p,L);
-    ok(r0.nw&&!r0.cele&&r0.looks==='bow,leaf'&&r0.hat===''&&r0.label.includes('有新造型')&&!r1.nw&&r1.seen==='bow,leaf'&&r1.lk===5&&r1.next==='下一個造型在 ★ 20，還差 8 顆'&&r2.hat==='leaf'&&r2.on==='leaf'&&r2.small==='戴著',
+    ok(r0.nw&&!r0.cele&&r0.looks==='bow,leaf'&&r0.hat===''&&r0.label.includes('有新造型')&&!r1.nw&&r1.seen==='bow,leaf'&&r1.lk===6&&r1.next==='下一個造型在 ★ 20，還差 8 顆'&&r2.hat==='leaf'&&r2.on==='leaf'&&r2.small==='戴著',
       'looks already reached in an old save: badge, no celebration; opening the road clears it; tap to wear',JSON.stringify({r0,r1,r2}));
     // 兩個方向都量、取大的（0.8.0）：diff(沒戴, 戴) 只數「帽子內部、離帽子邊 3 列以上」的像素（被容忍範圍侵蝕），帽子一小就掉很多——
     //   0.8.0 五座島改成左右交錯、島 69 → 62（英雄半徑 17.9 → 16.1），這個方向從 81～84 掉到 49～56（離門檻 60 太近、平行跑會紅）；
@@ -3706,7 +3706,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
     const J1=JSON.stringify,CJK=/[\u3000-\u9fff\uff00-\uffef]/;
     const onlyJF=o=>Object.fromEntries(Object.keys(o).filter(k=>k.startsWith('jfgame.')&&k!=='jfgame.lang').sort().map(k=>[k,o[k]]));
     // 寫死的存檔（「已經安頓好」＝遊戲開機、打開地圖不會再改它：開島、造型、全破旗子、mapN 都跟星星數一致）
-    const LKS=[['bow',5],['leaf',12],['party',20],['flower',30],['prop',42],['crown',56],['gold',72]];
+    const LKS=[['bow',5],['leaf',12],['party',20],['flower',30],['prop',42],['crown',56],['gold',72],['rainbow',180]];
     const FR=(v,i)=>({tries:2+i,wins:v?1:0,best:v,fewest:v?2+i%3:0,replays:i%2,pops:i%3}),LR=(v,i)=>({tries:1+i,wins:v?1:0,best:v,fewest:v?1+i%2:0,replays:0,loops:3+i,empty:i%2,snip:0,spike:i%3?0:1,big:0});
     const MKS=(best,o)=>{o=o||{};const S={},tot=Object.values(best).flat().reduce((a,v)=>a+v,0),leg={v:3,plays:7,sec:321.5,rooms:{},input:{screen:12,jelly:3,key:1},visits:{fling:4}};
       for(const id of ['fling','wind','door','cookie'])SETS[id].forEach((k,i)=>{leg.rooms[k]=FR((best[id]||[])[i]||0,i);});S['jfgame.fling']=J1(leg);
@@ -3714,7 +3714,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       for(const id of ['loop','drift','mirror','buddy'])if(best[id])S['jfgame.'+id]=J1({v:1,plays:3,sec:90.25,rooms:[0,1,2,3,4,5].map(i=>LR(best[id][i]||0,i)),input:{touch:5,mouse:2,pen:0}});
       const unlocked={},got={},cleared={},wn=id=>(best[id]||[]).filter(v=>v>0).length;ISLES.forEach((id,i)=>{if(i&&(wn(ISLES[i-1])>=4||wn(id)))unlocked[id]=1;});for(const [k,n] of LKS)if(tot>=n)got[k]=1;
       for(const id in best)if(best[id].length===6&&best[id].every(v=>v>0))cleared[id]=1;
-      S['jfgame.hub']=J1({v:1,at:o.at||'fling',opened:3,pick:['fling'],hops:5,cleared,mapN:10,g:1,unlocked,seen:{...got},got,hat:o.hat||''});
+      S['jfgame.hub']=J1({v:1,at:o.at||'fling',opened:3,pick:['fling'],hops:5,cleared,mapN:10,g:1,unlocked,seen:{...got},got,hat:o.hat||'',...(tot>=180?{fin:1}:{})});   // 0.28.0：全破的紀錄＝已經看過結尾（結尾自己在第 50 節測）
       return Object.assign(S,o.extra||{});};
     const all3=()=>Object.fromEntries(ISLES.map(id=>[id,[3,3,3,3,3,3]]));
     // S1＝要備份的進度（★44、開 4 座島、站在圈圈島、戴派對帽，外加一個以後的島可能會有的 jfgame.future：中文、emoji、引號、換行、逗號都有）
@@ -4117,9 +4117,9 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       for(const id of ['fling','wind','door','cookie'])SETS[id].forEach(k=>{leg.rooms[k]=FR(3);});S['jfgame.fling']=J1(leg);
       for(const id of ['pipe','film']){const r={};SETS[id].forEach(k=>{r[k]=FR(3);});S['jfgame.'+id]=J1({v:3,plays:2,sec:60,rooms:r,input:{screen:4,jelly:0,key:0},visits:{[id]:2}});}
       for(const id of ['loop','drift','mirror','buddy'])S['jfgame.'+id]=J1({v:1,plays:3,sec:90.25,rooms:[0,1,2,3,4,5].map(()=>LR(3)),input:{touch:5,mouse:2,pen:0}});
-      const all={};for(const id of ['wind','door','cookie','drift','pipe','mirror','film','buddy'])all[id]=1;const got={};for(const k of ['bow','leaf','party','flower','prop','crown','gold'])got[k]=1;
+      const all={};for(const id of ['wind','door','cookie','drift','pipe','mirror','film','buddy'])all[id]=1;const got={};for(const k of ['bow','leaf','party','flower','prop','crown','gold','rainbow'])got[k]=1;
       const cl={};for(const id of ISLES)cl[id]=1;
-      S['jfgame.hub']=J1({v:1,at:'buddy',opened:3,pick:['fling'],hops:5,cleared:cl,mapN:10,unlocked:all,seen:{...got},got,hat:'gold'});return S;})();
+      S['jfgame.hub']=J1({v:1,at:'buddy',opened:3,pick:['fling'],hops:5,cleared:cl,mapN:10,unlocked:all,seen:{...got},got,hat:'gold',fin:1});return S;})();
     // 畫布上畫過的字（fillText／strokeText 包一層記下來；不碰 localStorage）
     const CAP=`(()=>{const S=window.__ct=new Set();for(const P of [CanvasRenderingContext2D.prototype,typeof OffscreenCanvasRenderingContext2D!=='undefined'?OffscreenCanvasRenderingContext2D.prototype:null])if(P)for(const f of ['fillText','strokeText']){const o=P[f];P[f]=function(t,...a){try{S.add(String(t));}catch(e){}return o.call(this,t,...a);};}})()`;
     const NOCLIP41=`(()=>{const c={writeText:()=>Promise.reject(new Error('denied'))};try{Object.defineProperty(Navigator.prototype,'clipboard',{configurable:true,get:()=>c});}catch(e){}document.execCommand=()=>false;})()`;
@@ -4608,7 +4608,7 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       for(const id of ['pipe','film'])if(full(id))S['jfgame.'+id]=J({v:3,plays:2,sec:60,rooms:Object.fromEntries(SETS[id].map(k=>[k,FR(3)])),input:{screen:4,jelly:0,key:0},visits:{}});
       for(const id of ['loop','drift','mirror','buddy'])if(full(id))S['jfgame.'+id]=J({v:1,plays:3,sec:90,rooms:[0,1,2,3,4,5].map(()=>LR(3)),input:{touch:5,mouse:2,pen:0}});
       const all={};for(const id of open||ISLES.filter(i=>i!=='fling'))all[id]=1;const cl={};for(const id of ISLES)if(full(id))cl[id]=1;const got={};for(const k of ['bow','leaf','party','flower','prop','crown','gold'])got[k]=1;
-      S['jfgame.hub']=J({v:1,at,opened:9,pick:[],hops:9,mapN:10,g:1,cleared:cl,unlocked:all,got,seen:{...got},hat:'crown'});return S;};
+      S['jfgame.hub']=J({v:1,at,opened:9,pick:[],hops:9,mapN:10,g:1,cleared:cl,unlocked:all,got,seen:{...got},hat:'crown',fin:1});return S;};
     {
       const p=await open(b,{width:390,height:844},'',{seed:mk('fling',ISLES.filter(i=>i!=='fling'),['wind'])});await p.click('#bPlay');await toMapReady(p);
       const at=()=>p.evaluate(()=>({at:JI.at,flow:JI.flow,isl:document.getElementById('card').dataset.isl,go:document.getElementById('cGo').textContent}));
@@ -4709,6 +4709,106 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       ok(n===396&&!bad.length,'49d the locked card in 11 languages × 4 screens × 9 island names: the sentence and the button stay inside the card, nothing cut or overlapping',J({n,bad:bad.slice(0,8)}));}
   }
 
+  // 50) 結尾（jelly 0.28.0；負責人 12/25：「已經獲得了所有的星星，但是好像沒有過關的結尾」）
+  //     a. 真的打完第 60 間：過關面板說「新造型：彩虹果凍」→ 完成 → 遊行 10 座島 → 派對 → 繼續玩 → 地圖；面板說過的新造型不再說一次；重新整理不再播
+  //     b. 舊紀錄（全破、沒看過）：打開地圖就播，這時才說新造型；星星路多一顆「再看一次」，重看不改造型、不說新造型
+  //     c. 還差一顆星（59 間三星、1 間兩星）：不播、沒有重看鈕
+  //     d. 點一下跳過（剛開始 0.6 秒不算）、返回鍵一次退一層、播到一半關掉遊戲 → 下次重播、轉螢幕
+  //     e. 11 種語言 × 6 種螢幕：面板在畫面裡、按鈕 ≥44、字沒被切；舞台和彩虹不超出、不被面板蓋住
+  //     f. 畫面上真的有六色彩虹、十隻不同顏色的果凍；房間裡的彩虹果凍也是六色
+  //     g. 減少動態效果＝直接派對；用備份碼救回全破的紀錄＝關掉設定面板才播
+  {
+    const safe50=async(name,fn)=>{try{await fn();}catch(e){ok(false,name+' (threw)',String(e&&e.message||e).split('\n')[0].slice(0,240));}finally{for(const c of b.contexts())await c.close().catch(()=>{});}};
+    const J=o=>JSON.stringify(o),full=(best,hub)=>{const B=id=>(best||{})[id]||[3,3,3,3,3,3],FR=v=>({tries:3,wins:v?1:0,best:v,fewest:v?2:0,replays:0,pops:0}),LR=v=>({tries:3,wins:v?1:0,best:v,fewest:v?1:0,replays:0,loops:3,empty:0,snip:0,spike:0,big:0});
+      const S={},R={};for(const id of ['fling','wind','door','cookie'])SETS[id].forEach((k,i)=>{R[k]=FR(B(id)[i]);});S['jfgame.fling']=J({v:3,plays:7,sec:300,rooms:R,input:{screen:9,jelly:0,key:0},visits:{}});
+      for(const id of ['pipe','film'])S['jfgame.'+id]=J({v:3,plays:2,sec:60,rooms:Object.fromEntries(SETS[id].map((k,i)=>[k,FR(B(id)[i])])),input:{screen:4,jelly:0,key:0},visits:{}});
+      for(const id of ['loop','drift','mirror','buddy'])S['jfgame.'+id]=J({v:1,plays:3,sec:90,rooms:B(id).map(LR),input:{touch:5,mouse:2,pen:0}});
+      const all={},cl={},got={};for(const id of ISLES){if(id!=='fling')all[id]=1;if(B(id).every(v=>v))cl[id]=1;}for(const k of ['bow','leaf','party','flower','prop','crown','gold'])got[k]=1;
+      S['jfgame.hub']=J({v:1,at:'wind',opened:9,pick:['fling'],hops:9,mapN:10,g:1,cleared:cl,unlocked:all,got,seen:{...got},hat:'gold',...hub});return S;};
+    const F=q=>q.evaluate(()=>({flow:JI.flow,fin:JI.fin&&{n:JI.fin.n,party:JI.fin.party},seen:JI.stats().fin||0,hat:JI.hat,cele:JI.celeQ.length,panel:!document.getElementById('fin').classList.contains('hide')&&!document.getElementById('fin').classList.contains('wait'),
+      look:document.getElementById('nLook').textContent,go:document.getElementById('nGo').disabled,hud:getComputedStyle(document.getElementById('hud')).display,card:document.getElementById('card').classList.contains('hide'),isles:document.getElementById('isles').classList.contains('hide')}));
+    const party=q=>poll(q,()=>JI.fin&&JI.fin.party&&!document.getElementById('nGo').disabled,null,30000),skip=async q=>{await poll(q,()=>JI.fin&&JI.fin.T>0.65);await q.mouse.click(100,100);return party(q);};
+    await safe50('50a the real 60th room',async()=>{
+      const p=await open(b,{width:412,height:915},'',{seed:full({film:[3,3,3,3,3,0]},{at:'film'})});await p.click('#bPlay');await toMapReady(p);const f0=await F(p);
+      await p.click('#cGo');await poll(p,()=>JF.flow==='play'&&JF.key==='f6'&&JF.state.mode==='stuck');const won=await route(p,'f6');const nw=await gotNew(p);const sheet=await p.evaluate(()=>[JI.total(),JI.hat,document.getElementById('sRoad').textContent]);
+      await p.click('#bNext');await poll(p,()=>JI.flow==='fin');const cnt=()=>p.evaluate(()=>{const s=window.JFAUDIO.stats().counts;return [s.star||0,s.jar||0];}),c0=await cnt(),f1=await F(p);
+      const ns=await p.evaluate(()=>new Promise(r=>{const o=[],f=()=>{const F=JI.fin;if(!F)return r(o);if(!o.length||o[o.length-1][0]!==F.n)o.push([F.n,+(F.T-(F.n?F.land[F.n-1]:0)).toFixed(2)]);if(F.party)return r(o);requestAnimationFrame(f);};f();}));
+      const mid=await F(p);await party(p);const f2=await F(p),c1=await cnt(),txt=await p.evaluate(()=>[...document.querySelectorAll('#fin h2,#fin p,#fin button')].map(e=>e.textContent));await p.screenshot({path:`${OUT}/ending-party.png`});
+      await p.click('#nGo');await toMapReady(p);const f3=await F(p),go=await p.evaluate(()=>[document.getElementById('cGo').textContent,JI.at,JI.stats().cleared.film]);
+      await durable(p,'jfgame.hub',H=>H&&H.fin===1);await p.reload();await poll(p,()=>!!window.JI);await p.click('#bPlay');await toMapReady(p);await p.waitForTimeout(300);const f4=await F(p);
+      ok(!!f0&&f0.flow==='map'&&!f0.fin&&won&&nw==='New look: Rainbow jelly!'&&sheet[0]===180&&sheet[1]==='rainbow'&&sheet[2]==='Star Road: all looks reached'&&f1.flow==='fin'&&f1.hud==='none'&&f1.card&&f1.isles&&!f1.seen&&!f1.panel&&f1.cele===0
+        &&ns.map(x=>x[0]).join()==='0,1,2,3,4,5,6,7,8,9,10'&&mid.seen===1&&f2.panel&&f2.look===''&&txt[0]==='You did it!'&&txt[1].replace(/\u00a0/g,' ')==='10 islands, 60 rooms, 180 stars. All yours!'&&txt[4]==='Keep playing'&&c1[0]-c0[0]===10&&c1[1]-c0[1]===1
+        &&f3.flow==='map'&&!f3.fin&&!f3.panel&&f3.hud!=='none'&&!f3.card&&!f3.isles&&f3.cele===0&&go[0]==='Play again from room 1'&&go[1]==='film'&&go[2]===1&&f4.flow==='map'&&!f4.fin&&f4.seen===1&&p._errs.length===0&&p._reqs.length===0,
+        '50a really playing the 60th room: the clear sheet gives the rainbow jelly, Finish starts the ending (one note per island, 10 islands, one cheer), the look is not announced twice, Keep playing returns to the map, and it does not play again after a reload',J({f0,won,nw,sheet,f1,ns,mid,f2,txt,c0,c1,f3,go,f4,errs:p._errs}));});
+    await safe50('50b old full save',async()=>{
+      const p=await open(b,{width:390,height:844},'',{seed:full()});const t0=await p.evaluate(()=>JI.flow);await p.click('#bPlay');await skip(p);const f1=await F(p);await p.keyboard.press('Enter');await toMapReady(p);
+      await p.click('#bRoad');const rd=await p.evaluate(()=>{const g=document.getElementById('rFin').getBoundingClientRect();return {vis:g.width>0,h:g.height,txt:document.getElementById('rFin').textContent,lk:document.querySelectorAll('#rLooks button.lk').length,n:document.querySelectorAll('#rLooks button').length,nw:document.getElementById('bRoad').classList.contains('new')};});
+      await p.click('#rLooks button[data-look=crown]');await p.click('#rFin');await poll(p,()=>JI.flow==='fin');const f2=await F(p),road=await p.evaluate(()=>JI.road);await skip(p);const f3=await F(p);await p.keyboard.press('Escape');await toMapReady(p);const f4=await F(p);
+      const last=await p.evaluate(()=>{const l=JI.looks();return [l[l.length-1].k,l[l.length-1].n,document.getElementById('rN').textContent];});
+      ok(t0==='title'&&f1.look==='New look: Rainbow jelly!'&&f1.hat==='rainbow'&&f1.seen===1&&rd.vis&&rd.h>=44&&rd.txt==='Watch the ending'&&rd.lk===0&&rd.n===9&&!rd.nw&&f2.flow==='fin'&&!road&&f2.hat==='crown'&&f3.look===''&&f3.hat==='crown'&&f4.flow==='map'&&f4.hat==='crown'&&last[0]==='rainbow'&&last[2]==='★ '+last[1]+'/'+last[1]&&p._errs.length===0,
+        '50b a save that already had every star gets the ending when the map opens (this time it does announce the look); Star Road has "Watch the ending", which keeps the look you wear; the last look needs exactly every star',J({t0,f1,rd,f2,road,f3,f4,last,errs:p._errs}));});
+    await safe50('50c one star short',async()=>{const p=await open(b,{width:390,height:844},'',{seed:full({loop:[3,3,2,3,3,3]})});await p.click('#bPlay');await toMapReady(p);await p.waitForTimeout(400);const f=await F(p);await p.click('#bRoad');
+      const r=await p.evaluate(()=>[JI.total(),document.getElementById('rFin').offsetParent===null,document.getElementById('rNext').textContent,document.querySelectorAll('#rLooks button.lk').length]);
+      ok(f.flow==='map'&&!f.fin&&!f.seen&&r[0]===179&&r[1]&&r[2]==='Next look at ★ 180 — 1 more ★'&&r[3]===1&&p._errs.length===0,'50c 60 rooms done but 179 stars: no ending, no replay button, Star Road says one more star',J({f,r}));});
+    await safe50('50d skip, back, quit, rotate',async()=>{
+      const seed=full(),p=await open(b,{width:390,height:844},'',{seed});await p.click('#bPlay');await poll(p,()=>JI.flow==='fin');
+      const early=await p.evaluate(()=>{const T=JI.fin.T;JI.finTap();return [T,JI.fin.party];});await poll(p,()=>JI.fin.T>1.2);await durable(p,'jfgame.hub',H=>H&&H.hat==='rainbow'&&!H.fin);await p.reload();await poll(p,()=>!!window.JI);const s1=await p.evaluate(()=>JI.stats().fin||0);
+      await p.click('#bPlay');const again=!!await poll(p,()=>JI.flow==='fin'&&JI.fin.T>0.7);
+      const refuse=await p.evaluate(()=>{const at=JI.at;JI.hopTo('fling');JI.openRoad();JI.openSet();JI.openSnd();JI.openLang();JI.enter('fling',0);return [JI.at===at,JI.flow,JI.modal];});
+      const b1=await p.evaluate(()=>[JI.goBack(),JI.flow,JI.fin.party]),b2=await p.evaluate(()=>[JI.goBack(),JI.flow]);await party(p);   // 剛跳出來的 0.45 秒：按返回不算
+      const g=[];for(const [w,h] of [[844,390],[390,844]]){await p.setViewportSize({width:w,height:h});await poll(p,w=>innerWidth===w&&JI.layout.VW===w,w);await frames(p,3);g.push(await p.evaluate(()=>{const s=JI.fin.stage,f=document.getElementById('fin').getBoundingClientRect(),W=innerWidth>innerHeight*1.15;const c=document.getElementById('cv'),k=c.width/innerWidth;let red=0;for(const a of [1.3,1.4,1.5,1.6,1.7]){const d=c.getContext('2d').getImageData(Math.round((s.x+Math.cos(a*Math.PI)*s.S*1.16)*k),Math.round((s.y-s.S*0.05+Math.sin(a*Math.PI)*s.S*1.16)*k),1,1).data;if(Math.abs(d[0]-255)+Math.abs(d[1]-111)+Math.abs(d[2]-125)<24)red++;}
+          return [W?s.w<=f.left+1:s.h<=f.top+1,s.x-s.S*1.16>=-1,s.x+s.S*1.16<=s.w+1,s.S>60,red>=3];}).then(a=>a.every(Boolean)));}   // red：轉完以後彩虹真的畫在新的位置（派對的背景是存成一張圖的，要重畫）
+      const b3=await p.evaluate(()=>[JI.goBack(),JI.flow,JI.stats().fin]);const b4=await p.evaluate(()=>JI.goBack());await p.waitForTimeout(800);const b5=await p.evaluate(()=>JI.goBack());
+      ok(early[0]<0.6&&!early[1]&&s1===0&&again&&refuse[0]&&refuse[1]==='fin'&&!refuse[2]&&b1[0]&&b1[1]==='fin'&&b1[2]&&b2[0]&&b2[1]==='fin'&&g.every(Boolean)&&b3[0]&&b3[1]==='map'&&b3[2]===1&&b4===true&&b5===false&&p._errs.length===0,
+        '50d a tap in the first 0.6 s does nothing; quitting half-way plays it again next time; nothing else opens during it; Back goes parade → party → map → leave the app; rotating keeps the stage beside the panel and redraws the rainbow there',J({early,s1,again,refuse,b1,b2,g,b3,b4,b5,errs:p._errs}));});
+    await safe50('50e layout',async()=>{
+      let n=0;const bad=[],LL=['en','zh-Hant','zh-Hans','ja','ko','de','fr','es','it','pt-BR','ru'];let li=0;
+      await Promise.all([0,1,2].map(async()=>{while(li<LL.length){const l=LL[li++],p=await open(b,{width:280,height:653},'?lang='+l,{seed:full()});await p.click('#bPlay');await skip(p);
+        for(const [w,h] of [[280,653],[320,568],[412,915],[820,1180],[740,360],[915,412]]){await p.setViewportSize({width:w,height:h});await poll(p,w=>innerWidth===w&&JI.layout.VW===w,w);await frames(p,2);n++;
+          const r=await p.evaluate(()=>{const o=[],E=document.getElementById('fin'),f=E.getBoundingClientRect(),s=JI.fin.stage,W=innerWidth>innerHeight*1.15,txt=[...E.querySelectorAll('h2,p,button')].filter(e=>e.textContent);
+            if(txt.length!==5)o.push('texts '+txt.length);if(/\{\d\}|undefined/.test(E.textContent))o.push('hole '+E.textContent);
+            if(f.left<-1||f.right>innerWidth+1||f.top<-1||f.bottom>innerHeight+1||E.scrollHeight>E.clientHeight+1)o.push('panel '+[f.left,f.top,f.right,f.bottom,E.scrollHeight-E.clientHeight].map(Math.round));
+            for(const e of txt){const t=document.createRange();t.selectNodeContents(e);const q=t.getBoundingClientRect(),g=e.getBoundingClientRect();if(q.left<f.left+4||q.right>f.right-4||q.bottom>innerHeight||q.right>g.right+1||q.left<g.left-1)o.push((e.id)+' '+Math.round(q.width)+'/'+Math.round(g.width));}
+            const g=document.getElementById('nGo').getBoundingClientRect();if(g.height<44||g.bottom>innerHeight)o.push('button '+Math.round(g.height));
+            if(s.x-s.S*1.16<-1||s.x+s.S*1.16>s.w+1||s.y-s.S*1.21<-1||s.y+s.S*1.04>s.h+2||(W?s.w>f.left+1:s.h>f.top+1)||s.S*0.135<11)o.push('stage '+J2(s));return o;function J2(x){return JSON.stringify(x);}});
+          if(r.length)bad.push(l+' '+w+': '+r.join('; '));}
+        if(l==='de'||l==='zh-Hant'){await p.screenshot({path:`${OUT}/ending-${l}.png`});}
+        await p.setViewportSize({width:320,height:568});await p.keyboard.press('Escape');await toMapReady(p);
+        for(const [w,h] of [[280,653],[412,915],[740,360]]){await p.setViewportSize({width:w,height:h});await poll(p,w=>innerWidth===w,w);await p.evaluate(()=>{JI.closeRoad();JI.openRoad();});n++;
+          const r=await p.evaluate(()=>{const o=[],B=document.querySelector('#road .box'),x=B.getBoundingClientRect();if(B.scrollWidth>B.clientWidth+1)o.push('road wide');for(const i of ['rFin','rClose']){const e=document.getElementById(i);e.scrollIntoView({block:'nearest'});const g=e.getBoundingClientRect(),t=document.createRange();t.selectNodeContents(e);const q=t.getBoundingClientRect();
+            if(g.height<44||g.left<x.left||g.right>x.right||g.bottom>innerHeight||q.left<g.left+2||q.right>g.right-2)o.push(i+' '+Math.round(q.width)+'/'+Math.round(g.width));}
+            for(const e of document.querySelectorAll('#rLooks b'))if(e.scrollWidth>e.clientWidth+1)o.push('look '+e.textContent);return o;});
+          if(r.length)bad.push(l+' road '+w+': '+r.join('; '));}
+        if(p._errs.length)bad.push(l+' errs '+p._errs.join());await p.context().close();}}));
+      ok(n===99&&!bad.length,'50e 11 languages × 6 screens: the ending panel fits, no text is cut, the button is ≥44 and on screen, the stage and rainbow stay clear of the panel; 11 × 3: Star Road with its new button and 9 looks fits',J({n,bad:bad.slice(0,8)}));});
+    await safe50('50f pixels',async()=>{
+      const RB=[[255,111,125],[255,179,71],[255,228,92],[127,224,138],[92,198,255],[181,140,255]],near=(d,i,c,t)=>Math.abs(d[i]-c[0])<=t&&Math.abs(d[i+1]-c[1])<=t&&Math.abs(d[i+2]-c[2])<=t;
+      const p=await open(b,{width:412,height:915},'',{seed:full()});await p.click('#bPlay');await skip(p);await p.waitForTimeout(300);
+      const r=await p.evaluate(RB=>{const c=document.getElementById('cv'),x=c.getContext('2d'),s=JI.fin.stage,k=c.width/innerWidth,w=s.S*0.085,hit=RB.map(()=>0);
+        for(let i=0;i<6;i++)for(let a=1.2;a<1.8;a+=0.05){const R=s.S*1.16-i*w,d=x.getImageData(Math.round((s.x+Math.cos(a*Math.PI)*R)*k),Math.round((s.y-s.S*0.05+Math.sin(a*Math.PI)*R)*k),1,1).data;if(Math.abs(d[0]-RB[i][0])+Math.abs(d[1]-RB[i][1])+Math.abs(d[2]-RB[i][2])<24)hit[i]++;}
+        const PAL=['#ff8fc0','#3fd6a0','#62c4ff','#ff9a3d','#f2c14a','#7f8df6','#86d95a','#d79be0','#cfdc3c','#ff7a6b'].map(h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16))),q=x.getImageData(0,Math.round((s.y-s.S*0.7)*k),c.width,Math.round(s.S*1.6*k)).data,cnt=PAL.map(()=>0);
+        for(let i=0;i<q.length;i+=4)PAL.forEach((c,j)=>{if(Math.abs(q[i]-c[0])+Math.abs(q[i+1]-c[1])+Math.abs(q[i+2]-c[2])<14)cnt[j]++;});return {hit,cnt};},RB);
+      await p.keyboard.press('Escape');await toMapReady(p);await p.evaluate(()=>JI.enter('fling',0));await poll(p,()=>JF.flow==='play'&&JF.state.mode==='stuck');await p.waitForTimeout(400);
+      const j=await p.evaluate(()=>{const l=JF.layout,s=JF.state,r=JFCORE.R*l.SC,X=l.RX+s.x*l.SC,Y=l.RY+s.y*l.SC,c=document.getElementById('cv'),k=c.width/innerWidth,d=c.getContext('2d').getImageData(Math.round((X-r)*k),Math.round((Y-r)*k),Math.round(2*r*k),Math.round(2*r*k)).data,H=new Set();
+        for(let i=0;i<d.length;i+=4){const a=Math.max(d[i],d[i+1],d[i+2]),m=Math.min(d[i],d[i+1],d[i+2]);if(a-m<70)continue;let h=a===d[i]?((d[i+1]-d[i+2])/(a-m)+6)%6:a===d[i+1]?(d[i+2]-d[i])/(a-m)+2:(d[i]-d[i+1])/(a-m)+4;H.add(Math.floor(h*2));}return {hues:H.size,hat:JI.hat};});
+      ok(r.hit.every((n,i)=>n>=(i<5?8:3))&&r.cnt.every(n=>n>=12)&&j.hat==='rainbow'&&j.hues>=7&&p._errs.length===0,'50f on the canvas: all 6 rainbow colours on the arch (the innermost one is partly behind the island), all 10 friends in their own colour, and the jelly inside a room is really rainbow (≥7 of 12 hues)',J({r,j,errs:p._errs}));});
+    await safe50('50h last star in a middle room',async()=>{
+      const out=[];for(const [id,best] of [['fling',[2,3,3,3,3,3]],['loop',[2,3,3,3,3,3]]]){
+        const p=await open(b,{width:412,height:915},'',{seed:full({[id]:best},{at:id})});await p.click('#bPlay');await toMapReady(p);const n0=await p.evaluate(()=>JI.total());await p.evaluate(id=>JI.enter(id,0),id);
+        if(id==='fling'){await poll(p,()=>JF.flow==='play'&&JF.state.mode==='stuck');await route(p,'r1');}
+        else{await poll(p,()=>GL.flow==='play');await p.evaluate(()=>GL.freeze(true));for(let k=0;k<6&&await p.evaluate(()=>GL.state.left>0&&GL.flow==='play');k++){const B=await p.evaluate(B=>{for(let i=0;i<300;i++){const b=eval(B);if(b&&b.ids.length>=GL.state.left)return b;GL.advance(0.1);}return eval(B);},BEST);if(!B)break;await mouseCircle(p,B.x,B.y,B.R);await poll(p,()=>!GL.drawing);}await p.evaluate(()=>GL.freeze(false));}
+        await poll(p,()=>!document.getElementById('sheet').classList.contains('hide'),null,9000);const s=await p.evaluate(()=>[JI.total(),document.getElementById('bNext').textContent,JI.hat]);
+        await p.click('#bNext');await p.waitForTimeout(100);const f=await p.evaluate(()=>[JI.flow,document.getElementById('sheet').classList.contains('hide')]);if(f[0]==='fin'){await skip(p);await p.click('#nGo');await toMapReady(p);}
+        await p.evaluate(id=>JI.enter(id,0),id);await p.waitForTimeout(200);out.push([id,n0,...s,...f,await p.evaluate(()=>[JI.flow,JI.total()]),p._errs.length]);await p.context().close();}
+      ok(out.length===2&&out.every(o=>o[1]===179&&o[2]===180&&o[3]==='Finish'&&o[4]==='rainbow'&&o[5]==='fin'&&o[6]&&o[7][0]==='isle'&&o[8]===0),'50h the last star collected by going back to room 1 (jar type and loop type): the button says Finish, not Next, and goes straight to the ending; afterwards rooms can be played again',J(out));});
+    await safe50('50g reduced motion, restore',async()=>{
+      const p=await open(b,{width:390,height:844},'',{seed:full()});await p.emulateMedia({reducedMotion:'reduce'});await p.click('#bPlay');const f=await poll(p,()=>JI.fin&&{T:JI.fin.T,party:JI.fin.party});await party(p);await p.click('#nGo');await toMapReady(p);const code=await p.evaluate(()=>JI.backup.make().code);
+      const c2=await p.evaluate(()=>{const h=JSON.parse(localStorage.getItem('jfgame.hub'));delete h.fin;localStorage.setItem('jfgame.hub',JSON.stringify(h));const c=JI.backup.make().code;return c;});
+      const go=async(c,q)=>{await q.click('#bPlay');await toMapReady(q);await q.click('#bSet');await q.click('#kRestore');await q.fill('#kCode',c);await q.click('#kCheck');await q.click('#kYes');await poll(q,()=>JI.backup.step==='done');await q.waitForTimeout(300);const a=await F(q);await q.click('#kClose');await q.waitForTimeout(300);return [a.flow,a.seen,(await F(q)).flow,await q.evaluate(()=>[JI.total(),document.getElementById('set').classList.contains('hide'),document.getElementById('hud').inert])];};
+      const q1=await open(b,{width:390,height:844},''),r1=await go(code,q1),q2=await open(b,{width:390,height:844},''),r2=await go(c2,q2);
+      ok(f.party&&r1[0]==='map'&&r1[1]===1&&r1[2]==='map'&&r1[3][0]===180&&r2[0]==='map'&&r2[1]===0&&r2[2]==='fin'&&r2[3][1]&&!r2[3][2]&&[p,q1,q2].every(x=>!x._errs.length),
+        '50g reduced motion goes straight to the party; a restored code that has seen the ending does not replay it, one that has not plays it only after the settings panel is closed',J({f,r1,r2,errs:[p._errs,q1._errs,q2._errs]}));});
+  }
   // 10) 效能（CPU 節流 4 倍、dsf 1）：地圖上（浪花＋英雄在六座島之間跳（0.9.0 起含漂漂島；地圖會捲，目的地不在畫面裡就先 JI.camTo 過去），戴著會轉的螺旋槳帽）；兩種島各畫一次最重的情況
   //     0.11.0：加鏡子島 mi6（兩面鏡子、畫線時 3 條雙胞胎線）；0.12.0：加果凍膜島 f6（三片膜、拉著不放時預覽線穿過膜）；0.13.0：加手牽手島 bu6（4 條糖繩、預覽拆開一組時糖繩拉直＋閃）
   if(process.env.SKIP_PERF)console.log('SKIP perf (parallel run)');else{
@@ -4729,6 +4829,11 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       const span=ys.length?Math.max(...ys)-Math.min(0,...ys):0;   // 真的有捲：拖上去再拖下來，鏡頭走過的範圍（一開始在 0）
       ok(!!sea&&mx>200&&span>=100&&sw.fps>=30&&sw.jsMean<8,'CPU x4 map, 10 slots, drag scrolling, dsf 1',JSON.stringify({fps:+sw.fps.toFixed(0),jsMean:+sw.jsMean.toFixed(2),jsP95:+sw.jsP95.toFixed(2),frames:sw.frames,max:mx,camYs:ys,span,drags:d}));
       await q.context().close();}
+    // 0.28.0：結尾——遊行一段、派對一段（十一隻果凍＋彩虹＋光芒＋彩花，整個畫面都在動）
+    {const q=await open(b,{width:412,height:915},'?dev=1',{unlock:true});await q.click('#bPlay');await toMapReady(q);await q.waitForTimeout(400);const cq=await q.context().newCDPSession(q);await cq.send('Emulation.setCPUThrottlingRate',{rate:4});
+      await q.evaluate(()=>{JI.finale();JI.perfReset();});await q.waitForTimeout(3500);const pa=await q.evaluate(()=>[JI.perfWindow(),JI.fin.n,JI.fin.party]);await q.evaluate(()=>JI.finTap());await q.waitForTimeout(500);await q.evaluate(()=>JI.perfReset());await q.waitForTimeout(3500);
+      const pb=await q.evaluate(()=>[JI.perfWindow(),JI.fin.n,JI.fin.party]);await cq.send('Emulation.setCPUThrottlingRate',{rate:1});const z=v=>({fps:+v[0].fps.toFixed(0),jsMean:+v[0].jsMean.toFixed(2),jsP95:+v[0].jsP95.toFixed(2),n:v[1],party:v[2]});
+      ok(pa[0].fps>=30&&pa[0].jsMean<8&&pa[1]>=4&&!pa[2]&&pb[0].fps>=30&&pb[0].jsMean<8&&pb[2],'CPU x4 ending: parade and party, dsf 1',JSON.stringify({parade:z(pa),party:z(pb)}));await q.context().close();}
     // 圈圈島：先畫好一條很長的 8 字形（最壞情況）再節流量
     await toMapReady(p);await hop(p,'loop');await p.click('#cGo');await poll(p,()=>JI.cur==='loop'&&GL.flow==='play');
     const P=[];for(let i=0;i<=120;i++){const s=i/120*Math.PI*2;P.push(await p.evaluate(([x,y])=>GL.toScreen(x,y),[180+85*Math.sin(s),240+45*Math.sin(2*s)]));}

@@ -304,8 +304,8 @@ function showWin(){
   $('sTitle').textContent=T('win');$('bAgain').textContent=T('again');
   [...$('sStars').children].forEach((e,i)=>e.classList.toggle('on',!!(st.got>>i&1)));
   $('sInfo').textContent=n===1?T('fling1'):T('flings',n);
-  if(window.JI&&JI.sheetNote)JI.sheetNote();
-  $('bNext').textContent=localIdx()<SETS[isle].length-1?T('next'):T('last');
+  const end=!!(window.JI&&JI.sheetNote&&JI.sheetNote());
+  $('bNext').textContent=localIdx()<SETS[isle].length-1&&!end?T('next'):T('last');
   $('sheet').classList.remove('hide');$('bNext').focus({preventScroll:true});
 }
 function notes(id){
@@ -638,7 +638,7 @@ function jelly(now){
   }
   cx.save();cx.translate(x,y);cx.rotate(ang);cx.scale(sa,sp);
   const LK=window.JILOOK,B=LK?LK.body():['#9ff5e8','#3fd6c2','#22b3a0','#0d5c56'];   // 造型（星星路）：金色果凍換身體顏色
-  const g=cx.createRadialGradient(-r*0.35,-r*0.4,r*0.1,0,0,r);g.addColorStop(0,B[0]);g.addColorStop(0.55,B[1]);g.addColorStop(1,B[2]);
+  let g;if(LK&&LK.paint)g=LK.paint(cx,r,ang);else{g=cx.createRadialGradient(-r*0.35,-r*0.4,r*0.1,0,0,r);g.addColorStop(0,B[0]);g.addColorStop(0.55,B[1]);g.addColorStop(1,B[2]);}
   cx.fillStyle=g;cx.beginPath();cx.arc(0,0,r,0,7);cx.fill();cx.strokeStyle=B[3];cx.lineWidth=Math.max(1.6,2.2*SC)/Math.max(sa,sp);cx.stroke();
   cx.restore();
   // 臉不跟著變形，只跟著位置走
