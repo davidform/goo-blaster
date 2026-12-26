@@ -8,7 +8,8 @@
 **最簡單：Chrome 的側邊面板**（12/26 讀了[官方說明](https://support.claude.com/en/articles/12012173-getting-started-with-claude-in-chrome)；要付費方案、電腦版 Google Chrome，不用開桌面版、也不用 Remote Control）
 1. Chrome 線上應用程式商店裝 [Claude 擴充功能](https://chromewebstore.google.com/detail/claude/fcoeoabgfenejglbffodgkkbkcdhcgfn)，用你的 Claude 帳號登入，按拼圖圖示旁的圖釘把它固定在工具列。
 2. 打開 Play Console 的分頁，按工具列上的 Claude 圖示 → 右邊跑出面板。
-3. 面板輸入框的模式選「**Manually approve**（每一步先問你）」。預設是自動核准，這種頁面不適合。不要選「Always allow actions on this site」。
+3. App 已經建立、還是草稿（存檔不會公開，也不會自動送審）→ 面板輸入框的模式可以選「**Auto**」，不用每一步核准。改到價格、收款、送審之前換回「Manual」。
+   **一次填完全部**：讓它讀 [`07-side-panel-fill.md`](07-side-panel-fill.md)（每一格的內容和不能做的事都在裡面）。下面第 4 點是舊的、一頁一頁填的做法。
 4. 貼上這一段：
 
 > 請用 Claude in Chrome 直接操作我已經登入的 Google Play Console 分頁，幫我填 Wobble Isles 的上架設定。

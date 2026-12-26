@@ -34,6 +34,10 @@ alts={m[0]:(m[1],m[2]) for m in re.findall(r'^\| `([\w-]+)` \| (.+?) \| (.+?) \|
 for f in files:
     k=re.sub(r'^(en|zh-Hant)-((tablet|fold)-(portrait|landscape|open|wide|closed)-)?|\.\w+$','',f);ck(k in alts,f'{f}：沒有替代文字（{k}）')
 for k,(a,b) in alts.items():ck(len(a)<=140 and len(b)<=140,f'替代文字 {k} 超過 140 字')
+w=open(os.path.join(R,'design/jelly-fling/07-side-panel-fill.md'),encoding='utf8').read()   # 給側邊面板的填寫單：文案和 04 一字不差
+fulls=[re.sub(r'^> ?','',re.match(r'\s*((?:>.*\n)+)',s[s.index(t)+len(t):]).group(1),flags=re.M).strip() for t in ('**Full description (English)**','**完整說明（繁中）**')]
+for v in row('| 名稱（')+row('| 簡短說明（')+fulls:ck('```text\n'+v+'\n```' in w,f'填寫單的文案和 04 不一樣：{v[:30]}')
+for k,(a,b) in alts.items():ck(a in w,f'填寫單少了替代文字：{k}')
 q=open(os.path.join(R,'design/jelly-fling/06-submission-pack.md'),encoding='utf8').read();q=q[q.index('## 2. 版本資訊'):q.index('## 3. ')]
 for v in re.findall(r'^> (.+)$',q,re.M):ck(len(v)<=500,'版本資訊超過 500 字')
 print(f'{n} 項檢查，{len(bad)} 項不合格');[print('  ✗',b) for b in bad];sys.exit(1 if bad else 0)
