@@ -84,7 +84,7 @@ powershell -ExecutionPolicy Bypass -File .\sign-release.ps1 -Aab .\wobble-isles-
 5. 得到 `…-signed.aab`，這就是要上傳的檔案。
 
 **上傳**
-1. Play Console →「建立應用程式」：名稱 `Wobble Isles`、**套件名稱 `com.demjastudio.wobbleisles`（永遠不能改，一個字一個字對過）**、預設語言英文、類型「遊戲」、選**「付費」**、填聯絡 email。最下面要勾「開發人員計畫政策」「美國出口法律」和 Play App Signing 條款，自己看過再勾。
+1. Play Console →「建立應用程式」：名稱 `Wobble Isles`、**套件名稱 `com.demjastudio.wobbleisles`（永遠不能改，一個字一個字對過）**、預設語言英文、類型「遊戲」、選**「付費」**、填聯絡 email（會公開，用隱私權網頁上的那個）。最下面要勾「開發人員計畫政策」「美國出口法律」和 Play App Signing 條款，自己看過再勾。
 2. 「測試」→「內部測試」→ 建立版本 → 上傳 `-signed.aab`。Play App Signing 選 Google 代管。
 3. 加自己的 email 當測試者，用連結裝到手機，再玩一次第 1 間。
 
