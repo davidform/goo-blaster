@@ -16,6 +16,8 @@ runs:
         (yes || true) | sdkmanager --install emulator platform-tools 'system-images;android-${{ inputs.api }};${{ inputs.image }};x86_64' | tail -3
         echo no | avdmanager create avd -n t -k 'system-images;android-${{ inputs.api }};${{ inputs.image }};x86_64' -d pixel_7
         emulator -list-avds; emulator -accel-check || true; df -h / | tail -1
+        # 先開 adb（第一次會產生連線金鑰），再開模擬器：以前是模擬器先開、adb 同時才產生金鑰，使用者版系統（playstore）偶爾拿到對不上的金鑰 → 「device unauthorized」，整台不能用（2026-12-26 紅了兩次）
+        adb start-server; ls -l "$HOME/.android/" | grep adbkey || true
         nohup emulator -avd t -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 4096 -cores 4 > emulator.log 2>&1 &
         timeout 120 adb wait-for-device || { cat emulator.log; exit 1; }
         # 開機途中連線會斷一兩次（使用者版系統的 adbd 會重啟）：斷了就再問，總共最多等 420 秒
