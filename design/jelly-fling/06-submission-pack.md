@@ -1,7 +1,7 @@
 # 果凍彈彈：送審包（直接貼、直接照填）
 
 寫於 2026-12-25，給負責人用。商店文案和圖在 [`04-store-draft.md`](04-store-draft.md)，操作步驟在 [`05-owner-guide.md`](05-owner-guide.md)。
-**全部是草稿，還沒送出。** Play Console 只有你能登入，團隊看不到真正的題目；團隊的環境也連不到 Google 說明頁原文。
+**全部是草稿，還沒送出。** Play Console 只有你能登入，團隊看不到真正的題目。12/26 起團隊可以讀 Google 說明頁原文了；沒標「⚠」的是讀過原文的。
 標「⚠ 摘要」＝只看到官方頁的搜尋摘要；標「⚠ 經驗」＝一般知識或別的開發者寫的，題目用字可能不同。**以你畫面上看到的為準，看到沒列的題目就截圖問團隊。**
 
 ## 0. 讓你電腦上的 Claude 幫你填（雲端的對話連不到你的 Chrome）
@@ -17,30 +17,52 @@
 > 1. 先不要碰首頁的「聲明交易商身分」。
 > 2. 按「建立應用程式」：名稱 Wobble Isles、預設語言「英文（美國）」、類型「遊戲」、選「付費」。下面的聲明勾選框留給我自己勾，「建立應用程式」由我按。
 > 3. 建好之後：商店設定、主要商店資訊（英文＋繁體中文）、應用程式內容問卷。每一頁填完先給我看，我說好才按「儲存」。
+> 不要設定收款資料（商家帳戶）、不要設定價格：地址還沒處理好，一設定就可能公開我家地址。畫面如果一定要先設定才能往下，就停下來告訴我。
 > 這些一律停下來問我，不要自己按：免費或付費、價格、銷售國家；同意任何條款或聲明（包括交易商身分）；付款資料、身分驗證、地址電話；簽章金鑰和密碼；上傳安裝檔；送審、發布；刪除任何東西。
 > 畫面上的題目跟文件對不起來，就停下來問我，不要猜。
 
-### 首頁那張「請在 2027 年 2 月前聲明交易商身分」（12/26 負責人截圖看到）
-這是法律聲明，**只能負責人自己決定、自己按**。下面都是⚠ 摘要（團隊打不開官方頁原文）：[交易商身分聲明](https://support.google.com/googleplay/android-developer/answer/17594752?hl=en)。
-- 所有開發者都要在 **2027/2/1 前**選「交易商」或「非交易商」，不選可能不能更新、甚至下架。
-- **交易商**：商店頁公開姓名、地址、電話、email。個人帳號也一樣，地址就是你家。媒體和論壇說 2027/3/1 起公開。地址來自付款資料，不能用郵政信箱。
-- **非交易商**：只公開 email 和國家。
-- Google 把「付費 App」列為交易商的判斷因素之一。填錯可能停權 → **賣 US$2.99 又賣到歐洲，就不能隨便選「非交易商」**。
-- 官方頁寫：**App 不在歐洲經濟區和英國上架，可以選「非交易商」。**
-- **但是地址還有另一條規定**：[官方頁](https://support.google.com/googleplay/android-developer/answer/13628312?hl=en)寫，個人帳號平常公開本名、國家、email；**「在 Google Play 上賺錢」就公開完整地址**（⚠ 摘要）。所以賣付費 App，就算選「非交易商」，家裡地址多半還是會公開。論壇說開始收費之後就不能再藏起來（⚠ 摘要，不是官方）。
-  （12/26 一開始寫成「不賣歐洲就有機會不公開地址」，太樂觀，已改正。）
+### 個人賣、又不公開家裡地址：怎麼走（12/26 讀了 Google 官方頁原文）
+**負責人 12/26 決定（兩條都要守）：① 不開公司，用個人名義賣付費版。② 不公開家裡地址。**
 
-**負責人 12/26 決定（兩條都要守）：① 不開公司，用個人名義賣。② 不要公開家裡地址。** 所以下表的第 2、3 條不走。Google Play 上這兩條會互相衝突（個人帳號收費就公開完整地址），正在查有沒有合規的做法：付款資料能不能用「不是住家、但真的能收信、有證明文件」的地址。多數部落格說個人帳號用虛擬辦公室會被退件，只有一篇說可以（⚠ 摘要，互相矛盾）→ 要看官方頁原文才能下結論。查過的做法（⚠ 都是搜尋摘要，沒有看到原文；費用是業者和部落格的行情）：
+**官方原文確定的事**
+- 個人帳號可以賣付費 App（[帳號類型](https://support.google.com/googleplay/android-developer/answer/13634885?hl=en)）；台灣可以收款（[支援地區](https://support.google.com/googleplay/android-developer/answer/9306917?hl=en)）。
+- 一收費，商店頁就**一定**顯示完整地址，跟交易商身分無關；地址取自付款資料（[官方頁](https://support.google.com/googleplay/android-developer/answer/13634081?hl=en)）。本名也會顯示。
+- 付款資料的地址**可以改**，而且台灣個人的地址證明可以用**信用卡或銀行對帳單**、水電瓦斯網路帳單、保險單。姓名和地址要跟付款資料**完全一樣**，90 天內開的（[台灣文件清單](https://support.google.com/googleplay/android-developer/answer/15633622?hl=en&co=GENIE.CountryCode%3DTW)）。
+- 要真實的實體地址，**不能用郵政信箱**（[官方頁](https://support.google.com/googleplay/android-developer/answer/7161426?hl=en)）。
+- 交假的或改過的文件 → 帳號和 App 直接移除。
 
-| 做法 | 地址 | 花費 | 問題 |
-|---|---|---|---|
-| **1. 先上免費試玩版**（前 2 座島 12 間，另一個 App 代號，沒有廣告沒有內購）→ **團隊建議** | 不公開（公開本名、國家、email） | 0 | 沒有收入，用來看有沒有人下載、玩完、想要更多。12 人測試 14 天還是要，但測試者不用買 |
-| 2. 開一人有限公司 → 組織帳號 → 賣付費版 | 公開公司地址（租商務中心，不要登記在家裡） | 設立約 NT$5,000～20,000；每月記帳約 2,000～2,500（一年收 14 個月）＋地址約 2,000～2,500，負責人健保另計 | 以 1 美元＝NT$30 估，一份實拿約 NT$76 → **每個月要賣 60 份以上才打平** |
-| 3. 登記行號（獨資） | — | 規費約 NT$1,000＋地址費 | **不建議**：[Google 論壇](https://support.google.com/googleplay/android-developer/thread/291871118/what-document-can-be-used-to-verify-an-organization-of-a-sole-proprietor?hl=en)的答覆是獨資不算獨立法人，要用個人帳號 → 錢花了還是會公開地址。（12/26 稍早建議過這條，已改正） |
-| 4. 先賣 iPhone 版 | [Apple 說明](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/)：非交易商不用提供聯絡資料；規定只針對歐盟 | 開發者帳號一年 US$99 | iOS 外殼還沒做、沒在真的 iPhone 上試過；不賣歐盟時怎麼選還沒查清楚 |
+**所以走法是：租一個真的能收信的地址，把它變成你的通訊地址**
+1. **先問 Google 客服**可不可以（提問稿在下面），回覆留著。官方頁沒寫商務中心行不行；同一頁還寫要「正式文件上的合法地址」，部落格多半說虛擬辦公室會被退件。**問到之前不要付錢租。**
+2. 客服說可以 → 找商務中心，問清楚三件事：能不能只給**個人收信**（不登記公司）、有沒有個人名字的租約、地址能不能公開在商店頁。行情每月約 NT$1,000～2,500（業者報價，⚠ 摘要）。
+3. 把一張信用卡或銀行帳戶的通訊地址改成那裡，等下一期對帳單。
+4. Play Console → 管理帳戶 → 帳戶詳細資料 → 關於你 → 更新詳細資料，改成新地址，上傳對帳單。
+5. **確認顯示的已經是新地址，才設定收款資料。** 收款資料也填同一個地址。
 
-- 免費試玩版一定要用**另一個 App 代號**：免費過的 App 永遠不能改成付費（[官方頁](https://support.google.com/googleplay/android-developer/answer/6334373?hl=en)），`com.demjastudio.wobbleisles` 留給以後的付費完整版。
-- **等負責人選好之前**：不要建立應用程式、不要聲明交易商身分、不要設定收款資料。上面給桌面版 Claude 的指示也先不要用（裡面寫的是付費版）。
+花費：一份實拿約 NT$76（以 1 美元＝NT$30、抽成 15% 估）→ 每月 1,000 元要賣 14 份、2,000 元要賣 27 份才打平。
+客服說不行 → 這兩條在 Google Play 上就沒辦法同時做到，停下來再跟負責人談（還有免費試玩版、iPhone 版、itch.io 可以選）。
+
+**給 Google 客服的提問稿**（Play Console 右上角「？」→ 聯絡支援；貼英文版比較快）
+
+> Hello. I have a personal developer account in Taiwan and I plan to sell a paid app. I understand that my full address will be shown on Google Play. For my safety I do not want to show my home address. Can I use the address of a business centre that I rent in my own name, where I really receive my mail, as the address in my Google payments profile? I can send a bank or credit card statement with my full name and that address, issued within the last 90 days. If this is not accepted, what address options do individual sellers have?
+
+> 中文意思：我是台灣的個人開發者，想賣付費 App。我知道完整地址會公開，為了安全不想公開住家地址。可不可以用我以自己名字承租、真的在收信的商務中心地址當付款資料的地址？我可以提供 90 天內、寫著我全名和那個地址的銀行或信用卡對帳單。如果不行，個人賣家還有什麼選擇？
+
+### 首頁那張「請在 2027 年 2 月前聲明交易商身分」
+這是法律聲明，**只能負責人自己決定、自己按**（[官方頁](https://support.google.com/googleplay/android-developer/answer/17594752?hl=en)）。
+- **2027/2/1 前**一定要選，不管賣到哪裡；沒選可能不能更新，甚至全球下架。選了以後可以改。
+- 官方頁原文：App **不在歐洲經濟區和英國上架，可以選「非交易商」**。在那裡賣付費 App，多半算交易商；故意填錯可能停權。
+- 個人帳號選交易商，**電話也會公開**（2027/3/1 起，全世界都看得到）。
+- **團隊建議：第一版不賣歐洲經濟區和英國，選「非交易商」** → 電話不公開。
+
+**第一版另外建議先不賣**（[各國額外規定](https://support.google.com/googleplay/android-developer/answer/6223646?hl=en)）：日本（賣付費 App 要公開姓名、電話、地址）、巴西（要交更多證件，還有兒童 App 的新規定）、越南（線上遊戲可能要執照）。銷售國家由負責人決定。
+
+### 現在可以做、不會公開任何東西的
+建立應用程式（付費）、商店文字和圖、問卷。**還不能做：設定收款資料、定價、聲明交易商身分、送審。**
+如果「建立應用程式」時跳出一定要先設定收款或先聲明，就停下來截圖。
+
+### 沒有要走的做法（留著備查）
+- 開一人有限公司（負責人不要）。登記行號：[Google 論壇](https://support.google.com/googleplay/android-developer/thread/291871118/what-document-can-be-used-to-verify-an-organization-of-a-sole-proprietor?hl=en)說獨資要用個人帳號（⚠ 摘要），錢花了地址一樣要公開。
+- 免費試玩版：不會公開地址，但沒有收入；要用另一個 App 代號，因為免費過的 App 永遠不能改成付費（[官方頁](https://support.google.com/googleplay/android-developer/answer/6334373?hl=en)）。
 
 ## 1. 商店設定
 
