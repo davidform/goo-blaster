@@ -4,9 +4,12 @@
 **全部是草稿，還沒送出。** Play Console 只有你能登入，團隊看不到真正的題目。12/26 起團隊可以讀 Google 說明頁原文了；沒標「⚠」的是讀過原文的。
 12/26 逐條對過官方原文。標「⚠ 摘要」＝只看到搜尋摘要；標「⚠ 經驗」＝一般知識或別的開發者寫的，題目用字可能不同。**以你畫面上看到的為準，看到沒列的題目就截圖問團隊。**
 
-## 0. 讓你電腦上的 Claude 幫你填（雲端的對話連不到你的 Chrome）
-1. 在你平常用的電腦打開 Claude 桌面版，確認 Chrome 裝了「Claude in Chrome」擴充功能，而且已經登入 Play Console 的那個分頁開著。
-2. 在桌面版開一個**新對話**，貼上這一段：
+## 0. 讓 Claude 直接在你的 Chrome 裡填
+**最簡單：Chrome 的側邊面板**（12/26 讀了[官方說明](https://support.claude.com/en/articles/12012173-getting-started-with-claude-in-chrome)；要付費方案、電腦版 Google Chrome，不用開桌面版、也不用 Remote Control）
+1. Chrome 線上應用程式商店裝 [Claude 擴充功能](https://chromewebstore.google.com/detail/claude/fcoeoabgfenejglbffodgkkbkcdhcgfn)，用你的 Claude 帳號登入，按拼圖圖示旁的圖釘把它固定在工具列。
+2. 打開 Play Console 的分頁，按工具列上的 Claude 圖示 → 右邊跑出面板。
+3. 面板輸入框的模式選「**Manually approve**（每一步先問你）」。預設是自動核准，這種頁面不適合。不要選「Always allow actions on this site」。
+4. 貼上這一段：
 
 > 請用 Claude in Chrome 直接操作我已經登入的 Google Play Console 分頁，幫我填 Wobble Isles 的上架設定。
 > 現況（2026-12-26）：帳號是個人帳戶，0 個應用程式，停在首頁。
