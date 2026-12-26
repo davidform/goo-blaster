@@ -1,7 +1,7 @@
 // 從遊戲裡的英雄（hub.js.part 的 hero／BODY）畫出 App 圖示：native-jelly/icon/*.png＋商店用 512。用法：node tools/make_icons.js
 const {chromium}=require('playwright');const fs=require('fs'),path=require('path');
 const src=fs.readFileSync(path.join(__dirname,'../../jelly/hub.js.part'),'utf8'),OUT=path.join(__dirname,'../icon');fs.mkdirSync(OUT,{recursive:true});
-const body=/const BODY=.*\n/.exec(src)[0],i=src.indexOf('function hero(c,'),fn=src.slice(i,src.indexOf('\n}\n',i)+2).replace('rgba(255,120,150,.35)','rgba(255,130,165,.8)');   // 圖示上腮紅濃一點（縮小還看得到）
+const body=/const BODY=.*\n/.exec(src)[0]+/function paint\([\s\S]*?return g;\}\n/.exec(src)[0],i=src.indexOf('function hero(c,'),fn=src.slice(i,src.indexOf('\n}\n',i)+2).replace('rgba(255,120,150,.35)','rgba(255,130,165,.8)');   // 圖示上腮紅濃一點（縮小還看得到）
 const draw=`${body}const drawHat=()=>{};${fn}
 window.icon=(px,kind)=>{const cv=document.createElement('canvas');cv.width=cv.height=px;const c=cv.getContext('2d'),s=px/108;c.scale(s,s);   // 108 格＝Android 自適應圖示的大小，中間 66 格一定看得到
   if(kind!=='foreground'){const r=kind==='store'?0:24;c.beginPath();c.roundRect(kind==='store'?0:4,kind==='store'?0:4,kind==='store'?108:100,kind==='store'?108:100,r);c.clip();

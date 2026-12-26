@@ -1,10 +1,10 @@
 # 果凍彈彈上架：負責人要做的事（一步一步）
 
 寫於 2026-12-23，給第一次上架的人看。團隊能做的都做好了；這裡只列**一定要你本人做**的。
-標「⚠ 摘要」的規定，團隊只看得到搜尋摘要，讀不到 Google 說明頁原文，請以你畫面上看到的為準。選單名稱也可能跟你看到的不完全一樣。
+12/26 起團隊讀得到 Google 說明頁原文，已逐條核對；還標「⚠」的才是沒有原文的。選單名稱也可能跟你看到的不完全一樣。
 
 ## 0. 先別做的兩件事
-- **不要把價格設成「免費」，連測試時也不要。** 曾經免費提供的 App 不能再改成付費，只能換一個新的 App 重來（⚠ 摘要，[官方頁](https://support.google.com/googleplay/android-developer/answer/6334373?hl=en)）。
+- **不要把價格設成「免費」，連測試時也不要。** 曾經免費提供的 App 不能再改成付費，只能換一個新的 App 重來（[官方頁](https://support.google.com/googleplay/android-developer/answer/6334373?hl=en)）。
 - **不要把簽章金鑰或密碼傳給任何人**，包括團隊、聊天、GitHub。
 
 ## 1. 今天就能做：15 分鐘試玩
@@ -52,22 +52,23 @@
 |---|---|---|
 | **帳號和地址** | ✅ 12/26 已開好個人帳號；負責人決定**用個人賣、不公開家裡地址** | 一收費就會顯示完整地址 → 先把付款資料換成「真的能收信、不是住家」的地址，**再**設定收款。步驟和給 Google 客服的提問稿在 [`06-submission-pack.md`](06-submission-pack.md) 第 0 節 |
 | **收費方式** | US$2.99 付費下載 | 不用接內購、不用家長關卡。代價是下載量會比免費版少（推測） |
-| **App 的永久代號** | `com.demjastudio.wobbleisles` | 上架後永遠不能改 |
+| **App 的永久代號** | `com.demjastudio.wobbleisles` | **一按「建立應用程式」就要填，[官方頁](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en)說永遠不能改、不能刪、不能重用** → 請先說好再建立 |
 | **第一版語言** | 只上英文＋繁體中文的商店頁 | 另外 9 種語言沒有母語者看過。遊戲裡的 11 種語言可以留著 |
-| **目標年齡** | 勾 6–8 歲、9–12 歲；「5 歲以下」等小孩試玩後再說 | 遊戲做給小孩玩，要照實選 13 歲以下的年齡層，並遵守兒童類規定。官方建議 5 歲以下少用文字、避免懲罰，我們有「沒過關要重來」（⚠ 摘要） |
+| **目標年齡** | 勾 6–8 歲、9–12 歲；「5 歲以下」等小孩試玩後再說 | 遊戲做給小孩玩，要照實選 13 歲以下的年齡層，並遵守兒童類規定。官方寫 5 歲以下不適合「需要快速反應、細微動作、有失敗懲罰」的遊戲，我們都有一點；6–8 歲適合「收集角色、開關卡」（[官方頁](https://support.google.com/googleplay/android-developer/answer/9867159?hl=en)） |
 | **網頁版要不要縮短** | 上架前改成只能玩前 1～2 座島 | 現在網頁上可以**免費玩完整的 60 間**，任何人找到就不用買 |
 
 ## 3. 開帳號（約 30 分鐘，另外等 Google 審核身分）
 1. 到 <https://play.google.com/console> 用你要長期使用的 Google 帳號登入。**先開兩步驟驗證。**
-2. 選帳號類型，付一次性 US$25。姓名要跟證件**完全一樣**：驗證沒過，錢不退（⚠ 摘要，[官方頁](https://support.google.com/googleplay/android-developer/answer/6112435?hl=en)）。
-3. 上傳證件；個人帳號還要用 Play Console 手機 App 證明你有一支 Android 手機。
+2. 選帳號類型，付一次性 US$25。姓名要跟證件**完全一樣**：驗證沒過，錢不退（[官方頁](https://support.google.com/googleplay/android-developer/answer/6112435?hl=en)）。
+3. 上傳證件；個人帳號還要用 Play Console 手機 App 證明你有一支 Android 手機（沒 root 過、Android 10 以上，不到一分鐘，[官方頁](https://support.google.com/googleplay/android-developer/answer/14316361?hl=en)）。
 4. ⛔ **地址還沒換好之前不要做這一步。** 建立付款資料（收款用）。**國家選了不能改**，選台灣。
 5. 開發者名稱填 `DemjaStudio`（跟隱私政策一致）。
 
-抽成：Google 說明頁寫小開發者每年前 100 萬美元是 15%，部分地區 2026 年改成 10%＋5%（⚠ 摘要，[官方頁](https://support.google.com/googleplay/android-developer/answer/112622?hl=en)）。**15% 可能要自己登記才有**，開好帳號後找一下「服務費」設定。所以 US$2.99 一份大約拿到 US$2.54，還沒扣稅。
+抽成：每年前 100 萬美元是 15%，部分地區改成 10%＋5%（[官方頁](https://support.google.com/googleplay/android-developer/answer/112622?hl=en)）。**15% 要自己登記，沒登記是 30%**：設定好收款資料之後 → Play Console 的「Associated developer accounts（關聯開發人員帳戶）」頁 → 建立帳戶群組 → 說明沒有其他關聯帳戶 → 按登記 15%（[官方頁](https://support.google.com/googleplay/android-developer/answer/10632485?hl=en)）。**開賣前就要做**，登記那天起才算。登記後 US$2.99 一份大約拿到 US$2.54，還沒扣稅。
 
 ## 4. 簽名並上傳到「內部測試」（約 40 分鐘）
-內部測試不用審很久，付費 App 的內部測試者也可以免費裝（⚠ 摘要，[官方頁](https://support.google.com/googleplay/android-developer/answer/9845334?hl=en)）。
+**這一步不用等地址的事。** [官方頁](https://support.google.com/googleplay/android-developer/answer/9845334?hl=en)寫：內部測試在資料還沒填完時就能開始，最多 100 人，**付費 App 也免費裝**，只有拿到連結的人看得到。小孩試玩、真機試玩都可以用這個，比裝 GitHub 的測試檔簡單，也不會有「不能覆蓋安裝」的問題。
+⚠ 官方頁：加入內部測試的人**收不到封閉測試**，要先退出內部測試。所以之後要找的 12 個人，先不要加進內部測試。
 
 **簽名**（Windows）
 1. 安裝 JDK 21：<https://adoptium.net>，一路下一步。
@@ -79,31 +80,34 @@ powershell -ExecutionPolicy Bypass -File .\sign-release.ps1 -Aab .\wobble-isles-
 ```
 
 4. 第一次會請你想一個密碼，並在 `C:\Users\你的名字\wobble-isles-key` 做出金鑰。**馬上把這個資料夾備份到兩個地方，密碼另外記。** 之後每次更新都用同一把。
-   弄丟了還有救：Play Console 可以申請重設上傳金鑰（[官方頁](https://developer.android.com/studio/publish/app-signing)），但會耽誤幾天（推測）。
+   弄丟了還有救：真正簽給玩家的金鑰由 Google 保管，你手上這把只是「上傳金鑰」，弄丟或外洩可以申請重設（[官方頁](https://support.google.com/googleplay/android-developer/answer/9842756?hl=en)），但會耽誤幾天（推測）。
 5. 得到 `…-signed.aab`，這就是要上傳的檔案。
 
 **上傳**
-1. Play Console →「建立應用程式」：名稱 `Wobble Isles`、預設語言英文、類型「遊戲」、選**「付費」**。
+1. Play Console →「建立應用程式」：名稱 `Wobble Isles`、**套件名稱 `com.demjastudio.wobbleisles`（永遠不能改，一個字一個字對過）**、預設語言英文、類型「遊戲」、選**「付費」**、填聯絡 email。最下面要勾「開發人員計畫政策」「美國出口法律」和 Play App Signing 條款，自己看過再勾。
 2. 「測試」→「內部測試」→ 建立版本 → 上傳 `-signed.aab`。Play App Signing 選 Google 代管。
 3. 加自己的 email 當測試者，用連結裝到手機，再玩一次第 1 間。
 
 ## 5. 填資料、封閉測試、送審
 1. 商店文字照 [`04-store-draft.md`](04-store-draft.md)，問卷逐題照 [`06-submission-pack.md`](06-submission-pack.md) 填；圖在 [`store/`](store/)。隱私權政策網址填 `https://davidform.github.io/goo-blaster/jelly/privacy.html`（12/23 已公開）。
 2. 定價 US$2.99，選要賣的國家。
-3. **個人帳號才要**：封閉測試，至少 12 人加入並連續待滿 14 天（⚠ 摘要，[官方頁](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en)）。建議找 15 人，中途有人退出也還夠。邀請信、8 個回饋問題、記錄表都寫好了：[`06-submission-pack.md`](06-submission-pack.md) 第 4 節。
-   - 付費 App 的封閉測試者**要先購買**。可以在 Play Console 產生促銷代碼送他們免費拿（一季最多 500 組，[官方頁](https://support.google.com/googleplay/android-developer/answer/6321495?hl=en)）。
+3. ⛔ **地址要先處理好。** 封閉測試要等「所有設定都完成」才能開始，付費 App 要先有收款資料才能定價，一設定收款就會公開地址。所以順序是：地址 → 收款 → 定價 → 封閉測試。
+   封閉測試：至少 12 人加入並連續待滿 14 天（[官方頁](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en)）。建議找 15 人，中途有人退出也還夠。邀請信、8 個回饋問題、記錄表都寫好了：[`06-submission-pack.md`](06-submission-pack.md) 第 4 節。
+   - 付費 App 的封閉測試者**要先購買**。可以在 Play Console 產生促銷代碼送他們免費拿（一季最多 500 組，沒用掉的代碼到季末就拿不到了，[官方頁](https://support.google.com/googleplay/android-developer/answer/6321495?hl=en)）。
    - ⚠ 官方頁沒寫清楚代碼能不能用在封閉測試，只有論壇回答說可以。**先發一組給一個人試，成功再發其他人。**
-4. 滿 14 天 → 申請正式發布 → 送審。
+4. 滿 14 天 → 申請正式發布（Google 通常 7 天內回覆，[官方頁](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en)）→ 送審（有些帳號或類型會到 7 天以上，[官方頁](https://support.google.com/googleplay/android-developer/answer/9859751?hl=en)）。
 
 ## 6. 時間
 | 段落 | 最快 |
 |---|---|
 | 試玩＋團隊修改 | 看試玩結果 |
 | 開帳號、身分審核 | 幾天（推測） |
-| 封閉測試 | 個人帳號 14 天；組織帳號不用 |
-| Google 審核 | 幾天到一週以上，兒童類可能更久（推測） |
+| 處理地址（問客服、等對帳單） | 幾週（推測），**現在最花時間的一件** |
+| 封閉測試 | 14 天 |
+| 申請正式發布 | 7 天內 |
+| Google 審核 | 幾天到一週以上 |
 
-所以個人帳號從今天算**至少三週以上**。最早開始最划算的兩件事：**小孩試玩**，還有**找測試者**。
+所以從地址處理好那天算，**至少再一個月**。現在就能開始的三件事：**問 Google 客服地址的事**、**內部測試（小孩試玩）**、**找測試者**。
 
 ## 7. 以後更新
 跟團隊說要更新，團隊會出新的 `unsigned.aab`；你用同一把金鑰簽名再上傳。2027 年還有兩個期限：4 月起遊戲要附摺疊機截圖（草稿已經做好）、8 月起要支援新版 Android（API 37），都由團隊處理。

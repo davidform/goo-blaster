@@ -39,14 +39,17 @@
 4. **個人賣、又不公開家裡地址**（負責人 12/26 決定：不開公司、不公開住家地址）：官方原文說個人帳號一收費就顯示完整地址，但地址可以換，台灣接受銀行或信用卡對帳單當證明。走法：先問 Google 客服可不可以用租來收信的地址 → 可以才租 → 換好地址再設定收款。細節在 `06-submission-pack.md` 第 0 節。
 5. **網頁版要不要縮短**：現在網頁上可以免費玩完整的 60 間，任何人找到就不用花 US$2.99。團隊建議上架前改成只能玩前 1～2 座島，當試玩版；手機 App 一樣是完整的。
 
-## 12/23 查到的 Play 規定
-團隊讀不到 `support.google.com` 原文，標「摘要」的只看到搜尋摘要；`developer.android.com` 是讀原文。
+## 查到的 Play 規定（12/26 全部讀過官方原文）
 | 規定 | 對我們的影響 | 出處 |
 |---|---|---|
-| 就算什麼都不蒐集，商店頁和 App 裡都要有隱私政策，資料安全表也要填 | 0.20.0 做了遊戲裡那一頁 | [10144311](https://support.google.com/googleplay/android-developer/answer/10144311?hl=en)（摘要） |
-| 付費 App：內部測試免費裝，封閉／開放測試的人要先購買 | 用促銷代碼（一季 500 組）；能不能用在封閉測試，官方頁沒寫 | [9845334](https://support.google.com/googleplay/android-developer/answer/9845334?hl=en)、[6321495](https://support.google.com/googleplay/android-developer/answer/6321495?hl=en)（摘要） |
-| 曾經免費提供就不能改成付費，要換新的 App 代號 | **測試時也不要設成免費** | [6334373](https://support.google.com/googleplay/android-developer/answer/6334373?hl=en)（摘要） |
-| 有營利的帳號，付款資料的完整地址公開顯示 | 帳號類型要先決定 | [13634081](https://support.google.com/googleplay/android-developer/answer/13634081?hl=en)（摘要） |
+| 就算什麼都不蒐集，商店頁和 App 裡都要有隱私政策，資料安全表也要填 | 0.20.0 做了遊戲裡那一頁 | [10144311](https://support.google.com/googleplay/android-developer/answer/10144311?hl=en) |
+| 付費 App：內部測試免費裝，封閉／開放測試的人要先購買 | 用促銷代碼（一季 500 組）；能不能用在封閉測試，官方頁沒寫。**內部測試現在就能開始**，但加入內部測試的人要先退出才收得到封閉測試 | [9845334](https://support.google.com/googleplay/android-developer/answer/9845334?hl=en)、[6321495](https://support.google.com/googleplay/android-developer/answer/6321495?hl=en) |
+| 曾經免費提供就不能改成付費，要換新的 App 代號 | **測試時也不要設成免費** | [6334373](https://support.google.com/googleplay/android-developer/answer/6334373?hl=en) |
+| 有營利的帳號，付款資料的完整地址公開顯示 | **封閉測試之前就要處理好**：封閉測試要先完成所有設定，付費 App 定價要先有收款資料 | [13634081](https://support.google.com/googleplay/android-developer/answer/13634081?hl=en) |
+| 「建立應用程式」時就要填套件名稱，永遠不能改、不能刪 | appId 要負責人先點頭才能按 | [9859152](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en) |
+| 兒童類：App 不能只是把網站包起來 | 我們的遊戲整個放在 App 裡，沒有網路權限，不是開網站。但是網頁上有**一模一樣的完整版**，審查的人可能誤會 → 又多一個把網頁版縮成試玩的理由。說明稿在 `06-submission-pack.md` 第 3 節 | [9893335](https://support.google.com/googleplay/android-developer/answer/9893335?hl=en) |
+| 平板截圖要 9:16 或 16:9，每邊 1080～7680 | 原本是 10:16，12/26 重拍好了 | [9866151](https://support.google.com/googleplay/android-developer/answer/9866151?hl=en) |
+| 15% 抽成要自己登記，沒登記是 30% | 步驟在 `05-owner-guide.md` 第 3 節 | [10632485](https://support.google.com/googleplay/android-developer/answer/10632485?hl=en) |
 | AAB 先用上傳金鑰簽，再由 Play App Signing 處理；用 `jarsigner` 簽 | 簽名腳本照做 | [app-signing](https://developer.android.com/studio/publish/app-signing)、[building-cmdline](https://developer.android.com/build/building-cmdline)（原文） |
 | 沒有原生程式庫就符合 16 KB 分頁（2027/2/1 起強制） | 每次建置都檢查 AAB 裡沒有 `.so` | [page-sizes](https://developer.android.com/guide/practices/page-sizes)（原文） |
 | 2027 年 4 月起遊戲送出要附至少 3 張摺疊機截圖；8 月起要目標 API 37、大螢幕鋪滿 | 截圖做好了；大螢幕每次建置都在模擬器上驗 | [games](https://developer.android.com/blog/posts/elevating-game-quality-foldables-large-screens-google-play)、[截圖規格](https://developer.android.com/google/play/requirements/screenshots-android-cli)（原文） |
@@ -54,7 +57,7 @@
 ## 順序
 ✅ 0.16.1（點島不再卡）→ ✅ 0.17.0 原生存檔 → ✅ 0.18.0 返回鍵＋測試安裝檔 → ✅ 0.18.1 改名 Wobble Isles、0.18.2 開機很慢也看得到星星 → ✅ 0.19.0 漂漂島重做（負責人回饋） → ✅ 0.20.0 隱私頁、正式版 AAB、平板與摺疊機 → ✅ 0.21.0～0.24.0 負責人 12/23 的五點回饋（失敗選項、聲音面板、新造型／新島的時機、下一座島） → ✅ 0.25.0 前一座島過 4 間才開下一座（負責人回饋） → ✅ 0.26.0 前 4 間最難的兩間重擺星星、送審包 → ✅ 0.27.0 剛打開不再卡住 → ✅ 0.28.0 全部星星的結尾（負責人回饋） → **負責人真機＋小孩試玩、開帳號（現在在這裡）** → 修 → 隱私政策＋商店素材定稿 → 封閉測試 14 天 → 送審。
 
-規定出處：[封閉測試 12 人 14 天](https://support.google.com/googleplay/android-developer/answer/14151465)、[目標 API 等級](https://support.google.com/googleplay/android-developer/answer/11926878)、[兒童與家庭類規定](https://support.google.com/googleplay/android-developer/answer/9893335)。兒童類規定對「付費下載」有沒有額外要求：12/25 又搜尋兩次，官方頁的摘要沒有提到；送審前負責人打開原文用「paid」搜一次。
+規定出處：[封閉測試 12 人 14 天](https://support.google.com/googleplay/android-developer/answer/14151465)、[目標 API 等級](https://support.google.com/googleplay/android-developer/answer/11926878)、[兒童與家庭類規定](https://support.google.com/googleplay/android-developer/answer/9893335)。兒童類規定對「付費下載」沒有額外要求（12/26 讀完整份原文：只管廣告、內購和誤導性的收費手法）。
 
 ## 撞名（2026-12-22，負責人同意後只用遊戲名稱上網查）
 
