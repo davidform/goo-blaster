@@ -1,7 +1,7 @@
 # 果凍彈彈：隱私政策與商店資料草稿（2026-12-22）
 
 **商店文案、問卷、圖都是草稿，還沒送出**，負責人看過之後貼進 Play Console。隱私權網頁 12/23 已公開。
-聯絡信箱沿用 GOO BLASTER 隱私政策上已經公開的那一個。
+聯絡信箱＝`jelly/privacy.html` 上的那一個（負責人 12/26 換過；遊戲裡 11 種語言同一個）。GOO BLASTER 的隱私政策還是舊信箱。
 
 ## 1、2. 隱私政策（英文＋繁體中文）
 正本是 [`jelly/privacy.html`](../../jelly/privacy.html)（同一頁兩種語言），負責人 12/23 同意公開：<https://davidform.github.io/goo-blaster/jelly/privacy.html>。以後內容有改，頁面上的日期也要改。

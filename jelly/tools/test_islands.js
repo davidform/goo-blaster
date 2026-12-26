@@ -3941,11 +3941,11 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
       await p.click('#kCopy');await poll(p,()=>!!JI.backup.msg,null,10000);const cp=await PV();await p.keyboard.press('Escape');await poll(p,()=>!JI.backup.open);const sv1=J1(await LS(p));
       const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8'),net=html.match(/\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|<a[\s>]|window\.open|location\.(?:href|assign|replace)|https?:\/\/|\bimport\s*\(|new Image\b/g)||[];
       const want=JI_EN().pvTxt;
-      ok(m0.btn==='kCopy,kRestore,kClose,kPriv'&&m0.why.length===1&&m0.why[0]===EN40.bkWhy&&v.sub==='Privacy'&&v.btn==='kBack'&&!v.ta&&v.focus==='kBack'&&J1(v.why)===J1(want.split('\n'))&&v.why.length===5&&/collects nothing/.test(v.why[0])&&/davidformbz@gmail\.com$/.test(v.why[4])
+      ok(m0.btn==='kCopy,kRestore,kClose,kPriv'&&m0.why.length===1&&m0.why[0]===EN40.bkWhy&&v.sub==='Privacy'&&v.btn==='kBack'&&!v.ta&&v.focus==='kBack'&&J1(v.why)===J1(want.split('\n'))&&v.why.length===5&&/collects nothing/.test(v.why[0])&&/demjaholding@gmail\.com$/.test(v.why[4])
         &&m1.step==='main'&&m1.focus==='kPriv'&&m1.why[0]===EN40.bkWhy&&!/kPriv/.test(cp.btn)&&sv0===sv1&&p._errs.length===0,'40j settings → Privacy: five short lines for parents and a Back button, nothing else; keyboard works, focus comes back, saves are not touched',J1({m0,v,m1,cp:cp.btn,same:sv0===sv1,errs:p._errs.slice(0,2)}));
       ok(!!won&&req.length===0&&net.length===0,'40j "collects nothing" is true: no network call, no link and no web address anywhere in index.html, and not one network request while playing a room and using the settings',J1({won:!!won,req,net:net.slice(0,5)}));
       const pol=fs.readFileSync(path.join(__dirname,'..','privacy.html'),'utf8');
-      ok(/<title>Privacy Policy — Wobble Isles<\/title>/.test(pol)&&/lang="zh-Hant"/.test(pol)&&pol.includes('davidformbz@gmail.com')&&/We collect nothing/.test(pol)&&/我們什麼都不蒐集/.test(pol)&&/Last updated: \d+ \w+ 20\d\d/.test(pol)&&!/<script|<img|<iframe|<form/i.test(pol),'40j the policy page for the store (privacy.html): English and Chinese, names the game and the contact, no script or form',pol.length);
+      ok(/<title>Privacy Policy — Wobble Isles<\/title>/.test(pol)&&/lang="zh-Hant"/.test(pol)&&pol.includes('demjaholding@gmail.com')&&/We collect nothing/.test(pol)&&/我們什麼都不蒐集/.test(pol)&&/Last updated: \d+ \w+ 20\d\d/.test(pol)&&!/<script|<img|<iframe|<form/i.test(pol),'40j the policy page for the store (privacy.html): English and Chinese, names the game and the contact, no script or form',pol.length);
     });
     await safe('40h gear row does not depend on how many stars you have',async()=>{
       // 齒輪放哪一排，量的時候星星數用最長的「★ 180/180」（hub.js.part 的 gearRow）：玩家從 ★6 一路玩到 ★180，齒輪不會在某一顆星突然換排。
@@ -4068,12 +4068,16 @@ async function PRE_TRACE_OFF(b,err){if(err)return err;try{return JSON.parse((awa
     //   日文（新字體）不會用的简体字另外一張：来、会、画、点、学、区、写、声、条、虫、断 日文也這樣寫，不收
     const PAIRS='們们 這这 島岛 間间 開开 進进 過过 個个 來来 還还 從从 關关 時时 會会 對对 說说 彈弹 凍冻 圖图 鑰钥 風风 門门 樂乐 聲声 碼码 備备 請请 讓让 顆颗 張张 選选 擇择 離离 畫画 點点 兩两 條条 環环 戲戏 錄录 設设 記记 醬酱 蟲虫 鏡镜 層层 變变 讀读 複复 貼贴 壞坏 斷断 發发 現现 寫写 試试 學学 問问 題题 處处 實实 際际 區区 應应 該该 經经 轉转 頭头 車车 圈圈'.split(' ').filter(p=>p[0]!==p[1]);
     const TRADONLY=PAIRS.map(p=>p[0]),SIMPONLY=PAIRS.map(p=>p[1]),JA_NO=[...'们这岛间开进过个还从关时对说弹冻图钥风门乐码备请让颗张选择离两环戏录设记酱镜层变读复贴坏发现试问题处实际应该经转头车'];
-      const PROPER={pvTxt:['App','Android','Google','GitHub','IP','DemjaStudio','davidformbz','gmail','com'],bkWhyApp:['App']};   // 0.20.0 隱私那一頁：中日韓文裡只准這幾個專有名詞
+      const PROPER={pvTxt:['App','Android','Google','GitHub','IP','DemjaStudio','demjaholding','gmail','com'],bkWhyApp:['App']};   // 0.20.0 隱私那一頁：中日韓文裡只准這幾個專有名詞
     const SAME_OK={pv:l=>l==='it',title:l=>!CJKL.includes(l),stars:()=>true,lockPill:()=>true,need:()=>true,sep:()=>true,colon:()=>true,close:()=>true};
     const grab=f=>{const s=fs.readFileSync(path.join(__dirname,'..',f),'utf8');const i=s.indexOf('const L={');let d=0,j=i+8;
       for(;j<s.length;j++){const c=s[j];if(c==='{')d++;else if(c==='}'){d--;if(d===0)break;}else if(c==="'"||c==='"'||c==='`'){const q=c;j++;while(s[j]!==q){if(s[j]==='\\')j++;j++;}}}
       return new Function('return ('+s.slice(i+8,j+1)+')')();};
     const D41={hub:grab('hub.js.part'),fling:grab('fling.js.part'),loop:grab('loop.js.part')};
+    // 0.28.1（負責人 12/26 換聯絡信箱）：遊戲裡 11 種語言和 privacy.html 兩種語言寫的是同一個信箱，每種語言剛好一個、放在最後；網頁的 mailto 和看到的字一樣
+    {const ML=/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g,pg=fs.readFileSync(path.join(__dirname,'..','privacy.html'),'utf8'),pm=pg.match(ML)||[],per=Object.fromEntries(Object.entries(D41.hub).map(([l,o])=>[l,o.pvTxt.match(ML)||[]]));
+      ok(Object.keys(per).length===11&&pm.length===4&&new Set(pm).size===1&&(pg.match(/<a href="mailto:([^"]+)">\1<\/a>/g)||[]).length===2&&Object.entries(per).every(([l,m])=>m.length===1&&m[0]===pm[0]&&D41.hub[l].pvTxt.endsWith(m[0])),
+        '41 the privacy contact is the same address in all 11 languages and on the policy page (English and Chinese, link and text)',J1({page:pm,per}));}
     const PAR=s=>[...s.matchAll(/\{(\d)\}/g)].map(m=>m[1]).sort().join('');
 
     await safe('41a dictionaries',async()=>{
