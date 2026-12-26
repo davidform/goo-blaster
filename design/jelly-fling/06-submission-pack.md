@@ -78,7 +78,8 @@
 | 類別 | 益智（Puzzle） |
 | 標記（最多 5 個，[官方頁](https://support.google.com/googleplay/android-developer/answer/9859673?hl=en)） | 先看畫面上「建議的標記」。要選「不認識這款遊戲的人一看就懂」的：益智、休閒、物理這一類，不確定就少選 |
 | 價格 | 付費，US$2.99（**永遠不要先設免費**，之後改不回來） |
-| 聯絡信箱 | 跟隱私權網頁上的同一個 |
+| 聯絡信箱 | 跟隱私權網頁上的同一個（必填，會公開） |
+| 電話 | **留空**（填了就會公開在商店頁，[官方頁](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en)） |
 | 網站 | 可以不填；要填就用 `https://davidform.github.io/goo-blaster/jelly/`（⚠ 那裡可以免費玩完整版，會影響付費意願 → 建議**先不填**） |
 | 隱私權政策 | `https://davidform.github.io/goo-blaster/jelly/privacy.html` |
 
