@@ -33,7 +33,7 @@
 ## 要負責人決定
 1. **怎麼收費**：交接檔寫「一次付費下載完整遊戲」，製作計畫第 10 步寫「前 3 座島免費、其餘解鎖」，兩邊不一樣。
    團隊建議**付費下載**：不用接內購、不用做家長關卡，少一大塊程式和審查風險；網頁版可以當試玩。代價是下載量會比免費版少（推測）。
-2. **Android 用新的 appId**：建議 `com.demjastudio.wobbleisles`（跟著改名換好了）。上架之後就不能再改。
+2. ✅ **Android 用新的 appId**：`com.demjastudio.wobbleisles`（負責人 12/26 定案）。上架之後就不能再改。
 3. **9 種新語言沒有母語者審過**：建議第一版先只上英文＋繁體中文，或找人審（花錢）。
 
 4. **個人賣、又不公開家裡地址**（負責人 12/26 決定：不開公司、不公開住家地址）：官方原文說個人帳號一收費就顯示完整地址，但地址可以換，台灣接受銀行或信用卡對帳單當證明。走法：先問 Google 客服可不可以用租來收信的地址 → 可以才租 → 換好地址再設定收款。細節在 `06-submission-pack.md` 第 0 節。
@@ -46,7 +46,7 @@
 | 付費 App：內部測試免費裝，封閉／開放測試的人要先購買 | 用促銷代碼（一季 500 組）；能不能用在封閉測試，官方頁沒寫。**內部測試現在就能開始**，但加入內部測試的人要先退出才收得到封閉測試 | [9845334](https://support.google.com/googleplay/android-developer/answer/9845334?hl=en)、[6321495](https://support.google.com/googleplay/android-developer/answer/6321495?hl=en) |
 | 曾經免費提供就不能改成付費，要換新的 App 代號 | **測試時也不要設成免費** | [6334373](https://support.google.com/googleplay/android-developer/answer/6334373?hl=en) |
 | 有營利的帳號，付款資料的完整地址公開顯示 | **封閉測試之前就要處理好**：封閉測試要先完成所有設定，付費 App 定價要先有收款資料 | [13634081](https://support.google.com/googleplay/android-developer/answer/13634081?hl=en) |
-| 「建立應用程式」時就要填套件名稱，永遠不能改、不能刪 | appId 要負責人先點頭才能按 | [9859152](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en) |
+| 「建立應用程式」時就要填套件名稱，永遠不能改、不能刪 | ✅ 負責人 12/26 定案 `com.demjastudio.wobbleisles` | [9859152](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en) |
 | 兒童類：App 不能只是把網站包起來 | 我們的遊戲整個放在 App 裡，沒有網路權限，不是開網站。但是網頁上有**一模一樣的完整版**，審查的人可能誤會 → 又多一個把網頁版縮成試玩的理由。說明稿在 `06-submission-pack.md` 第 3 節 | [9893335](https://support.google.com/googleplay/android-developer/answer/9893335?hl=en) |
 | 平板截圖要 9:16 或 16:9，每邊 1080～7680 | 原本是 10:16，12/26 重拍好了 | [9866151](https://support.google.com/googleplay/android-developer/answer/9866151?hl=en) |
 | 15% 抽成要自己登記，沒登記是 30% | 步驟在 `05-owner-guide.md` 第 3 節 | [10632485](https://support.google.com/googleplay/android-developer/answer/10632485?hl=en) |

@@ -63,7 +63,7 @@
 ### 現在可以做、不會公開任何東西的
 建立應用程式（付費）、商店文字和圖、問卷。**還不能做：設定收款資料、定價、聲明交易商身分、送審。**
 如果「建立應用程式」時跳出一定要先設定收款或先聲明，就停下來截圖。
-⚠ 建立時就要填**套件名稱**，[官方頁](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en)說永遠不能改、不能刪、不能重用。團隊建議 `com.demjastudio.wobbleisles`，安裝檔也是用這個。
+⚠ 建立時就要填**套件名稱**，[官方頁](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en)說永遠不能改、不能刪、不能重用。負責人 12/26 定案 `com.demjastudio.wobbleisles`，安裝檔也是用這個。
 **內部測試也可以先開**（不用等地址；最多 100 人、付費 App 免費裝）：簽名和上傳的步驟在 `05-owner-guide.md` 第 4 節。**封閉測試不行**：要先完成所有設定，包括收款和定價。
 
 ### 沒有要走的做法（留著備查）
