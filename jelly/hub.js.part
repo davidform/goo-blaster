@@ -21,7 +21,7 @@ const lsGet=k=>JFSTORE.get(k);   // 0.17.0：存檔都走 store.js.part（網頁
 const lsSet=(k,v)=>JFSTORE.set(k,v);
 
 // ---- 版本號（正式版自己的版本，跟 GOO BLASTER 的 v0.9.xx 分開；顯示在標題畫面）----
-const BUILD='0.28.1';
+const BUILD='0.28.2';
 // ---- 文字（0.16.0 起 11 種語言；預設英文，永遠不看系統語言自動切換——GOO BLASTER 踩過：自動偵測害使用者的手機連開三版中文）----
 //   每種語言的 key 一定跟 en 一樣多（測試 41a 會數）；{0} {1} 是數字或名字，翻譯可以換位置但不能少。俄文避開數字的變格（用「名詞：數字」）
 const L={
@@ -53,7 +53,7 @@ const L={
    bkProg:'★ {0} · {1} of {2} islands open',bkLess:'The code has less progress than you have now. Some of your progress will be lost.',
    bkYes:'Replace my progress',bkNo:'Cancel',bkKept:'Nothing was changed.',bkDone:'Done! Your progress is back.',
    // 0.20.0 隱私（設定裡的一頁，給家長看）
-   pv:'Privacy',pvTxt:'For parents: this game collects nothing. No account, no ads, no tracking, nothing to buy inside.\nProgress and settings are saved only on this device. To delete them, clear the app\'s storage or uninstall it; on the web, clear this site\'s data in the browser.\nIf Android backup is on, the device may keep a copy in your own Google account. We can\'t see it.\nThe web version is hosted on GitHub, which may log technical data such as IP addresses.\nQuestions: DemjaStudio, demjaholding@gmail.com'},
+   pv:'Privacy Policy',pvTxt:'For parents: this game collects nothing. No account, no ads, no tracking, nothing to buy inside.\nProgress and settings are saved only on this device. To delete them, clear the app\'s storage or uninstall it; on the web, clear this site\'s data in the browser.\nIf Android backup is on, the device may keep a copy in your own Google account. We can\'t see it.\nThe web version is hosted on GitHub, which may log technical data such as IP addresses.\nQuestions: DemjaStudio, demjaholding@gmail.com'},
  'zh-Hant':{title:'果凍彈彈',sub:'10 座島 · 60 個房間',play:'開始',sound:'建議打開聲音 🔊',langT:'語言',langBtn:'語言：{0}',sep:'、',colon:'：',
    map:'地圖',restart:'重來這一間',retry:'重新開始',toMap:'回地圖',music:'音樂',sfx:'音效',snd:'聲音',mute:'全部靜音',unmute:'打開聲音',stars:'★ {0}/{1}',
    fling:'彈彈島',loop:'圈圈島',wind:'風車島',door:'糖果門島',cookie:'餅乾島',drift:'漂漂島',pipe:'糖管島',mirror:'鏡子島',film:'果凍膜島',buddy:'手牽手島',sFling:'彈彈',sLoop:'圈圈',sWind:'風車',sDoor:'糖果門',sCookie:'餅乾',sDrift:'漂漂',sPipe:'糖管',sMirror:'鏡子',sFilm:'果凍膜',sBuddy:'手牽手',
@@ -81,7 +81,7 @@ const L={
    bkProg:'★ {0} · 開了 {1}／{2} 座島',bkLess:'備份碼的進度比現在少，現在的一些進度會不見。',
    bkYes:'取代現在的進度',bkNo:'取消',bkKept:'沒有改變任何東西。',bkDone:'完成！進度救回來了。',
    // 0.20.0 隱私（設定裡的一頁，給家長看）
-   pv:'隱私',pvTxt:'給家長：這款遊戲什麼都不蒐集。沒有帳號、廣告、追蹤，遊戲裡也沒有東西要買。\n進度和設定只存在這台裝置。要刪除：清除 App 的儲存空間或解除安裝；網頁版請清除瀏覽器裡這個網站的資料。\n如果開了 Android 備份，裝置可能在您自己的 Google 帳號留一份，我們看不到。\n網頁版放在 GitHub，GitHub 可能記錄 IP 位址等技術資料。\n有問題請寫信：DemjaStudio，demjaholding@gmail.com'},
+   pv:'隱私權政策',pvTxt:'給家長：這款遊戲什麼都不蒐集。沒有帳號、廣告、追蹤，遊戲裡也沒有東西要買。\n進度和設定只存在這台裝置。要刪除：清除 App 的儲存空間或解除安裝；網頁版請清除瀏覽器裡這個網站的資料。\n如果開了 Android 備份，裝置可能在您自己的 Google 帳號留一份，我們看不到。\n網頁版放在 GitHub，GitHub 可能記錄 IP 位址等技術資料。\n有問題請寫信：DemjaStudio，demjaholding@gmail.com'},
  'zh-Hans':{title:'果冻弹弹',sub:'10 座岛 · 60 个房间',play:'开始',sound:'建议打开声音 🔊',langT:'语言',langBtn:'语言：{0}',sep:'、',colon:'：',
    map:'地图',restart:'重来这一间',retry:'重新开始',toMap:'回地图',music:'音乐',sfx:'音效',snd:'声音',mute:'全部静音',unmute:'打开声音',stars:'★ {0}/{1}',
    fling:'弹弹岛',loop:'圈圈岛',wind:'风车岛',door:'糖果门岛',cookie:'饼干岛',drift:'漂漂岛',pipe:'糖管岛',mirror:'镜子岛',film:'果冻膜岛',buddy:'手牵手岛',sFling:'弹弹',sLoop:'圈圈',sWind:'风车',sDoor:'糖果门',sCookie:'饼干',sDrift:'漂漂',sPipe:'糖管',sMirror:'镜子',sFilm:'果冻膜',sBuddy:'手牵手',
@@ -109,7 +109,7 @@ const L={
    bkProg:'★ {0} · 开了 {1}／{2} 座岛',bkLess:'备份码的进度比现在少，现在的一些进度会不见。',
    bkYes:'替换现在的进度',bkNo:'取消',bkKept:'没有改变任何东西。',bkDone:'完成！进度找回来了。',
    // 0.20.0 隱私（設定裡的一頁，給家長看）
-   pv:'隐私',pvTxt:'给家长：这款游戏不收集任何信息。没有账号、广告、追踪，游戏里也没有东西要买。\n进度和设置只保存在这台设备上。要删除：清除 App 的存储空间或卸载；网页版请清除浏览器里这个网站的数据。\n如果开了 Android 备份，设备可能在您自己的 Google 账号里留一份，我们看不到。\n网页版放在 GitHub 上，GitHub 可能记录 IP 地址等技术数据。\n有问题请写信：DemjaStudio，demjaholding@gmail.com'},
+   pv:'隐私政策',pvTxt:'给家长：这款游戏不收集任何信息。没有账号、广告、追踪，游戏里也没有东西要买。\n进度和设置只保存在这台设备上。要删除：清除 App 的存储空间或卸载；网页版请清除浏览器里这个网站的数据。\n如果开了 Android 备份，设备可能在您自己的 Google 账号里留一份，我们看不到。\n网页版放在 GitHub 上，GitHub 可能记录 IP 地址等技术数据。\n有问题请写信：DemjaStudio，demjaholding@gmail.com'},
  ja:{title:'ウォブルアイルズ',sub:'10の島 · 60の部屋',play:'あそぶ',sound:'音を出してあそぼう 🔊',langT:'言語',langBtn:'言語：{0}',sep:'、',colon:'：',
    map:'マップ',restart:'この部屋をやりなおす',retry:'もういちど',toMap:'マップへ',music:'音楽',sfx:'効果音',snd:'サウンド',mute:'ぜんぶ消す',unmute:'音を出す',stars:'★ {0}/{1}',
    fling:'ぽんぽん島',loop:'ぐるぐる島',wind:'ふうしゃ島',door:'おかしのドア島',cookie:'クッキー島',drift:'ぷかぷか島',pipe:'パイプ島',mirror:'かがみ島',film:'ゼリーまく島',buddy:'てつなぎ島',sFling:'ぽんぽん',sLoop:'ぐるぐる',sWind:'ふうしゃ',sDoor:'おかしのドア',sCookie:'クッキー',sDrift:'ぷかぷか',sPipe:'パイプ',sMirror:'かがみ',sFilm:'ゼリーまく',sBuddy:'てつなぎ',
@@ -137,7 +137,7 @@ const L={
    bkProg:'★ {0} · ひらいた島 {1}/{2}',bkLess:'コードの進みぐあいは今より少ないです。今の進みぐあいの一部がなくなります。',
    bkYes:'おきかえる',bkNo:'やめる',bkKept:'なにも変わっていません。',bkDone:'できた！進みぐあいがもどったよ。',
    // 0.20.0 隱私（設定裡的一頁，給家長看）
-   pv:'プライバシー',pvTxt:'保護者の方へ：このゲームは情報を一切集めません。アカウント、広告、追跡、ゲーム内の購入はありません。\n進みぐあいと設定は、この端末にだけ保存されます。消すには、アプリのデータを消去するか、アンインストールしてください。ウェブ版は、ブラウザでこのサイトのデータを消去してください。\nAndroidのバックアップがオンのとき、端末がご自身のGoogleアカウントに写しを残すことがあります。こちらからは見えません。\nウェブ版はGitHubに置かれていて、GitHubがIPアドレスなどの技術情報を記録することがあります。\nお問い合わせ：DemjaStudio、demjaholding@gmail.com'},
+   pv:'プライバシーポリシー',pvTxt:'保護者の方へ：このゲームは情報を一切集めません。アカウント、広告、追跡、ゲーム内の購入はありません。\n進みぐあいと設定は、この端末にだけ保存されます。消すには、アプリのデータを消去するか、アンインストールしてください。ウェブ版は、ブラウザでこのサイトのデータを消去してください。\nAndroidのバックアップがオンのとき、端末がご自身のGoogleアカウントに写しを残すことがあります。こちらからは見えません。\nウェブ版はGitHubに置かれていて、GitHubがIPアドレスなどの技術情報を記録することがあります。\nお問い合わせ：DemjaStudio、demjaholding@gmail.com'},
  ko:{title:'워블 아일즈',sub:'섬 10개 · 방 60개',play:'시작',sound:'소리를 켜면 더 재미있어요 🔊',langT:'언어',langBtn:'언어: {0}',sep:', ',colon:': ',
    map:'지도',restart:'이 방 다시 하기',retry:'다시 하기',toMap:'지도로',music:'음악',sfx:'효과음',snd:'소리',mute:'모두 끄기',unmute:'소리 켜기',stars:'★ {0}/{1}',
    fling:'통통 섬',loop:'동그라미 섬',wind:'풍차 섬',door:'사탕 문 섬',cookie:'쿠키 섬',drift:'둥실 섬',pipe:'파이프 섬',mirror:'거울 섬',film:'젤리 막 섬',buddy:'손잡기 섬',sFling:'통통',sLoop:'동그라미',sWind:'풍차',sDoor:'사탕 문',sCookie:'쿠키',sDrift:'둥실',sPipe:'파이프',sMirror:'거울',sFilm:'젤리 막',sBuddy:'손잡기',
@@ -165,7 +165,7 @@ const L={
    bkProg:'★ {0} · 섬 {2}개 중 {1}개 열림',bkLess:'코드의 진행 상황이 지금보다 적어요. 지금 진행 상황의 일부가 사라져요.',
    bkYes:'진행 상황 바꾸기',bkNo:'취소',bkKept:'아무것도 바뀌지 않았어요.',bkDone:'완료! 진행 상황을 되찾았어요.',
    // 0.20.0 隱私（設定裡的一頁，給家長看）
-   pv:'개인정보',pvTxt:'보호자께: 이 게임은 아무 정보도 수집하지 않습니다. 계정, 광고, 추적, 게임 내 구매가 없습니다.\n진행 상황과 설정은 이 기기에만 저장됩니다. 지우려면 앱의 저장 데이터를 지우거나 앱을 삭제하세요. 웹 버전은 브라우저에서 이 사이트의 데이터를 지우세요.\nAndroid 백업이 켜져 있으면 기기가 본인의 Google 계정에 사본을 남길 수 있습니다. 저희는 볼 수 없습니다.\n웹 버전은 GitHub에 있으며, GitHub가 IP 주소 같은 기술 정보를 기록할 수 있습니다.\n문의: DemjaStudio, demjaholding@gmail.com'},
+   pv:'개인정보처리방침',pvTxt:'보호자께: 이 게임은 아무 정보도 수집하지 않습니다. 계정, 광고, 추적, 게임 내 구매가 없습니다.\n진행 상황과 설정은 이 기기에만 저장됩니다. 지우려면 앱의 저장 데이터를 지우거나 앱을 삭제하세요. 웹 버전은 브라우저에서 이 사이트의 데이터를 지우세요.\nAndroid 백업이 켜져 있으면 기기가 본인의 Google 계정에 사본을 남길 수 있습니다. 저희는 볼 수 없습니다.\n웹 버전은 GitHub에 있으며, GitHub가 IP 주소 같은 기술 정보를 기록할 수 있습니다.\n문의: DemjaStudio, demjaholding@gmail.com'},
  de:{title:'Wobble Isles',sub:'10 Inseln · 60 Räume',play:'Spielen',sound:'Am besten mit Ton 🔊',langT:'Sprache',langBtn:'Sprache: {0}',sep:', ',colon:': ',
    map:'Karte',restart:'Raum neu starten',retry:'Noch mal',toMap:'Zur Karte',music:'Musik',sfx:'Soundeffekte',snd:'Ton',mute:'Alles stumm',unmute:'Ton einschalten',stars:'★ {0}/{1}',
    fling:'Schleuder-Insel',loop:'Kringel-Insel',wind:'Windrad-Insel',door:'Bonbontür-Insel',cookie:'Keks-Insel',drift:'Strudel-Insel',pipe:'Röhren-Insel',mirror:'Spiegel-Insel',film:'Geleehaut-Insel',buddy:'Freundes-Insel',sFling:'Schleuder',sLoop:'Kringel',sWind:'Windrad',sDoor:'Bonbontür',sCookie:'Keks',sDrift:'Strudel',sPipe:'Röhre',sMirror:'Spiegel',sFilm:'Geleehaut',sBuddy:'Freunde',
@@ -193,7 +193,7 @@ const L={
    bkProg:'★ {0} · {1} von {2} Inseln offen',bkLess:'Im Code ist weniger Fortschritt als jetzt. Ein Teil deines Spielstands geht verloren.',
    bkYes:'Spielstand ersetzen',bkNo:'Abbrechen',bkKept:'Es wurde nichts geändert.',bkDone:'Fertig! Dein Spielstand ist zurück.',
    // 0.20.0 隱私（設定裡的一頁，給家長看）
-   pv:'Datenschutz',pvTxt:'Für Eltern: Dieses Spiel sammelt nichts. Kein Konto, keine Werbung, kein Tracking, keine Käufe im Spiel.\nSpielstand und Einstellungen werden nur auf diesem Gerät gespeichert. Zum Löschen den App-Speicher leeren oder die App deinstallieren; im Web die Daten dieser Website im Browser löschen.\nIst die Android-Sicherung an, kann das Gerät eine Kopie im eigenen Google-Konto ablegen. Wir können sie nicht sehen.\nDie Web-Version liegt bei GitHub. GitHub kann technische Daten wie IP-Adressen speichern.\nFragen: DemjaStudio, demjaholding@gmail.com'},
+   pv:'Datenschutzerklärung',pvTxt:'Für Eltern: Dieses Spiel sammelt nichts. Kein Konto, keine Werbung, kein Tracking, keine Käufe im Spiel.\nSpielstand und Einstellungen werden nur auf diesem Gerät gespeichert. Zum Löschen den App-Speicher leeren oder die App deinstallieren; im Web die Daten dieser Website im Browser löschen.\nIst die Android-Sicherung an, kann das Gerät eine Kopie im eigenen Google-Konto ablegen. Wir können sie nicht sehen.\nDie Web-Version liegt bei GitHub. GitHub kann technische Daten wie IP-Adressen speichern.\nFragen: DemjaStudio, demjaholding@gmail.com'},
  fr:{title:'Wobble Isles',sub:'10 îles · 60 salles',play:'Jouer',sound:'C’est mieux avec le son 🔊',langT:'Langue',langBtn:'Langue\u00a0: {0}',sep:', ',colon:'\u00a0: ',
    map:'Carte',restart:'Recommencer la salle',retry:'Réessayer',toMap:'Retour à la carte',music:'Musique',sfx:'Effets sonores',snd:'Son',mute:'Tout couper',unmute:'Remettre le son',stars:'★ {0}/{1}',
    fling:'Île Catapulte',loop:'Île Lasso',wind:'Île Moulin',door:'Île des Portes',cookie:'Île Biscuit',drift:'Île Courant',pipe:'Île Tuyau',mirror:'Île Miroir',film:'Île Gelée',buddy:'Île des Copains',sFling:'Catapulte',sLoop:'Lasso',sWind:'Moulin',sDoor:'Portes',sCookie:'Biscuit',sDrift:'Courant',sPipe:'Tuyau',sMirror:'Miroir',sFilm:'Gelée',sBuddy:'Copains',
@@ -221,7 +221,7 @@ const L={
    bkProg:'★ {0} · {1} îles ouvertes sur {2}',bkLess:'Le code a moins de progression que maintenant. Tu vas perdre une partie de ta progression.',
    bkYes:'Remplacer ma progression',bkNo:'Annuler',bkKept:'Rien n’a changé.',bkDone:'C’est fait\u00a0! Ta progression est revenue.',
    // 0.20.0 隱私（設定裡的一頁，給家長看）
-   pv:'Confidentialité',pvTxt:'Pour les parents : ce jeu ne collecte rien. Pas de compte, pas de publicité, pas de suivi, rien à acheter dans le jeu.\nLa progression et les réglages sont enregistrés seulement sur cet appareil. Pour les effacer, videz le stockage de l’appli ou désinstallez-la ; sur le web, effacez les données de ce site dans le navigateur.\nSi la sauvegarde Android est activée, l’appareil peut garder une copie dans votre propre compte Google. Nous ne pouvons pas la voir.\nLa version web est hébergée par GitHub, qui peut enregistrer des données techniques comme l’adresse IP.\nQuestions : DemjaStudio, demjaholding@gmail.com'},
+   pv:'Politique de confidentialité',pvTxt:'Pour les parents : ce jeu ne collecte rien. Pas de compte, pas de publicité, pas de suivi, rien à acheter dans le jeu.\nLa progression et les réglages sont enregistrés seulement sur cet appareil. Pour les effacer, videz le stockage de l’appli ou désinstallez-la ; sur le web, effacez les données de ce site dans le navigateur.\nSi la sauvegarde Android est activée, l’appareil peut garder une copie dans votre propre compte Google. Nous ne pouvons pas la voir.\nLa version web est hébergée par GitHub, qui peut enregistrer des données techniques comme l’adresse IP.\nQuestions : DemjaStudio, demjaholding@gmail.com'},
  es:{title:'Wobble Isles',sub:'10 islas · 60 salas',play:'Jugar',sound:'Mejor con sonido 🔊',langT:'Idioma',langBtn:'Idioma: {0}',sep:', ',colon:': ',
    map:'Mapa',restart:'Reiniciar la sala',retry:'Otra vez',toMap:'Ir al mapa',music:'Música',sfx:'Efectos de sonido',snd:'Sonido',mute:'Silenciar todo',unmute:'Activar el sonido',stars:'★ {0}/{1}',
    fling:'Isla Catapulta',loop:'Isla Lazo',wind:'Isla Molino',door:'Isla Puertas',cookie:'Isla Galleta',drift:'Isla Corriente',pipe:'Isla Tubo',mirror:'Isla Espejo',film:'Isla Gelatina',buddy:'Isla Amigos',sFling:'Catapulta',sLoop:'Lazo',sWind:'Molino',sDoor:'Puertas',sCookie:'Galleta',sDrift:'Corriente',sPipe:'Tubo',sMirror:'Espejo',sFilm:'Gelatina',sBuddy:'Amigos',
@@ -249,7 +249,7 @@ const L={
    bkProg:'★ {0} · {1} de {2} islas abiertas',bkLess:'El código tiene menos progreso que ahora. Perderás parte de tu progreso.',
    bkYes:'Cambiar mi progreso',bkNo:'Cancelar',bkKept:'No cambió nada.',bkDone:'¡Listo! Recuperaste tu progreso.',
    // 0.20.0 隱私（設定裡的一頁，給家長看）
-   pv:'Privacidad',pvTxt:'Para madres y padres: este juego no recopila nada. Sin cuentas, sin anuncios, sin rastreo y sin compras dentro del juego.\nEl progreso y los ajustes se guardan solo en este dispositivo. Para borrarlos, borra el almacenamiento de la app o desinstálala; en la web, borra los datos de este sitio en el navegador.\nSi la copia de seguridad de Android está activada, el dispositivo puede guardar una copia en tu propia cuenta de Google. Nosotros no podemos verla.\nLa versión web está alojada en GitHub, que puede registrar datos técnicos como la dirección IP.\nPreguntas: DemjaStudio, demjaholding@gmail.com'},
+   pv:'Política de privacidad',pvTxt:'Para madres y padres: este juego no recopila nada. Sin cuentas, sin anuncios, sin rastreo y sin compras dentro del juego.\nEl progreso y los ajustes se guardan solo en este dispositivo. Para borrarlos, borra el almacenamiento de la app o desinstálala; en la web, borra los datos de este sitio en el navegador.\nSi la copia de seguridad de Android está activada, el dispositivo puede guardar una copia en tu propia cuenta de Google. Nosotros no podemos verla.\nLa versión web está alojada en GitHub, que puede registrar datos técnicos como la dirección IP.\nPreguntas: DemjaStudio, demjaholding@gmail.com'},
  it:{title:'Wobble Isles',sub:'10 isole · 60 stanze',play:'Gioca',sound:'Meglio con l’audio 🔊',langT:'Lingua',langBtn:'Lingua: {0}',sep:', ',colon:': ',
    map:'Mappa',restart:'Ricomincia la stanza',retry:'Riprova',toMap:'Alla mappa',music:'Musica',sfx:'Effetti sonori',snd:'Audio',mute:'Silenzia tutto',unmute:'Riattiva l’audio',stars:'★ {0}/{1}',
    fling:'Isola Fionda',loop:'Isola Cerchio',wind:'Isola Mulino',door:'Isola delle Porte',cookie:'Isola Biscotto',drift:'Isola Corrente',pipe:'Isola Tubo',mirror:'Isola Specchio',film:'Isola Gelatina',buddy:'Isola Amici',sFling:'Fionda',sLoop:'Cerchio',sWind:'Mulino',sDoor:'Porte',sCookie:'Biscotto',sDrift:'Corrente',sPipe:'Tubo',sMirror:'Specchio',sFilm:'Gelatina',sBuddy:'Amici',
@@ -277,7 +277,7 @@ const L={
    bkProg:'★ {0} · {1} isole aperte su {2}',bkLess:'Nel codice ci sono meno progressi di adesso. Perderai una parte dei tuoi progressi.',
    bkYes:'Sostituisci i progressi',bkNo:'Annulla',bkKept:'Non è cambiato nulla.',bkDone:'Fatto! I tuoi progressi sono tornati.',
    // 0.20.0 隱私（設定裡的一頁，給家長看）
-   pv:'Privacy',pvTxt:'Per i genitori: questo gioco non raccoglie nulla. Nessun account, nessuna pubblicità, nessun tracciamento, niente da comprare nel gioco.\nI progressi e le impostazioni sono salvati solo su questo dispositivo. Per eliminarli, cancella i dati dell’app o disinstallala; sul web, cancella i dati di questo sito nel browser.\nSe il backup di Android è attivo, il dispositivo può salvarne una copia nel tuo account Google. Noi non possiamo vederla.\nLa versione web è ospitata da GitHub, che può registrare dati tecnici come l’indirizzo IP.\nDomande: DemjaStudio, demjaholding@gmail.com'},
+   pv:'Informativa sulla privacy',pvTxt:'Per i genitori: questo gioco non raccoglie nulla. Nessun account, nessuna pubblicità, nessun tracciamento, niente da comprare nel gioco.\nI progressi e le impostazioni sono salvati solo su questo dispositivo. Per eliminarli, cancella i dati dell’app o disinstallala; sul web, cancella i dati di questo sito nel browser.\nSe il backup di Android è attivo, il dispositivo può salvarne una copia nel tuo account Google. Noi non possiamo vederla.\nLa versione web è ospitata da GitHub, che può registrare dati tecnici come l’indirizzo IP.\nDomande: DemjaStudio, demjaholding@gmail.com'},
  'pt-BR':{title:'Wobble Isles',sub:'10 ilhas · 60 salas',play:'Jogar',sound:'Melhor com som 🔊',langT:'Idioma',langBtn:'Idioma: {0}',sep:', ',colon:': ',
    map:'Mapa',restart:'Recomeçar a sala',retry:'Tentar de novo',toMap:'Ir para o mapa',music:'Música',sfx:'Efeitos sonoros',snd:'Som',mute:'Silenciar tudo',unmute:'Ligar o som',stars:'★ {0}/{1}',
    fling:'Ilha Estilingue',loop:'Ilha Laço',wind:'Ilha Moinho',door:'Ilha das Portas',cookie:'Ilha Biscoito',drift:'Ilha Correnteza',pipe:'Ilha Tubo',mirror:'Ilha Espelho',film:'Ilha Gelatina',buddy:'Ilha Amigos',sFling:'Estilingue',sLoop:'Laço',sWind:'Moinho',sDoor:'Portas',sCookie:'Biscoito',sDrift:'Correnteza',sPipe:'Tubo',sMirror:'Espelho',sFilm:'Gelatina',sBuddy:'Amigos',
@@ -305,7 +305,7 @@ const L={
    bkProg:'★ {0} · {1} de {2} ilhas abertas',bkLess:'O código tem menos progresso do que agora. Você vai perder parte do seu progresso.',
    bkYes:'Trocar meu progresso',bkNo:'Cancelar',bkKept:'Nada mudou.',bkDone:'Pronto! Seu progresso voltou.',
    // 0.20.0 隱私（設定裡的一頁，給家長看）
-   pv:'Privacidade',pvTxt:'Para os pais: este jogo não coleta nada. Sem conta, sem anúncios, sem rastreamento e sem compras dentro do jogo.\nO progresso e as configurações ficam salvos só neste aparelho. Para apagar, limpe o armazenamento do app ou desinstale; na web, apague os dados deste site no navegador.\nSe o backup do Android estiver ativado, o aparelho pode guardar uma cópia na sua própria conta do Google. Nós não conseguimos ver.\nA versão web fica no GitHub, que pode registrar dados técnicos, como o endereço IP.\nDúvidas: DemjaStudio, demjaholding@gmail.com'},
+   pv:'Política de Privacidade',pvTxt:'Para os pais: este jogo não coleta nada. Sem conta, sem anúncios, sem rastreamento e sem compras dentro do jogo.\nO progresso e as configurações ficam salvos só neste aparelho. Para apagar, limpe o armazenamento do app ou desinstale; na web, apague os dados deste site no navegador.\nSe o backup do Android estiver ativado, o aparelho pode guardar uma cópia na sua própria conta do Google. Nós não conseguimos ver.\nA versão web fica no GitHub, que pode registrar dados técnicos, como o endereço IP.\nDúvidas: DemjaStudio, demjaholding@gmail.com'},
  ru:{title:'Wobble Isles',sub:'10 островов · 60 комнат',play:'Играть',sound:'Лучше со звуком 🔊',langT:'Язык',langBtn:'Язык: {0}',sep:', ',colon:': ',
    map:'Карта',restart:'Начать комнату заново',retry:'Ещё раз',toMap:'На карту',music:'Музыка',sfx:'Звуковые эффекты',snd:'Звук',mute:'Выключить всё',unmute:'Включить звук',stars:'★ {0}/{1}',
    fling:'Остров Рогатка',loop:'Остров Кружок',wind:'Остров Мельница',door:'Остров Двери',cookie:'Остров Печенье',drift:'Остров Течение',pipe:'Остров Трубы',mirror:'Остров Зеркало',film:'Остров Желе',buddy:'Остров Друзья',sFling:'Рогатка',sLoop:'Кружок',sWind:'Мельница',sDoor:'Двери',sCookie:'Печенье',sDrift:'Течение',sPipe:'Трубы',sMirror:'Зеркало',sFilm:'Желе',sBuddy:'Друзья',
@@ -333,7 +333,7 @@ const L={
    bkProg:'★ {0} · открыто островов: {1} из {2}',bkLess:'В коде меньше прогресса, чем сейчас. Часть прогресса пропадёт.',
    bkYes:'Заменить прогресс',bkNo:'Отмена',bkKept:'Ничего не изменилось.',bkDone:'Готово! Прогресс вернулся.',
    // 0.20.0 隱私（設定裡的一頁，給家長看）
-   pv:'Конфиденциальность',pvTxt:'Для родителей: игра ничего не собирает. Нет аккаунтов, рекламы, слежения и покупок внутри игры.\nПрогресс и настройки хранятся только на этом устройстве. Чтобы удалить их, очистите данные приложения или удалите его; в веб-версии очистите данные этого сайта в браузере.\nЕсли включено резервное копирование Android, устройство может сохранить копию в вашем аккаунте Google. Мы её не видим.\nВеб-версия размещена на GitHub, который может записывать технические данные, например IP-адрес.\nВопросы: DemjaStudio, demjaholding@gmail.com'}
+   pv:'Политика конфиденциальности',pvTxt:'Для родителей: игра ничего не собирает. Нет аккаунтов, рекламы, слежения и покупок внутри игры.\nПрогресс и настройки хранятся только на этом устройстве. Чтобы удалить их, очистите данные приложения или удалите его; в веб-версии очистите данные этого сайта в браузере.\nЕсли включено резервное копирование Android, устройство может сохранить копию в вашем аккаунте Google. Мы её не видим.\nВеб-версия размещена на GitHub, который может записывать технические данные, например IP-адрес.\nВопросы: DemjaStudio, demjaholding@gmail.com'}
 };
 // 0.16.0 語言清單＝選單的順序（英文、繁中在最前面＝原本的兩種）。名字用各自的文字寫：不會讀英文的人也找得到自己的語言；短碼放在頂端的地球鈕上
 const LANGS=['en','zh-Hant','zh-Hans','ja','ko','de','fr','es','it','pt-BR','ru'];

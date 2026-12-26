@@ -33,7 +33,7 @@
 - [ ] 從螢幕最邊邊開始拉彈弓，不會突然跳回地圖
 - [ ] 按返回鍵：島上 → 地圖 → 離開。離開後音樂會停
 - [ ] 齒輪 → 複製備份碼 → 貼到記事本，看得到一串 `JF1-` 開頭的字
-- [ ] 齒輪 → 隱私，內容你同意嗎？
+- [ ] 齒輪 → 隱私權政策，內容你同意嗎？
 - [ ] 玩久了手機會不會燙、會不會卡（卡在哪一座島）。特別看**鏡子島第 6 間**順不順：慢的手機上最可能卡的就是這一間
 - [ ] 音樂和音效好不好聽（團隊只能用數字檢查，聽不到）
 - [ ] 漂漂島新版（12/22 重做）：直接開網頁的[第 1 間](https://davidform.github.io/goo-blaster/jelly/?dev=1&isle=drift&room=1)、[第 5 間](https://davidform.github.io/goo-blaster/jelly/?dev=1&isle=drift&room=5)、[第 6 間](https://davidform.github.io/goo-blaster/jelly/?dev=1&isle=drift&room=6)。小泡泡看得懂嗎？第 5、6 間會不會太難？

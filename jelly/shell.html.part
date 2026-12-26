@@ -220,7 +220,7 @@ body.wide #road .box{width:min(780px,100%)}body.wide #rLooks{grid-template-colum
 #kCode:focus-visible{outline:3px solid #fff49e;outline-offset:2px}
 #kMsg{font-weight:800!important;border-radius:12px;padding:8px 10px}#kMsg:empty{display:none}
 #kMsg.ok{background:#dff7e6;color:#13532c!important}#kMsg.warn{background:#fff3b0;color:#4a2a00!important}#kMsg.err{background:#ffe1e1;color:#8a1020!important}
-#set[data-step=priv] #kWhy{text-align:left}#kWhy span{display:block}#kWhy span+span{margin-top:7px}
+#set[data-step=priv] #kSub{font-size:clamp(15px,4.7vw,17px)}#set[data-step=priv] #kWhy{text-align:left}#kWhy span{display:block}#kWhy span+span{margin-top:7px}
 #set #kPriv{align-self:center;background:none;border:0;box-shadow:none;color:var(--txt);font-size:14px;font-weight:800;text-decoration:underline;text-underline-offset:3px;margin-bottom:-8px}   /* 給家長看的，樣子安靜一點；高度一樣 ≥44 */
 body.wide #set .box{width:min(520px,100%)}
 /* ---- 聲音面板（0.22.0，喇叭鈕打開；樣子跟設定面板同一套）：全部靜音＋兩條音量 ---- */

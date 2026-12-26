@@ -76,8 +76,8 @@
 | 欄位 | 填什麼 |
 |---|---|
 | 應用程式或遊戲 | 遊戲 |
-| 類別 | 益智（Puzzle） |
-| 標記（最多 5 個，[官方頁](https://support.google.com/googleplay/android-developer/answer/9859673?hl=en)） | 先看畫面上「建議的標記」。要選「不認識這款遊戲的人一看就懂」的：益智、休閒、物理這一類，不確定就少選 |
+| 類別 | **解謎**（Puzzle）。中文選單的「益智」是問答類 Trivia（官方頁中英文清單對過） |
+| 標記（最多 5 個，[官方頁](https://support.google.com/googleplay/android-developer/answer/9859673?hl=en)） | 先看畫面上「建議的標記」。要選「不認識這款遊戲的人一看就懂」的：解謎、休閒、物理這一類，不確定就少選 |
 | 價格 | 付費，US$2.99（**永遠不要先設免費**，之後改不回來） |
 | 聯絡信箱 | 跟隱私權網頁上的同一個（必填，會公開） |
 | 電話 | **留空**（填了就會公開在商店頁，[官方頁](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en)） |
@@ -103,7 +103,7 @@
 | 新聞、政府、金融、健康類 App | 都不是 |
 | 使用廣告 ID | 不使用（安裝檔裡沒有 `AD_ID` 權限；兒童類規定也不准要） |
 
-填的順序有規定：**先**填廣告、登入詳細資料、隱私權政策，**才能**填目標對象（[官方頁](https://support.google.com/googleplay/android-developer/answer/9867159?hl=en)）。
+填的順序有規定：**先**填廣告、登入詳細資料、隱私權政策（實際畫面還要先完成內容分級，不然 13 歲以下不能勾），**才能**填目標對象（[官方頁](https://support.google.com/googleplay/android-developer/answer/9867159?hl=en)）。
 
 ### 資料安全
 | 題目 | 答案 | 為什麼可以這樣答 |

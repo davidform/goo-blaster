@@ -14,8 +14,8 @@ App 已經建立（遊戲、付費、`com.demjastudio.wobbleisles`），還是�
 | 欄位 | 填什麼 |
 |---|---|
 | 應用程式或遊戲 | 遊戲 |
-| 類別 | 益智（Puzzle） |
-| 標記 | 從畫面的「建議標記」選，優先：益智、休閒、物理。最多 5 個，不確定就少選 |
+| 類別 | **解謎**（Puzzle）。中文選單的「益智」是問答類（Trivia），不要選 |
+| 標記 | 從畫面的「建議標記」選，優先：解謎、休閒、物理。最多 5 個，不確定就少選 |
 | 電子郵件 | demjaholding@gmail.com |
 | 電話 | 留空 |
 | 網站 | 留空 |
@@ -46,11 +46,11 @@ Made for kids, and for parents who read the small print:
 • 11 languages
 ```
 
-**圖片**：負責人會把 8 張圖拖進對話。照檔名放，放好後填替代文字（alt text）。圖還沒給就先跳過，文字先存。
+**圖片**：負責人會把 8 張圖拖進對話。照檔名放，放好後填替代文字（alt text；畫面上找不到這個欄位就跳過，不是必填）。圖還沒給就先跳過，文字先存。
 
 | 檔名 | 放哪裡 | 替代文字 |
 |---|---|---|
-| `01-icon.png` | 應用程式圖示 | A smiling teal jelly wearing a crown. |
+| `01-icon.png` | 應用程式圖示 | A smiling round teal jelly on a pink background. |
 | `02-feature.jpg` | 主圖（Feature graphic） | A smiling jelly with a crown, about to fly past three stars into a jam jar. |
 | `03-map.jpg` | 手機截圖 1 | The island map: ten candy islands joined by a dotted path, with six rooms to pick from. |
 | `04-fling.jpg` | 手機截圖 2 | Pulling back to aim: dots show where the jelly will fly, with stars and a jar above. |
@@ -88,7 +88,7 @@ Made for kids, and for parents who read the small print:
 • 11 種語言
 ```
 
-## 第 4 步：應用程式內容（先填前三項，才能填目標對象）
+## 第 4 步：應用程式內容（先填前三項和內容分級，才能填目標對象；目標對象完成後才能交資料安全）
 | 項目 | 答案 |
 |---|---|
 | 隱私權政策 | `https://davidform.github.io/goo-blaster/jelly/privacy.html` |

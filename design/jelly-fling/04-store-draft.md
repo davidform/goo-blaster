@@ -5,7 +5,7 @@
 
 ## 1、2. 隱私政策（英文＋繁體中文）
 正本是 [`jelly/privacy.html`](../../jelly/privacy.html)（同一頁兩種語言），負責人 12/23 同意公開：<https://davidform.github.io/goo-blaster/jelly/privacy.html>。以後內容有改，頁面上的日期也要改。
-遊戲裡也看得到（0.20.0，齒輪 → 隱私，11 種語言，只有文字、沒有對外連結）。
+遊戲裡也看得到（0.20.0，齒輪 → 隱私權政策，11 種語言，只有文字、沒有對外連結）。
 
 每一句都對過程式（2026-12-22）：原始碼沒有任何連網呼叫；安裝檔在 Android 16 模擬器上列出的權限只有 App 自己內部用的一個（`DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`）；存檔的鍵是 `jfgame.*`。
 
