@@ -76,7 +76,7 @@
 3. 在那個資料夾空白處按右鍵 →「在終端機中開啟」，貼上（檔名照你看到的改）：
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\sign-release.ps1 -Aab .\wobble-isles-0.28.0-unsigned.aab
+powershell -ExecutionPolicy Bypass -File .\sign-release.ps1 -Aab .\wobble-isles-0.28.1-unsigned.aab
 ```
 
 4. 第一次會請你想一個密碼，並在 `C:\Users\你的名字\wobble-isles-key` 做出金鑰。**馬上把這個資料夾備份到兩個地方，密碼另外記。** 之後每次更新都用同一把。
