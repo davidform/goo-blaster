@@ -91,7 +91,7 @@ powershell -ExecutionPolicy Bypass -File .\sign-release.ps1 -Aab .\wobble-isles-
 ## 5. 填資料、封閉測試、送審
 1. 商店文字照 [`04-store-draft.md`](04-store-draft.md)，問卷逐題照 [`06-submission-pack.md`](06-submission-pack.md) 填；圖在 [`store/`](store/)。隱私權政策網址填 `https://davidform.github.io/goo-blaster/jelly/privacy.html`（12/23 已公開）。
 2. 定價 US$2.99，選要賣的國家。
-3. ⛔ **地址要先處理好。** 封閉測試要等「所有設定都完成」才能開始，付費 App 要先有收款資料才能定價，一設定收款就會公開地址。所以順序是：地址 → 收款 → 定價 → 封閉測試。
+3. ⛔ **地址要先確認。**（12/27：付款資料裡的不是住家地址，剩三關要核對，見 `06-submission-pack.md` 第 0 節。） 封閉測試要等「所有設定都完成」才能開始，付費 App 要先有收款資料才能定價，一設定收款就會公開地址。所以順序是：地址 → 收款 → 定價 → 封閉測試。
    封閉測試：至少 12 人加入並連續待滿 14 天（[官方頁](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en)）。建議找 15 人，中途有人退出也還夠。邀請信、8 個回饋問題、記錄表都寫好了：[`06-submission-pack.md`](06-submission-pack.md) 第 4 節。
    - 付費 App 的封閉測試者**要先購買**。可以在 Play Console 產生促銷代碼送他們免費拿（一季最多 500 組，沒用掉的代碼到季末就拿不到了，[官方頁](https://support.google.com/googleplay/android-developer/answer/6321495?hl=en)）。
    - ⚠ 官方頁沒寫清楚代碼能不能用在封閉測試，只有論壇回答說可以。**先發一組給一個人試，成功再發其他人。**
