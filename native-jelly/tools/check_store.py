@@ -40,4 +40,11 @@ for v in row('| 名稱（')+row('| 簡短說明（')+fulls:ck('```text\n'+v+'\n`
 for k,(a,b) in alts.items():ck(a in w,f'填寫單少了替代文字：{k}')
 q=open(os.path.join(R,'design/jelly-fling/06-submission-pack.md'),encoding='utf8').read();q=q[q.index('## 2. 版本資訊'):q.index('## 3. ')]
 for v in re.findall(r'^> (.+)$',q,re.M):ck(len(v)<=500,'版本資訊超過 500 字')
+A=os.path.join(R,'design/jelly-fling/store-amazon');az=sorted(os.listdir(A));sz={f:Image.open(os.path.join(A,f)) for f in az}   # Amazon 平板商店（08）：官方頁 add-store-listing-information 的尺寸
+OK={(800,480),(1024,600),(1280,720),(1280,800),(1920,1080),(1920,1200),(2560,1600)}
+for f,want in (('01-icon-small-114.png',(114,114)),('02-icon-large-512.png',(512,512)),('03-promo-1024x500.jpg',(1024,500))):ck(f in sz and sz[f].size==want,f'Amazon {f} 要 {want}')
+shots=[f for f in az if f[:2]>='04'];ck(3<=len(shots)<=10,f'Amazon 截圖要 3～10 張，現在 {len(shots)}')
+for f in shots:ck(tuple(sorted(sz[f].size,reverse=True)) in OK,f'Amazon {f} 尺寸不在官方名單：{sz[f].size}')
+z=open(os.path.join(R,'design/jelly-fling/08-amazon-appstore.md'),encoding='utf8').read();fld=lambda t:z.split('\n'+t+'\n```text\n')[1].split('\n```')[0]
+ck(len(fld('Short description').encode())<=2000,'Amazon 短說明超過 2000 位元組');ck(len(fld('Long description'))<=4000,'Amazon 長說明超過 4000 字');ck(3<=len(fld('Product feature bullets').split('\n'))<=5,'Amazon 特色要 3～5 行');ck(fld('Short description') in row('| 簡短說明（'),'Amazon 短說明和 04 不一樣')
 print(f'{n} 項檢查，{len(bad)} 項不合格');[print('  ✗',b) for b in bad];sys.exit(1 if bad else 0)

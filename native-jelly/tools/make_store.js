@@ -10,7 +10,8 @@ const seed=lang=>({'jfgame.lang':lang,'jfgame.fling':save('fling',6),'jfgame.pip
 const poll=async(p,f,a,ms)=>{const t=Date.now();for(;;){const v=await p.evaluate(f,a).catch(()=>null);if(v)return v;if(Date.now()-t>(ms||9000))throw new Error('timeout '+f);await p.waitForTimeout(40);}};
 (async()=>{const b=await chromium.launch();
   const PHONE=[['',360,640,3]],BIG=[['tablet-portrait-',720,1280,2],['tablet-landscape-',1280,720,2],['fold-open-',702,702,3],['fold-wide-',896,672,3],['fold-closed-',420,672,3]];
-  for(const lang of process.argv[3]==='feature'?[]:['en','zh-Hant'])for(const [dev,vw,vh,dpr] of process.argv[3]==='big'?BIG:PHONE){
+  const FIRE=[['fire-',800,1280,1.5]];   // Amazon 平板商店：1200×1920（官方允許 1920×1200，直的橫的都可以），只做英文
+  for(const lang of process.argv[3]==='feature'?[]:process.argv[3]==='fire'?['en']:['en','zh-Hant'])for(const [dev,vw,vh,dpr] of process.argv[3]==='big'?BIG:process.argv[3]==='fire'?FIRE:PHONE){
     if(process.env.ONLY&&!dev.startsWith(process.env.ONLY))continue;   // ONLY=tablet-portrait：分開同時跑比較快
     const MAXP=110/130*Math.max(100,Math.min(180,Math.min(vw,vh)*0.36));   // 遊戲的滿格拉動距離跟著螢幕走（fling.js.part 的 maxPull）；寫死 110 的話，大螢幕上會拉不滿、瞄到尖刺
     const ctx=await b.newContext({viewport:{width:vw,height:vh},deviceScaleFactor:dpr,hasTouch:true}),p=await ctx.newPage();await p.goto(HTML);
@@ -30,7 +31,7 @@ const poll=async(p,f,a,ms)=>{const t=Date.now();for(;;){const v=await p.evaluate
     const P=await p.evaluate(({x,y})=>{const o=[];for(let i=0;i<=30;i++){const t=i/36*Math.PI*2-1.2;o.push(GL.toScreen(x+95*Math.cos(t),y+85*Math.sin(t)));}return o;},c);
     await p.mouse.move(P[0].x,P[0].y);await p.mouse.down();for(const q of P.slice(1)){await p.mouse.move(q.x,q.y);await p.waitForTimeout(12);}await p.waitForTimeout(120);await shot('3-loop');await p.mouse.up();
     await ctx.close();}
-  if(process.argv[3]==='big'){await b.close();return;}
+  if(process.argv[3]==='big'||process.argv[3]==='fire'){await b.close();return;}
   // 主圖 1024×500（Play 商店頁最上面那張）：遊戲自己的地圖當背景，字和英雄用遊戲裡的畫法
   const src=fs.readFileSync(path.join(__dirname,'../../jelly/hub.js.part'),'utf8'),cut=(a,z)=>{const i=src.indexOf(a);return src.slice(i,src.indexOf(z,i)+z.length);};
   const q=await (await b.newContext({viewport:{width:1024,height:500}})).newPage();await q.goto(HTML);await q.evaluate(S=>{for(const k in S)localStorage.setItem(k,S[k]);},seed('en'));await q.reload();await poll(q,()=>!!window.JI);await q.waitForTimeout(500);

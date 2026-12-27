@@ -11,4 +11,5 @@ window.icon=(px,kind)=>{const cv=document.createElement('canvas');cv.width=cv.he
 (async()=>{const b=await chromium.launch(),p=await b.newPage();await p.setContent('<body></body>');await p.addScriptTag({content:draw});
   const save=async(n,px,k)=>fs.writeFileSync(path.join(OUT,n),Buffer.from((await p.evaluate(([px,k])=>icon(px,k),[px,k])).split(',')[1],'base64'));
   for(const [d,k] of Object.entries({mdpi:1,hdpi:1.5,xhdpi:2,xxhdpi:3,xxxhdpi:4})){await save(`launcher-${d}.png`,48*k,'launcher');await save(`foreground-${d}.png`,108*k,'foreground');}
-  await save('store-512.png',512,'store');await b.close();})();
+  await save('store-512.png',512,'store');await save('store-114.png',114,'store');   // 114：Amazon 平板商店要的小圖示
+  await b.close();})();
