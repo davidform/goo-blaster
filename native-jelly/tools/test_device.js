@@ -121,6 +121,9 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
     await sleep(2000);const from=adb("date +'%m-%d %H:%M:%S.000'"),front=isFront();adb('input keyevent 4');const r={front,...await leave(6000)};backs.push(r);   // front：按之前 App 真的在前面（不在的話，「離開了」就不算數）
     if(!r.left)console.log('   back key missed, round '+(k+1)+': '+JSON.stringify({win:adb('dumpsys window displays | grep -E "mCurrentFocus|mFocusedApp" || true').split('\n').map(x=>x.trim()),log:adb(`logcat -d -T '${from}' | grep -iE "Capacitor|chromium|OnBackInvoked|ActivityTaskManager" | tail -12 || true`).split('\n')}));}
   ok(backs.every(r=>r.front&&r.left),'9c cold start, one press of the back button on the map or the title: the app leaves, 10 times out of 10',backs);
+  // 按著「開始」不放（小孩常這樣）：Android 當成長按、不送 click，0.28.2 以前按鈕沒反應。冷開機 → 按住 1.2 秒 → 放手，要有音樂；連做 3 次
+  const held=[];for(let k=0;k<3;k++){adb(`am force-stop ${APP}`);await sleep(800);adb(`am start -W -n ${APP}/.MainActivity`);await sleep(5000);const x=Math.round(go.x+o9.x),y=Math.round(go.y+o9.y);adb(`input swipe ${x} ${y} ${x} ${y} 1200`);held.push(await until(v=>v.on>0,8000));}
+  ok(held.every(r=>r.on>0),'9e Start held down for 1.2 seconds (Android calls it a long press and sends no click): the game starts, 3 times out of 3',held);
   // Google Play 服務重啟（真手機上會自己更新）不能把我們的 App 一起帶走。2026-12-25 Android 13 上真的發生過（原因在 prepare.js）→ 剛打開的 1～3 秒把 Play 服務關掉，連做 4 次，App 都要還在、還是同一個程序
   const gms=[];for(let k=0;k<4;k++){adb(`am force-stop ${APP}`);await sleep(800);adb(`am start -W -n ${APP}/.MainActivity`);const a=adb(`pidof ${APP} || true`);await sleep(700*k);const g=adb('pidof com.google.android.gms.persistent || true');adb('am force-stop com.google.android.gms');await sleep(4000);gms.push({same:!!a&&adb(`pidof ${APP} || true`)===a,front:isFront(),gms:!!g});}
   // 已知、還沒解決：Android 13、14 出廠的瀏覽器核心（109、113）上會被帶走。2026-12-25 實驗（執行 51743023726）：同一個外殼換成空白頁也一樣 6/6，跟遊戲內容無關；12、15、16 都沒事。

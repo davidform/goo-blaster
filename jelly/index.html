@@ -3754,7 +3754,7 @@ const lsGet=k=>JFSTORE.get(k);   // 0.17.0：存檔都走 store.js.part（網頁
 const lsSet=(k,v)=>JFSTORE.set(k,v);
 
 // ---- 版本號（正式版自己的版本，跟 GOO BLASTER 的 v0.9.xx 分開；顯示在標題畫面）----
-const BUILD='0.28.2';
+const BUILD='0.28.3';
 // ---- 文字（0.16.0 起 11 種語言；預設英文，永遠不看系統語言自動切換——GOO BLASTER 踩過：自動偵測害使用者的手機連開三版中文）----
 //   每種語言的 key 一定跟 en 一樣多（測試 41a 會數）；{0} {1} 是數字或名字，翻譯可以換位置但不能少。俄文避開數字的變格（用「名詞：數字」）
 const L={
@@ -4248,6 +4248,18 @@ function endDrag(e,cancel){if(!drag||e.pointerId!==drag.id)return;
   if(drag.on){eatClick=true;camV=cancel||e.timeStamp-drag.t>90?0:Math.max(-2500,Math.min(2500,drag.v));}drag=null;}
 addEventListener('pointerup',e=>endDrag(e,false),true);addEventListener('pointercancel',e=>endDrag(e,true),true);
 addEventListener('click',e=>{if(eatClick&&e.detail>0&&e.target&&e.target.closest&&e.target.closest('.isl-btn')){eatClick=false;e.stopPropagation();e.preventDefault();}},true);   // detail 0＝鍵盤的 Enter／空白鍵，不吃
+// ---- 按久一點也算按（0.28.3）----
+//   手指按著按鈕超過約半秒，Android 會當成「長按」（contextmenu），放手時就不送 click → 按鈕像壞了。小孩常常按著不放；
+//   剛打開 App 很忙的時候，很短的一下也會被當成長按（模擬器 Android 14：60 次有 6 次點「開始」沒反應）。
+//   做法：同一根手指、同一顆按鈕上被當成長按，放手時還在按鈕裡 → 補一次 click。沒被當成長按的不補（click 只是晚到）；
+//   補過之後，下一次按下去之前真的 click 又來了就吃掉（音效開關才不會連切兩次）。滑鼠右鍵、拖著地圖放手、按下時按鈕不能按：都不補
+let hold=null,held=false;
+addEventListener('pointerdown',e=>{held=false;const b=e.isPrimary&&e.pointerType==='touch'&&e.target.closest?e.target.closest('button'):null;hold=b&&!b.disabled?{b,id:e.pointerId,long:false}:null;},true);
+addEventListener('contextmenu',e=>{if(hold&&hold.b.contains(e.target))hold.long=true;},true);
+addEventListener('pointercancel',()=>{hold=null;},true);
+addEventListener('pointerup',e=>{const h=hold;hold=null;if(!h||!h.long||h.id!==e.pointerId||eatClick&&h.b.closest('.isl-btn'))return;
+  const r=h.b.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return;held=true;h.b.click();},true);
+addEventListener('click',e=>{if(held&&e.isTrusted&&e.detail>0){held=false;e.stopPropagation();e.preventDefault();}},true);
 addEventListener('wheel',e=>{if(e.ctrlKey||camMax<=0||!onMap(e))return;
   camY=clampC(camY+e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?VIEW.b-VIEW.t:1));camV=0;free=true;kbdFocus=null;setDomCam();e.preventDefault();},{passive:false});
 addEventListener('keydown',()=>{lastKey=true;},true);

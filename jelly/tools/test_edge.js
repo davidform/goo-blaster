@@ -2571,6 +2571,37 @@ const INVIEW=id=>{const p=JI.layout.pos[id],c=JI.cam,IR=JI.layout.IR;return !!p&
       ok(s.length===4&&!s.some(Boolean)&&wm===0&&!er.length,'40b not a Chrome engine (iPhone Safari): painted the way it was before',JSON.stringify({s,wm,er}));await c.close();}
   }
 
+  // 41) 按久一點也算按（0.28.3）：手機把「按著不放」當成長按（contextmenu），放手不送 click → 以前按鈕沒反應。桌面瀏覽器不會自己產生長按，所以這裡自己送 contextmenu；
+  //     真的長按在 Android 模擬器上驗（native-jelly/tools/test_device.js 的 9e）
+  //     手指是真的（CDP）→ 桌面版放手後真的 click 還是會來，正好驗「補過的那一下，真的 click 又來了要吃掉」（不然音效開關會連切兩次）
+  {
+    const p=await open(b,{width:412,height:915},'',{touch:true,mobile:true,unlock:true}),cdp=await p.context().newCDPSession(p),T=(type,pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts});
+    await p.evaluate(()=>{window.__c=[];addEventListener('click',e=>__c.push([(e.target.closest&&e.target.closest('button')||e.target).id,e.isTrusted]),true);});
+    const mid=id=>p.evaluate(id=>{const r=document.getElementById(id).getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2,id:1};},id);
+    // press：按下去 →（long）系統說這是長按 →（to）滑到別的地方 → 放手。回傳這段時間到了哪些 click
+    const press=async(id,o)=>{o=o||{};const q=await mid(id);await p.evaluate(()=>{__c.length=0;});await T('touchStart',[q]);if(o.long)await p.evaluate(id=>document.getElementById(id).dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true})),id);
+      if(o.to)for(let k=1;k<=6;k++)await T('touchMove',[{x:q.x+o.to[0]*k/6,y:q.y+o.to[1]*k/6,id:1}]);await T(o.cancel?'touchCancel':'touchEnd',[]);await p.waitForTimeout(120);await frames(p,2);return p.evaluate(()=>__c.slice());};
+    const st=await press('bPlay',{long:true}),fl=await poll(p,()=>JI.flow==='map'),op=await p.evaluate(()=>JSON.parse(localStorage.getItem('jfgame.hub')).opened);
+    ok(fl&&op===1&&st.filter(c=>!c[1]).length===1&&p._errs.length===0,'41a Start held down for long (the phone calls it a long press and sends no click): the map opens, once',JSON.stringify({st,op,errs:p._errs}));
+    await p.click('#bSnd');const mu=()=>p.evaluate(()=>JI.snd.silent),m0=await mu();const v1=await press('vAll',{long:true}),m1=await mu(),v2=await press('vAll'),m2=await mu(),v3=await press('vAll',{long:true}),m3=await mu();
+    ok(m0===false&&m1===true&&m2===false&&m3===true,'41b the sound switch: one long press switches it once even if the real click arrives late; the normal tap right after still counts',JSON.stringify({m0,m1,m2,m3,v1,v2,v3}));
+    if(await mu())await press('vAll');await press('vClose',{long:true});ok(await p.evaluate(()=>document.getElementById('snd').classList.contains('hide'))&&!(await mu()),'41b closing the sound panel with a long press');
+    // 不該補的：滑到按鈕外面才放手、系統中途取消、按下去時按鈕還不能按（失敗面板剛跳出來的 0.3 秒就是這樣）、滑鼠右鍵
+    const syn=(id,o)=>p.evaluate(([id,o])=>{const b=document.getElementById(id),r=b.getBoundingClientRect(),E=(t,x)=>b.dispatchEvent(new PointerEvent(t,{bubbles:true,cancelable:true,isPrimary:true,pointerId:9,pointerType:o.type||'touch',button:o.type==='mouse'?2:0,clientX:r.left+r.width/2+(x||0),clientY:r.top+r.height/2}));
+      let n=0;const h=()=>n++;b.addEventListener('click',h);if(o.dis)b.disabled=true;E('pointerdown');if(o.dis)b.disabled=false;if(o.long!==false)b.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true}));if(o.cancel)E('pointercancel');E('pointerup',o.x);b.removeEventListener('click',h);
+      for(const d of ['snd','road','lgm'])document.getElementById(d).classList.contains('hide')||document.getElementById({snd:'vClose',road:'rClose',lgm:'lgClose'}[d]).click();return n;},[id,o]);
+    const R={hold:await syn('bSnd',{}),out:await syn('bSnd',{x:300}),cancel:await syn('bSnd',{cancel:true}),disabled:await syn('bSnd',{dis:true}),mouse:await syn('bSnd',{type:'mouse'}),short:await syn('bSnd',{long:false})};
+    ok(JSON.stringify(R)==='{"hold":1,"out":0,"cancel":0,"disabled":0,"mouse":0,"short":0}','41c only a held finger released on the same button counts: not when it slid off, was cancelled, the button was not ready, a mouse right-click, or a short tap (its own click is coming)',JSON.stringify(R));
+    // 真手機上長按之後真的 click 不會來：下一次正常點一下不可以被當成「晚到的那一下」吃掉
+    await syn('bSnd',{});const nx=await press('bSnd'),nxOpen=await p.evaluate(()=>!document.getElementById('snd').classList.contains('hide'));if(nxOpen)await p.click('#vClose');
+    ok(nxOpen&&nx.length===1&&nx[0][1],'41e after a long press whose real click never comes (a real phone), the next normal tap works',JSON.stringify(nx));
+    // 地圖上的島：按久了一樣會跳過去；拖著地圖放手不算
+    await p.evaluate(([id,IV])=>{if(!new Function('id','return ('+IV+')(id)')(id))JI.camTo(id);},['loop',INVIEW.toString()]);await frames(p,3);const at0=await p.evaluate(()=>JI.at);
+    const dr=await press('iLoop',{long:true,to:[0,-22]}),at1=await p.evaluate(()=>JI.at+' '+JI.flow);await p.evaluate(()=>JI.camTo('loop'));await frames(p,3);await press('iLoop',{long:true});const at2=await poll(p,()=>JI.flow==='map'&&JI.at==='loop',null,5000);
+    ok(at0==='fling'&&at1==='fling map'&&at2===true&&p._errs.length===0,'41d islands on the map: a long press hops there, dragging the map from an island does not',JSON.stringify({at0,at1,at2,dr,errs:p._errs}));
+    await p.context().close();
+  }
+
   await b.close();
   console.log(`\n${pass} passed, ${fail} failed${fail?' → '+fails.join(' | '):''}`);
   process.exit(fail?1:0);
