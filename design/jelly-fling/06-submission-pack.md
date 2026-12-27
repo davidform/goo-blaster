@@ -36,13 +36,15 @@
 - 要真實的實體地址，**不能用郵政信箱**（[官方頁](https://support.google.com/googleplay/android-developer/answer/7161426?hl=en)）。
 - 交假的或改過的文件 → 帳號和 App 直接移除。
 
-**12/27 更新：負責人看過付款資料，裡面的地址不是住家 → 很可能不用租地址。** 定價之前還要過三關：
+**12/27 負責人決定：付款資料裡現在的地址（不是住家）也不公開 → 不定價、不送審，回到下面的租地址走法。** 換好新地址之後、定價之前要核對三件事：
 1. 商店頁顯示的是**跟開發人員帳戶連結的那一份**付款資料，也就是「帳戶詳細資料 → 關於你」那一頁的地址（[官方頁](https://support.google.com/googleplay/android-developer/answer/13634081?hl=en)）。收款可以用另一份（[官方頁](https://support.google.com/googleplay/android-developer/answer/13628312?hl=en)），所以兩邊都要看，不能只看收款那一份。
 2. 帳戶的身分驗證已經通過。沒過的話要交證明文件，姓名和地址要跟付款資料一樣。
-3. 負責人說這個地址可以給所有人看到（會跟本名一起顯示）。
-三關都過 → `07-side-panel-fill.md` 第 6 步定價。有一關沒過 → 走下面的租地址。
+3. 負責人說新地址可以給所有人看到（會跟本名一起顯示）。
+三件都過 → `07-side-panel-fill.md` 第 6 步定價。
+⚠ **本名躲不掉**：個人帳號就算是免費 App，也會顯示法定姓名、國家和 email（[官方頁](https://support.google.com/googleplay/android-developer/answer/13628312?hl=en)）。負責人能不能接受本名公開，還沒回答。
+⚠ 內部測試的頁面會不會讓測試者看到地址，官方沒寫 → 第一次只加負責人自己的帳號，看過頁面再加別人。
 
-**備用走法：租一個真的能收信的地址，把它變成你的通訊地址**
+**走法：租一個真的能收信的地址，把它變成你的通訊地址**
 1. **先問 Google 客服**可不可以（提問稿在下面），回覆留著。官方頁沒寫商務中心行不行；同一頁還寫要「正式文件上的合法地址」，部落格多半說虛擬辦公室會被退件。**問到之前不要付錢租。**
 2. 客服說可以 → 找商務中心，問清楚三件事：能不能只給**個人收信**（不登記公司）、有沒有個人名字的租約、地址能不能公開在商店頁。行情每月約 NT$1,000～2,500（業者報價，⚠ 摘要）。
 3. 把一張信用卡或銀行帳戶的通訊地址改成那裡，等下一期對帳單。
@@ -72,6 +74,15 @@
 如果「建立應用程式」時跳出一定要先設定收款或先聲明，就停下來截圖。
 ⚠ 建立時就要填**套件名稱**，[官方頁](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en)說永遠不能改、不能刪、不能重用。負責人 12/26 定案 `com.demjastudio.wobbleisles`，安裝檔也是用這個。
 **內部測試也可以先開**（不用等地址；最多 100 人、付費 App 免費裝）：簽名和上傳的步驟在 `05-owner-guide.md` 第 4 節。**封閉測試不行**：要先完成所有設定，包括收款和定價。
+
+### 不公開地址的話，能賣的地方比較（12/27 查）
+| | 會公開什麼 | 花費 | 還缺什麼 |
+|---|---|---|---|
+| **Google Play 付費版** | 本名＋完整地址（可以是租來收信的地址，⚠ Google 收不收還沒問到） | 租地址每月約 NT$1,000～2,500（業者報價） | 客服答覆、換地址、12 人測 14 天 |
+| **App Store（iPhone／iPad）付費版** | 本名（[官方頁](https://developer.apple.com/help/account/membership/program-enrollment/)）。地址只有在歐盟以交易商身分販售才要公開（[官方頁](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/)），不賣歐盟就不用 | 每年 US$99 | iPhone 外殼還沒做；要一台 iPhone 或 iPad 試玩；兒童類規定、台灣收款和報稅還沒查 |
+| **itch.io** | 選「由 itch.io 代收」時，賣家是 itch.io（⚠ 搜尋摘要；賣家姓名會不會顯示沒查到） | 不用月費 | 目前規定是果凍彈彈不放 itch（02 的規定），要負責人改；收入多半很少（推測） |
+
+本名也不能公開的話：Google 個人帳號（連免費版都會顯示本名）和 App Store 個人帳號都不行，只剩 itch.io 或開公司。
 
 ### 沒有要走的做法（留著備查）
 - 開一人有限公司（負責人不要）。登記行號：[Google 論壇](https://support.google.com/googleplay/android-developer/thread/291871118/what-document-can-be-used-to-verify-an-organization-of-a-sole-proprietor?hl=en)說獨資要用個人帳號（⚠ 摘要），錢花了地址一樣要公開。
