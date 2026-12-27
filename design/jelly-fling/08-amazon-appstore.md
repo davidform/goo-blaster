@@ -1,7 +1,7 @@
 # Wobble Isles：Amazon 平板商店（個人賣家的第一站）
 
 2026-12-27 讀的 Amazon 官方頁。這是專案負責人自己的文件；負責人在對話裡貼了這一頁的網址，就是要側邊面板的 Claude 照第 3 節填。
-**負責人還沒決定要不要在這裡賣。帳號、同意條款、價格、送審都由負責人自己按。**
+**負責人 12/27 決定：先開 Amazon 帳號。** 本名、地址、電話、密碼、證件、同意條款、銀行、報稅、價格、送審都由負責人自己填、自己按。
 
 ## 1. 為什麼先選這裡
 負責人的條件：個人賣、不開公司、地址不公開。
@@ -21,17 +21,29 @@
 - 沒在真的 Fire 平板上跑過。模擬器過了 Android 8～16（Fire OS 8 是 Android 11）；六種 Fire 畫面尺寸用瀏覽器看過，沒有超出畫面、沒有報錯。
 - 官方頁沒有寫「在歐盟賣會不會公開個人資料」→ 第一版不賣歐洲經濟區和英國。
 
-## 2. 負責人自己做（約 20 分鐘，不能由別人代做）
-1. 打開 <https://developer.amazon.com/apps-and-games> → 登入或建立帳號。**信箱建議用 demjaholding@gmail.com，不要用平常買東西的帳號。**
-2. 註冊表：
-   - Full legal name：跟證件**完全一樣**（不公開，用來驗證）
-   - Account type：**Sole Proprietorship**（個人）
-   - **Customer facing business name：`DemjaStudio`** ← 商店上顯示的就是這個。⚠ 按同意之後自己不能改，不要填本名
-   - Mailing address：真的地址（官方寫用在驗證、報稅、付款）
-3. 看過合約再按同意。
-4. 畫面要求驗證身分的話，上傳證件正反面（[官方頁](https://developer.amazon.com/docs/app-submission/identity-verification)）。最多三次機會。
-5. **先查收款**：My Settings → Payments and Benefits → 「Do you plan to monetize apps?」選 Yes → 銀行國家選 Taiwan → 看能不能選電子付款。只看結果，先不用填帳號。把結果告訴團隊。
-6. 收款沒問題 → 填銀行和報稅問卷（這兩份只有你自己填）。
+## 2. 開帳號（側邊面板帶路，負責人填個人資料，約 20 分鐘）
+官方步驟：[帳號說明](https://developer.amazon.com/docs/app-submission/manage-account-and-permissions.html)。先準備：手機、能收信的 demjaholding@gmail.com、護照或身分證或駕照（[台灣這三種都收](https://developer.amazon.com/docs/app-submission/accepted-ids-verification.html)，要在有效期內、滿 18 歲）。
+
+**側邊面板的規則**
+- 可以做：開網頁、換頁、選國家和帳號類型、填下表左邊寫「面板」的欄位、告訴負責人現在該填哪一格。
+- 不可以做：填或念出本名、地址、電話、密碼、驗證碼、證件、銀行、稅務；按同意合約；送出驗證。遇到就停下來，請負責人自己填，填好說「好了」再繼續。
+- 畫面跟這裡不一樣：不要猜，停下來說看到什麼。
+
+| 順序 | 畫面 | 誰做 | 填什麼 |
+|---|---|---|---|
+| 1 | <https://developer.amazon.com> → Sign In → Create your Amazon Developer account | 面板開頁面，負責人填 | 名字、信箱 demjaholding@gmail.com、自己想一個新密碼。**不要用平常買東西的 Amazon 帳號登入**：官方寫兩個帳號會綁在一起 |
+| 2 | 信箱驗證碼、手機號碼 | 負責人 | 照畫面 |
+| 3 | Full legal name | 負責人 | 跟證件上的英文名**完全一樣**，名和姓都要（用護照最不會錯：護照上就有英文名） |
+| 4 | Primary email／Country | 面板 | demjaholding@gmail.com／Taiwan |
+| 5 | Account type | 面板 | **Sole Proprietorship** |
+| 6 | **Customer facing business name** | 面板填，負責人看過 | `DemjaStudio` ⚠ 商店上顯示的就是這個，按同意後自己不能改。**絕對不要填本名** |
+| 7 | Mailing address、電話 | 負責人 | 真的地址。官方寫用在驗證、報稅、付款。有「在商店顯示」之類的選項都不要勾 |
+| 8 | Amazon Developer Services Agreement → Agree and continue | 負責人 | 自己看過再決定 |
+| 9 | 有「Verify Identity」的橫幅才做 | 負責人 | 上傳證件正反面，最多三次機會 |
+| 10 | My Settings → Payments and Benefits → Do you plan to monetize apps? → Yes → 銀行所在地選 Taiwan | 面板 | **只看能不能選電子付款（EFT／wire）還是只有支票，不要存、不要填帳號**。把畫面上的選項列出來，這是決定要不要繼續的關鍵 |
+| 11 | My Settings → Company Profile | 面板 | 只看哪些欄位標了會在商店顯示，列出欄位名稱，不要念內容 |
+
+做完把第 10、11 步的結果告訴團隊。收款沒問題 → 銀行和報稅問卷由負責人自己填。
 
 ## 3. 側邊面板照這裡填
 規則：可以自己填、換頁、存草稿。**不要做**：同意條款、銀行、報稅、證件、地址；按 Submit／送審；刪除東西。沒寫到的題目跳過，最後列出來問。
