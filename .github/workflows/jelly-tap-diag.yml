@@ -13,6 +13,8 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      matrix: { v: [log, fix] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -24,30 +26,37 @@ jobs:
         run: npm ci && node prepare.js
       - name: 只在這份診斷安裝檔裡加記錄（遊戲本身不動）
         run: |
-          python3 - <<'PY'
+          python3 - ${{ matrix.v }} <<'PY'
           p='native-jelly/android/app/src/main/assets/public/index.html';s=open(p,encoding='utf8').read()
           js="""<script>(()=>{const $=i=>document.getElementById(i),log=(k,o)=>console.log('DIAG '+k+' '+JSON.stringify(o));let n=0;(function f(){n++;requestAnimationFrame(f)})();
-          for(const k of ['pointerdown','click'])addEventListener(k,e=>log(k==='click'?'click':'down',{t:Math.round(performance.now()),x:Math.round(e.clientX),y:Math.round(e.clientY),on:e.target.id||e.target.tagName,dis:$('bPlay').disabled}),true);
-          setInterval(()=>{const r=$('bPlay').getBoundingClientRect();log('tick',{t:Math.round(performance.now()),bx:Math.round(r.left+r.width/2),by:Math.round(r.top+r.height/2),iw:innerWidth,ih:innerHeight,f:n,vis:document.visibilityState,foc:document.hasFocus(),dis:$('bPlay').disabled,flow:window.JI?JI.flow:null});n=0},1000)})()</script>"""
+          for(const k of ['pointerdown','pointermove','pointerup','pointercancel','touchstart','touchend','touchcancel','contextmenu','click'])addEventListener(k,e=>log('ev',{k,t:Math.round(performance.now()),ts:Math.round(e.timeStamp),x:Math.round(e.clientX||0),y:Math.round(e.clientY||0),on:e.target.id||e.target.tagName,tr:e.isTrusted}),{capture:true,passive:true});
+          setInterval(()=>{const r=$('bPlay').getBoundingClientRect();log('tick',{t:Math.round(performance.now()),bx:Math.round(r.left+r.width/2),by:Math.round(r.top+r.height/2),ih:innerHeight,f:n,flow:window.JI?JI.flow:null});n=0},1000)})()</script>"""
+          fix="""<script>(()=>{let p=null,w=null,ate=null;
+          addEventListener('pointerdown',e=>{const b=e.isPrimary&&e.pointerType!=='mouse'&&e.target.closest?e.target.closest('button'):null;p=b?{b,id:e.pointerId,x:e.clientX,y:e.clientY}:null;},true);
+          addEventListener('pointercancel',()=>{p=null;},true);
+          addEventListener('pointerup',e=>{const q=p;p=null;if(!q||q.id!==e.pointerId||q.b.disabled||Math.hypot(e.clientX-q.x,e.clientY-q.y)>12)return;clearTimeout(w);w=setTimeout(()=>{w=null;console.log('DIAG ev {"k":"RESCUE"}');ate={b:q.b,t:performance.now()};q.b.click();},400);},true);
+          addEventListener('click',e=>{if(!e.isTrusted)return;clearTimeout(w);w=null;if(ate&&performance.now()-ate.t<1500&&ate.b.contains(e.target)){ate=null;e.stopPropagation();e.preventDefault();}},true);})()</script>"""
+          import sys
+          if sys.argv[1]=='fix':js+=fix
           assert s.count('</body>')==1;open(p,'w',encoding='utf8').write(s.replace('</body>',js+'</body>'))
           PY
       - working-directory: native-jelly/android
         run: ./gradlew --no-daemon assembleDebug
       - uses: actions/upload-artifact@v4
-        with: { name: diag-apk, path: native-jelly/android/app/build/outputs/apk/debug/app-debug.apk, retention-days: 3 }
+        with: { name: 'diag-apk-${{ matrix.v }}', path: native-jelly/android/app/build/outputs/apk/debug/app-debug.apk, retention-days: 3 }
   tap:
     needs: apk
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
-      matrix: { api: [33, 34, 35], n: [1, 2] }
+      matrix: { api: [34], v: [log, fix], n: [1, 2, 3, 4] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/download-artifact@v4
-        with: { name: diag-apk, path: out }
+        with: { name: 'diag-apk-${{ matrix.v }}', path: out }
       - uses: ./.github/actions/emulator
         with: { api: '${{ matrix.api }}' }
       - run: |

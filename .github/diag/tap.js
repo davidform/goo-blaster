@@ -11,11 +11,11 @@ const fs=require('fs');fs.mkdirSync('tap',{recursive:true});
     let L=log(from);const tick=L.filter(l=>l.startsWith('DIAG tick')).pop(),t=tick&&JSON.parse(tick.slice(10));   // 按鈕的位置：網頁自己每秒報一次
     const x=t?Math.round(t.bx*dpr):Math.round(W/2),y=t?Math.round(H-(t.ih-t.by)*dpr):Math.round(H*0.53);   // 網頁貼齊螢幕底部
     fs.writeFileSync(`tap/${k}-before.png`,raw(['exec-out','screencap','-p']));adb(`input tap ${x} ${y}`);await sleep(4500);const on=playing();L=log(from);
-    const down=L.filter(l=>/DIAG (down|click)/.test(l)),bad=!(on>0);if(bad)miss++;
-    console.log(`${bad?'MISS':'ok  '} ${k} start ${st}ms music ${on} tap ${x},${y} got [${down.map(l=>l.slice(5)).join(' | ')}]`);
+    const down=L.filter(l=>/DIAG ev/.test(l)),bad=!(on>0);if(bad)miss++;
+    console.log(`${bad?'MISS':'ok  '} ${k} start ${st}ms music ${on} tap ${x},${y} got [${down.map(l=>l.slice(8)).join(' | ')}]`);
     if(bad){fs.writeFileSync(`tap/${k}-after.png`,raw(['exec-out','screencap','-p']));console.log('   ticks: '+L.filter(l=>l.startsWith('DIAG tick')).map(l=>l.slice(10)).join(' '));
       console.log('   window: '+adb('dumpsys window | grep -E "mCurrentFocus|mFocusedApp|isKeyguardShowing" || true').replace(/\s*\n\s*/g,' ; ').slice(0,500));
-      adb(`input tap ${x} ${y}`);await sleep(3000);console.log('   second tap: music '+playing()+' got ['+log(from).filter(l=>/DIAG (down|click)/.test(l)).map(l=>l.slice(5)).join(' | ')+']');}
+      adb(`input tap ${x} ${y}`);await sleep(3000);console.log('   second tap: music '+playing()+' got ['+log(from).filter(l=>/DIAG ev/.test(l)).map(l=>l.slice(8)).join(' | ')+']');}
     else fs.unlinkSync(`tap/${k}-before.png`);}
   console.log(`RESULT ${miss} missed out of ${N}`);
 })();
