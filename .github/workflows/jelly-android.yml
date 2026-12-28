@@ -121,6 +121,88 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: 'wobble-isles-device-test-${{ matrix.api }}', path: shots, retention-days: 30 }
+  newcore:
+    # 模擬器內建的瀏覽器核心停在出廠那一版；真的手機會自己更新，Fire 平板用亞馬遜自己的核心。
+    # 從比較新的 Android 模擬器拿出核心（同一把 Google 簽名），裝到舊的 Android 上再玩一次（只在這台機器裡用，不上傳）。
+    #   fire＝像 Fire 平板：Android 11（Fire OS 8）、1200×1920、沒有 Google 服務。不是真的 Fire 平板，亞馬遜自己的核心和系統這裡沒有
+    #   13、14＋新核心＝有更新的手機：出廠核心上「Play 服務重啟會把 App 一起關掉」（KNOWN 9d），新核心上還會不會
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: fire, api: 30, from: 33, size: 1200x1920, dpi: 240 }
+          - { name: phone13, api: 33, from: 35 }
+          - { name: phone14, api: 34, from: 35 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { name: wobble-isles-debug-apk, path: out }
+      - uses: ./.github/actions/emulator
+        timeout-minutes: 12
+        with: { api: '${{ matrix.from }}' }
+      - name: 拿出比較新的瀏覽器核心
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH" ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p core
+          adb shell dumpsys webviewupdate | grep -i 'current webview package'
+          w=$(adb shell pm path com.google.android.webview | head -1 | cut -d: -f2 | tr -d '\r'); adb pull "$w" core/webview.apk
+          adb shell dumpsys package com.google.android.webview | grep -iE 'staticlib|usesLibraryFiles|/.*[Tt]richrome' -A2 | tr -d '\r' | tee core/libs.txt
+          t=$(grep -oiE '/[^ ,]*trichrome[^ ,]*\.apk' core/libs.txt | head -1); [ -z "$t" ] || adb pull "$t" core/trichrome.apk
+          ls -l core; for f in core/*.apk; do "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "$f" 2>/dev/null | grep -E '^package|sdkVersion|minSdk|native-code' | cut -c1-200 || true; done
+          adb emu kill || true; for i in $(seq 30); do pgrep -f 'qemu-system' >/dev/null || break; sleep 1; done; avdmanager delete avd -n t
+      - uses: ./.github/actions/emulator
+        timeout-minutes: 12
+        with: { api: '${{ matrix.api }}' }
+      - name: 裝上比較新的核心
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          adb shell dumpsys webviewupdate | grep -i 'current webview package'
+          [ ! -f core/trichrome.apk ] || adb install -r core/trichrome.apk
+          adb install -r core/webview.apk; adb shell cmd webviewupdate set-webview-implementation com.google.android.webview || true; sleep 3
+          adb shell dumpsys webviewupdate | grep -i 'current webview package' | tee now.txt
+          n=$(grep -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+' now.txt | head -1 | cut -d. -f1); [ "$n" -ge 100 ]   # 沒裝成功就紅，不要拿舊核心的結果當新的
+      - name: 像 Fire 平板：螢幕大小、沒有 Google 服務
+        if: matrix.name == 'fire'
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          adb shell wm size ${{ matrix.size }}; adb shell wm density ${{ matrix.dpi }}
+          for p in com.google.android.gms com.google.android.gsf com.android.vending; do adb shell pm disable-user --user 0 $p || true; done; sleep 10
+          adb shell pm list packages -d | tr -d '\r'; adb shell wm size
+      - name: 真的裝、真的玩
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          mkdir -p t && (cd t && npm init -y >/dev/null && npm i playwright-core@1.56.0 >/dev/null)
+          adb shell settings put global window_animation_scale 0
+          NODE_PATH="$PWD/t/node_modules" timeout 1200 node native-jelly/tools/test_device.js out/*.apk shots
+      - name: Fire 平板的螢幕（直、橫）和字體調大
+        if: matrix.name == 'fire'
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          NODE_PATH="$PWD/t/node_modules" timeout 900 node native-jelly/tools/test_screens.js out/*.apk screens fire
+      - if: always()
+        run: |
+          mkdir -p shots; timeout 20 "$ANDROID_HOME/platform-tools/adb" logcat -d -b main,system,crash,events > shots/logcat.txt || true; tail -50 emulator.log > shots/emulator.txt || true
+          grep -E 'am_kill|am_crash|am_anr|FATAL|webviewupdate' shots/logcat.txt | grep -iE 'wobbleisles|webview' | cut -c1-260 | tail -20 || true
+      - name: 截圖拼成一張小圖，印在紀錄裡（base64）
+        if: always()
+        run: |
+          python3 -m pip install -q --break-system-packages pillow
+          python3 - <<'PY'
+          import glob,base64
+          from PIL import Image
+          for tag,pat in [('SHEET','shots/*.png'),('SCREENS','screens/*.png')]:
+              fs=sorted(glob.glob(pat));ims=[Image.open(f).convert('RGB') for f in fs]
+              if not ims:continue
+              h=560;ims=[i.resize((round(i.width*h/i.height),h),Image.LANCZOS) for i in ims];W=Image.new('RGB',(sum(i.width+8 for i in ims),h),(40,40,60));x=0
+              for i in ims:W.paste(i,(x,0));x+=i.width+8
+              W.save('sheet.jpg',quality=72);b=base64.b64encode(open('sheet.jpg','rb').read()).decode()
+              print(tag,len(b),[f.split('/')[1] for f in fs])
+              for k in range(0,len(b),4000):print('B64'+tag+':'+b[k:k+4000])
+          PY
   release:
     needs: apk
     runs-on: ubuntu-latest

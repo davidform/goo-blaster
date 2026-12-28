@@ -1,6 +1,6 @@
 // 在真的 Android 上換螢幕：平板直／橫、摺疊機打開／合起來，還有系統字體調大。用 adb 的 wm size／density 換（同一台模擬器，不用另外開）。
 // 看三件事：畫面鋪滿整個視窗（沒有黑邊）、玩到一半換大小不會跳掉（還在同一間）、按鈕都在畫面內而且夠大。截圖存起來給人看。
-// 用法：node tools/test_screens.js <debug apk> [輸出資料夾]（只能用在測試機；會改系統的螢幕大小和字體，跑完改回來）
+// 用法：node tools/test_screens.js <debug apk> [輸出資料夾] [fire]（只能用在測試機；會改系統的螢幕大小和字體，跑完改回來）
 const {_android}=require('playwright-core');const fs=require('fs'),path=require('path'),{execFileSync}=require('child_process');
 const APP=require('../capacitor.config.json').appId,APK=path.resolve(process.argv[2]),OUT=path.resolve(process.argv[3]||'out');fs.mkdirSync(OUT,{recursive:true});
 const adb=(...a)=>execFileSync('adb',a,{timeout:90000,maxBuffer:1<<26}).toString().trim(),sh=c=>adb('shell',c),sleep=t=>new Promise(r=>setTimeout(r,t));
@@ -8,6 +8,8 @@ let fail=0;const ok=(c,n,i)=>{console.log(c?'PASS':'FAIL',n,JSON.stringify(i));i
 const lim=(q,ms,w)=>{let t;return Promise.race([q,new Promise((_,no)=>{t=setTimeout(()=>no(new Error('stuck: '+w)),ms);})]).finally(()=>clearTimeout(t));};
 const SIZES=[['phone',null,null],['tablet-portrait','1600x2560',320],['tablet-landscape','2560x1600',320],['fold-open','2076x2152',390],['fold-open-turned','2152x2076',390],['fold-closed','1080x2424',420],
   ['fold-open-2','2076x2152',390],['fold-closed-2','1080x2424',420]];   // 摺疊機多開合一次：密度每次都變
+// 第三個參數 fire：Fire 平板的螢幕（Max 11／HD 10、HD 8、7 吋），直的橫的都看
+if(process.argv[4]==='fire')SIZES.splice(0,SIZES.length,['fire-hd10','1200x1920',240],['fire-hd10-turned','1920x1200',240],['fire-max11','1200x2000',240],['fire-hd8','800x1280',213],['fire-hd8-turned','1280x800',213],['fire-7','600x1024',160],['fire-7-turned','1024x600',160]);
 (async()=>{
   const errs=[];sh('settings put secure immersive_mode_confirmations confirmed');sh('logcat -c');sh(`pm uninstall ${APP} || true`);adb('install','-r',APK);
   const open=async()=>{sh(`am start -W -n ${APP}/.MainActivity`);const [d]=await _android.devices();d.setDefaultTimeout(60000);const v=await lim(d.webView({pkg:APP}),60000,'web view'),p=await lim(v.page(),60000,'page');p.on('pageerror',e=>errs.push(String(e)));
