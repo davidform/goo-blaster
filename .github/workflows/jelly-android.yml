@@ -74,7 +74,7 @@ jobs:
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           mkdir -p t && (cd t && npm init -y >/dev/null && npm i playwright-core@1.56.0 >/dev/null)
           adb shell settings put global window_animation_scale 0
-          NODE_PATH="$PWD/t/node_modules" timeout 900 node native-jelly/tools/test_device.js out/*.apk shots
+          NODE_PATH="$PWD/t/node_modules" bash .github/actions/emulator/try.sh timeout 900 node native-jelly/tools/test_device.js out/*.apk shots
       - name: 剛打開的 10 秒，最長的幾格花在哪（只印，不判）
         if: always() && matrix.api >= 33
         continue-on-error: true
@@ -85,7 +85,7 @@ jobs:
         if: matrix.api == 36
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
-          NODE_PATH="$PWD/t/node_modules" timeout 900 node native-jelly/tools/test_screens.js out/*.apk screens
+          NODE_PATH="$PWD/t/node_modules" bash .github/actions/emulator/try.sh timeout 900 node native-jelly/tools/test_screens.js out/*.apk screens
       - if: always() && matrix.api == 36
         uses: actions/upload-artifact@v4
         with: { name: wobble-isles-screens, path: screens, retention-days: 30 }
@@ -184,17 +184,17 @@ jobs:
         if: ${{ !endsWith(matrix.name, '-rules') && !endsWith(matrix.name, '-screens') }}
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
-          NODE_PATH="$PWD/t/node_modules" timeout 1200 node native-jelly/tools/test_device.js out/*.apk shots
+          NODE_PATH="$PWD/t/node_modules" bash .github/actions/emulator/try.sh timeout 1200 node native-jelly/tools/test_device.js out/*.apk shots
       - name: 照商店的審查標準做一遍
         if: endsWith(matrix.name, '-rules')
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
-          NODE_PATH="$PWD/t/node_modules" timeout 1500 node native-jelly/tools/test_store_rules.js out/*.apk shots
+          NODE_PATH="$PWD/t/node_modules" bash .github/actions/emulator/try.sh timeout 1500 node native-jelly/tools/test_store_rules.js out/*.apk shots
       - name: Fire 平板的螢幕（直、橫）和字體調大
         if: matrix.name == 'fire-screens'
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
-          NODE_PATH="$PWD/t/node_modules" timeout 900 node native-jelly/tools/test_screens.js out/*.apk screens fire
+          NODE_PATH="$PWD/t/node_modules" bash .github/actions/emulator/try.sh timeout 900 node native-jelly/tools/test_screens.js out/*.apk screens fire
       - if: always()
         run: |
           mkdir -p shots; timeout 20 "$ANDROID_HOME/platform-tools/adb" logcat -d -b main,system,crash,events > shots/logcat.txt || true; tail -50 emulator.log > shots/emulator.txt || true

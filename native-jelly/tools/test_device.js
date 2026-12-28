@@ -13,9 +13,10 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
   const sh=async c=>(await lim(dev.shell(c),60000,'adb shell '+c.slice(0,120))).toString().trim(),errs=[],ext=[];
   // 像真的手指按一下（ms＝按多久）。2026-12-28：Android 11 的 `adb input` 送出的不是「手指」（pointerType 是空白），量到的不是玩家的情況 → 模擬器上改走虛擬觸控螢幕（跟真的手指同一條路）；真手機沒有這條路，用 adb input
   const one=(a,t)=>execFileSync('adb',a,{timeout:t||30000}).toString().trim(),emu=/^emulator-/.test(one(['get-serialno']));let scr=null;
-  const press=async(x,y,ms)=>{x=Math.round(x);y=Math.round(y);if(!emu)return one(['shell',ms>300?`input swipe ${x} ${y} ${x} ${y} ${ms}`:`input tap ${x} ${y}`],60000);
-    if(!scr){const z=one(['shell','wm size']),P=/Physical size: (\d+)x(\d+)/.exec(z).slice(1).map(Number),O=(/Override size: (\d+)x(\d+)/.exec(z)||[0,...P]).slice(1).map(Number),k=Math.min(P[0]/O[0],P[1]/O[1]);scr={k,x:(P[0]-O[0]*k)/2,y:(P[1]-O[1]*k)/2};}   // 改過螢幕大小時，畫面是縮放後放在正中間
-    for(const b of [1,0]){const r=one(['emu','event','mouse',String(Math.round(scr.x+x*scr.k)),String(Math.round(scr.y+y*scr.k)),'0',String(b)]);if(!/OK/.test(r))throw new Error('emulator touch: '+r);if(b)await sleep(ms||60);}};
+  const touch=(x,y,down)=>{if(!scr){const z=one(['shell','wm size']),P=/Physical size: (\d+)x(\d+)/.exec(z).slice(1).map(Number),O=(/Override size: (\d+)x(\d+)/.exec(z)||[0,...P]).slice(1).map(Number),k=Math.min(P[0]/O[0],P[1]/O[1]);scr={k,x:(P[0]-O[0]*k)/2,y:(P[1]-O[1]*k)/2};}   // 改過螢幕大小時，畫面是縮放後放在正中間
+    const q=one(['emu','event','mouse',String(Math.round(scr.x+x*scr.k)),String(Math.round(scr.y+y*scr.k)),'0',down?'1':'0']);if(!/OK/.test(q))throw new Error('emulator touch: '+q);};
+  const press=async(x,y,ms)=>{x=Math.round(x);y=Math.round(y);if(!emu)return one(['shell',ms>300?`input swipe ${x} ${y} ${x} ${y} ${ms}`:`input tap ${x} ${y}`],60000);touch(x,y,1);await sleep(ms||60);touch(x,y,0);};
+  const slide=async(x,y,x2,ms)=>{if(!emu)return one(['shell',`input swipe ${x} ${y} ${x2} ${y} ${ms}`],60000);const n=8;for(let k=0;k<=n;k++){touch(x+(x2-x)*k/n,y,1);await sleep(ms/n);}touch(x2,y,0);};
   const shot=async n=>{fs.writeFileSync(path.join(OUT,n+'.png'),await dev.screenshot());};
   const top=async()=>/(?:topResumedActivity|mResumedActivity|ResumedActivity).*/.exec(await sh('dumpsys activity activities | grep -E "ResumedActivity" | head -3'))||[''];
   const front=async()=>(await sh('dumpsys activity activities | grep -E "ResumedActivity"')).includes(APP+'/');
@@ -83,16 +84,19 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
   await sh('input keyevent 4');const b1=await wait(p,()=>JI.flow==='map');ok(!!b1&&await front(),'6 the real back button: finished room -> map, the app stays open')||await why('finished room');
   await sleep(1000);await p.evaluate(()=>JI.enter('fling',1));await wait(p,()=>JI.flow==='isle');await sh('input keyevent 4');ok(!!await wait(p,()=>JI.flow==='map')&&await front(),'6 the real back button: playing -> map, the app stays open')||await why('playing');
   // 邊緣滑手勢（Android 的「返回」手勢）：孩子在邊緣拉彈弓，第一下只會叫出導覽列、不會離開房間；馬上再滑一次才是返回
-  //   導覽列只露出約 2 秒：模擬器慢的時候第二下可能太晚到、變成「又叫出導覽列」。所以一組＝快速連滑兩下、輪詢 3 秒；沒回去就等導覽列藏好再來一組，最多 3 組，記下第幾組、等了多久
-  //   （2026-12-22：原本固定等 0.6 秒就檢查，同一份遊戲一次過一次紅；量到要 0.86～2 秒）。「只滑一下不會離開」每一次都要成立，不重試
-  const [W,Hh]=/(\d+)x(\d+)/.exec(await sh('wm size')).slice(1).map(Number),swipe=()=>sh(`input swipe 2 ${Hh>>1} ${W>>1} ${Hh>>1} 200`),flow=()=>p.evaluate(()=>JI.flow);
+  //   導覽列只露出約 2 秒。真人是「看到它出來，再滑一次」→ 測試也一樣：滑第一下、等到導覽列真的在畫面上、馬上滑第二下。
+  //   導覽列在畫面上、滑了卻沒回地圖＝真的壞了，不重試；滑第一下沒叫出導覽列才再來一組（最多 3 組）
+  //   （2026-12-22 固定等 0.6 秒會誤報；2026-12-28 固定隔 0.4 秒滑兩下，也在 Android 13 紅過一次，而且看不出是誰的錯）
+  const [W,Hh]=[...(await sh('wm size')).matchAll(/(\d+)x(\d+)/g)].pop().slice(1).map(Number),swipe=()=>slide(2,Hh>>1,W>>1,160),flow=()=>p.evaluate(()=>JI.flow);
+  const bar=async()=>{const m=/Window #\d+ Window\{[^\n]*NavigationBar[\s\S]*?(?=\n  Window #|$)/.exec(await sh('dumpsys window windows')),v=m&&/isVisible=(\w+)/.exec(m[0]);return v?v[1]==='true':null;};   // null＝這一版系統問不到
   const room=async()=>{await p.evaluate(()=>JI.enter('fling',1));await wait(p,()=>JI.flow==='isle'&&JF.state.mode==='stuck');await sleep(1500);};
-  await room();await swipe();await sleep(4500);const alone=await flow(),pairs=[];   // 只滑一下、等很久：還在房間（不是「還沒來得及離開」）
-  for(let k=0;k<3;k++){const r={first:[],tries:0,ms:null};
-    while(r.tries<3&&r.ms===null){r.tries++;await room();await swipe();await sleep(400);r.first.push(await flow());const t=Date.now();await swipe();if(await wait(p,()=>JI.flow==='map',null,3000))r.ms=Date.now()-t;await sleep(4000);}
+  await room();const hidden=await bar();await swipe();await sleep(4500);const alone=await flow(),pairs=[];   // 只滑一下、等很久：還在房間（不是「還沒來得及離開」）
+  for(let k=0;k<3;k++){const r={first:[],bar:[],tries:0,ms:null};let broken=false;
+    while(r.tries<3&&r.ms===null&&!broken){r.tries++;await room();const t0=Date.now();await swipe();let b=await bar();while(b===false&&Date.now()-t0<2500)b=await bar();if(b===null)await sleep(400);r.bar.push(b,Date.now()-t0);
+      r.first.push(await flow());const t=Date.now();await swipe();if(await wait(p,()=>JI.flow==='map',null,3000))r.ms=Date.now()-t;else broken=b===true;await sleep(4000);}
     pairs.push(r);}
   const nav=await sh('settings get secure navigation_mode');
-  ok(nav==='2'&&alone==='isle'&&pairs.every(r=>r.first.every(x=>x==='isle')&&r.ms!==null)&&await front(),'6 gesture navigation: one swipe from the edge never leaves the room, two quick swipes go back to the map (3 times)',{nav,alone,pairs});
+  ok(nav==='2'&&alone==='isle'&&pairs.every(r=>r.first.every(x=>x==='isle')&&r.ms!==null)&&await front(),'6 gesture navigation: one swipe from the edge never leaves the room; with the bar showing, the second swipe always goes back to the map (3 times)',{nav,hidden,alone,pairs});
   await p.evaluate(()=>JI.flow==='isle'&&JI.toMap());
   await sleep(1000);await sh('input keyevent 4');await sleep(1500);const gone=!(await front()),susp=await p.evaluate(()=>({hidden:document.hidden,audio:JI.audio().fling.state})).catch(e=>String(e));await shot('5-home');
   ok(gone,'7 the real back button on the map leaves the app',{susp,top:(await top())[0]});
