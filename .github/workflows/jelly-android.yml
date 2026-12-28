@@ -134,6 +134,8 @@ jobs:
       matrix:
         include:
           - { name: fire, api: 30, from: 33, size: 1200x1920, dpi: 240 }
+          - { name: fire-again, api: 30, from: 33, size: 1200x1920, dpi: 240 }
+          - { name: fire-screens, api: 30, from: 33, size: 1200x1920, dpi: 240 }   # 四種平板、直橫、字體調大
           - { name: fire-rules, api: 30, from: 33, size: 1200x1920, dpi: 240 }   # 同一種平板，照亞馬遜的審查標準做一遍
           - { name: fire7-rules, api: 30, from: 33, size: 600x1024, dpi: 160, memory: '2048' }   # 最弱的一台：Fire 7（2022）記憶體 2GB
           - { name: plain11, api: 30, from: 33 }   # 對照：一樣的 Android 11 和核心，一般手機螢幕、有 Google 服務
@@ -179,7 +181,7 @@ jobs:
       - run: nohup "$ANDROID_HOME/platform-tools/adb" logcat -b main,system,crash,events -v threadtime > live.txt 2>&1 &   # 整台斷線時，事後就問不到紀錄了 → 從頭錄
       - run: mkdir -p t && (cd t && npm init -y >/dev/null && npm i playwright-core@1.56.0 >/dev/null); "$ANDROID_HOME/platform-tools/adb" shell settings put global window_animation_scale 0
       - name: 真的裝、真的玩
-        if: ${{ !endsWith(matrix.name, '-rules') }}
+        if: ${{ !endsWith(matrix.name, '-rules') && !endsWith(matrix.name, '-screens') }}
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           NODE_PATH="$PWD/t/node_modules" timeout 1200 node native-jelly/tools/test_device.js out/*.apk shots
@@ -189,7 +191,7 @@ jobs:
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           NODE_PATH="$PWD/t/node_modules" timeout 1500 node native-jelly/tools/test_store_rules.js out/*.apk shots
       - name: Fire 平板的螢幕（直、橫）和字體調大
-        if: matrix.name == 'fire'
+        if: matrix.name == 'fire-screens'
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           NODE_PATH="$PWD/t/node_modules" timeout 900 node native-jelly/tools/test_screens.js out/*.apk screens fire

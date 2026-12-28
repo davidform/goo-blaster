@@ -11,6 +11,11 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
   let [dev]=await _android.devices();if(!dev)throw new Error('no device');dev.setDefaultTimeout(90000);
   const lim=(q,ms,what)=>{let t;return Promise.race([q,new Promise((_,no)=>{t=setTimeout(()=>no(new Error('stuck for '+ms/1000+' s: '+what)),ms);})]).finally(()=>clearTimeout(t));};   // 卡住就說卡在哪一步，不要無聲等到整支逾時
   const sh=async c=>(await lim(dev.shell(c),60000,'adb shell '+c.slice(0,120))).toString().trim(),errs=[],ext=[];
+  // 像真的手指按一下（ms＝按多久）。2026-12-28：Android 11 的 `adb input` 送出的不是「手指」（pointerType 是空白），量到的不是玩家的情況 → 模擬器上改走虛擬觸控螢幕（跟真的手指同一條路）；真手機沒有這條路，用 adb input
+  const one=(a,t)=>execFileSync('adb',a,{timeout:t||30000}).toString().trim(),emu=/^emulator-/.test(one(['get-serialno']));let scr=null;
+  const press=async(x,y,ms)=>{x=Math.round(x);y=Math.round(y);if(!emu)return one(['shell',ms>300?`input swipe ${x} ${y} ${x} ${y} ${ms}`:`input tap ${x} ${y}`],60000);
+    if(!scr){const z=one(['shell','wm size']),P=/Physical size: (\d+)x(\d+)/.exec(z).slice(1).map(Number),O=(/Override size: (\d+)x(\d+)/.exec(z)||[0,...P]).slice(1).map(Number),k=Math.min(P[0]/O[0],P[1]/O[1]);scr={k,x:(P[0]-O[0]*k)/2,y:(P[1]-O[1]*k)/2};}   // 改過螢幕大小時，畫面是縮放後放在正中間
+    for(const b of [1,0]){const r=one(['emu','event','mouse',String(Math.round(scr.x+x*scr.k)),String(Math.round(scr.y+y*scr.k)),'0',String(b)]);if(!/OK/.test(r))throw new Error('emulator touch: '+r);if(b)await sleep(ms||60);}};
   const shot=async n=>{fs.writeFileSync(path.join(OUT,n+'.png'),await dev.screenshot());};
   const top=async()=>/(?:topResumedActivity|mResumedActivity|ResumedActivity).*/.exec(await sh('dumpsys activity activities | grep -E "ResumedActivity" | head -3'))||[''];
   const front=async()=>(await sh('dumpsys activity activities | grep -E "ResumedActivity"')).includes(APP+'/');
@@ -26,10 +31,10 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
     if(!p._j){p._j=1;p.on('pageerror',e=>errs.push(String(e)));/* WebView 自己會去要 /favicon.ico（404），跟遊戲無關 */p.on('console',m=>{if(m.type()==='error'&&!/\/favicon\.ico$/.test((m.location()||{}).url||''))errs.push(m.text()+' '+(m.location()||{}).url);});p.on('request',r=>{if(/^https?:/.test(r.url())&&new URL(r.url()).hostname!=='localhost')ext.push(r.url());});}
     await wait(p,()=>!!window.JI&&!!window.JFSTORE);return p;};
   const state=p=>lim(p.evaluate(async()=>({native:JFSTORE.native,ready:await JFSTORE.ready,flow:JI.flow,stars:JI.stars('fling'),lang:document.documentElement.lang,at:JI.at,w:innerWidth,h:innerHeight,ms:JFSTORE.debug.ms,why:JFSTORE.debug.why})),40000,'state (JFSTORE.ready)');
-  // 用真的手指點（adb input tap）：DOM 座標 → 螢幕像素
+  // 像手指點一下（press）：DOM 座標 → 螢幕像素
   const tap=async(p,sel)=>{const r=await p.evaluate(s=>{const b=document.querySelector(s).getBoundingClientRect();return {x:b.left+b.width/2,y:b.top+b.height/2,d:devicePixelRatio};},sel);
     await p.evaluate(()=>{window.__tap=[];if(!window.__tapOn){window.__tapOn=1;for(const t of ['pointerdown','pointercancel','click'])addEventListener(t,e=>__tap.push([t,Math.round(e.clientX),Math.round(e.clientY),e.target.id||e.target.tagName]),true);}});
-    const o=await inset(),x=Math.round(r.x*r.d+o.x),y=Math.round(r.y*r.d+o.y);await sh(`input tap ${x} ${y}`);await sleep(1500);lastTap={x,y,d:r.d,inset:o,focus:(await sh('dumpsys window | grep mCurrentFocus')).slice(0,160),got:await p.evaluate(()=>window.__tap),errs};};
+    const o=await inset(),x=Math.round(r.x*r.d+o.x),y=Math.round(r.y*r.d+o.y);await press(x,y);await sleep(1500);lastTap={x,y,d:r.d,inset:o,focus:(await sh('dumpsys window | grep mCurrentFocus')).slice(0,160),got:await p.evaluate(()=>window.__tap),errs};};
   // WebView 在螢幕上的左上角（避開瀏海時不是 0,0）
   // 別的 App（多半是模擬器的手機桌面）「沒有回應」的訊息會蓋在畫面中間、把點擊吃掉（2026-12-23 截圖抓到）→ 按「Wait」關掉、印出來。我們自己的不關：第 10 項會紅
   const inset=async()=>{let x='';for(let i=0;i<5;i++){x=await sh(`rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml >/dev/null 2>&1; cat /sdcard/u.xml 2>/dev/null`);const q=/text="([^"]*isn.{1,6}t responding)"/.exec(x),w=/text="Wait"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]/.exec(x);
@@ -38,7 +43,8 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
     const sz=/(\d+)x(\d+)\s*$/.exec(await sh('wm size')),h=await p.evaluate(()=>innerHeight*devicePixelRatio);return {x:0,y:Math.max(0,Math.round(+sz[2]-h)),from:'screen size'};};
   await sh('settings put secure immersive_mode_confirmations confirmed');   // 系統第一次進全螢幕會蓋一張「怎麼離開全螢幕」的說明（每支手機一次），會把第一下點擊吃掉
   await sh('cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural');await sleep(6000);   // 手勢導覽要在開 App 之前切：Android 12 中途切換會把整個畫面重建
-  await sh('logcat -c');await sh(`pm uninstall ${APP}`);execFileSync('adb',['install','-r',APK],{stdio:'inherit'});await sleep(4000);   // 移除重裝後馬上打開，系統還在收拾上一個、會把新的一起關掉（am_kill「remove task」，2026-12-28 Android 14 那台）
+  await sh(`pm uninstall ${APP}`);await sleep(1500);await sh('logcat -c');   // 先移除再清紀錄：重跑時 App 還開著，移除會把它關掉，那不是系統亂關（第 10 項）
+  execFileSync('adb',['install','-r',APK],{stdio:'inherit'});await sleep(4000);   // 移除重裝後馬上打開，系統還在收拾上一個、會把新的一起關掉（am_kill「remove task」，2026-12-28 Android 14 那台）
   const pk=await sh(`dumpsys package ${APP}`);
   ok(pk.includes('versionName='+BUILD)&&/targetSdk=36/.test(pk),'2 installed: version name is the game version, target API 36',{v:/versionName=\S+/.exec(pk),c:/versionCode=\S+ .*targetSdk=\d+/.exec(pk)});
   const perm=[...new Set((/requested permissions:([\s\S]*?)(?:install permissions|User 0)/.exec(pk)||['',''])[1].match(/[\w.]+\.[A-Z_]+/g)||[])];
@@ -107,7 +113,7 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
   console.log('   tap offset: '+JSON.stringify(o9));await sh(`am force-stop ${APP}`);await dev.close();const adb=c=>execFileSync('adb',['shell',c]).toString().trim();
   const playing=()=>{const pid=adb(`pidof ${APP} || true`).split(' ')[0];return {pid,on:pid?adb('dumpsys audio').split('\n').filter(l=>/AudioPlaybackConfiguration/.test(l)&&l.includes('/'+pid+' ')&&/state:started/.test(l)).length:0};};
   const until=async(f,ms)=>{const t=Date.now();for(;;){const v=playing();if(f(v)||Date.now()-t>ms)return {...v,ms:Date.now()-t};await sleep(500);}};
-  adb(`am start -W -n ${APP}/.MainActivity`);await sleep(6000);const a0=playing();adb(`input tap ${Math.round(go.x+o9.x)} ${Math.round(go.y+o9.y)}`);
+  adb(`am start -W -n ${APP}/.MainActivity`);await sleep(6000);const a0=playing();await press(go.x+o9.x,go.y+o9.y);
   const a1=await until(v=>v.on>0,10000);await sleep(2000);adb('input keyevent 4');const a2=await until(v=>v.on===0,15000);await sleep(3000);const a3=playing();fs.writeFileSync(path.join(OUT,'5-home.png'),execFileSync('adb',['exec-out','screencap','-p'],{maxBuffer:1<<26}));
   adb(`am start -W -n ${APP}/.MainActivity`);const a4=await until(v=>v.on>0,10000);await sleep(1000);adb('input keyevent 3');const a5=await until(v=>v.on===0,15000);
   // App 的程序悄悄不見（2026-12-25 Android 14 有一次）：印出系統說是誰、為什麼把它關掉的
@@ -117,15 +123,11 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
   // 返回鍵漏接（2026-12-25）：Android 13 冷開機後按返回鍵，5 次有 4 次整場沒反應（Capacitor 把遊戲登記的 backButton 清掉了，見 MainActivity.java）。
   //   冷開機 → 點開始 → 等 2 秒 → 按一次，連做 10 次（第 5、10 次停在標題），一次都不能漏。在房間裡按返回鍵是第 6 項
   const isFront=()=>adb('dumpsys activity activities | grep -E "ResumedActivity" || true').includes(APP+'/'),leave=async ms=>{const t=Date.now();while(isFront()&&Date.now()-t<ms)await sleep(200);return {left:!isFront(),ms:Date.now()-t};},backs=[];
-  for(let k=0;k<10;k++){adb(`am force-stop ${APP}`);await sleep(800);adb(`am start -W -n ${APP}/.MainActivity`);await sleep(4000);if(k%5!==4)adb(`input tap ${Math.round(go.x+o9.x)} ${Math.round(go.y+o9.y)}`);   // 第 5、10 次停在標題就按
+  for(let k=0;k<10;k++){adb(`am force-stop ${APP}`);await sleep(800);adb(`am start -W -n ${APP}/.MainActivity`);await sleep(4000);if(k%5!==4)await press(go.x+o9.x,go.y+o9.y);   // 第 5、10 次停在標題就按
     await sleep(2000);const from=adb("date +'%m-%d %H:%M:%S.000'"),front=isFront();adb('input keyevent 4');const r={front,...await leave(6000)};backs.push(r);   // front：按之前 App 真的在前面（不在的話，「離開了」就不算數）
     if(!r.left)console.log('   back key missed, round '+(k+1)+': '+JSON.stringify({win:adb('dumpsys window displays | grep -E "mCurrentFocus|mFocusedApp" || true').split('\n').map(x=>x.trim()),log:adb(`logcat -d -T '${from}' | grep -iE "Capacitor|chromium|OnBackInvoked|ActivityTaskManager" | tail -12 || true`).split('\n')}));}
   ok(backs.every(r=>r.front&&r.left),'9c cold start, one press of the back button on the map or the title: the app leaves, 10 times out of 10',backs);
   // 按著「開始」不放（小孩常這樣）：Android 當成長按、不送 click，0.28.2 以前按鈕沒反應。冷開機 → 按住 1.2 秒 → 放手，要有音樂；連做 3 次
-  //   2026-12-28：Android 11 的 `input swipe` 送出的不是「手指」（pointerType 是空白），量到的不是玩家的情況 → 模擬器上改走虛擬觸控螢幕（跟真的手指同一條路）
-  const emu=/^emulator-/.test(execFileSync('adb',['get-serialno']).toString().trim()),press=async(x,y,ms)=>{if(!emu)return adb(`input swipe ${x} ${y} ${x} ${y} ${ms}`);
-    const z=adb('wm size'),P=/Physical size: (\d+)x(\d+)/.exec(z).slice(1).map(Number),O=(/Override size: (\d+)x(\d+)/.exec(z)||[0,...P]).slice(1).map(Number),k=Math.min(P[0]/O[0],P[1]/O[1]),X=Math.round((P[0]-O[0]*k)/2+x*k),Y=Math.round((P[1]-O[1]*k)/2+y*k);   // 改過螢幕大小時，畫面是縮放後放在正中間
-    for(const b of [1,0]){const r=execFileSync('adb',['emu','event','mouse',String(X),String(Y),'0',String(b)],{timeout:20000}).toString();if(!/OK/.test(r))throw new Error('emulator touch: '+r);if(b)await sleep(ms);}};
   const held=[];for(let k=0;k<3;k++){adb(`am force-stop ${APP}`);await sleep(800);adb(`am start -W -n ${APP}/.MainActivity`);await sleep(5000);const x=Math.round(go.x+o9.x),y=Math.round(go.y+o9.y);await press(x,y,1200);held.push(await until(v=>v.on>0,8000));}
   ok(held.every(r=>r.on>0),'9e Start held down for 1.2 seconds (Android calls it a long press and sends no click): the game starts, 3 times out of 3',held);
   // Google Play 服務重啟（真手機上會自己更新）不能把我們的 App 一起帶走。2026-12-25 Android 13 上真的發生過（原因在 prepare.js）→ 剛打開的 1～3 秒把 Play 服務關掉，連做 4 次，App 都要還在、還是同一個程序
@@ -146,11 +148,11 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
   ok(errs.length===0&&ext.length===0,'10 no page errors, no request leaves the device',{errs,ext});
   // 一打開就點「Play」（畫面出來 1 秒就點）：量多久才有反應，**只印數字、不判過不過**——模擬器用 CPU 畫圖，第一次畫比真手機慢很多。
   //   2026-12-25：Android 14～16 的模擬器常常卡超過 5 秒（主執行緒在等繪圖執行緒），被系統當成「沒有回應」關掉；等 4 秒再點就沒事。真手機要負責人試
-  const quick=[];for(let k=0;k<4;k++){adb(`am force-stop ${APP}`);await sleep(1500);adb(`am start -W -n ${APP}/.MainActivity`);await sleep(1000);const a=adb(`pidof ${APP} || true`),t=Date.now();adb(`input tap ${Math.round(go.x+o9.x)} ${Math.round(go.y+o9.y)}`);const held=Date.now()-t;   // input tap 會等到 App 處理完這一下才回來 → held＝卡住多久，要算進去
+  const quick=[];for(let k=0;k<4;k++){adb(`am force-stop ${APP}`);await sleep(1500);adb(`am start -W -n ${APP}/.MainActivity`);await sleep(1000);const a=adb(`pidof ${APP} || true`),t=Date.now();await press(go.x+o9.x,go.y+o9.y);const held=Date.now()-t;   // input tap 會等到 App 處理完這一下才回來 → held＝卡住多久，要算進去
     const v=await until(v=>v.on>0||v.pid!==a,20000);quick.push({music:v.on>0,ms:held+v.ms,held,closed:v.pid!==a});
     // 點了 20 秒都沒有音樂：留在標題＝那一下不見了（畫面還沒畫好就點）；已經在地圖＝進去了卻沒聲音，是真的毛病。拍下來看，再點一次看會不會好
     if(!(v.on>0)&&v.pid===a){try{fs.writeFileSync(path.join(OUT,'zz-no-music-'+k+'.png'),execFileSync('adb',['exec-out','screencap','-p'],{timeout:20000,maxBuffer:1<<26}));}catch(e){}
-      adb(`input tap ${Math.round(go.x+o9.x)} ${Math.round(go.y+o9.y)}`);const w=await until(w=>w.on>0||w.pid!==a,8000);quick[quick.length-1].again={music:w.on>0,ms:w.ms};}}
+      await press(go.x+o9.x,go.y+o9.y);const w=await until(w=>w.on>0||w.pid!==a,8000);quick[quick.length-1].again={music:w.on>0,ms:w.ms};}}
   console.log('   tapping Play one second after the title appears: '+JSON.stringify(quick));
   if(quick.some(q=>q.closed)){try{execFileSync('adb',['root'],{timeout:20000});await sleep(4000);}catch(e){}
     for(const t of ['main','RenderThread','VizWebView','Chrome_InProcGp','GPU completion','hwuiTask0'])console.log('   stack '+t+': '+JSON.stringify(adb(`cat $(ls -t /data/anr/anr_* | head -1) 2>/dev/null | grep -A34 '^"${t}"' | grep -E '^"|state=|native:|  at ' | cut -c1-190 | head -30 || true`).split('\n')));}
