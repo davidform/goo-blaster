@@ -135,7 +135,9 @@ jobs:
         include:
           - { name: fire, api: 30, from: 33, size: 1200x1920, dpi: 240 }
           - { name: fire-rules, api: 30, from: 33, size: 1200x1920, dpi: 240 }   # 同一種平板，照亞馬遜的審查標準做一遍
-          - { name: plain11, api: 30, from: 33 }   # 對照：一樣的 Android 11 和核心，一般手機螢幕、有 Google 服務（12/28：fire 那台做到「從邊緣滑」整台斷線）
+          - { name: fire7-rules, api: 30, from: 33, size: 600x1024, dpi: 160, memory: '2048' }   # 最弱的一台：Fire 7（2022）記憶體 2GB
+          - { name: plain11, api: 30, from: 33 }   # 對照：一樣的 Android 11 和核心，一般手機螢幕、有 Google 服務
+          - { name: phone15-rules, api: 35, from: 35 }   # 同一套審查標準，一般新手機（有 Google 服務）
           - { name: phone13, api: 33, from: 35 }
           - { name: phone14, api: 34, from: 35 }
     steps:
@@ -158,7 +160,7 @@ jobs:
           adb emu kill || true; for i in $(seq 30); do pgrep -f 'qemu-system' >/dev/null || break; sleep 1; done; avdmanager delete avd -n t
       - uses: ./.github/actions/emulator
         timeout-minutes: 12
-        with: { api: '${{ matrix.api }}' }
+        with: { api: '${{ matrix.api }}', memory: "${{ matrix.memory || '4096' }}", gpu: "${{ matrix.api == 30 && 'swangle_indirect' || 'swiftshader_indirect' }}" }   # Android 11＋新核心：預設的畫圖方式會讓模擬器程式自己當掉（2026-12-28，7 次有 5 次，代碼 139）
       - name: 裝上比較新的核心
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
@@ -177,12 +179,12 @@ jobs:
       - run: nohup "$ANDROID_HOME/platform-tools/adb" logcat -b main,system,crash,events -v threadtime > live.txt 2>&1 &   # 整台斷線時，事後就問不到紀錄了 → 從頭錄
       - run: mkdir -p t && (cd t && npm init -y >/dev/null && npm i playwright-core@1.56.0 >/dev/null); "$ANDROID_HOME/platform-tools/adb" shell settings put global window_animation_scale 0
       - name: 真的裝、真的玩
-        if: matrix.name != 'fire-rules'
+        if: ${{ !endsWith(matrix.name, '-rules') }}
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           NODE_PATH="$PWD/t/node_modules" timeout 1200 node native-jelly/tools/test_device.js out/*.apk shots
       - name: 照商店的審查標準做一遍
-        if: matrix.name == 'fire-rules'
+        if: endsWith(matrix.name, '-rules')
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           NODE_PATH="$PWD/t/node_modules" timeout 1500 node native-jelly/tools/test_store_rules.js out/*.apk shots
@@ -198,7 +200,7 @@ jobs:
       - name: 紅的時候：模擬器還活著嗎、最後發生什麼事
         if: failure()
         run: |
-          pgrep -a qemu | cut -c1-120 || echo 'EMULATOR PROCESS IS GONE'; timeout 10 "$ANDROID_HOME/platform-tools/adb" devices || true; free -m | head -2; sudo dmesg | tail -5 | cut -c1-200
+          pgrep -a qemu | cut -c1-120 | grep . || echo 'EMULATOR PROCESS IS GONE'; timeout 10 "$ANDROID_HOME/platform-tools/adb" devices || true; free -m | head -2; sudo dmesg | tail -5 | cut -c1-200
           echo ==== emulator.log; tail -25 emulator.log | cut -c1-240; echo ==== watch; wc -l live.txt
           grep -aE 'Watchdog|FATAL|Fatal signal|am_crash|am_anr|am_kill|am_proc_died|lowmemorykiller|SurfaceFlinger.*(error|hang)|DEBUG   :|boot_progress|system_server' live.txt | tail -45 | cut -c1-260
           echo ==== last; tail -45 live.txt | cut -c1-230

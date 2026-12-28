@@ -38,7 +38,7 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
     const sz=/(\d+)x(\d+)\s*$/.exec(await sh('wm size')),h=await p.evaluate(()=>innerHeight*devicePixelRatio);return {x:0,y:Math.max(0,Math.round(+sz[2]-h)),from:'screen size'};};
   await sh('settings put secure immersive_mode_confirmations confirmed');   // 系統第一次進全螢幕會蓋一張「怎麼離開全螢幕」的說明（每支手機一次），會把第一下點擊吃掉
   await sh('cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural');await sleep(6000);   // 手勢導覽要在開 App 之前切：Android 12 中途切換會把整個畫面重建
-  await sh('logcat -c');await sh(`pm uninstall ${APP}`);execFileSync('adb',['install','-r',APK],{stdio:'inherit'});
+  await sh('logcat -c');await sh(`pm uninstall ${APP}`);execFileSync('adb',['install','-r',APK],{stdio:'inherit'});await sleep(4000);   // 移除重裝後馬上打開，系統還在收拾上一個、會把新的一起關掉（am_kill「remove task」，2026-12-28 Android 14 那台）
   const pk=await sh(`dumpsys package ${APP}`);
   ok(pk.includes('versionName='+BUILD)&&/targetSdk=36/.test(pk),'2 installed: version name is the game version, target API 36',{v:/versionName=\S+/.exec(pk),c:/versionCode=\S+ .*targetSdk=\d+/.exec(pk)});
   const perm=[...new Set((/requested permissions:([\s\S]*?)(?:install permissions|User 0)/.exec(pk)||['',''])[1].match(/[\w.]+\.[A-Z_]+/g)||[])];
@@ -122,7 +122,11 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
     if(!r.left)console.log('   back key missed, round '+(k+1)+': '+JSON.stringify({win:adb('dumpsys window displays | grep -E "mCurrentFocus|mFocusedApp" || true').split('\n').map(x=>x.trim()),log:adb(`logcat -d -T '${from}' | grep -iE "Capacitor|chromium|OnBackInvoked|ActivityTaskManager" | tail -12 || true`).split('\n')}));}
   ok(backs.every(r=>r.front&&r.left),'9c cold start, one press of the back button on the map or the title: the app leaves, 10 times out of 10',backs);
   // 按著「開始」不放（小孩常這樣）：Android 當成長按、不送 click，0.28.2 以前按鈕沒反應。冷開機 → 按住 1.2 秒 → 放手，要有音樂；連做 3 次
-  const held=[];for(let k=0;k<3;k++){adb(`am force-stop ${APP}`);await sleep(800);adb(`am start -W -n ${APP}/.MainActivity`);await sleep(5000);const x=Math.round(go.x+o9.x),y=Math.round(go.y+o9.y);adb(`input swipe ${x} ${y} ${x} ${y} 1200`);held.push(await until(v=>v.on>0,8000));}
+  //   2026-12-28：Android 11 的 `input swipe` 送出的不是「手指」（pointerType 是空白），量到的不是玩家的情況 → 模擬器上改走虛擬觸控螢幕（跟真的手指同一條路）
+  const emu=/^emulator-/.test(execFileSync('adb',['get-serialno']).toString().trim()),press=async(x,y,ms)=>{if(!emu)return adb(`input swipe ${x} ${y} ${x} ${y} ${ms}`);
+    const z=adb('wm size'),P=/Physical size: (\d+)x(\d+)/.exec(z).slice(1).map(Number),O=(/Override size: (\d+)x(\d+)/.exec(z)||[0,...P]).slice(1).map(Number),k=Math.min(P[0]/O[0],P[1]/O[1]),X=Math.round((P[0]-O[0]*k)/2+x*k),Y=Math.round((P[1]-O[1]*k)/2+y*k);   // 改過螢幕大小時，畫面是縮放後放在正中間
+    for(const b of [1,0]){const r=execFileSync('adb',['emu','event','mouse',String(X),String(Y),'0',String(b)],{timeout:20000}).toString();if(!/OK/.test(r))throw new Error('emulator touch: '+r);if(b)await sleep(ms);}};
+  const held=[];for(let k=0;k<3;k++){adb(`am force-stop ${APP}`);await sleep(800);adb(`am start -W -n ${APP}/.MainActivity`);await sleep(5000);const x=Math.round(go.x+o9.x),y=Math.round(go.y+o9.y);await press(x,y,1200);held.push(await until(v=>v.on>0,8000));}
   ok(held.every(r=>r.on>0),'9e Start held down for 1.2 seconds (Android calls it a long press and sends no click): the game starts, 3 times out of 3',held);
   // Google Play 服務重啟（真手機上會自己更新）不能把我們的 App 一起帶走。2026-12-25 Android 13 上真的發生過（原因在 prepare.js）→ 剛打開的 1～3 秒把 Play 服務關掉，連做 4 次，App 都要還在、還是同一個程序
   const gms=[];for(let k=0;k<4;k++){adb(`am force-stop ${APP}`);await sleep(800);adb(`am start -W -n ${APP}/.MainActivity`);const a=adb(`pidof ${APP} || true`);await sleep(700*k);const g=adb('pidof com.google.android.gms.persistent || true');adb('am force-stop com.google.android.gms');await sleep(4000);gms.push({same:!!a&&adb(`pidof ${APP} || true`)===a,front:isFront(),gms:!!g});}
