@@ -91,7 +91,7 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
   const bar=async()=>{const m=/Window #\d+ Window\{[^\n]*NavigationBar[\s\S]*?(?=\n  Window #|$)/.exec(await sh('dumpsys window windows')),v=m&&/isVisible=(\w+)/.exec(m[0]);return v?v[1]==='true':null;};   // null＝這一版系統問不到
   const hid=[];   // 每次開始前，導覽列又過了多久才收好（毫秒）
   const room=async()=>{await p.evaluate(()=>JI.enter('fling',1));await wait(p,()=>JI.flow==='isle'&&JF.state.mode==='stuck');await sleep(1500);
-    const t=Date.now();let b=await bar();while(b===true&&Date.now()-t<8000)b=await bar();hid.push(b===true?'still there':Date.now()-t);};   // 上一組叫出來的導覽列要先收好：它還在的時候，一下就算返回（Android 的規則），第二下就離開 App 了
+    const t=Date.now();let b=await bar();const was=b===true;while(b===true&&Date.now()-t<8000)b=await bar();if(was)await sleep(1500);hid.push(b===true?'still there':Date.now()-t);};   // 上一組叫出來的導覽列要先收好：它還在的時候，一下就算返回（Android 的規則），第二下就離開 App 了。剛收好的那一瞬間也還算（2026-12-28 平板上量到）→ 多等 1.5 秒
   await room();const hidden=await bar();await swipe();await sleep(4500);const alone=await flow(),pairs=[];   // 只滑一下、等很久：還在房間（不是「還沒來得及離開」）
   for(let k=0;k<3;k++){const r={first:[],bar:[],tries:0,ms:null};let broken=false;
     while(r.tries<3&&r.ms===null&&!broken){r.tries++;await room();const t0=Date.now();await swipe();let b=await bar();while(b===false&&Date.now()-t0<2500)b=await bar();if(b===null)await sleep(400);r.bar.push(b,Date.now()-t0);

@@ -176,7 +176,7 @@ jobs:
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           adb shell wm size ${{ matrix.size }}; adb shell wm density ${{ matrix.dpi }}
-          for p in com.google.android.gms com.google.android.gsf com.android.vending com.google.android.setupwizard; do adb shell pm disable-user --user 0 $p || true; done; sleep 10
+          for p in com.google.android.gms com.google.android.gsf com.android.vending com.google.android.setupwizard com.google.android.googlequicksearchbox; do adb shell pm disable-user --user 0 $p || true; done; sleep 10
           adb shell pm list packages -d | tr -d '\r'; adb shell wm size
       - run: nohup "$ANDROID_HOME/platform-tools/adb" logcat -b main,system,crash,events -v threadtime > live.txt 2>&1 &   # 整台斷線時，事後就問不到紀錄了 → 從頭錄
       - run: mkdir -p t && (cd t && npm init -y >/dev/null && npm i playwright-core@1.56.0 >/dev/null); "$ANDROID_HOME/platform-tools/adb" shell settings put global window_animation_scale 0
