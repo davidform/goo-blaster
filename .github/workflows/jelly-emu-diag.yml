@@ -11,12 +11,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: base, args: '-gpu swiftshader_indirect' }
-          - { n: base-noapp, args: '-gpu swiftshader_indirect', noapp: 1 }
-          - { n: lavapipe, args: '-gpu lavapipe' }
-          - { n: swangle, args: '-gpu swangle_indirect' }
-          - { n: novulkan, args: '-gpu swiftshader_indirect -feature -Vulkan' }
-          - { n: old-emulator, args: '-gpu swiftshader_indirect', emu: 13025442 }
+          - { n: a, args: '-gpu swangle_indirect' }
+          - { n: b, args: '-gpu swangle_indirect' }
+          - { n: c, args: '-gpu swiftshader_indirect' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,6 +23,9 @@ jobs:
       - uses: ./.github/actions/emulator
         timeout-minutes: 12
         with: { api: '33' }
+      - run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"; mkdir -p t && (cd t && npm init -y >/dev/null && npm i playwright-core@1.56.0 >/dev/null)
+          adb install -r out/*.apk; NODE_PATH="$PWD/t/node_modules" timeout 400 node .github/diag/hold.js || true
       - run: |
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH" ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p core
           adb pull "$(adb shell pm path com.google.android.webview | head -1 | cut -d: -f2 | tr -d '\r')" core/webview.apk
@@ -38,11 +38,9 @@ jobs:
           nohup bash -c '"$ANDROID_HOME/emulator/emulator" -avd t -no-window -no-audio -no-snapshot -no-boot-anim ${{ matrix.args }} -memory 4096 -cores 4; echo "EMULATOR EXIT CODE $? at $(date +%T)"' > emulator.log 2>&1 &
           timeout 120 adb wait-for-device; for i in $(seq 150); do [ "$(timeout 20 adb shell getprop sys.boot_completed 2>&1 | tr -d '\r')" = 1 ] && break; sleep 2; done
           adb shell settings put global hide_error_dialogs 1; adb install -r core/trichrome.apk; adb install -r core/webview.apk; sleep 3; adb shell dumpsys webviewupdate | grep -i 'current webview package'; date +%T
-      - name: 玩（或什麼都不做，放 5 分鐘）
+      - name: Android 11
         run: |
-          export PATH="$ANDROID_HOME/platform-tools:$PATH"; mkdir -p t && (cd t && npm init -y >/dev/null && npm i playwright-core@1.56.0 >/dev/null)
-          if [ -n '${{ matrix.noapp }}' ]; then for i in $(seq 30); do adb shell true || break; sleep 10; done; adb shell getprop sys.boot_completed
-          else NODE_PATH="$PWD/t/node_modules" timeout 900 node native-jelly/tools/test_device.js out/*.apk shots; fi
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"; adb install -r out/*.apk; NODE_PATH="$PWD/t/node_modules" timeout 500 node .github/diag/hold.js
       - name: 結果
         if: always()
         run: |
