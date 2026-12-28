@@ -89,14 +89,16 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
   //   （2026-12-22 固定等 0.6 秒會誤報；2026-12-28 固定隔 0.4 秒滑兩下，也在 Android 13 紅過一次，而且看不出是誰的錯）
   const [W,Hh]=[...(await sh('wm size')).matchAll(/(\d+)x(\d+)/g)].pop().slice(1).map(Number),swipe=()=>slide(2,Hh>>1,W>>1,160),flow=()=>p.evaluate(()=>JI.flow);
   const bar=async()=>{const m=/Window #\d+ Window\{[^\n]*NavigationBar[\s\S]*?(?=\n  Window #|$)/.exec(await sh('dumpsys window windows')),v=m&&/isVisible=(\w+)/.exec(m[0]);return v?v[1]==='true':null;};   // null＝這一版系統問不到
-  const room=async()=>{await p.evaluate(()=>JI.enter('fling',1));await wait(p,()=>JI.flow==='isle'&&JF.state.mode==='stuck');await sleep(1500);};
+  const hid=[];   // 每次開始前，導覽列又過了多久才收好（毫秒）
+  const room=async()=>{await p.evaluate(()=>JI.enter('fling',1));await wait(p,()=>JI.flow==='isle'&&JF.state.mode==='stuck');await sleep(1500);
+    const t=Date.now();let b=await bar();while(b===true&&Date.now()-t<8000)b=await bar();hid.push(b===true?'still there':Date.now()-t);};   // 上一組叫出來的導覽列要先收好：它還在的時候，一下就算返回（Android 的規則），第二下就離開 App 了
   await room();const hidden=await bar();await swipe();await sleep(4500);const alone=await flow(),pairs=[];   // 只滑一下、等很久：還在房間（不是「還沒來得及離開」）
   for(let k=0;k<3;k++){const r={first:[],bar:[],tries:0,ms:null};let broken=false;
     while(r.tries<3&&r.ms===null&&!broken){r.tries++;await room();const t0=Date.now();await swipe();let b=await bar();while(b===false&&Date.now()-t0<2500)b=await bar();if(b===null)await sleep(400);r.bar.push(b,Date.now()-t0);
       r.first.push(await flow());const t=Date.now();await swipe();if(await wait(p,()=>JI.flow==='map',null,3000))r.ms=Date.now()-t;else broken=b===true;await sleep(4000);}
     pairs.push(r);}
-  const nav=await sh('settings get secure navigation_mode');
-  ok(nav==='2'&&alone==='isle'&&pairs.every(r=>r.first.every(x=>x==='isle')&&r.ms!==null)&&await front(),'6 gesture navigation: one swipe from the edge never leaves the room; with the bar showing, the second swipe always goes back to the map (3 times)',{nav,hidden,alone,pairs});
+  const nav=await sh('settings get secure navigation_mode'),inFront=await front();
+  ok(nav==='2'&&alone==='isle'&&pairs.every(r=>r.first.every(x=>x==='isle')&&r.ms!==null)&&inFront,'6 gesture navigation: one swipe from the edge never leaves the room; with the bar showing, the second swipe always goes back to the map (3 times), and the app is still open',{nav,hidden,alone,inFront,barGoneMs:hid,pairs,...(hidden===null?{windows:(await sh('dumpsys window windows | grep -oE "Window #[0-9]+ Window[^}]*"')).split('\n').map(l=>l.replace(/^.* u0 /,'')).join()}:{})});
   await p.evaluate(()=>JI.flow==='isle'&&JI.toMap());
   await sleep(1000);await sh('input keyevent 4');await sleep(1500);const gone=!(await front()),susp=await p.evaluate(()=>({hidden:document.hidden,audio:JI.audio().fling.state})).catch(e=>String(e));await shot('5-home');
   ok(gone,'7 the real back button on the map leaves the app',{susp,top:(await top())[0]});
