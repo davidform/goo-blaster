@@ -1,0 +1,50 @@
+name: Wobble Isles emulator diagnosis
+# 暫時的（查完就刪）：Android 11 模擬器換上新核心後，模擬器程式自己不見 → 當在哪個元件、換畫圖方式會不會好
+on:
+  push: { branches: ['claude/serene-curie-nrabez'], paths: ['.github/diag/**', '.github/workflows/jelly-emu-diag.yml'] }
+permissions: { contents: read, actions: read }
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { n: base, args: '-gpu swiftshader_indirect' }
+          - { n: base-noapp, args: '-gpu swiftshader_indirect', noapp: 1 }
+          - { n: lavapipe, args: '-gpu lavapipe' }
+          - { n: swangle, args: '-gpu swangle_indirect' }
+          - { n: novulkan, args: '-gpu swiftshader_indirect -feature -Vulkan' }
+          - { n: old-emulator, args: '-gpu swiftshader_indirect', emu: 13025442 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: mkdir -p out && gh run download 52308948892 -R "$GITHUB_REPOSITORY" -n wobble-isles-debug-apk -D out; ls out
+        env: { GH_TOKEN: '${{ github.token }}' }
+      - uses: ./.github/actions/emulator
+        timeout-minutes: 12
+        with: { api: '33' }
+      - run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH" ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p core
+          adb pull "$(adb shell pm path com.google.android.webview | head -1 | cut -d: -f2 | tr -d '\r')" core/webview.apk
+          adb pull "$(adb shell dumpsys package com.google.android.webview | tr -d '\r' | grep -oiE '/[^ ,]*trichrome[^ ,]*\.apk' | head -1)" core/trichrome.apk
+          adb emu kill || true; for i in $(seq 30); do pgrep -f 'qemu-system' >/dev/null || break; sleep 1; done; avdmanager delete avd -n t
+          (yes || true) | sdkmanager --install 'system-images;android-30;google_apis;x86_64' | tail -1
+          echo no | avdmanager create avd -n t -k 'system-images;android-30;google_apis;x86_64' -d pixel_7
+          if [ -n '${{ matrix.emu }}' ]; then curl -fsSL -o e.zip https://dl.google.com/android/repository/emulator-linux_x64-${{ matrix.emu }}.zip && rm -rf "$ANDROID_HOME/emulator" && unzip -q e.zip -d "$ANDROID_HOME"; fi
+          "$ANDROID_HOME/emulator/emulator" -version | head -1
+          nohup bash -c '"$ANDROID_HOME/emulator/emulator" -avd t -no-window -no-audio -no-snapshot -no-boot-anim ${{ matrix.args }} -memory 4096 -cores 4; echo "EMULATOR EXIT CODE $? at $(date +%T)"' > emulator.log 2>&1 &
+          timeout 120 adb wait-for-device; for i in $(seq 150); do [ "$(timeout 20 adb shell getprop sys.boot_completed 2>&1 | tr -d '\r')" = 1 ] && break; sleep 2; done
+          adb shell settings put global hide_error_dialogs 1; adb install -r core/trichrome.apk; adb install -r core/webview.apk; sleep 3; adb shell dumpsys webviewupdate | grep -i 'current webview package'; date +%T
+      - name: 玩（或什麼都不做，放 5 分鐘）
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"; mkdir -p t && (cd t && npm init -y >/dev/null && npm i playwright-core@1.56.0 >/dev/null)
+          if [ -n '${{ matrix.noapp }}' ]; then for i in $(seq 30); do adb shell true || break; sleep 10; done; adb shell getprop sys.boot_completed
+          else NODE_PATH="$PWD/t/node_modules" timeout 900 node native-jelly/tools/test_device.js out/*.apk shots; fi
+      - name: 結果
+        if: always()
+        run: |
+          date +%T; pgrep -a qemu | cut -c1-80; grep -v '^INFO.*qemu\.' emulator.log | tail -12 | cut -c1-260; sudo dmesg | grep -iE 'segfault|qemu|oom|killed' | tail -4 | cut -c1-220
+          find /tmp "$HOME" /run/user -name '*.dmp' 2>/dev/null | while read f; do echo "== $f"; ls -l "$f"; python3 .github/diag/minidump.py "$f" | cut -c1-3000; done
