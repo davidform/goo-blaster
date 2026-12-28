@@ -8,7 +8,7 @@
 
 | 商店 | 個人賣付費版會公開什麼 | 結論 |
 |---|---|---|
-| **Amazon Appstore（Fire 平板）** | 自己填的「對外顯示名稱」和客服 email、網站（[帳號說明](https://developer.amazon.com/docs/app-submission/manage-account-and-permissions.html)）。地址的用途只寫驗證、報稅、付款 | ✅ 先做。現有的 Android 版就能用 |
+| **Amazon Appstore（Fire 平板）** | 自己填的「對外顯示名稱」和客服 email、網站（[帳號說明](https://developer.amazon.com/docs/app-submission/manage-account-and-permissions.html)）。地址的用途只寫驗證、報稅、付款。**12/28 實際看過商品頁**：美國站 5 個 App、英國站 5 個（有 US$1.00 和 US$2.99 的付費 App）→ 賣家寫的是**亞馬遜自己**（美國「Sold by: Amazon.com Services LLC」、英國「Amazon Media EU Sarl」），開發者那欄只有名稱、客服信箱、網站，**沒有地址、電話、本名** | ✅ 先做。現有的 Android 版就能用 |
 | Google Play | 本名＋完整地址，關不掉 | ⏸ 地址問題解決前不賣，只做內部測試 |
 | App Store | 本名（[官方頁](https://developer.apple.com/help/account/membership/program-enrollment/)）；歐盟以交易商身分才要地址。每年 US$99 | ⏸ 要另外做 iPhone 版；App 裡還要放隱私權連結（審查規定 5.1.1），兒童類的對外連結要家長關卡（1.3） |
 | 三星 Galaxy Store | 付費賣家的姓名、電話、地址（⚠ 搜尋摘要，沒讀到原文） | ❌ |
@@ -18,9 +18,11 @@
 - 只有 Fire 平板用得到：Android 手機版的 Amazon 商店 2025-08-20 已經關了（⚠ 搜尋摘要）。客人比 Google Play 少很多（推測）。
 - 分成：小型開發者方案 80%（[合約](https://developer.amazon.com/support/legal/da)）。美國的銷售，非美國人預設先扣 30% 稅（[官方頁](https://developer.amazon.com/docs/reports-promo/setup-tax.html)）；台灣跟美國沒有租稅協定可以降（沒有查證）。美國賣一份 US$2.99 → 大約拿 US$1.67；美國、加拿大以外大約 US$2.39。
 - 收款：台灣的銀行能不能直接入帳，官方頁沒列名單，要在後台選銀行國家才看得到。不行就寄支票，或用電匯，每個站滿 US$100 才付（[官方頁](https://developer.amazon.com/docs/reports-promo/payments-understand.html)）。**這是最大的未知數，開帳號後第一件事就是看這個。**
-- 沒在真的 Fire 平板上跑過。模擬器上**玩過的是 Android 12～16**；Fire OS 8 是 Android 11，但 Android 11 模擬器內建的瀏覽器核心太舊（83），只驗到「請更新」那一頁，**遊戲沒有在 Android 11 上跑過**（12/27 更正，之前寫成都過了）。六種 Fire 畫面尺寸用電腦瀏覽器看過，沒有超出畫面、沒有報錯。
+- **沒在真的 Fire 平板上跑過。** 12/28 起，每次建置都會在「像 Fire 平板」的模擬器上真的玩：Android 11（Fire OS 8 那一版）、109 版瀏覽器核心、Fire 的螢幕大小、關掉 Google 服務，還有一台記憶體只有 2GB。結果在第 5 節。
+  模擬器沒有的：亞馬遜自己的系統和核心、真的速度、真的喇叭、電池和溫度。
   遊戲需要 87 版以上的核心。Fire 平板用亞馬遜自己的核心：Fire OS 8.3 的系統檔是 110 版（[封存清單](https://github.com/fireos-archive/fireos-archive)），一位開發者的平板是 150 版（[回報](https://github.com/Yigder/Prism/issues/968)）→ 應該夠新（⚠ 都是第三方資料，亞馬遜官方頁沒寫版本）。
-- 官方頁沒有寫「在歐盟賣會不會公開個人資料」→ 第一版不賣歐洲經濟區和英國。
+- 現在賣的 Fire 平板都是 Fire OS 8（[官方清單](https://developer.amazon.com/docs/device-specs/ft-identify-tablet-devices.html)）：Fire 7（2022，1024×600，記憶體 2GB）、HD 8（2022／2024，1280×800，3～4GB）、HD 10（2023，1920×1200，3GB）、Max 11（2023，2000×1200，4GB）。最弱的是 Fire 7，**記憶體 2GB 夠不夠、順不順只有真機知道**。
+- 歐盟國家的商品頁還沒看過（只看過美國和英國）→ 第一版先不賣歐洲經濟區。看過德國站也沒有個人資料，再打開。
 
 ## 2. 開帳號（側邊面板帶路，負責人填個人資料，約 20 分鐘）
 官方步驟：[帳號說明](https://developer.amazon.com/docs/app-submission/manage-account-and-permissions.html)。先準備：手機、能收信的 demjaholding@gmail.com、護照或身分證或駕照（[台灣這三種都收](https://developer.amazon.com/docs/app-submission/accepted-ids-verification.html)，要在有效期內、滿 18 歲）。
@@ -101,7 +103,7 @@ puzzle, physics, kids, jelly, offline, no ads, slingshot, family
 | 欄位 | 填什麼 |
 |---|---|
 | Pricing | Paid，2.99 USD，其他國家讓 Amazon 換算。⚠ 預設是 Free，一定要改 |
-| Availability | 全選，再拿掉歐洲經濟區 30 國、英國、日本、巴西、越南（名單在 `07-side-panel-fill.md` 第 6 步） |
+| Availability | 全選，再拿掉歐洲經濟區 30 國、日本、巴西、越南（名單在 `07-side-panel-fill.md` 第 6 步）。英國可以賣：那份名單是給 Google Play 的，亞馬遜英國站看過，不顯示個人資料 |
 | Target audience | 6–8 歲和 9–12 歲那幾格；年齡分法不一樣就停下來問 |
 
 **Policy and Compliance**
@@ -117,9 +119,36 @@ puzzle, physics, kids, jelly, offline, no ads, slingshot, family
 - Apply Amazon DRM：No（要保證離線能玩；代價是比較容易被複製）。
 
 ## 4. 送審前團隊要再看的
-- [ ] 找一台真的 Fire 平板（或請有的人）裝起來玩一間
+- [x] 像 Fire 平板的模擬器上照審查標準做一遍（第 5 節，12/28）
+- [ ] 找一台真的 Fire 平板（或請有的人）裝起來玩 15 分鐘（第 5 節剩的三個 ❓）
 - [ ] 帳號的收款方式確認過
-- [ ] 預覽頁上只看得到 DemjaStudio、客服信箱、網站，沒有本名和地址
+- [ ] 送審前在預覽頁再確認一次：只看得到 DemjaStudio、客服信箱、網站（別人的商品頁 12/28 看過，都只有這些）
 - [ ] 遊戲裡的隱私文字寫「備份到 Google 帳號」，Fire 平板上不會發生（句子是「如果有開」，不算錯，之後可以改得更準）
 - [ ] 網頁版要不要縮成試玩版（免費的完整版會影響賣）
 - [ ] 台灣報稅：個人在網路上賣服務，每月不到 NT$50,000 一般不用辦稅籍登記（⚠ 搜尋摘要，不是專門講 App 的）；收入怎麼申報要問國稅局
+
+## 5. 亞馬遜的審查標準，逐條對照（12/28）
+官方頁：[Test Criteria](https://developer.amazon.com/docs/app-testing/test-criteria.html)（2026-12-11 版，平板的部分）。送審時亞馬遜會照這個測。✅＝在模擬器上真的做過（最後一次：執行 52326900726，21 台全過），工具 `native-jelly/tools/test_store_rules.js`、`test_device.js`、`test_screens.js`。
+
+| 編號 | 他們會做什麼 | 我們 |
+|---|---|---|
+| 第 1 組 | 不能用平板沒有的功能和權限 | ✅ 一個權限都沒要 |
+| 2.1、2.2、2.31 | 裝得起來、打得開、15 秒內 | ✅ 裝 0.4～4.1 秒、打開 2.2～4.6 秒 |
+| 2.3、2.21 | 全螢幕、鋪滿 | ✅ |
+| 2.6、2.11 | 返回鍵：回上一頁，在首頁按一次離開，不會卡住 | ✅ 冷開機 10 次 10 次 |
+| 2.7、2.30、3.13 | 按首頁鍵 2 秒內離開，聲音要停 | ✅ 0.2 秒內離開，聲音 2～4 秒內停（量的時間包含工具自己的延遲）；再打開還在同一間 |
+| 2.9 | 拉下設定列再收起來 | ✅ 還在同一間 |
+| 2.12 | 玩到一半按電源鍵睡著，再醒來 | ✅ 睡著沒聲音，醒來還在同一間 |
+| 2.15～2.17、2.38 | 亂按不會關掉、不會卡死、紀錄裡沒有錯誤 | ✅ 亂點亂拉 3000 下，沒關掉、星星還在 |
+| 2.22 | 音量和靜音真的有用 | ✅ 電腦瀏覽器上驗過（edge 測試） |
+| 2.24、2.33 | 轉方向：畫面跟著排好，按鈕都在；系統鎖住方向就不轉 | ✅ 來回 3 次 |
+| 2.29、2.32 | 移除乾淨、快 | ✅ 約 1 秒內 |
+| 3.2 | 商店寫的功能遊戲裡都要有 | ✅ 60 間、10 座島、11 種語言、不用網路，`check_store.py` 和測試有核對 |
+| 3.7、3.8 | 關掉再開、裝新版，紀錄都在 | ✅ |
+| 3.10 | 不能像把手機畫面放大；按鈕夠大 | ✅ 平板有自己的排版，四種 Fire 螢幕直橫都看過 |
+| 3.15 | 圖示和截圖尺寸、不變形 | ✅ `check_store.py` |
+| 2.14 | 不要長時間低於每秒 25 張 | ❓ 模擬器用電腦硬算畫面，量不準，要真機 |
+| 2.34、2.35 | 不吃電；玩一小時不能燙到 40 度 | ❓ 要真機 |
+| 2.8、2.20、2.23、2.25～2.28、3.4、3.9 | 搜尋鍵、外部連結、輸入框、社群登入、簡訊、寄信 | 沒有這些功能 |
+
+只差三個 ❓，都要真的平板。最省事的：向有 Fire 平板的人借 15 分鐘，照 `05-owner-guide.md` 的試玩單玩一次；沒有的話，送審後亞馬遜的人會測，不過就退回來改，不會罰（推測）。
