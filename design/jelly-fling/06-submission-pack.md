@@ -45,20 +45,17 @@
 ⚠ 內部測試的頁面會不會讓測試者看到地址，官方沒寫 → 第一次只加負責人自己的帳號，看過頁面再加別人。
 
 **走法：租一個真的能收信的地址，把它變成你的通訊地址**
-1. **先問 Google 客服**可不可以（提問稿在下面），回覆留著。官方頁沒寫商務中心行不行；同一頁還寫要「正式文件上的合法地址」，部落格多半說虛擬辦公室會被退件。**問到之前不要付錢租。**
-2. 客服說可以 → 找商務中心，問清楚三件事：能不能只給**個人收信**（不登記公司）、有沒有個人名字的租約、地址能不能公開在商店頁。行情每月約 NT$1,000～2,500（業者報價，⚠ 摘要）。
+1. ✅ **Google 客服回覆：可以**（12/29，負責人貼的信）。條件三個：① 有效的實體地址，**不能是郵政信箱**；② 有正式文件，上面是負責人的**法定姓名**和那個地址，例如 90 天內的銀行或信用卡對帳單；③ 文件上的姓名、地址要跟付款資料**完全一致**。同一封信也確認：一收費，商店頁就公開**完整地址和本名**。
+   ⚠ **還沒決定：本名能不能公開。** 不能的話，這條路就停，**不要先付錢租**。
+2. 本名可以公開 → 找商務中心，**付錢前**問清楚三件事：能不能只給**個人收信**（不登記公司）、有沒有個人名字的租約、地址能不能公開在商店頁。行情每月約 NT$1,000～2,500（業者報價，⚠ 摘要）。
 3. 把一張信用卡或銀行帳戶的通訊地址改成那裡，等下一期對帳單。
 4. Play Console → 管理帳戶 → 帳戶詳細資料 → 關於你 → 更新詳細資料，改成新地址，上傳對帳單。
 5. **確認顯示的已經是新地址，才設定收款資料。** 收款資料也填同一個地址。
 
 花費：一份實拿約 NT$76（以 1 美元＝NT$30、抽成 15% 估）→ 每月 1,000 元要賣 14 份、2,000 元要賣 27 份才打平。
-客服說不行 → 這兩條在 Google Play 上就沒辦法同時做到，停下來再跟負責人談（還有免費試玩版、iPhone 版、itch.io 可以選）。
-
-**給 Google 客服的提問稿**（Play Console 右上角「？」→ 聯絡支援；貼英文版比較快）
-
-> Hello. I have a personal developer account in Taiwan and I plan to sell a paid app. I understand that my full address will be shown on Google Play. For my safety I do not want to show my home address. Can I use the address of a business centre that I rent in my own name, where I really receive my mail, as the address in my Google payments profile? I can send a bank or credit card statement with my full name and that address, issued within the last 90 days. If this is not accepted, what address options do individual sellers have?
-
-> 中文意思：我是台灣的個人開發者，想賣付費 App。我知道完整地址會公開，為了安全不想公開住家地址。可不可以用我以自己名字承租、真的在收信的商務中心地址當付款資料的地址？我可以提供 90 天內、寫著我全名和那個地址的銀行或信用卡對帳單。如果不行，個人賣家還有什麼選擇？
+要多久（推測）：等下一期對帳單最多約一個月 → Google 審文件 → 定價 → 12 人封閉測試 14 天，前後大約兩個月。也就是第一份賣出去之前，先付兩個月左右的租金。
+換地址以後，那個地址要一直租著：不租了，就要先換成別的地址。
+客服也提到另一條路：改成「組織」帳戶（要登記商號或公司、拿 D-U-N-S 號碼），只顯示組織名稱和營業地址。**負責人已經決定不開公司**，所以不走。
 
 ### 首頁那張「請在 2027 年 2 月前聲明交易商身分」
 這是法律聲明，**只能負責人自己決定、自己按**（[官方頁](https://support.google.com/googleplay/android-developer/answer/17594752?hl=en)）。
@@ -79,7 +76,7 @@
 **結論：先賣 Amazon 平板商店**，完整比較、步驟和填寫單在 [`08-amazon-appstore.md`](08-amazon-appstore.md)。下面是另外三家。
 | | 會公開什麼 | 花費 | 還缺什麼 |
 |---|---|---|---|
-| **Google Play 付費版** | 本名＋完整地址（可以是租來收信的地址，⚠ Google 收不收還沒問到） | 租地址每月約 NT$1,000～2,500（業者報價） | 客服答覆、換地址、12 人測 14 天 |
+| **Google Play 付費版** | 本名＋完整地址（可以是租來收信的地址，客服 12/29 說可以） | 租地址每月約 NT$1,000～2,500（業者報價） | 負責人決定本名能不能公開、換地址、12 人測 14 天 |
 | **App Store（iPhone／iPad）付費版** | 本名（[官方頁](https://developer.apple.com/help/account/membership/program-enrollment/)）。地址只有在歐盟以交易商身分販售才要公開（[官方頁](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/)），不賣歐盟就不用 | 每年 US$99 | iPhone 外殼還沒做；要一台 iPhone 或 iPad 試玩；兒童類規定、台灣收款和報稅還沒查 |
 | **itch.io** | 選「由 itch.io 代收」時，賣家是 itch.io（⚠ 搜尋摘要；賣家姓名會不會顯示沒查到） | 不用月費 | 目前規定是果凍彈彈不放 itch（02 的規定），要負責人改；收入多半很少（推測） |
 
