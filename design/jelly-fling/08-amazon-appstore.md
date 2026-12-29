@@ -4,12 +4,12 @@
 **負責人 12/27 決定：先開 Amazon 帳號。** 本名、地址、電話、密碼、證件、同意條款、銀行、報稅、價格、送審都由負責人自己填、自己按。
 
 ## 1. 為什麼先選這裡
-負責人的條件：個人賣、不開公司、地址不公開。
+負責人的條件：個人賣、不開公司、地址不公開、**本名不公開**（12/29）。照這四個條件，付費版目前只有這裡走得通。
 
 | 商店 | 個人賣付費版會公開什麼 | 結論 |
 |---|---|---|
 | **Amazon Appstore（Fire 平板）** | 自己填的「對外顯示名稱」和客服 email、網站（[帳號說明](https://developer.amazon.com/docs/app-submission/manage-account-and-permissions.html)）。地址的用途只寫驗證、報稅、付款。**12/28 實際看過商品頁**：美國站 5 個 App、英國站 5 個（有 US$1.00 和 US$2.99 的付費 App）→ 賣家寫的是**亞馬遜自己**（美國「Sold by: Amazon.com Services LLC」、英國「Amazon Media EU Sarl」），開發者那欄只有名稱、客服信箱、網站，**沒有地址、電話、本名** | ✅ 先做。現有的 Android 版就能用 |
-| Google Play | 本名＋完整地址，關不掉。地址可以是自己租來收信的（客服 12/29 說可以） | ⏸ 等負責人決定本名能不能公開；在那之前只做內部測試 |
+| Google Play | 本名＋完整地址，關不掉。地址可以是自己租來收信的（客服 12/29 說可以） | ⛔ 負責人 12/29 決定本名不公開 → 不做，免費版也不行 |
 | App Store | 本名（[官方頁](https://developer.apple.com/help/account/membership/program-enrollment/)）；歐盟以交易商身分才要地址。每年 US$99 | ⏸ 要另外做 iPhone 版；App 裡還要放隱私權連結（審查規定 5.1.1），兒童類的對外連結要家長關卡（1.3） |
 | 三星 Galaxy Store | 付費賣家的姓名、電話、地址（⚠ 搜尋摘要，沒讀到原文） | ❌ |
 | Steam | 遊戲頁上的開發者名稱自己填；註冊要用本名（[官方頁](https://partner.steamgames.com/doc/gettingstarted/faq)）。每款 US$100 | ⏸ 電腦玩家不是這個遊戲的客人（推測） |
