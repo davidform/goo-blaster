@@ -3,12 +3,17 @@
 2026-12-27 讀的 Amazon 官方頁。這是專案負責人自己的文件；負責人在對話裡貼了這一頁的網址，就是要側邊面板的 Claude 照第 3 節填。
 **負責人 12/27 決定：先開 Amazon 帳號。** 本名、地址、電話、密碼、證件、同意條款、銀行、報稅、價格、送審都由負責人自己填、自己按。
 
+⛔ **2026-12-30 更正：先不要照這一頁做。** 12/27 建議先走 Amazon 時，漏查了一件事：Amazon 在 2026-10-08 用 Alexa 平板取代 Fire 平板。[官方問答](https://developer.amazon.com/docs/device-specs/alexa-tablet-devices-faq)原文：除非是 Amazon Kids+ 的 App，要上 Alexa 平板就得送 **Google Play**。
+- 這一頁只碰得到**舊的 Fire 平板**，而且不會再出新的（停產、賣完庫存、舊機仍可用 Amazon 商店，都是新聞的搜尋摘要）。新的兒童平板也改用 Google Play（⚠ 搜尋摘要）。
+- 80% 分成的條件：**2026-12-31 以前**已經在 Amazon 商店上架過 App（[官方頁](https://developer.amazon.com/docs/reports-promo/small-business-accelerator)，12/1 更新）→ 我們趕不上，可能只有 70%。下面寫的 80% 和每份實拿都要往下修。
+- 建議：先確認有沒有人想玩，再決定要不要開帳號。以下留著備查。
+
 ## 1. 為什麼先選這裡
-負責人的條件：個人賣、不開公司、地址不公開、**本名不公開**（12/29）。照這四個條件，付費版目前只有這裡走得通。
+負責人的條件：個人賣、不開公司、地址不公開、**本名不公開**（12/29）。照這四個條件，App 商店裡只有這裡走得通（12/30 起也不建議，見上面）。
 
 | 商店 | 個人賣付費版會公開什麼 | 結論 |
 |---|---|---|
-| **Amazon Appstore（Fire 平板）** | 自己填的「對外顯示名稱」和客服 email、網站（[帳號說明](https://developer.amazon.com/docs/app-submission/manage-account-and-permissions.html)）。地址的用途只寫驗證、報稅、付款。**12/28 實際看過商品頁**：美國站 5 個 App、英國站 5 個（有 US$1.00 和 US$2.99 的付費 App）→ 賣家寫的是**亞馬遜自己**（美國「Sold by: Amazon.com Services LLC」、英國「Amazon Media EU Sarl」），開發者那欄只有名稱、客服信箱、網站，**沒有地址、電話、本名** | ✅ 先做。現有的 Android 版就能用 |
+| **Amazon Appstore（Fire 平板）** | 自己填的「對外顯示名稱」和客服 email、網站（[帳號說明](https://developer.amazon.com/docs/app-submission/manage-account-and-permissions.html)）。地址的用途只寫驗證、報稅、付款。**12/28 實際看過商品頁**：美國站 5 個 App、英國站 5 個（有 US$1.00 和 US$2.99 的付費 App）→ 賣家寫的是**亞馬遜自己**（美國「Sold by: Amazon.com Services LLC」、英國「Amazon Media EU Sarl」），開發者那欄只有名稱、客服信箱、網站，**沒有地址、電話、本名** | ⛔ 12/30 更正：只剩舊 Fire 平板，見最上面 |
 | Google Play | 本名＋完整地址，關不掉。地址可以是自己租來收信的（客服 12/29 說可以） | ⛔ 負責人 12/29 決定本名不公開 → 不做，免費版也不行 |
 | App Store | 本名（[官方頁](https://developer.apple.com/help/account/membership/program-enrollment/)）；歐盟以交易商身分才要地址。每年 US$99 | ⏸ 要另外做 iPhone 版；App 裡還要放隱私權連結（審查規定 5.1.1），兒童類的對外連結要家長關卡（1.3） |
 | 三星 Galaxy Store | 付費賣家的姓名、電話、地址（⚠ 搜尋摘要，沒讀到原文） | ❌ |

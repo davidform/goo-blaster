@@ -81,7 +81,7 @@
 | **App Store（iPhone／iPad）付費版** | 本名（[官方頁](https://developer.apple.com/help/account/membership/program-enrollment/)）。地址只有在歐盟以交易商身分販售才要公開（[官方頁](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/)），不賣歐盟就不用 | 每年 US$99 | iPhone 外殼還沒做；要一台 iPhone 或 iPad 試玩；兒童類規定、台灣收款和報稅還沒查 |
 | **itch.io** | 選「由 itch.io 代收」時，賣家是 itch.io（⚠ 搜尋摘要；賣家姓名會不會顯示沒查到） | 不用月費 | 目前規定是果凍彈彈不放 itch（02 的規定），要負責人改；收入多半很少（推測） |
 
-**負責人 12/29：本名也不公開** → Google 個人帳號（連免費版都會顯示本名）和 App Store 個人帳號都不行。能走的：**Amazon（先做）**、itch.io（要負責人改規定）；公司不開。
+**負責人 12/29：本名也不公開** → Google 個人帳號（連免費版都會顯示本名）和 App Store 個人帳號都不行。剩下能走的：Amazon（⛔ 12/30 更正：只剩舊 Fire 平板，見 08）、itch.io（要負責人改規定）、Steam（電腦版，開發者名稱可以自己取）；公司不開。
 
 ### 沒有要走的做法（留著備查）
 - 開一人有限公司（負責人不要）。登記行號：[Google 論壇](https://support.google.com/googleplay/android-developer/thread/291871118/what-document-can-be-used-to-verify-an-organization-of-a-sole-proprietor?hl=en)說獨資要用個人帳號（⚠ 摘要），錢花了地址一樣要公開。
