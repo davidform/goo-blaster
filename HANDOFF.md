@@ -1,5 +1,8 @@
 # GOO BLASTER — 目前交接
-更新：2026-12-27（0.28.3 已上線）；本檔只保留現況，不複製完整對話。詳細歷史在 docs-14-history.md（果凍彈彈在 design/jelly-fling/history.md）。
+更新：2026-12-30（⏹ **結案**，0.28.3 線上）；本檔只保留現況，不複製完整對話。詳細歷史在 docs-14-history.md（果凍彈彈在 design/jelly-fling/history.md）。
+
+⏹ **2026-12-30 負責人決定：關閉果凍彈彈（Wobble Isles）。** 不再開發、不上架、不花錢；之前的待辦全部取消。網頁版照舊開著（0.28.3），什麼都沒刪。
+重新開始前先問負責人，並先讀 `design/jelly-fling/history.md` 最後一節（結案原因、剩下的路）。
 
 ## 接手方式
 - 先完整讀 AGENTS.md 與本檔，再核對 git status、git log、BUILD 與本次任務。
